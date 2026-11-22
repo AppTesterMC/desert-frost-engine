@@ -6,8 +6,9 @@
 # and talking ("Keep on going Paul!" in the speedrun video, 2105 s). The engine
 # plays it that way by default; the option dune_fix_leto_loop (Options >
 # Engine, or scummvm.ini) removes him. This runs the throne room right after
-# his death (dune_story_setup=letodead) with the option off and on, clicks
-# the second row, and checks: off = Leto listed and talking, on = gone.
+# his death (dune_story_setup=letodead) with the option off and on, selecting
+# Leto's release-specific command row, and checks: off = listed and talking,
+# on = gone.
 # Silent and headless, about a minute per run.
 #
 # Usage: scripts/check_leto_loop.sh [--watch] [--music]
@@ -66,7 +67,9 @@ run() { # release data option -> prints "present talking"
 	rm -rf "$run_root"
 	mkdir -p "$run_root/saves" "$run_root/frames"
 	config="$run_root/leto.ini"
-	script=$(play_script "$repo_root/tests/regression/leto-loop.script")
+	script_name=leto-loop.script
+	[ "$release" = cd ] && script_name=leto-loop-cd.script
+	script=$(play_script "$repo_root/tests/regression/$script_name")
 	printf '[scummvm]\nsavepath=%s\ndune_input=%s\ndune_checkpoint_dir=%s\ndune_floppy_start=99\ndune_story_setup=letodead\ndune_fix_leto_loop=%s\n' \
 		"$run_root/saves" "$script" "$run_root/frames" "$fix" > "$config"
 	[ "$watch" = 1 ] && [ "$music" = 1 ] || printf 'dune_no_music=1\n' >> "$config"
