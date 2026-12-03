@@ -260,11 +260,11 @@ bool World::fremenStrike(uint id, uint index) {
 
 void World::attackTick(uint id, uint index) {
 	// callback_troop_location_for_troop_occupation_attacking, seg000:739e.
+	_state.vars[raidSuppressOffset()] |= 1; // 739e (floppy 8102): no Harkonnen raid next time
 	if (index == kHarkonnenPalace) {
 		palaceFalls();
 		return;
 	}
-	_state.vars[raidSuppressOffset()] |= 1; // 739e (floppy 8102): no Harkonnen raid next time
 	uint h, f;
 	const byte b = battleForces(index, h, f);
 	if (!h) {
@@ -319,7 +319,17 @@ void World::afterBattleWonHired(uint index, bool fortress) {
 		if (harkonnen(t) || (t[kOcc] & 0x80))
 			continue;
 		if (ids[i] == kProspectorTroop) {
+			// Floppy 8347 / CD 75e3: free the prospectors, then check whether
+			// this field still needs surveying. Restart the clocks on resumption.
 			t[kOcc] &= ~0x20;
+			if (locationByte(index, 10) & 0x41) {
+				t[kOcc] |= Troop::kStopped;
+			} else if (t[kOcc] & Troop::kStopped) {
+				t[kOcc] &= ~Troop::kStopped;
+				WRITE_LE_UINT16(t + kTime, _state.w(GameState::kGameTime));
+				WRITE_LE_UINT16(t + kDepC, 0);
+				WRITE_LE_UINT16(t + kDepE, 0);
+			}
 			continue;
 		}
 		if (t[kOcc] & 0x20) {

@@ -344,7 +344,7 @@ Run up to 16 times `run_events_for_n_time_periods(1)` (`0fd9`). Each call advanc
 3. Charisma +4 (`6f78`). If charisma crosses a multiple of 4, every active troop gains $\Delta\lfloor c/4\rfloor$ motivation. Then **every active troop +1 motivation** (`6f56`, cap 100). Internal charisma is capped at 200, and the displayed value appears to be half of it **[inferred: phase 0x50's +40 shows as +20 on the route]**.
 4. Status |= 0x08 (held by the Atreides). `ds:115a = rol(0x8000, first_name)` (purpose unknown).
 5. **`75af` on hired troops:**
-   - the prospector clears its captured bit;
+   - the prospectors clear their captured bit and stop on a prospected or exhausted field. When they resume surveying an untouched field, their work timer restarts and both work counters reset (floppy `8347` → `7924` → `7950`).
    - a captured troop (0x20) gets occupation 0x22, "apologizes for being captured", awaiting orders;
    - every other troop: bits10 |= 0x400, and at a fortress also |= 0x20 (converting); **motivation +4, army skill +3 (cap 0x5f), job 4 (military training)**.
 6. **`75ea` on unhired troops with bits10 & 0x80 (the fort's Harkonnens, defeated or not):**
