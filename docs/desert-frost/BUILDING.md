@@ -253,6 +253,20 @@ step.
 every reachable screen of both releases and measures the audio. See
 [`scripts/PREFLIGHT.md`](scripts/PREFLIGHT.md).
 
+### macOS release archive
+
+After building the Release app and staging its frameworks and license files,
+run the following command on a Mac with access to a desktop session.
+
+```sh
+make macos-zip APP=release/ScummVM.app ZIP=release/ScummVM-macOS-arm64.zip
+```
+
+The target signs a temporary copy, extracts the finished ZIP, verifies its
+signature and starts the packaged executable to check that it lists Dune.
+With SDL2 compatibility builds it also checks that the extracted app loads
+its bundled SDL3 library. Choose a new output filename for each archive.
+
 ### iOS package (IPA)
 
 ```sh

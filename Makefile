@@ -1,4 +1,4 @@
-.PHONY: verify init-golden add-missing-golden ipa
+.PHONY: verify init-golden add-missing-golden ipa macos-zip
 
 verify:
 	python3 scripts/dune_regress.py verify
@@ -16,3 +16,7 @@ add-missing-golden:
 # Packaging is deliberately downstream of the regression gate.
 ipa: verify
 	./scripts/build_dune_scummvm_ios.sh
+
+# Finalize the prepared Xcode app and verify its extracted download.
+macos-zip:
+	python3 scripts/package_dune_scummvm_macos.py "$(APP)" "$(ZIP)"
