@@ -701,6 +701,7 @@ private:
 	void drawBook();
 	void endConversation();
 	void startTalkAnimation();
+	int highlightedTalkRow() const;
 	void drawTalk();
 	void setTalkRows();
 	void drawBubble(const Common::Array<Common::String> &lines, uint first, uint count, const Common::Rect &box, byte ink, int pad = 12);
@@ -798,6 +799,7 @@ private:
 
 	Sprite *_talkSheet;
 	Common::Array<Common::String> _talkLines;
+	Common::Point _talkPointer = Common::Point(-1, -1);
 	uint _talkWho;       ///< the DIALOGUE group Paul talks to
 	uint _talkIdle;      ///< the head's idle animation (a Fremen's expression)
 	bool _talkEnded;     ///< the lines are out: only the verbs remain (the room unzoomed)

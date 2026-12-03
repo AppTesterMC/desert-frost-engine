@@ -5076,11 +5076,20 @@ void GameScreen::drawTalk() {
 	}
 	_panel.setLeftPanel(Panel::kLeftBook);
 	_panel.setCompanions(_world.companion(0), _world.companion(1));
-	const bool highlightContinue = _sceneActive && _sceneContinueLit && _rowActions[0] == kRowContinue;
-	_panel.draw(_surface, exits, highlightContinue ? 0 : -1, -1, day());
+	_panel.draw(_surface, exits, highlightedTalkRow(), -1, day());
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
+}
+
+int GameScreen::highlightedTalkRow() const {
+	if (_sceneActive && _rowActions[0] == kRowContinue)
+		return _sceneContinueLit ? 0 : -1;
+	if (_world.floppy())
+		return -1;
+	int row, arrow;
+	_panel.hitTest(_talkPointer.x, _talkPointer.y, row, arrow);
+	return row;
 }
 
 void GameScreen::endDream() {
@@ -5116,7 +5125,7 @@ void GameScreen::applyDreamPalette(uint32 now, bool force) {
 void GameScreen::drawDreamSubtitle(const Common::String &text) {
 	// voice_subtitle_mode 0 (subtitle_setup_layout, CD 8d62): the strip
 	// ds:223c, 320 wide with 16-pixel side pads, justified (flags 1), the
-	// 9-row font in colour 15 with a one-pixel outline in colour 8, placed
+	// 9-row font in colour 15 with a one-pixel outline, placed
 	// so that it ends at y 0x92 (loc_09025): the last line's top at y 136.
 	// layout_subtitle_lines (8e16): each word takes its width and a 6-pixel
 	// gap from the 288-pixel budget; a line's leftover spreads over its gaps
@@ -5162,7 +5171,8 @@ void GameScreen::drawDreamSubtitle(const Common::String &text) {
 				commit(remaining - need + 6);
 				remaining = budget;
 			} else if (!words.empty()) {
-				commit(remaining);
+				// At 8e5d the original restores the final word's unused trailing gap.
+				commit(remaining + 6);
 				remaining = budget - need;
 				words.push_back(word);
 			} else {
@@ -5184,27 +5194,15 @@ void GameScreen::drawDreamSubtitle(const Common::String &text) {
 		if (!lines[i].words.empty() && lines[i].advance >= 0x1e)
 			justify = false;
 
-	byte pal[256 * 3];
-	_system->getPaletteManager()->grabPalette(pal, 0, 256);
-	auto nearest = [&](int r, int g, int b) {
-		uint best = 0, bestDistance = 0xffffffff;
-		for (uint i = 1; i < 256; ++i) {
-			const int dr = pal[3 * i] - r, dg = pal[3 * i + 1] - g, db = pal[3 * i + 2] - b;
-			const uint d = (uint)(dr * dr + dg * dg + db * db);
-			if (d < bestDistance) {
-				bestDistance = d;
-				best = i;
-			}
-		}
-		return (byte)best;
-	};
-	const byte ink = nearest(255, 255, 255), outline = nearest(56, 40, 48);
+	// The speaking portrait outlines the glyphs with its palette entry 240.
+	// The vision uses its own palette and outline colour.
+	const byte ink = 15, outline = _visionDream ? 8 : 240;
 	const int count = (int)lines.size();
 	static const int8 kAround[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
 	for (int i = 0; i < count; ++i) {
 		const bool stretch = justify && i + 1 != count;
 		int pad = stretch ? lines[i].pad : 0;
-		int x = 15;
+		int x = 16;
 		const int y = 136 - 10 * (count - 1 - i);
 		for (uint w = 0; w < lines[i].words.size(); ++w) {
 			if (w) {
@@ -5430,6 +5428,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		return true;
 	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN)
 		_idleStart = _system->getMillis();
+	if (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
+			event.type == Common::EVENT_RBUTTONDOWN) {
+		const int previousRow = _mode == kTalk ? highlightedTalkRow() : -1;
+		_talkPointer = event.mouse;
+		if (event.type == Common::EVENT_MOUSEMOVE && _mode == kTalk && previousRow != highlightedTalkRow())
+			drawTalk();
+	}
 	if (_ending) {
 		// The Emperor's ending: a tap starts a new game.
 		if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN) {

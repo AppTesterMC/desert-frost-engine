@@ -1814,9 +1814,11 @@ Queue items F1b and F1d.
 - **The CD's text mode** (voice_subtitle_mode 0, subtitle_setup_layout 8d62)
   has no balloon. The line sits in the strip ds:223c at the foot of the view
   (it ends at y 0x92, loc_09025), with 16-pixel side pads, in colour 15 with
-  a colour-8 outline. layout_subtitle_lines (8e16) gives each word its width
-  plus a 6-pixel gap from the 288-pixel budget. commit_line spreads a line's
-  leftover over its gaps (leftover / gaps + 6, the remainder one pixel each).
+  an outline from portrait palette entry 240. The dream uses entry 8.
+  layout_subtitle_lines (8e16) gives each word its width plus a 6-pixel gap
+  from the 288-pixel budget. When the next word wraps, 8e5d restores the
+  last word's unused trailing gap before commit_line distributes the space
+  among the gaps between words.
   The last line keeps 6-pixel gaps, and nothing is justified when any line
   would need gaps of 0x1e or more (8df0). The dream uses the same strip.
 - **" WHAT ? "** (F1d): the CD's menu_NPC_actions (setup_npc_dialogue_menu
