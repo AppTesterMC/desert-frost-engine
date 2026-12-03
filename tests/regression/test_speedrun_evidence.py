@@ -24,6 +24,7 @@ Ecology: 16 bulbs grown at place 62
 Ecology: wind-trap assembled at place 16
 Ecology: vegetation starts at place 16
 Speedrun: day 86: last fort won at day 86
+Ecology: the vegetation takes place 41 from the Harkonnens
 Ecology: the vegetation takes place 1 from the Harkonnens
 Speedrun: day 153: Late-campaign ecology: vegetation 49 -> 1925 cells
 Story: Paul enters the Baron's hall, the end
@@ -33,6 +34,16 @@ Speedrun: day 153: Ecology: the palace victory scene reached its ending
 Speedrun: day 153: end
 """
         self.assertTrue(evidence.assess(log, "late-ecology")["passed"])
+        self.assertFalse(evidence.assess(log, "ecology")["passed"])
+        fresh = log.replace("(late-ecology, floppy)", "(ecology, floppy)").replace(
+            "last fort won at day 86", "Ecology: fresh campaign through native irrigation")
+        result = evidence.assess(fresh, "ecology")
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["vegetation_forts"], [41])
+        self.assertTrue(result["palace_taken_by_vegetation"])
+        for disqualifier in ("Ecology: all mapped desert terrain is sprouting green",
+                             "Saves: slot 0 loaded, time 32", "last fort won at day 86"):
+            self.assertFalse(evidence.assess(disqualifier + "\n" + fresh, "ecology")["passed"])
         for before, after in [("49 -> 1925", "49 -> 49"), ("takes place 1", "takes place 10"),
                               ("Credits: slideshow (16 scenes)", "Scene: script 0x128f skipped in a capture run")]:
             with self.subTest(before=before):

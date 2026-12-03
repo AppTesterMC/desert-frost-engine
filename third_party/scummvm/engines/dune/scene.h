@@ -489,10 +489,11 @@ private:
 	bool speedrunAlive();
 	void speedrunCampaignSetup();
 	void speedrunCampaign(bool attackPalace = true);
-	void speedrunLateCampaignEcology();
+	void speedrunEcologyCampaign(bool conquerForts);
 	void speedrunFinalAttack();
 	bool speedrunFight(uint place);
 	void speedrunEquip(uint place);
+	bool speedrunEquipment(uint id, uint equipment, bool take);
 	void speedrunConverse();
 	bool speedrunMeet(uint who);
 	bool speedrunCompanion(uint who, bool come);

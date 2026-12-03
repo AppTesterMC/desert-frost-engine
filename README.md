@@ -93,8 +93,16 @@ from a new game. Paul meets Liet Kynes, grows bulbs, prepares a wind trap and
 wins the forts while a troop irrigates. When its vegetation captures the
 Harkonnen palace, Paul enters the Baron's hall for the victory slideshow.
 `scripts/check_speedrun.sh late-ecology 1` checks the shipment, crop growth,
-palace capture and ending in the game log. The older `ecology` command still
-runs the assisted whole-planet greening fixture.
+palace capture and ending in the game log.
+
+`scripts/watch_speedrun.sh ecology --release floppy --seed 5` plays the fresh
+irrigation campaign. Before Paul's first vision, early mining crews work while
+existing wind traps collect water across 205 game days. After meeting Liet,
+several troops grow the first bulbs together. Paul keeps shipping spice while
+crews irrigate the palace approach and additional spent fields. Vegetation can
+take the palace at stage zero. `scripts/check_speedrun.sh ecology 5` verifies
+its native capture, the Baron's hall, all 16 credits scenes and zero save loads.
+The `green` command runs the whole-planet fixture.
 
 The bot still calls campaign actions directly and retries lost battles through
 save/load. Seeded campaigns are separate from new-game progression evidence;

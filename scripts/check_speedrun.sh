@@ -6,7 +6,7 @@
 # Battle losses may reload previously written saves; this is a completion
 # regression, not proof of a single uninterrupted playthrough.
 #
-# Usage: scripts/check_speedrun.sh [campaign|full|late-ecology] [--no-rewinds] [seed...]
+# Usage: scripts/check_speedrun.sh [campaign|full|ecology|late-ecology] [--no-rewinds] [seed...]
 # --no-rewinds commits to the outcome of every attack, including the approach.
 #   campaign starts after Leto's death (only its two declared setup FORCED
 #   markers are allowed; later forced progression fails)
@@ -27,7 +27,7 @@ local_root="${DUNE_LOCAL_BUILD_ROOT:-$HOME/Library/Caches/Cryogenic-local/dune-s
 run_base="${DUNE_RUN_ROOT:-$local_root/sdl-run}/speedrun"
 part=${1:-campaign}
 [ "$#" -eq 0 ] || shift
-case "$part" in campaign|full|late-ecology) ;; *) echo "FAIL speedrun: expected campaign, full or late-ecology"; exit 2 ;; esac
+case "$part" in campaign|full|ecology|late-ecology) ;; *) echo "FAIL speedrun: expected campaign, full, ecology or late-ecology"; exit 2 ;; esac
 if [ "${1:-}" = --no-rewinds ]; then
 	export DUNE_SPEEDRUN_NO_REWINDS=1
 	shift
@@ -44,7 +44,7 @@ if [ "${DUNE_SPEEDRUN_UNINTERRUPTED:-0}" = 1 ] || [ "${DUNE_SPEEDRUN_REQUIRE_UNI
 fi
 
 seeds=${*:-1}
-if [ "$part" = late-ecology ]; then
+if [ "$part" = late-ecology ] || [ "$part" = ecology ]; then
 	releases=${DUNE_SPEEDRUN_RELEASES:-floppy}
 else
 	releases=${DUNE_SPEEDRUN_RELEASES:-floppy cd}

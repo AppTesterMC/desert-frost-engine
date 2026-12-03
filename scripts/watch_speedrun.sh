@@ -7,10 +7,11 @@
 # show as status messages, and the full log is written to the saves folder
 # (dune-ios.log). Close the window to stop; endless exits after its tour.
 #
-# Usage: scripts/watch_speedrun.sh [campaign|full|ecology|late-ecology|endless] [options]
+# Usage: scripts/watch_speedrun.sh [campaign|full|ecology|green|late-ecology|endless] [options]
 #   campaign  from Leto's death to the ending (the default; the story before is a logged shortcut)
 #   full      from a new game to the ending (engine bot, seed 1 by default)
-#   ecology   assisted whole-planet greening and the release-specific ecology outcome
+#   ecology   fresh DOS floppy campaign through natural irrigation
+#   green     assisted whole-planet greening fixture
 #   late-ecology   fresh DOS floppy campaign through native irrigation and palace victory
 #   endless   bypass the ending, recruit Liet Kynes, tour the garden and
 #             every sietch room, then finish in the palace garden
@@ -64,8 +65,8 @@ validate_seconds() {
 }
 while [ $# -gt 0 ]; do
 	case "$1" in
-		campaign|full|late-ecology) part=$1 ;;
-		green|ecology) part=green ;;
+		campaign|full|ecology|late-ecology) part=$1 ;;
+		green) part=green ;;
 		endless-tour|endless) part=endless-tour ;;
 		--release)
 			case "${2:-}" in
@@ -98,6 +99,9 @@ while [ $# -gt 0 ]; do
 	esac
 	shift
 done
+if [ "$part" = ecology ] && [ "$release" != floppy ]; then
+	part=green
+fi
 if [ "$part" = late-ecology ] && [ "$release" != floppy ]; then
 	echo "The late-ecology campaign requires --release floppy." >&2
 	exit 2
@@ -140,6 +144,7 @@ mkdir -p "$run_root/saves"
 {
 	printf '[scummvm]\nsavepath=%s\n' "$run_root/saves"
 	printf 'dune_speedrun=%s\ndune_speedrun_watch=%s\ndune_rng_seed=%s\n' "$part" "$pace" "$seed"
+	[ "$part" != ecology ] || printf 'dune_speedrun_no_rewinds=1\n'
 	printf 'dune_speedrun_room_wait=%s\ndune_speedrun_skip_flight_after=%s\n' "$room_wait" "$skip_flight_after"
 	printf 'dune_speedrun_pause_before=%s\ndune_speedrun_pause_after=%s\n' "$pause_before" "$pause_after"
 	[ "$music" = 1 ] || printf 'dune_no_music=1\n'

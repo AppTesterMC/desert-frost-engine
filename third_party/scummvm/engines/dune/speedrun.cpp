@@ -965,7 +965,8 @@ void GameScreen::speedrunTravel(uint place) {
 	if (_quitRequested)
 		return;
 	// The Emperor does not wait: a pending demand is served between trips.
-	if (!_speedrunShipping && !_ending && (_state.b(World::kShipmentFlags) & 0x10))
+	if (!(place == 1 && _world.friendlyPlace(1)) && !_speedrunShipping && !_ending &&
+			(_state.b(World::kShipmentFlags) & 0x10))
 		speedrunShipment();
 }
 
@@ -984,6 +985,26 @@ void GameScreen::speedrunConverse() {
 			// ACCEPT Duncan's spice deals and Stilgar's launch of the final
 			// attack; REFUSE the rest (the Water of Life: the route never drinks).
 			const bool yes = _talkWho == 3 || _state.b(kFinalStage) == 5;
+			if (_talkWho == 3 && _world.floppy() && ConfMan.get("dune_speedrun") == "ecology" &&
+					(_state.b(World::kShipmentFlags) & 0x10)) {
+				const uint demand = _state.w(World::kDemand);
+				uint target = 0;
+				int best = 0;
+				for (uint index = 1; demand && index < 4; ++index) {
+					const uint offer = _state.w(World::kOffers + 2 * index);
+					if (offer <= demand || offer > _state.w(World::kSpiceStock))
+						continue;
+					const uint ratio = offer * 128 / demand;
+					const int extraDays = ratio >= 192 ? 2 : ratio > 128 ? 1 : 0;
+					const int value = extraDays * 500 - (int)(offer - demand);
+					if (value > best) {
+						best = value;
+						target = index;
+					}
+				}
+				if (_state.b(World::kArguing) < target && speedrunClickRow(kRowBargain, 3, "ask Duncan for another shipment offer"))
+					continue;
+			}
 			if (!speedrunClickRow(kRowBargain, yes ? 1 : 2, nullptr)) {
 				if (!_quitRequested)
 					speedrunLog("BLOCKED requested dialogue answer is missing or disabled");
@@ -1428,6 +1449,20 @@ void GameScreen::speedrunStory() {
 		static const uint kGurneyJessica[2] = { 4, 1 }, kJessicaHarah[2] = { 1, 8 },
 				kStilgarJessica[2] = { 5, 1 }, kStilgarChani[2] = { 5, 7 };
 		if (phase == 0x14) {
+			// Stored wind-trap water remains available after Liet teaches irrigation.
+			// Spend the ordinary days collecting it while the initial miners work.
+			if (_world.floppy() && ConfMan.get("dune_speedrun") == "ecology" && !_desert) {
+				const uint start = _world.day();
+				speedrunLog("Ecology: natural water collection before the first vision");
+				for (uint day = 0; day < 205 && speedrunAlive() && _state.b(GameState::kPhase) == 0x14; ++day) {
+					passTime(World::kSlotsPerDay - _world.timeSlot());
+					if ((day % 7) == 0) {
+						speedrunSpice();
+						speedrunKeepInTouch();
+					}
+				}
+				speedrunLog(Common::String::format("Ecology: wind traps filled during normal play from day %u to %u", start, _world.day()));
+			}
 			// The vision (item 12): everybody stays, Paul walks into the desert
 			// alone and waits for the evening.
 			speedrunCompanions(nullptr, 0);
@@ -1802,6 +1837,24 @@ void GameScreen::speedrunOrders(uint id, int job, bool harvester, int moveTo, co
 	speedrunCloseOrders();
 }
 
+bool GameScreen::speedrunEquipment(uint id, uint equipment, bool take) {
+	if (equipment >= 7 || !_world.troop(id).hired() || !speedrunOpenOrders(id))
+		return false;
+	const byte before = _world.troop(id).equipment;
+	if (!speedrunClickRow(kRowEquipment, -1, Common::String::format("troop %u, MODIFY EQUIPMENT", id).c_str()) ||
+			_mode != kTroop) {
+		speedrunCloseOrders();
+		return false;
+	}
+	const Common::Rect item = _equipRects[take ? 1 : 0][equipment];
+	if (!item.isEmpty())
+		speedrunMouseClick((item.left + item.right) / 2, (item.top + item.bottom) / 2,
+				Common::String::format("troop %u %s equipment %u", id, take ? "takes" : "leaves", equipment).c_str());
+	speedrunClickRow(kRowEquipDone, -1, nullptr);
+	speedrunCloseOrders();
+	return before != _world.troop(id).equipment;
+}
+
 void GameScreen::speedrunSpice() {
 	// Every spice troop of ours, the biggest first (the harvest grows with
 	// the men, seg000:708a).
@@ -1853,6 +1906,29 @@ void GameScreen::speedrunSpice() {
 		const int at = _world.troopPlace(id);
 		if (at < 0 || (t.occupation & 0x60) || id == World::kProspectorTroop)
 			continue; // marching, not ours to order, or not a miner
+		// A harvester multiplies the harvest by four (seg000:708a): take one
+		// here, or march to the nearest one lying free, however far.
+		// A watching ornithopter saves both men and harvester from a worm.
+		// Take one at the troop's own place or ask the native equipment-search
+		// menu to fetch one and return to this mining field.
+		if (ConfMan.hasKey("dune_speedrun") && ConfMan.get("dune_speedrun") == "ecology" &&
+				(t.equipment & 0x80) && !(t.equipment & 0x40)) {
+			byte here[7];
+			_world.placeFreeEquipment((uint)at, here);
+			if (here[1] && speedrunEquipment(id, 1, true)) {
+				speedrunLog(Common::String::format("troop %u takes an ornithopter at place %d to watch for worms", id, at));
+			} else if (speedrunOpenOrders(id)) {
+				const bool search = speedrunClickRow(kRowTroopOccupation, -1,
+						Common::String::format("troop %u, CHANGE TROOP OCCUPATION", id).c_str()) &&
+						speedrunClickRow(kRowSearchEquipment, -1,
+						Common::String::format("troop %u, GO & SEARCH FOR EQUIPMENT", id).c_str());
+				speedrunCloseOrders();
+				if (search && (_world.troop(id).occupation & 0x0f) == 3) {
+					speedrunLog(Common::String::format("troop %u searches for an ornithopter through the native equipment menu", id));
+					continue;
+				}
+			}
+		}
 		// A harvester multiplies the harvest by four (seg000:708a): take one
 		// here, or march to the nearest one lying free, however far.
 		if (!(t.equipment & 0x80)) {
@@ -2317,10 +2393,11 @@ void GameScreen::speedrunFinalAttack() {
 		speedrunLog("BLOCKED the ending did not start in the Baron's hall");
 }
 
-void GameScreen::speedrunLateCampaignEcology() {
-	// Complete the fort campaign first to pause imperial demands while the
-	// irrigation troop grows vegetation to the Harkonnen palace.
-	speedrunLog("Late-campaign ecology: military last-fort victory then ecology growth");
+void GameScreen::speedrunEcologyCampaign(bool conquerForts) {
+	// Both paths earn the ecology unlock and establish irrigation through play.
+	// Only the late variant completes the ordinary fort campaign.
+	speedrunLog(conquerForts ? "Late-campaign ecology: military last-fort victory then ecology growth" : "Ecology: fresh campaign through native irrigation");
+	const char *route = conquerForts ? "Late-campaign ecology" : "Ecology";
 	bool ecologyServiceFailed = false;
 	uint spiceServiceDay = _world.day();
 
@@ -2333,7 +2410,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 					!(_state.w(GameState::kPersonsWith) & (1 << 7)) && chani.locationPlusOne == place + 1;
 			if (!curingHere) {
 				if (!speedrunMeet(7) || !speedrunCompanion(7, true)) {
-					speedrunLog("BLOCKED late-campaign ecology: could not bring Chani to the epidemic");
+					speedrunLog(Common::String::format("BLOCKED %s: could not bring Chani to the epidemic", route));
 					ecologyServiceFailed = true;
 					return;
 				}
@@ -2341,14 +2418,14 @@ void GameScreen::speedrunLateCampaignEcology() {
 						(_world.currentLocation() != place || _desert); ++trip)
 					speedrunTravel(place);
 				if (_world.currentLocation() != place || _desert) {
-					speedrunLog("BLOCKED late-campaign ecology: could not reach epidemic site");
+					speedrunLog(Common::String::format("BLOCKED %s: could not reach epidemic site", route));
 					ecologyServiceFailed = true;
 					return;
 				}
 				const Character harah = _world.character(8);
 				if (harah.locationPlusOne == place + 1 && harah.room == 2) {
 					if (!speedrunMeet(8) || !speedrunCompanion(8, true)) {
-						speedrunLog("BLOCKED late-campaign ecology: could not ask Harah to leave");
+						speedrunLog(Common::String::format("BLOCKED %s: could not ask Harah to leave", route));
 						ecologyServiceFailed = true;
 						return;
 					}
@@ -2357,14 +2434,14 @@ void GameScreen::speedrunLateCampaignEcology() {
 				}
 				speedrunEnterRoom(2, true);
 				if (!speedrunCompanion(7, false) || _state.b(GameState::kPhase) != 0x5d) {
-					speedrunLog("BLOCKED late-campaign ecology: could not leave Chani to cure the Fremen");
+					speedrunLog(Common::String::format("BLOCKED %s: could not leave Chani to cure the Fremen", route));
 					ecologyServiceFailed = true;
 					return;
 				}
 			}
 			if (_world.currentLocation() == place)
 				speedrunEnterRoom(1, true);
-			speedrunLog(Common::String::format("Late-campaign ecology: Chani cures epidemic at sietch %u", place));
+			speedrunLog(Common::String::format("%s: Chani cures epidemic at sietch %u", route, place));
 			for (uint slot = 0; slot < 32 && _world.illTroopAt(place) && !_ending && !_quitRequested && !ecologyServiceFailed; ++slot) {
 				passTime(1);
 				if ((_state.b(World::kShipmentFlags) & 0x10) &&
@@ -2372,7 +2449,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 					speedrunShipment();
 			}
 			if (_world.illTroopAt(place)) {
-				speedrunLog("BLOCKED late-campaign ecology: epidemic cure did not finish");
+				speedrunLog(Common::String::format("BLOCKED %s: epidemic cure did not finish", route));
 				ecologyServiceFailed = true;
 				return;
 			}
@@ -2380,7 +2457,26 @@ void GameScreen::speedrunLateCampaignEcology() {
 		}
 	};
 
+	Common::Array<uint> extraWorkers;
+	Common::Array<bool> contacted;
+	contacted.resize(World::kTroops + 1, false);
 	auto advanceEcologySlot = [&](uint contactWorker) {
+		if (!conquerForts && contactWorker) {
+			const int place = _world.troopPlace(contactWorker);
+			if (place >= 0 && (_world.location(place).status & 1)) {
+				const Location l = _world.location(place);
+				Common::Array<uint> growers;
+				_world.troopsAt(place, growers);
+				for (uint k = 0; k < growers.size(); ++k) {
+					const uint id = growers[k];
+					const Troop t = _world.troop(id);
+					if (!t.hired() || t.harkonnen() || (t.occupation & 0x60) || (t.occupation & 15) != Troop::kIrrigation)
+						continue;
+					if ((l.water < 12 && (t.equipment & 2)) || (l.water >= 12 && !(t.equipment & 2)))
+						speedrunEquipment(id, 6, l.water >= 12);
+				}
+			}
+		}
 		const uint previousDay = _world.day();
 		passTime(1);
 		cureEpidemic();
@@ -2397,13 +2493,70 @@ void GameScreen::speedrunLateCampaignEcology() {
 					const bool done = opened && speedrunClickRow(kRowEquipDone, -1, nullptr);
 					speedrunCloseOrders();
 					if (done && !(_world.troop(contactWorker).occupation & Troop::kStopped))
-						speedrunLog(Common::String::format("Late-campaign ecology: irrigation resumes at sietch %d", place));
+						speedrunLog(Common::String::format("%s: irrigation resumes at sietch %d", route, place));
 				}
 			}
 		}
 		if (_world.day() != previousDay && _world.day() != spiceServiceDay) {
+			if (!conquerForts && _state.w(World::kDemand) > 1200 &&
+					_state.w(World::kSpiceStock) < 3u * _state.w(World::kDemand)) {
+				for (uint id = 1; id <= World::kTroops; ++id) {
+					const Troop t = _world.troop(id);
+					const int place = _world.troopPlace(id);
+					if (place < 0 || !t.hired() || t.harkonnen() || (t.occupation & 0x60) ||
+							(t.occupation & 15) != kJobTraining || id == contactWorker)
+						continue;
+					const Location l = _world.location(place);
+					if (_world.friendlyPlace(place) && (l.status & 0x43) == 0x40 && l.spiceDensity >= 0x20) {
+						speedrunOrders(id, Troop::kSpiceMining, true, -2);
+						if ((_world.troop(id).occupation & 15) == Troop::kSpiceMining)
+							speedrunLog(Common::String::format("Ecology: local troop %u works the remaining spice at %u", id, place));
+					}
+				}
+			}
 			speedrunSpice();
 			spiceServiceDay = _world.day();
+			for (uint k = 0; k < extraWorkers.size(); ++k) {
+				const uint id = extraWorkers[k];
+				const Troop t = _world.troop(id);
+				const int at = _world.troopPlace(id);
+				if (at >= 0 && (t.occupation & 0x7f) == (Troop::kIrrigation | Troop::kStopped) &&
+						_world.location((uint)at).water >= 12 && speedrunOpenOrders(id)) {
+					if (speedrunClickRow(kRowEquipment, -1, "resume irrigation"))
+						speedrunClickRow(kRowEquipDone, -1, nullptr);
+					speedrunCloseOrders();
+				}
+			}
+			if (!conquerForts && _state.b(GameState::kPhase) >= 0x60 && !_ending && !_quitRequested) {
+				if (!_state.w(GameState::kPersonsWith)) {
+					const uint guide = 5; // Stilgar can spot new places on a journey.
+					speedrunCompanions(&guide, 1);
+				}
+				speedrunExplore();
+				// Captured forts release Fremen, and returning with greater influence
+				// can win a previously visited troop's support.
+				uint recruit = 0;
+				for (uint id = 1; id <= World::kTroops; ++id) {
+					const Troop t = _world.troop(id);
+					const int at = _world.troopPlace(id);
+					if (contacted[id] || !t.id || t.hired() || t.harkonnen() || (t.occupation & 0x40) ||
+							at < 0 || _world.location(at).hidden() || !_world.friendlyPlace(at) ||
+							_world.placeInBattle(at) || !_world.troopAgreesToFollow(id))
+						continue;
+					if (!recruit || t.population > _world.troop(recruit).population)
+						recruit = id;
+				}
+				if (recruit) {
+					contacted[recruit] = true;
+					Common::Array<uint> recruits;
+					speedrunVisitPlace(_world.troopPlace(recruit), recruits);
+					for (uint k = 0; k < recruits.size(); ++k) {
+						const uint id = recruits[k];
+						if ((_world.troop(id).occupation & 0x0f) == Troop::kWaitingForOrders)
+							speedrunOrders(id, Troop::kSpiceMining, true, -2);
+					}
+				}
+			}
 			speedrunGarrison();
 			if ((_world.day() % 7) == 0) {
 				for (uint id = 1; id <= World::kTroops && !_ending && !_quitRequested; ++id) {
@@ -2434,7 +2587,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 	if (_state.b(GameState::kPhase) < 0x4f) {
 		speedrunStory();
 		if (!speedrunAlive() || (_state.b(GameState::kPhase) != 0x4f && _state.b(GameState::kPhase) != 0x50)) {
-			speedrunLog("BLOCKED late-campaign ecology: story did not reach the worm chapter");
+			speedrunLog(Common::String::format("BLOCKED %s: story did not reach the worm chapter", route));
 			return;
 		}
 	}
@@ -2448,16 +2601,16 @@ void GameScreen::speedrunLateCampaignEcology() {
 				break;
 			}
 		if (firstStop == 0xffff) {
-			speedrunLog("BLOCKED late-campaign ecology: no known sietch for first worm journey");
+			speedrunLog(Common::String::format("BLOCKED %s: no known sietch for first worm journey", route));
 			return;
 		}
 		speedrunRideWormTo((int)firstStop);
 		if (!speedrunAlive() || _state.b(GameState::kPhase) != 0x50) {
-			speedrunLog("BLOCKED late-campaign ecology: first worm journey did not advance the story");
+			speedrunLog(Common::String::format("BLOCKED %s: first worm journey did not advance the story", route));
 			return;
 		}
 	}
-	speedrunLog("Late-campaign ecology: first worm journey complete");
+	speedrunLog(Common::String::format("%s: first worm journey complete", route));
 
 	if (_state.b(GameState::kPhase) < 0x5c) {
 		if (_world.currentLocation() != 0 || _desert)
@@ -2474,7 +2627,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 				speedrunConverse();
 			}
 			if (_state.b(World::kUnread)) {
-				speedrunLog("BLOCKED late-campaign ecology: unread COMM messages could not be cleared");
+				speedrunLog(Common::String::format("BLOCKED %s: unread COMM messages could not be cleared", route));
 				return;
 			}
 		}
@@ -2487,7 +2640,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 			speedrunConverse();
 		}
 		if (!speedrunAlive() || _state.b(GameState::kPhase) < 0x51) {
-			speedrunLog("BLOCKED late-campaign ecology: Thufir's hidden-palace hint was not reached");
+			speedrunLog(Common::String::format("BLOCKED %s: Thufir's hidden-palace hint was not reached", route));
 			return;
 		}
 		if (speedrunMeet(1))
@@ -2498,7 +2651,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 		speedrunStartConversation(1);
 		speedrunConverse();
 		if (_state.b(GameState::kPhase) < 0x54) {
-			speedrunLog("BLOCKED late-campaign ecology: Jessica's hidden-door line did not open the greenhouse");
+			speedrunLog(Common::String::format("BLOCKED %s: Jessica's hidden-door line did not open the greenhouse", route));
 			return;
 		}
 		if (speedrunMeet(7))
@@ -2509,7 +2662,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 		speedrunStartConversation(7);
 		speedrunConverse();
 		if (_state.b(GameState::kPhase) < 0x55) {
-			speedrunLog("BLOCKED late-campaign ecology: Chani's greenhouse line did not reveal Liet's location");
+			speedrunLog(Common::String::format("BLOCKED %s: Chani's greenhouse line did not reveal Liet's location", route));
 			return;
 		}
 		speedrunTravel(World::kBulbPlace);
@@ -2517,7 +2670,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 		speedrunEnterRoom(kynesRoom, true);
 		speedrunConverse();
 		if (_state.b(GameState::kPhase) < 0x58) {
-			speedrunLog("BLOCKED late-campaign ecology: Liet Kynes was not met through the story");
+			speedrunLog(Common::String::format("BLOCKED %s: Liet Kynes was not met through the story", route));
 			return;
 		}
 		speedrunEnterRoom(2, true);
@@ -2526,10 +2679,10 @@ void GameScreen::speedrunLateCampaignEcology() {
 			speedrunConverse();
 		}
 		if (_state.b(GameState::kPhase) < 0x5c) {
-			speedrunLog("BLOCKED late-campaign ecology: Liet's bulb discussion did not unlock ecology jobs");
+			speedrunLog(Common::String::format("BLOCKED %s: Liet's bulb discussion did not unlock ecology jobs", route));
 			return;
 		}
-		speedrunLog("Late-campaign ecology: ecology jobs unlocked through Liet Kynes");
+		speedrunLog(Common::String::format("%s: ecology jobs unlocked through Liet Kynes", route));
 	}
 
 	// === Part 3: Cure epidemic + ecology setup (bulbs, wind trap, irrigation start) ===
@@ -2539,7 +2692,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 	}
 	cureEpidemic();
 	if (ecologyServiceFailed) {
-		speedrunLog("BLOCKED late-campaign ecology: epidemic cure failed before ecology setup");
+		speedrunLog(Common::String::format("BLOCKED %s: epidemic cure failed before ecology setup", route));
 		return;
 	}
 	speedrunSpice();
@@ -2558,49 +2711,78 @@ void GameScreen::speedrunLateCampaignEcology() {
 	}
 	if (!worker) {
 		const Location nursery = _world.location(World::kBulbPlace);
-		uint nearest = 0xffff;
-		for (uint id = 1; id <= World::kTroops; ++id) {
-			const Troop t = _world.troop(id);
-			const int at = _world.troopPlace(id);
-			if (!t.id || !t.hired() || t.harkonnen() || (t.occupation & 0x60) ||
-					id == World::kProspectorTroop || (t.equipment & 0x80) || at < 0 ||
-					!_world.friendlyPlace((uint)at) ||
-					((t.occupation & 0x0f) != Troop::kSpiceMining &&
-					 (t.occupation & 0x0f) != Troop::kWaitingForOrders))
-				continue;
-			const Location from = _world.location((uint)at);
-			const uint distance = _world.cellDistance(from.longitude, from.latitude,
-					nursery.longitude, nursery.latitude);
-			if (distance < nearest) {
-				nearest = distance;
-				worker = id;
+		for (uint pass = 0; pass < 2 && !worker; ++pass) {
+			uint nearest = 0xffff;
+			for (uint id = 1; id <= World::kTroops; ++id) {
+				const Troop t = _world.troop(id);
+				const int at = _world.troopPlace(id);
+				const byte job = t.occupation & 0x0f;
+				if (!t.id || !t.hired() || t.harkonnen() || (t.occupation & 0x60) ||
+						id == World::kProspectorTroop || (t.equipment & 0x80) || at < 0 ||
+						!_world.friendlyPlace((uint)at) ||
+						(pass == 0 ? (job != Troop::kSpiceMining && job != Troop::kWaitingForOrders) : job != kJobTraining))
+					continue;
+				const Location from = _world.location((uint)at);
+				const uint distance = _world.cellDistance(from.longitude, from.latitude,
+						nursery.longitude, nursery.latitude);
+				if (distance < nearest) {
+					nearest = distance;
+					worker = id;
+				}
 			}
 		}
 		if (worker) {
-			speedrunLog(Common::String::format("Late-campaign ecology: troop %u moves to Sihaya-Tuek to grow bulbs", worker));
+			speedrunLog(Common::String::format("%s: troop %u moves to Sihaya-Tuek to grow bulbs", route, worker));
 			speedrunOrders(worker, -1, false, World::kBulbPlace);
 			for (uint slot = 0; slot < 2048 && !_ending && !_quitRequested && !ecologyServiceFailed &&
 					(_world.troop(worker).occupation & 0x40); ++slot)
 				advanceEcologySlot(worker);
 			if (!speedrunAlive() || _world.troopPlace(worker) != World::kBulbPlace) {
-				speedrunLog("BLOCKED late-campaign ecology: worker did not reach Sihaya-Tuek");
+				speedrunLog(Common::String::format("BLOCKED %s: worker did not reach Sihaya-Tuek", route));
 				return;
 			}
 		}
 	}
 	if (!worker) {
-		speedrunLog("BLOCKED late-campaign ecology: no ecology troop available at Sihaya-Tuek");
+		speedrunLog(Common::String::format("BLOCKED %s: no ecology troop available at Sihaya-Tuek", route));
 		return;
 	}
 	if (!_world.location(World::kBulbPlace).bulbs) {
 		speedrunOrders(worker, Troop::kIrrigation, false, -2);
-		speedrunLog(Common::String::format("Late-campaign ecology: troop %u starts bulb-growing job at Sihaya-Tuek", worker));
+		speedrunLog(Common::String::format("%s: troop %u starts bulb-growing job at Sihaya-Tuek", route, worker));
+		Common::Array<uint> nurseryCrew;
+		if (!conquerForts) {
+			for (uint id = 1; id <= World::kTroops && nurseryCrew.size() < 4; ++id) {
+				const Troop t = _world.troop(id);
+				if (id == worker || !t.id || !t.hired() || t.harkonnen() || (t.occupation & 0x60) ||
+						(t.occupation & 15) != kJobTraining || id == World::kProspectorTroop)
+					continue;
+				speedrunOrders(id, -1, false, World::kBulbPlace);
+				if ((_world.troop(id).occupation & 0x40) || _world.troopPlace(id) == World::kBulbPlace)
+					nurseryCrew.push_back(id);
+			}
+		}
 		for (uint slot = 0; slot < 2048 && !_ending && !_quitRequested && !ecologyServiceFailed &&
-				!_world.location(World::kBulbPlace).bulbs; ++slot)
+				!_world.location(World::kBulbPlace).bulbs; ++slot) {
+			for (uint k = 0; k < nurseryCrew.size(); ++k) {
+				const uint id = nurseryCrew[k];
+				if (_world.troopPlace(id) == World::kBulbPlace && !(_world.troop(id).occupation & 0x40) &&
+						(_world.troop(id).occupation & 15) == kJobTraining) {
+					speedrunOrders(id, Troop::kIrrigation, false, -2);
+					speedrunLog(Common::String::format("Ecology: troop %u joins the bulb nursery", id));
+				}
+			}
 			advanceEcologySlot(worker);
+		}
+		for (uint k = 0; k < nurseryCrew.size(); ++k) {
+			const uint id = nurseryCrew[k];
+			if (_world.troopPlace(id) == World::kBulbPlace && !(_world.troop(id).occupation & 0x40))
+				speedrunOrders(id, kJobTraining, false, -2);
+		}
+
 	}
 	if (!speedrunAlive() || !_world.location(World::kBulbPlace).bulbs) {
-		speedrunLog("BLOCKED late-campaign ecology: bulb-growing job did not produce bulbs");
+		speedrunLog(Common::String::format("BLOCKED %s: bulb-growing job did not produce bulbs", route));
 		return;
 	}
 	if (!(_world.troop(worker).equipment & 0x02) && speedrunOpenOrders(worker)) {
@@ -2613,30 +2795,46 @@ void GameScreen::speedrunLateCampaignEcology() {
 		speedrunCloseOrders();
 	}
 	if (!(_world.troop(worker).equipment & 0x02)) {
-		speedrunLog("BLOCKED late-campaign ecology: worker could not take bulbs through MODIFY EQUIPMENT");
+		speedrunLog(Common::String::format("BLOCKED %s: worker could not take bulbs through MODIFY EQUIPMENT", route));
 		return;
 	}
-	speedrunLog(Common::String::format("Late-campaign ecology: troop %u takes bulbs at day %u", worker, _world.day()));
+	speedrunLog(Common::String::format("%s: troop %u takes bulbs at day %u", route, worker, _world.day()));
 
-	const Location palace = _world.location(1);
 	int target = -1;
-	uint bestDistance = 0xffff;
-	for (uint i = 2; i < _world.locationCount(); ++i) {
-		const Location l = _world.location(i);
-		if (!_world.friendlyPlace(i) || !l.isSietch() || l.hidden() || (l.status & 0x01))
-			continue;
-		uint nearest = 0xffff;
-		for (int north = 0; north <= 82; north += 2) {
-			const int lat = MAX(-82, (int)l.latitude - north);
-			nearest = MIN(nearest, _world.cellDistance(l.longitude, (int16)lat, palace.longitude, palace.latitude));
+	if (conquerForts) {
+		const Location palace = _world.location(1);
+		uint bestDistance = 0xffff;
+		for (uint i = 2; i < _world.locationCount(); ++i) {
+			const Location l = _world.location(i);
+			if (!_world.friendlyPlace(i) || !l.isSietch() || l.hidden() || (l.status & 0x01))
+				continue;
+			uint nearest = 0xffff;
+			for (int north = 0; north <= 82; north += 2) {
+				const int lat = MAX(-82, (int)l.latitude - north);
+				nearest = MIN(nearest, _world.cellDistance(l.longitude, (int16)lat, palace.longitude, palace.latitude));
+			}
+			if (nearest < bestDistance) {
+				bestDistance = nearest;
+				target = (int)i;
+			}
 		}
-		if (nearest < bestDistance) {
-			bestDistance = nearest;
-			target = (int)i;
+	} else {
+		int fastest = 0x7fff;
+		for (uint i = 2; i < _world.locationCount(); ++i) {
+			const Location field = _world.location(i);
+			if (!_world.friendlyPlace(i) || !field.isSietch() || field.hidden() || (field.status & 0x01))
+				continue;
+			const int steps = _world.irrigationStepsToPlace(i, 1);
+			if (steps >= 0 && _world.raidSource(i) < 0 && steps < fastest) {
+				fastest = steps;
+				target = (int)i;
+			}
 		}
+		if (target >= 0)
+			speedrunLog(Common::String::format("Ecology: chose sietch %d, %d native growth steps to the palace", target, fastest));
 	}
 	if (target < 0) {
-		speedrunLog("BLOCKED late-campaign ecology: no friendly sietch can host a wind trap");
+		speedrunLog(Common::String::format("BLOCKED %s: no friendly sietch can host a wind trap", route));
 		return;
 	}
 	if (_world.troopPlace(worker) != target) {
@@ -2646,17 +2844,19 @@ void GameScreen::speedrunLateCampaignEcology() {
 			advanceEcologySlot(worker);
 	}
 	if (!speedrunAlive() || _world.troopPlace(worker) != target) {
-		speedrunLog(Common::String::format("BLOCKED late-campaign ecology: worker %u did not reach sietch %d", worker, target));
+		speedrunLog(Common::String::format("BLOCKED %s: worker %u did not reach sietch %d", route, worker, target));
 		return;
 	}
-	if (!(_world.location((uint)target).status & 0x20)) {
+	if (_world.location((uint)target).status & 0x20) {
+		speedrunLog(Common::String::format("%s: using the existing wind-trap at sietch %d", route, target));
+	} else {
 		speedrunOrders(worker, Troop::kWindTrap, false, -2);
 		for (uint slot = 0; slot < 2048 && !_ending && !_quitRequested && !ecologyServiceFailed &&
 				!(_world.location((uint)target).status & 0x20); ++slot)
 			advanceEcologySlot(worker);
 	}
 	if (!speedrunAlive() || !(_world.location((uint)target).status & 0x20)) {
-		speedrunLog("BLOCKED late-campaign ecology: wind trap assembly did not finish");
+		speedrunLog(Common::String::format("BLOCKED %s: wind trap assembly did not finish", route));
 		return;
 	}
 	if ((_world.troop(worker).occupation & 0x0f) != Troop::kIrrigation)
@@ -2665,52 +2865,118 @@ void GameScreen::speedrunLateCampaignEcology() {
 			!(_world.location((uint)target).status & 0x01); ++slot)
 		advanceEcologySlot(worker);
 	if (!speedrunAlive() || !(_world.location((uint)target).status & 0x01)) {
-		speedrunLog("BLOCKED late-campaign ecology: irrigation did not start vegetation at wind-trap sietch");
+		speedrunLog(Common::String::format("BLOCKED %s: irrigation did not start vegetation at wind-trap sietch", route));
 		return;
 	}
-	speedrunLog(Common::String::format("Late-campaign ecology: irrigation running at sietch %d, troop %u, day %u; starting military campaign",
-			target, worker, _world.day()));
+	if (!conquerForts) {
+		// Additional troops use their own bulbs and water. Keep the primary
+		// crop growing while they travel to spare wind traps.
+		Common::Array<bool> assigned;
+		assigned.resize(World::kTroops + 1, false);
+		for (uint attempt = 0; attempt < World::kTroops && speedrunAlive(); ++attempt) {
+			int field = -1;
+			for (uint i = 2; i < _world.locationCount(); ++i) {
+				const Location candidate = _world.location(i);
+				if (!candidate.isSietch() || candidate.hidden() || !_world.friendlyPlace(i) ||
+						(candidate.status & 0x23) != 0x20 || candidate.water < 24 || _world.raidSource(i) >= 0)
+					continue;
+				Common::Array<uint> residents;
+				_world.troopsAt(i, residents);
+				bool mining = false;
+				for (uint j = 0; j < residents.size(); ++j)
+					mining |= (_world.troop(residents[j]).occupation & 15) == Troop::kSpiceMining;
+				if (!(candidate.status & 0x40) || candidate.spiceDensity >= 0x20)
+					continue; // Irrigation erases the entire remaining spice field.
+				const bool spent = (candidate.status & 0x40) && candidate.spiceDensity < 0x10;
+				const Location previous = _world.location(field >= 0 ? field : i);
+				const bool previousSpent = (previous.status & 0x40) && previous.spiceDensity < 0x10;
+				if (!mining && (field < 0 || (spent && !previousSpent) ||
+						(spent == previousSpent && candidate.water > previous.water)))
+					field = (int)i;
+			}
+			if (attempt < 2)
+				field = target;
+			uint spare = 0;
+			for (uint id = 1; field >= 0 && id <= World::kTroops; ++id) {
+				const Troop t = _world.troop(id);
+				if (assigned[id] || !t.id || !t.hired() || t.harkonnen() || (t.occupation & 0x60) ||
+						(t.occupation & 15) != kJobTraining || id == worker || (t.equipment & 0x80))
+					continue;
+				if (!spare || t.ecologySkill > _world.troop(spare).ecologySkill)
+					spare = id;
+			}
+			if (!spare)
+				break;
+			assigned[spare] = true;
+			speedrunOrders(spare, Troop::kIrrigation, false, -2);
+			auto moveGrower = [&](uint place) {
+				if (_world.troopPlace(spare) != (int)place)
+					speedrunOrders(spare, -1, false, place);
+				for (uint slot = 0; slot < 128 && speedrunAlive() && (_world.troop(spare).occupation & 0x40); ++slot)
+					advanceEcologySlot(worker);
+				return speedrunAlive() && _world.troopPlace(spare) == (int)place;
+			};
+			if (!moveGrower(World::kBulbPlace))
+				continue;
+			if (!(_world.troop(spare).equipment & 2) && !speedrunEquipment(spare, 6, true))
+				continue;
+			if (!moveGrower((uint)field))
+				continue;
+			speedrunOrders(spare, Troop::kIrrigation, false, -2);
+			extraWorkers.push_back(spare);
+			for (uint slot = 0; slot < 16 && speedrunAlive() && !(_world.location(field).status & 1); ++slot)
+				advanceEcologySlot(worker);
+			if (_world.location(field).status & 1)
+				speedrunLog(Common::String::format("Ecology: additional troop %u irrigates sietch %d alongside the palace crop", spare, field));
+		}
+	}
+	if (conquerForts) {
+		speedrunLog(Common::String::format("Late-campaign ecology: irrigation running at sietch %d, troop %u, day %u; starting military campaign",
+				target, worker, _world.day()));
+
+		speedrunCampaign(false);
+
+		if (!speedrunAlive()) {
+			speedrunLog("BLOCKED late-campaign ecology: military campaign did not survive to stage 1");
+			return;
+		}
+		if (_state.b(kFinalStage) < 1) {
+			speedrunLog(Common::String::format("BLOCKED late-campaign ecology: stage %u after campaign, expected >=1 (demands paused)",
+					_state.b(kFinalStage)));
+			return;
+		}
+		const uint postFortDay = _world.day();
+		speedrunLog(Common::String::format("Late-campaign ecology: last fort won at day %u, stage %u, demands paused, %u vegetation cells",
+				postFortDay, _state.b(kFinalStage), cropCells()));
+	} else {
+		speedrunLog(Common::String::format("Ecology: ordinary irrigation starts at sietch %d", target));
+	}
 	saveSlot(2);
 
-	speedrunCampaign(false);
-
-	if (!speedrunAlive()) {
-		speedrunLog("BLOCKED late-campaign ecology: military campaign did not survive to stage 1");
-		return;
-	}
-	if (_state.b(kFinalStage) < 1) {
-		speedrunLog(Common::String::format("BLOCKED late-campaign ecology: stage %u after campaign, expected >=1 (demands paused)",
-				_state.b(kFinalStage)));
-		return;
-	}
-	const uint postFortDay = _world.day();
-	speedrunLog(Common::String::format("Late-campaign ecology: last fort won at day %u, stage %u, demands paused, %u vegetation cells",
-			postFortDay, _state.b(kFinalStage), cropCells()));
-
-	// === Part 5: Post-stage-1 ecology growth (demands paused, unlimited time) ===
+	// Keep irrigating until the native footprint reaches the palace.
 	// Advance time until vegetation takes the palace (floppy ending) or reaches disc limit.
 	// The ecology worker continues irrigating; garrison handles raids.
 	const uint startDay = _world.day();
 	const uint initialCrop = cropCells();
 	const uint safetyDays = 10000;
 	uint day = 0;
-	speedrunLog(Common::String::format("Late-campaign ecology: growing vegetation from sietch %d, %u cells at day %u",
-			target, initialCrop, startDay));
+	speedrunLog(Common::String::format("%s: growing vegetation from sietch %d, %u cells at day %u",
+			route, target, initialCrop, startDay));
 	while (day < safetyDays && !_world.friendlyPlace(1) && !_world.vegetationAtLimit((uint)target) && !_ending && !_quitRequested && !ecologyServiceFailed) {
 		++day;
 		for (uint slot = 0; slot < World::kSlotsPerDay && !_ending && !_quitRequested && !ecologyServiceFailed && !_world.friendlyPlace(1); ++slot)
 			advanceEcologySlot(worker);
-		if (!_ending && !_quitRequested && !ecologyServiceFailed && (day % 100 == 0 || _world.vegetationAtLimit((uint)target) || _world.friendlyPlace(1))) {
+		if (!_ending && !_quitRequested && !ecologyServiceFailed && (day % (conquerForts ? 100 : 10) == 0 || _world.vegetationAtLimit((uint)target) || _world.friendlyPlace(1))) {
 			const uint cells = cropCells();
-			speedrunLog(Common::String::format("Late-campaign ecology: checkpoint day %u, %u cells (%+d from start)%s",
-					_world.day(), cells, (int)cells - (int)initialCrop,
+			speedrunLog(Common::String::format("%s: checkpoint day %u, %u cells (%+d from start)%s",
+					route, _world.day(), cells, (int)cells - (int)initialCrop,
 					_world.friendlyPlace(1) ? "; palace reached" : _world.vegetationAtLimit((uint)target) ? "; disc limit reached" : ""));
 			saveSlot(2);
 		}
 	}
 	const uint finalCrop = cropCells();
-	speedrunLog(Common::String::format("Late-campaign ecology: vegetation %u -> %u cells, days %u -> %u; %s",
-			initialCrop, finalCrop, startDay, _world.day(),
+	speedrunLog(Common::String::format("%s: vegetation %u -> %u cells, days %u -> %u; %s",
+			route, initialCrop, finalCrop, startDay, _world.day(),
 			_world.friendlyPlace(1) ? "palace reached" :
 			_world.vegetationAtLimit((uint)target) ? "disc limit reached" :
 			day == safetyDays ? "safety limit reached" : "route interrupted or ended"));
@@ -2718,7 +2984,7 @@ void GameScreen::speedrunLateCampaignEcology() {
 	if (ecologyServiceFailed || !speedrunAlive())
 		return;
 	if (!_world.friendlyPlace(1)) {
-		speedrunLog("BLOCKED late-campaign ecology: vegetation did not take the palace");
+		speedrunLog(Common::String::format("BLOCKED %s: vegetation did not take the palace", route));
 		return;
 	}
 	saveSlot(2);
@@ -2830,11 +3096,11 @@ void GameScreen::speedrun(const Common::String &part) {
 		speedrunLog("end");
 		return;
 	}
-	if (part == "late-ecology") {
+	if (part == "late-ecology" || part == "ecology") {
 		if (_world.floppy() && !_world.amiga())
-			speedrunLateCampaignEcology();
+			speedrunEcologyCampaign(part == "late-ecology");
 		else
-			speedrunLog("BLOCKED the late ecology campaign requires the DOS floppy release");
+			speedrunLog("BLOCKED the ecology campaign requires the DOS floppy release");
 		speedrunLog("end");
 		return;
 	}

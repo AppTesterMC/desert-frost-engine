@@ -514,6 +514,23 @@ Common::Array<byte> World::vegetationMap() {
 	return footprint;
 }
 
+int World::irrigationStepsToPlace(uint source, uint destination) {
+	if (source >= locationCount() || destination >= locationCount())
+		return -1;
+	const Location field = location(source);
+	const uint goal = location(destination).mapOffset;
+	for (int step = 0, latitude = field.latitude; latitude >= -82; ++step, latitude -= 2) {
+		bool covers = false;
+		forDisc(field.longitude, latitude, MIN(4 + step, 12), 0x56, [&](uint offset, byte &) {
+			if (offset == goal)
+				covers = true;
+		});
+		if (covers)
+			return step;
+	}
+	return -1;
+}
+
 bool World::vegetationAtLimit(uint index) const {
 	if (index >= locationCount())
 		return false;

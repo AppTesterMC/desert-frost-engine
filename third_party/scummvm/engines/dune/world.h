@@ -387,6 +387,8 @@ public:
 	/** Irrigated crop footprint reconstructed from the saved native disc history. */
 	Common::Array<byte> vegetationMap();
 	bool vegetationAtLimit(uint index) const;
+	/** Growth steps before natural irrigation from this field first covers another place. */
+	int irrigationStepsToPlace(uint source, uint destination);
 	/** A new game's map: MAP.HSQ as shipped, each place's cell marked with bit 6 (seg000:01a1). */
 	void resetMap();
 	/** Mark the places' cells again (bit 6) after a save's stage bits were applied. */

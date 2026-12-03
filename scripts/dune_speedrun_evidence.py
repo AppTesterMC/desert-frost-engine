@@ -44,12 +44,14 @@ def assess(text, part="full", process_exit=0, allow_order_bypasses=False,
         ": FORCED day 3: troops fetched the sietches' free weapons (time passes)" in line)]
     progression = [line for line in forced if line not in setup]
     blocked = [line for line in speedrun if "BLOCKED" in line]
-    ending = "Ecology: the palace victory scene reached its ending" if part == "late-ecology" else "step 56 OK"
+    ending = "Ecology: the palace victory scene reached its ending" if part in {"ecology", "late-ecology"} else "step 56 OK"
     endings = [line for line in speedrun if ending in line]
     declarations = [line for line in speedrun if "coverage " in line]
     player_ui_declarations = [line for line in declarations if "player-ui-v1" in line]
     player_ui_categories = _player_ui_categories(player_ui_declarations)
     player_ui_declared = bool(player_ui_declarations)
+    vegetation_captures = list(dict.fromkeys(int(n) for n in re.findall(
+        r"^Ecology: the vegetation takes place (\d+) from the Harkonnens$", text, re.MULTILINE)))
     reload_lines = []
     slot0_reload_lines = []
     for line in lines:
@@ -72,16 +74,24 @@ def assess(text, part="full", process_exit=0, allow_order_bypasses=False,
         failures.append(f"engine exited with status {process_exit}")
     if not lines:
         failures.append("fresh engine log missing or empty")
-    if part == "late-ecology":
+    if part in {"ecology", "late-ecology"}:
         required = (
-            "start (late-ecology, floppy)", "Shipments: shipped ", "bulbs grown at place ",
-            "wind-trap assembled at place ", "vegetation starts at place ",
-            "last fort won at day ", "Ecology: the vegetation takes place 1 from the Harkonnens",
+            f"start ({part}, floppy)", "Shipments: shipped ", "bulbs grown at place ",
+            "vegetation starts at place ",
+            "Ecology: the vegetation takes place 1 from the Harkonnens",
             "Story: Paul enters the Baron's hall, the end", "Scene: script 0x128f starts",
             "Credits: slideshow (16 scenes)",
         )
+        if part == "late-ecology":
+            required += ("wind-trap assembled at place ", "last fort won at day ",)
+        else:
+            required += ("Ecology: fresh campaign through native irrigation",)
+            if "wind-trap assembled at place " not in text and "using the existing wind-trap at sietch " not in text:
+                failures.append("natural irrigation has no wind-trap evidence")
+            if save_loads or "all mapped desert terrain is sprouting green" in text or "last fort won at day " in text:
+                failures.append("fresh ecology campaign used a setup, reload or late military route")
         failures.extend(f"missing ecology milestone: {token}" for token in required if token not in text)
-        growth = re.search(r"Late-campaign ecology: vegetation (\d+) -> (\d+) cells", text)
+        growth = re.search(r"(?:Late-campaign ecology|Ecology): vegetation (\d+) -> (\d+) cells", text)
         if not growth or int(growth[2]) <= int(growth[1]):
             failures.append("irrigation did not increase the vegetation footprint")
     if not endings:
@@ -151,6 +161,9 @@ def assess(text, part="full", process_exit=0, allow_order_bypasses=False,
         "blocked": blocked,
         "ending_milestones": endings,
         "forts": sum("step 33 OK" in line for line in speedrun),
+        "vegetation_captures": vegetation_captures,
+        "vegetation_forts": [place for place in vegetation_captures if place != 1],
+        "palace_taken_by_vegetation": 1 in vegetation_captures,
         "order_bypasses_explicitly_allowed": allow_order_bypasses,
         "failures": failures,
         "limitation": "The bot uses direct campaign actions and battle save/reload retries. "
@@ -162,7 +175,7 @@ def assess(text, part="full", process_exit=0, allow_order_bypasses=False,
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("log", type=Path)
-    parser.add_argument("--part", choices=["full", "campaign", "late-ecology"], default="full")
+    parser.add_argument("--part", choices=["full", "campaign", "ecology", "late-ecology"], default="full")
     parser.add_argument("--process-exit", type=int, default=0)
     parser.add_argument("--release", default="unknown")
     parser.add_argument("--seed", default="1")
@@ -190,7 +203,10 @@ def main():
     if args.json:
         args.json.write_text(json.dumps(result, indent=2) + "\n")
     if result["passed"]:
-        detail = (f"{result['forts']} forts, assisted engine completion; "
+        forts = f"{result['forts']} forts"
+        if args.part == "ecology":
+            forts = f"vegetation took {len(result['vegetation_forts'])} forts and the palace"
+        detail = (f"{forts}, assisted engine completion; "
                   f"{result['direct_order_fallbacks']} direct order fallback(s); "
                   f"player-UI completion unverified; {result['classification']}")
         if result["forced_setup_shortcuts"]:
