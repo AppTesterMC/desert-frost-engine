@@ -1,0 +1,6 @@
+wait 15000              # the story setup loads the CD throne room at phase 0x4c
+checkpoint leto-throne
+click left 160 179      # CD row 3: DUKE LETO ATREIDES (row 2 is Mixer Panel)
+wait 2500               # his line shows (or nothing happens)
+checkpoint leto-row3
+quit
