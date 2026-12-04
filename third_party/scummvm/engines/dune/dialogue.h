@@ -192,8 +192,8 @@ public:
 	void resume() { _paused = false; }
 	/** 0 Duncan and the Emperor's shipments, 1 a smuggler (ds:476d). */
 	byte bargainParty() const { return _bargainParty; }
-	/** Whether @p character's list @p list has a line to say now (no side effects). */
-	bool hasLine(uint character, uint list, byte mask) const;
+	/** Test the candidate speaker's conditions without committing a line or its event. */
+	bool hasLine(uint character, uint list, byte mask);
 	/** Where the walk stands, to go on after an interruption (the Water of Life's room scan). */
 	struct Position {
 		uint character = 0, list = 0, searchOffset = 0;
@@ -248,6 +248,7 @@ public:
 	void finishPending();
 
 private:
+	void stageSpeakerForConditions(uint character);
 	bool findEntry();
 	void finishEntry();
 	void applyAction(const Dialogue::Entry &entry, bool wasSaid);
