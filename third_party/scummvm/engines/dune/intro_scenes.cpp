@@ -51,6 +51,12 @@
 
 namespace Dune {
 
+// The original's 4x4 dissolve order (Effects.swift pixelTransitionOffsets).
+const byte kDissolveOrder[16][2] = {
+	{ 1, 1 }, { 0, 3 }, { 3, 2 }, { 2, 0 }, { 0, 1 }, { 2, 3 }, { 0, 0 }, { 1, 2 },
+	{ 3, 0 }, { 1, 3 }, { 2, 1 }, { 3, 3 }, { 2, 2 }, { 1, 0 }, { 3, 1 }, { 0, 2 }
+};
+
 namespace {
 
 bool isFastCapture() {
@@ -59,12 +65,6 @@ bool isFastCapture() {
 	return (isDumpRun() && !dumpEveryMillis()) || isDuneFastHarness() ||
 		   (ConfMan.hasKey("dune_speedrun") && !ConfMan.hasKey("dune_speedrun_watch"));
 }
-
-// The original's 4x4 dissolve order (Effects.swift pixelTransitionOffsets).
-const byte kDissolveOrder[16][2] = {
-	{ 1, 1 }, { 0, 3 }, { 3, 2 }, { 2, 0 }, { 0, 1 }, { 2, 3 }, { 0, 0 }, { 1, 2 },
-	{ 3, 0 }, { 1, 3 }, { 2, 1 }, { 3, 3 }, { 2, 2 }, { 1, 0 }, { 3, 1 }, { 0, 2 }
-};
 
 // Colour 63 with the original's 127 offset: the desert floor under a sky.
 const byte kDesertFloor = 190;

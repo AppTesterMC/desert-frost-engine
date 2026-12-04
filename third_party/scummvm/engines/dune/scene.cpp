@@ -42,6 +42,7 @@
 #include "dune/dialogue.h"
 #include "dune/harness.h"
 #include "dune/hnm.h"
+#include "dune/intro.h"
 #include "dune/music.h"
 #include "dune/palace.h"
 #include "dune/resource.h"
@@ -714,6 +715,67 @@ void GameScreen::spiralPresent(uint32 actionTime) {
 	_system->updateScreen();
 }
 
+void GameScreen::dissolveSietchExit(uint32 clickTime) {
+	// Floppy segvga:2c4a and 2c82. Clear and then copy the 152-row view
+	// in the same 4x4 order. The panel stays on screen throughout.
+	byte oldPalette[256 * 3], newPalette[256 * 3];
+	Common::Array<byte> screen(320 * 152);
+	for (int y = 0; y < 152; ++y)
+		memcpy(screen.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
+	_holdPresent = true;
+	drawRoom();
+	_holdPresent = false;
+	_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
+	_system->getPaletteManager()->setPalette(oldPalette, 0, 256);
+
+	// The click handler prepares the exterior before the first VGA write
+	// (about 55 ms). Each sweep then starts on retrace at 70 Hz. The
+	// original writes its 80 by 38 pixels in raster order; the STOSB loop
+	// takes about 1.03 ms and the MOVSB loop about 1.28 ms.
+	const uint pixels = 80 * 38;
+	const bool recording = isRecording();
+	uint written = 0;
+	recordFrame(_system, 55);
+	while (!_quitRequested) {
+		const uint elapsed = _system->getMillis() - clickTime;
+		const uint us = (CLIP<uint32>(elapsed, 55, 555) - 55) * 1000;
+		const uint step = MIN<uint>(us * 70 / 1000000, 32);
+		const uint sinceSweep = us - step * 1000000 / 70;
+		const uint sweepTime = step < 16 ? 1030 : 1280;
+		const uint end = step == 32 ? 32 * pixels :
+				step * pixels + MIN<uint>(sinceSweep, sweepTime) * pixels / sweepTime;
+		if (written < end) {
+			while (written < end) {
+				const uint grid = written / pixels, i = written % pixels;
+				if (written == 16 * pixels)
+					_system->getPaletteManager()->setPalette(newPalette, 0, 256);
+				const byte *offset = kDissolveOrder[grid % 16];
+				const uint x = (i % 80) * 4 + offset[0], y = (i / 80) * 4 + offset[1];
+				screen[y * 320 + x] = grid < 16 ? 0 : *(const byte *)_surface.getBasePtr(x, y);
+				++written;
+				// A delayed host refresh can cover several VGA retraces.
+				// Keep every completed sweep in the recorded movie.
+				if (recording && written % pixels == 0) {
+					_system->copyRectToScreen(screen.data(), 320, 0, 0, 320, 152);
+					recordFrame(_system, (grid + 1) * 1000 / 70 - grid * 1000 / 70);
+				}
+			}
+			_system->copyRectToScreen(screen.data(), 320, 0, 0, 320, 152);
+			_system->updateScreen();
+		}
+		if (step == 32)
+			break;
+		waitPumping(0);
+		const uint next = elapsed < 55 ? 55 : 55 + (step + 1) * 1000 / 70;
+		const uint delay = elapsed >= 55 && sinceSweep < sweepTime ? 1 : CLIP<int>((int)next - (int)elapsed, 1, 4);
+		_system->delayMillis(delay);
+	}
+	_system->getPaletteManager()->setPalette(newPalette, 0, 256);
+	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
+	_system->updateScreen();
+}
+
 void GameScreen::passTime(uint slots) {
 	_world.advanceTime(slots);
 	_clockStart = _system->getMillis();
@@ -796,7 +858,7 @@ const RoomRecord *GameScreen::currentRoom() const {
 	return _room >= 1 && _room <= _rooms.size() ? &_rooms[_room - 1] : nullptr;
 }
 
-void GameScreen::showRoom(uint number) {
+void GameScreen::showRoom(uint number, const uint32 *sietchExitClick) {
 	applyStory();
 	_palacePlan = false;
 	_mode = kRoom;
@@ -830,7 +892,10 @@ void GameScreen::showRoom(uint number) {
 		debugSetScene(Common::String::format("place-%u/room-%u", _world.currentLocation(), number));
 	_voiceMode = defaultVoiceMode(); // 1877: the room view restores ds:28E7
 	_panel.setHeadIndex(_state.b(GameState::kHeadIndex));
-	drawRoom();
+	if (sietchExitClick)
+		dissolveSietchExit(*sietchExitClick);
+	else
+		drawRoom();
 	headUp("room"); // draw_room_game_screen / ui_present_room_screen (CD 2db1, 189a; floppy 30ae, 1c05)
 	// Dump names: the palace keeps "room-<n>" (the regression goldens), other places carry their index.
 	dumpScreen(_system, (palace ? Common::String::format("room-%u", _room)
@@ -1867,12 +1932,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 		walkOut(exit);
 		return;
 	}
-	if (row >= 0 || arrow >= 0) {
-		// Show the pressed control for a moment, as the original does.
-		drawRoom(row, arrow);
-		_system->delayMillis(120);
-	}
-	enterRoom(exit & 0x7f);
+	enterRoom(exit & 0x7f, row, arrow);
 }
 
 bool GameScreen::roomLeaveScan(uint room) {
@@ -1924,7 +1984,16 @@ bool GameScreen::roomLeaveScan(uint room) {
 	return true;
 }
 
-void GameScreen::enterRoom(uint room) {
+void GameScreen::enterRoom(uint room, int row, int arrow) {
+	const uint32 clickTime = _system->getMillis();
+	const bool dissolve = _world.floppy() && !_world.amiga() && _world.placeType() <= Location::kSietchMax &&
+			_room != 1 && room == 1 && (!isFastCapture() || isDuneHarnessRun() || isRecording());
+	if (row >= 0 || arrow >= 0) {
+		// The sietch dissolve includes the pressed-control interval.
+		drawRoom(row, arrow);
+		if (!dissolve)
+			_system->delayMillis(120);
+	}
 	if (!roomLeaveScan(room))
 		return;
 	// Amiga hunk0:57fc..5820: only entering from exterior room 1
@@ -1951,7 +2020,7 @@ void GameScreen::enterRoom(uint room) {
 	}
 	_state.setB(0x0c, (byte)room);
 	_state.setB(0x23, 5);
-	showRoom(room);
+	showRoom(room, dissolve ? &clickTime : nullptr);
 	if (_mode == kRoom)
 		roomEntryScan();
 }

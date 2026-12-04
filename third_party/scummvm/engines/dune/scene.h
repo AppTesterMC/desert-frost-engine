@@ -112,7 +112,7 @@ public:
 	/** A new game: the executable's initial data, then the throne room. */
 	void startNewGame();
 	/** Show a room of the current place (1-based in its room table; also used by dump runs). */
-	void showRoom(uint number);
+	void showRoom(uint number, const uint32 *sietchExitClick = nullptr);
 	/** Kept for the palace dumps: the palace rooms are numbered as in palace.h. */
 	void showPalaceRoom(uint number) { showRoom(number); }
 	/** Fly to a place and land in its entrance. */
@@ -514,7 +514,7 @@ private:
 	void speedrunGarrison(const Common::Array<uint> *busy = nullptr);
 	void speedrunKeepInTouch();
 	/** Walk into a room of the place (seg000:3f27): the entry lines may speak. */
-	void enterRoom(uint room);
+	void enterRoom(uint room, int row = -1, int arrow = -1);
 	/** The room-leave scan (CD 3faa-3fc2, 36d3): false when a person's line stops the move. */
 	bool roomLeaveScan(uint room);
 	bool _speedrunRecruited = false;
@@ -669,6 +669,7 @@ private:
 	void updateSkyBlend(uint32 now);
 	void spiralPresent(uint32 actionTime);
 	uint32 roomSpiralMillis(uint steps) const;
+	void dissolveSietchExit(uint32 clickTime);
 	void waitPumping(uint32 millis);
 	uint _lastProbeStep = 0xffff; ///< the CD flight's probe, logged once a step
 	bool _waitingBlend = false; ///< the WAIT verbs blend even in a capture run
