@@ -705,6 +705,7 @@ private:
 	void drawTalk();
 	void setTalkRows();
 	bool usesDialogueStrip() const;
+	bool usesFloppyBalloon() const;
 	void layoutTalkPage();
 	void drawBubble(const Common::Array<Common::String> &lines, uint first, uint count, const Common::Rect &box, byte ink, int pad = 12);
 	uint bubbleLines() const;
@@ -802,6 +803,10 @@ private:
 	Sprite *_talkSheet;
 	Common::Array<Common::String> _talkLines;
 	Common::Rect _talkBox;
+	struct WordSpacing {
+		int advance, remainder;
+	};
+	Common::Array<WordSpacing> _talkGaps;
 	Common::Point _talkPointer = Common::Point(-1, -1);
 	uint _talkWho;       ///< the DIALOGUE group Paul talks to
 	uint _talkIdle;      ///< the head's idle animation (a Fremen's expression)

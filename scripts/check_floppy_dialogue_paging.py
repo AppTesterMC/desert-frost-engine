@@ -49,7 +49,8 @@ def displays_word(image, font, word):
         width += font[char]
     glyph_area = [(x, y, (x, y) in ink) for y in range(9) for x in range(width)]
     pixels = image.load()
-    return any(all((pixels[x + dx, y + dy] == (0, 0, 0)) == expected
+    # Both the former black ink and Leto's dark palette ink contrast with the blue tile.
+    return any(all((max(pixels[x + dx, y + dy]) < 64) == expected
                    for dx, dy, expected in glyph_area)
                for y in range(8, 105 - 8) for x in range(124, 312 - width + 1))
 

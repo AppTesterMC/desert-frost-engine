@@ -4524,6 +4524,83 @@ void GameScreen::waterOfLifeWakeUp() {
 	}
 }
 
+namespace {
+
+// Crop the native balloon's 40-pixel inner margin to preserve the compact
+// window while keeping the original tile phase and word positions.
+constexpr int kFloppyBalloonCrop = 28;
+
+struct SubtitleLine {
+	Common::Array<Common::String> words;
+	int advance, pad;
+};
+
+static void layoutSubtitleLines(const Panel &panel, const Common::String &text, int budget, Common::Array<SubtitleLine> &lines) {
+	Common::Array<Common::String> words;
+	auto commit = [&](int remaining) {
+		SubtitleLine l;
+		l.words = words;
+		const int n = (int)words.size();
+		const int leftover = MAX(remaining, 0);
+		l.advance = n > 1 ? leftover / (n - 1) + 6 : leftover + 6;
+		l.pad = n > 1 ? leftover % (n - 1) : 0;
+		lines.push_back(l);
+		words.clear();
+	};
+	int remaining = budget;
+	Common::String word;
+	for (uint i = 0; i <= text.size(); ++i) {
+		const char c = i < text.size() ? text[i] : ' ';
+		if (c != ' ' && c != '\r' && c != '\n') {
+			word += c;
+			continue;
+		}
+		if (!word.empty()) {
+			const int need = panel.textWidth(word.c_str(), false) + 6;
+			if (remaining - need >= 0) {
+				remaining -= need;
+				words.push_back(word);
+			} else if (remaining - need + 6 >= 0) {
+				words.push_back(word);
+				commit(remaining - need + 6);
+				remaining = budget;
+			} else if (!words.empty()) {
+				// At 8e5d the original restores the final word's unused trailing gap.
+				commit(remaining + 6);
+				remaining = budget - need;
+				words.push_back(word);
+			} else {
+				words.push_back(word);
+				commit(0);
+				remaining = budget;
+			}
+			word.clear();
+		}
+		if (c == '\r' && !words.empty()) {
+			commit(remaining);
+			remaining = budget;
+		}
+	}
+	if (!words.empty())
+		commit(remaining);
+	bool justify = true;
+	for (uint i = 0; i < lines.size(); ++i)
+		if (lines[i].advance >= 0x1e)
+			justify = false;
+	for (uint i = 0; i < lines.size(); ++i) {
+		if (!justify || i + 1 == lines.size()) {
+			lines[i].advance = 6;
+			lines[i].pad = 0;
+		}
+	}
+}
+
+} // namespace
+
+bool GameScreen::usesFloppyBalloon() const {
+	return _world.floppy() && !_world.amiga() && !_visionDream;
+}
+
 bool GameScreen::usesDialogueStrip() const {
 	return !_world.floppy() && (_visionDream || (_voiceMode != 1 && !_cabinView));
 }
@@ -4545,18 +4622,49 @@ void GameScreen::layoutTalkPage() {
 	// Keep the compact windows clear of the speaker's mouth. Measure against
 	// the actual window before choosing its height and paging the text.
 	static const int16 kMouthRight[] = { 99, 105, 140, 101, 104, 114, 109, 114, 101, 113, 126, 120, 84, 86, 119, 137, 100 };
-	static const Common::Rect kBalloons[] = {
-		Common::Rect(80, 14, 296, 86), Common::Rect(80, 16, 304, 102), Common::Rect(80, 8, 312, 105)
-	};
+	struct Balloon { int top, width, height; };
+	static const Balloon kBalloons[] = { { 14, 192, 72 }, { 16, 200, 86 }, { 8, 208, 97 } };
 	const uint troop = _world.troopForPerson(_talkWho);
 	const uint head = troop ? 14 + World::fremenHead(troop) : MIN<uint>(_talkWho, 16);
+	// Per-head origin in floppy DS:28FE, shared by all three descriptors.
+	static const byte kBalloonX[] = { 96, 90, 116, 96, 100, 104, 126, 104, 106, 112, 124, 96, 80, 80, 114, 116, 90 };
+	const bool native = usesFloppyBalloon();
+	bool promoted = false;
 	for (uint i = 0; i < ARRAYSIZE(kBalloons); ++i) {
-		_talkBox = kBalloons[i];
-		_talkBox.left = MAX<int>(_talkBox.left, kMouthRight[head] + 24);
+		const Balloon &box = kBalloons[i];
+		const int left = native ? kBalloonX[head] + kFloppyBalloonCrop : MAX<int>(80, kMouthRight[head] + 24);
+		const int right = (native ? kBalloonX[head] : 104) + box.width;
+		_talkBox = Common::Rect(left, box.top, MIN<int>(320, right), box.top + box.height);
 		_talkLines.clear();
-		_panel.wrapText(_talkLastPage, _talkBox.width() - 24, false, _talkLines, true);
-		if ((int)_talkLines.size() * 10 + 32 <= _talkBox.height())
+		if (native) {
+			Common::Array<SubtitleLine> lines;
+			// DOS measures the logical descriptor width before clipping its padding at the screen edge.
+			layoutSubtitleLines(_panel, _talkLastPage, box.width - 40 - 16, lines);
+			_talkGaps.clear();
+			for (uint j = 0; j < lines.size(); ++j) {
+				Common::String line;
+				for (uint k = 0; k < lines[j].words.size(); ++k)
+					line += (k ? " " : "") + lines[j].words[k];
+				_talkLines.push_back(line);
+				_talkGaps.push_back(WordSpacing{lines[j].advance, lines[j].pad});
+			}
+		} else {
+			_panel.wrapText(_talkLastPage, _talkBox.width() - 24, false, _talkLines, true);
+		}
+		const int height = (int)_talkLines.size() * 10 + 32;
+		if (native) {
+			// Floppy 998d-99aa: after finding a fit, roll once. When the
+			// bit is set rewrap in the next descriptor and return directly.
+			if (promoted || i + 1 == ARRAYSIZE(kBalloons))
+				break;
+			if (height < _talkBox.height()) {
+				promoted = _world.lcgRandMasked(1) != 0;
+				if (!promoted)
+					break;
+			}
+		} else if (height <= _talkBox.height()) {
 			break;
+		}
 	}
 }
 
@@ -4998,6 +5106,12 @@ void GameScreen::drawTalk() {
 		}
 		copy.free();
 		}
+		const bool floppyBalloon = usesFloppyBalloon();
+		if (floppyBalloon && _talkLine < _talkLines.size()) {
+			const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
+			// DOS uses the portrait palette's ink 240 in voice-mode balloons.
+			drawBubble(_talkLines, _talkLine, count, _talkBox, 240);
+		}
 		if (_talkSheet) {
 			_talkSheet->setPalette();
 			const byte black[3] = { 0, 0, 0 };
@@ -5018,7 +5132,7 @@ void GameScreen::drawTalk() {
 			const int place = _visionDream ? _dreamPlace : _insetPlace;
 			if (place >= 0)
 				drawPlaceInset((uint)place);
-		} else if (_talkLine < _talkLines.size()) {
+		} else if (!floppyBalloon && _talkLine < _talkLines.size()) {
 			const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
 			drawBubble(_talkLines, _talkLine, count, _talkBox, _visionDream ? 240 : 0, _visionDream ? 3 : 12);
 		}
@@ -5066,7 +5180,7 @@ void GameScreen::drawTalk() {
 int GameScreen::highlightedTalkRow() const {
 	if (_sceneActive && _rowActions[0] == kRowContinue)
 		return _sceneContinueLit ? 0 : -1;
-	if (_world.floppy())
+	if (_world.amiga())
 		return -1;
 	int row, arrow;
 	_panel.hitTest(_talkPointer.x, _talkPointer.y, row, arrow);
@@ -5117,63 +5231,8 @@ void GameScreen::drawDreamSubtitle(const Common::String &text) {
 	// their nearest match in the palette on screen. The engine's text
 	// origin sits one pixel left of the original's pen (captures/cd-dream,
 	// cd-speedrun-day1 sp-20: the ink from x 16).
-	struct Line {
-		Common::Array<Common::String> words;
-		int advance, pad;
-	};
-	Common::Array<Line> lines;
-	const int budget = 320 - 16 - 16;
-	Common::Array<Common::String> words;
-	auto commit = [&](int remaining) {
-		Line l;
-		l.words = words;
-		const int n = (int)words.size();
-		const int leftover = MAX(remaining, 0);
-		l.advance = n > 1 ? leftover / (n - 1) + 6 : leftover + 6;
-		l.pad = n > 1 ? leftover % (n - 1) : 0;
-		lines.push_back(l);
-		words.clear();
-	};
-	int remaining = budget;
-	Common::String word;
-	for (uint i = 0; i <= text.size(); ++i) {
-		const char c = i < text.size() ? text[i] : ' ';
-		if (c != ' ' && c != '\r' && c != '\n') {
-			word += c;
-			continue;
-		}
-		if (!word.empty()) {
-			const int need = _panel.textWidth(word.c_str(), false) + 6;
-			if (remaining - need >= 0) {
-				remaining -= need;
-				words.push_back(word);
-			} else if (remaining - need + 6 >= 0) {
-				words.push_back(word);
-				commit(remaining - need + 6);
-				remaining = budget;
-			} else if (!words.empty()) {
-				// At 8e5d the original restores the final word's unused trailing gap.
-				commit(remaining + 6);
-				remaining = budget - need;
-				words.push_back(word);
-			} else {
-				words.push_back(word);
-				commit(0);
-				remaining = budget;
-			}
-			word.clear();
-		}
-		if (c == '\r' && !words.empty()) {
-			commit(remaining);
-			remaining = budget;
-		}
-	}
-	if (!words.empty())
-		commit(remaining);
-	bool justify = true;
-	for (uint i = 0; i < lines.size(); ++i)
-		if (!lines[i].words.empty() && lines[i].advance >= 0x1e)
-			justify = false;
+	Common::Array<SubtitleLine> lines;
+	layoutSubtitleLines(_panel, text, 320 - 16 - 16, lines);
 
 	// The speaking portrait outlines the glyphs with its palette entry 240.
 	// The vision uses its own palette and outline colour.
@@ -5181,13 +5240,12 @@ void GameScreen::drawDreamSubtitle(const Common::String &text) {
 	const int count = (int)lines.size();
 	static const int8 kAround[4][2] = { { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } };
 	for (int i = 0; i < count; ++i) {
-		const bool stretch = justify && i + 1 != count;
-		int pad = stretch ? lines[i].pad : 0;
+		int pad = lines[i].pad;
 		int x = 16;
 		const int y = 136 - 10 * (count - 1 - i);
 		for (uint w = 0; w < lines[i].words.size(); ++w) {
 			if (w) {
-				int advance = stretch ? lines[i].advance : 6;
+				int advance = lines[i].advance;
 				if (pad > 0) {
 					++advance;
 					--pad;
@@ -5232,6 +5290,7 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 	// justified as layout_subtitle_lines does (the spare width shared out
 	// between the words, the last line of a paragraph left alone) and
 	// centred vertically.
+	const bool floppyBalloon = usesFloppyBalloon();
 	if (_world.amiga()) {
 		// The Amiga's balloon is a plain box in colour 16 (0xa9b in every
 		// character sheet) with the text in colour 29 (dark red), as the
@@ -5243,13 +5302,12 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 		Graphics::ManagedSurface tiles;
 		tiles.create(box.width(), box.height(), Graphics::PixelFormat::createFormatCLUT8());
 		for (int y = 0; y < box.height(); y += 29)
-			for (int x = 0; x < box.width(); x += 33)
+			for (int x = floppyBalloon ? -kFloppyBalloonCrop : 0; x < box.width(); x += 33)
 				_panel.drawIcon(tiles, 0x1c, x, y);
 		area.copyRectToSurface(*tiles.surfacePtr(), 0, 0, Common::Rect(0, 0, box.width(), box.height()));
 		tiles.free();
 	}
-	const int lineHeight = 10, leftPad = pad, rightPad = pad;
-	const int width = box.width() - leftPad - rightPad;
+	const int lineHeight = 10;
 	int y = box.top + (box.height() - (int)count * lineHeight) / 2;
 	for (uint i = first; i < first + count && i < lines.size(); ++i, y += lineHeight) {
 		Common::String line = lines[i];
@@ -5267,16 +5325,23 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 				word += line[k];
 			}
 		}
-		const bool last = i + 1 >= lines.size() || paragraphEnd;
-		int used = 0;
-		for (uint k = 0; k < words.size(); ++k)
-			used += _panel.textWidth(words[k].c_str(), false);
-		const int gaps = (int)words.size() - 1;
-		const int space = (!last && gaps > 0) ? MAX(3, (width - used) / gaps) : _panel.textWidth(" ", false) + 1;
-		int x = box.left + leftPad;
+		int space = _panel.textWidth(" ", false) + 1;
+		uint remainder = 0;
+		if (floppyBalloon) {
+			space = _talkGaps[i].advance;
+			remainder = _talkGaps[i].remainder;
+		} else if (i + 1 < lines.size() && !paragraphEnd && words.size() > 1) {
+			int used = 0;
+			for (uint k = 0; k < words.size(); ++k)
+				used += _panel.textWidth(words[k].c_str(), false);
+			space = MAX(3, (box.width() - 2 * pad - used) / (int)(words.size() - 1));
+		}
+		int x = box.left + pad;
 		for (uint k = 0; k < words.size(); ++k) {
 			_panel.drawText(_surface, words[k].c_str(), x, y, ink, false);
 			x += _panel.textWidth(words[k].c_str(), false) + space;
+			if (k < remainder)
+				++x;
 		}
 	}
 }
