@@ -3123,10 +3123,8 @@ bool GameScreen::askHostileZone() {
 		openTalk((uint)speaker);
 		_cabinView = true;
 		_cabinWarning = true;
-		_talkLines.clear();
-		_talkLine = 0;
 		_talkLastPage = line;
-		_panel.wrapText(line, 208 - 2 * 16, false, _talkLines);
+		layoutTalkPage();
 		startTalkAnimation();
 		drawTalk();
 	} else {
@@ -3208,9 +3206,7 @@ bool GameScreen::askHostileZone() {
 				break;
 			}
 			if (row == 2 && speaker >= 0 && what != 0xffff) {
-				_talkLines.clear(); // " WHAT ? " (9ed5): the line again
-				_talkLine = 0;
-				_panel.wrapText(_talkLastPage, 208 - 2 * 16, false, _talkLines);
+				layoutTalkPage(); // " WHAT ? " (9ed5): the line again
 				drawTalk();
 			}
 		}
@@ -4468,11 +4464,8 @@ void GameScreen::advanceConversation() {
 			dumpScreen(_system, Common::String::format("talk-%u", ++_talkPage).c_str());
 			return;
 		}
-		_talkLines.clear();
-		_talkLine = 0;
 		_talkLastPage = page;
-		// The balloon's text width: the widest rect minus its paddings.
-		_panel.wrapText(page, 208 - 2 * 16, false, _talkLines);
+		layoutTalkPage();
 	}
 	// Actions 4 / 5 (seg000:a244 / a248) run when the line's last segment
 	// is drawn (sub_1A03F after sub_188D2) and open the bargaining menu
@@ -4528,6 +4521,42 @@ void GameScreen::waterOfLifeWakeUp() {
 	if (_mode == kRoom && !roomEntryScan(true)) {
 		_log.line("Story: no one speaks as Paul comes to");
 		_wakeResume.valid = false;
+	}
+}
+
+bool GameScreen::usesDialogueStrip() const {
+	return !_world.floppy() && (_visionDream || (_voiceMode != 1 && !_cabinView));
+}
+
+void GameScreen::layoutTalkPage() {
+	_talkLine = 0;
+	_talkLines.clear();
+	if (usesDialogueStrip()) {
+		_panel.wrapText(_talkLastPage, 176, false, _talkLines);
+		return;
+	}
+	if (_visionDream) {
+		// Floppy saboteur dream: the window runs from (152,17) through (316,101).
+		_talkBox = Common::Rect(152, 17, 317, 102);
+		_panel.wrapText(_talkLastPage, _talkBox.width() - 6, false, _talkLines, true);
+		return;
+	}
+
+	// Keep the compact windows clear of the speaker's mouth. Measure against
+	// the actual window before choosing its height and paging the text.
+	static const int16 kMouthRight[] = { 99, 105, 140, 101, 104, 114, 109, 114, 101, 113, 126, 120, 84, 86, 119, 137, 100 };
+	static const Common::Rect kBalloons[] = {
+		Common::Rect(80, 14, 296, 86), Common::Rect(80, 16, 304, 102), Common::Rect(80, 8, 312, 105)
+	};
+	const uint troop = _world.troopForPerson(_talkWho);
+	const uint head = troop ? 14 + World::fremenHead(troop) : MIN<uint>(_talkWho, 16);
+	for (uint i = 0; i < ARRAYSIZE(kBalloons); ++i) {
+		_talkBox = kBalloons[i];
+		_talkBox.left = MAX<int>(_talkBox.left, kMouthRight[head] + 24);
+		_talkLines.clear();
+		_panel.wrapText(_talkLastPage, _talkBox.width() - 24, false, _talkLines, true);
+		if ((int)_talkLines.size() * 10 + 32 <= _talkBox.height())
+			break;
 	}
 }
 
@@ -4981,65 +5010,17 @@ void GameScreen::drawTalk() {
 					!_talkSheet->drawAnimationFrame(0, 0, _surface.surfacePtr(), 0, 0))
 				_talkSheet->drawFrame(0, _surface.surfacePtr(), 0, 0);
 		}
-		// The three voice balloons (ds:2224): the first whose height fits
-		// (paddings 40/16/16/16, seg000:9f40). The balloon starts right of the
-		// speaker's mouth box (talking_head_mouth_box_table, ds:27fa), which
-		// is where the recording's balloons begin (Leto 135, the Fremen ~155).
-		// The three voice balloons (ds:2224): the first whose height fits
-		// (paddings 40/16/16/16, seg000:9f40). The balloon starts right of the
-		// speaker's mouth box (talking_head_mouth_box_table, ds:27fa). The
-		// user prefers these smaller balloons to the recordings' larger ones.
-		static const int16 kBalloons[3][4] = { { 80, 14, 192, 72 }, { 80, 16, 200, 86 }, { 80, 8, 208, 97 } };
-		static const int16 kMouthRight[17] = { 99, 105, 140, 101, 104, 114, 109, 114, 101, 113, 126, 120, 84, 86, 119, 137, 100 };
-		const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - MIN<uint>(_talkLine, _talkLines.size()));
-		uint b = 0;
-		while (b < 2 && (int)(count * 10 + 32) > kBalloons[b][3])
-			++b;
-		const uint troop = _visionDream && _dreamTroop ? _dreamTroop : _world.troopForPerson(_talkWho);
-		const uint head = troop ? 14 + World::fremenHead(troop) : MIN<uint>(_talkWho, 16);
-		const int left = MAX<int>(kBalloons[b][0], kMouthRight[head] + 24);
-		const Common::Rect box(left, kBalloons[b][1], MIN<int>(320, kBalloons[b][0] + kBalloons[b][2] + 24),
-				kBalloons[b][1] + kBalloons[b][3]);
-		if (_visionDream && !_world.floppy()) {
-			// The CD's text mode (voice_subtitle_mode 0): the line at the foot of
-			// the view, then action 13's window on the place (seg000:a28e).
+		if (usesDialogueStrip()) {
 			Common::String text;
 			for (uint i = 0; i < _talkLines.size(); ++i)
 				text += (i ? " " : "") + _talkLines[i];
 			drawDreamSubtitle(text);
-			if (_dreamPlace >= 0)
-				drawPlaceInset((uint)_dreamPlace);
-		} else if (_visionDream) {
-			// The floppy's dream balloon (captures/saboteurs/message): 152,17 to
-			// 316,101, the text from its left edge.
-			const Common::Rect dreamBox(152, 17, 317, 102);
-			Common::String text;
-			for (uint i = 0; i < _talkLines.size(); ++i)
-				text += (i ? " " : "") + _talkLines[i];
-			Common::Array<Common::String> narrow;
-			_panel.wrapText(text, dreamBox.width() - 2 * 3, false, narrow);
-			// The ink is colour 240, which VIS's palette makes light (floppy 2f54).
-			drawBubble(narrow, 0, MIN<uint>(bubbleLines(), narrow.size()), dreamBox, 240, 3);
-		} else if (!_world.floppy() && _voiceMode != 1 && !_cabinView) {
-			// The CD's text mode (voice_subtitle_mode 0, subtitle_setup_layout
-			// 8ccd): no balloon, the line at the foot of the view in the
-			// dream's style (cd-speedrun-day1 sp-07, sp-20 to sp-22).
-			Common::String text;
-			for (uint i = 0; i < _talkLines.size(); ++i)
-				text += (i ? " " : "") + _talkLines[i];
-			drawDreamSubtitle(text);
-			if (_insetPlace >= 0)
-				drawPlaceInset((uint)_insetPlace); // action 13 in person (a28e)
-		} else if (_talkLines.size() && _talkLine < _talkLines.size() && box.width() - 24 < 176) {
-			// Re-wrap the page to the balloon's width.
-			Common::String text;
-			for (uint i = 0; i < _talkLines.size(); ++i)
-				text += (i ? " " : "") + _talkLines[i];
-			Common::Array<Common::String> narrow;
-			_panel.wrapText(text, box.width() - 24, false, narrow);
-			drawBubble(narrow, 0, MIN<uint>(bubbleLines(), narrow.size()), box, 0);
-		} else {
-			drawBubble(_talkLines, _talkLine, count, box, 0);
+			const int place = _visionDream ? _dreamPlace : _insetPlace;
+			if (place >= 0)
+				drawPlaceInset((uint)place);
+		} else if (_talkLine < _talkLines.size()) {
+			const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
+			drawBubble(_talkLines, _talkLine, count, _talkBox, _visionDream ? 240 : 0, _visionDream ? 3 : 12);
 		}
 	}
 	setTalkRows();
@@ -6047,9 +6028,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			case kRowWhat:
 				// " WHAT ? " (seg000:9ed5): the last line again.
 				if (!_talkLastPage.empty()) {
-					_talkLines.clear();
-					_talkLine = 0;
-					_panel.wrapText(_talkLastPage, 208 - 2 * 16, false, _talkLines);
+					layoutTalkPage();
 					const bool ended = _talkEnded;
 					_talkEnded = false;
 					drawTalk();
