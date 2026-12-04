@@ -1561,6 +1561,13 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow) {
 	if (_sceneActive && _sceneContinueLit && _rowActions[0] == kRowContinue && pressedRow < 0)
 		pressedRow = 0;
 	_panel.draw(_surface, exits, pressedRow, pressedArrow, day());
+	if (_commList >= 0 && _world.floppy() && !_world.amiga()) {
+		Common::Array<byte> bytes;
+		if (_resources.load("COMM.HSQ", bytes)) {
+			Sprite console(_system, bytes);
+			drawCommReceiver(console, 1, 3); // the incoming call's settled display
+		}
+	}
 	if (_palacePlan)
 		drawPalacePlan();
 
@@ -1570,6 +1577,50 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow) {
 		return; // spiralPresent shows it
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
+}
+
+void GameScreen::drawCommReceiver(Sprite &console, uint glow, uint panelFrame) {
+	// Floppy DS:14CD. The second side panel mirrors the first.
+	Graphics::Surface *view = _surface.surfacePtr();
+	console.drawFrame(0x12, view, 156, 100);
+	console.drawFrame(0x0b + glow, view, 100, 86);
+	for (uint row = 0; row < ARRAYSIZE(_commSignalRows); ++row)
+		console.drawFrame(0x17 + _commSignalRows[row], view, 163, 103 + 3 * row);
+	console.drawFrame(0x13 + panelFrame, view, 84, 92);
+	console.drawFrame(0x13 + panelFrame, view, 221, 92, true);
+}
+
+void GameScreen::animateCommReceiver(bool incoming) {
+	if (!_world.floppy() || _world.amiga())
+		return;
+	Common::Array<byte> bytes;
+	if (!_resources.load("COMM.HSQ", bytes))
+		return;
+	Sprite console(_system, bytes);
+	const uint frames = incoming ? 20 : 13;
+	for (uint frame = 0; frame < frames; ++frame) {
+		// Floppy 2add-2b11. DL enters each burst as 0x0f; the next row
+		// rejects the previous sparkle before picking its sprite.
+		uint previous = 15;
+		for (uint row = 0; row < ARRAYSIZE(_commSignalRows); ++row) {
+			uint sprite;
+			do {
+				sprite = _world.floppyDisplayRandom(15);
+			} while (sprite == previous);
+			_commSignalRows[row] = sprite;
+			previous = sprite;
+		}
+		const uint step = frame & 7;
+		const uint glow = incoming ? 2 : 2 + MIN<uint>(step, 8 - step);
+		drawCommReceiver(console, glow, frame & 3);
+		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+		recordFrame(_system, 45);
+		if (frame == 4)
+			dumpScreen(_system, incoming ? "comm-incoming-signal" : "comm-connecting");
+		if (!isFastCapture())
+			_system->delayMillis(45); // nine 200 Hz DOS timer ticks
+	}
 }
 
 void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
@@ -1685,6 +1736,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			// its variant in ds:24).
 			byte variant = 0;
 			const byte person = _world.viewSighting((uint)_rowArguments[row], variant);
+			animateCommReceiver(false);
 			_state.setB(0x24, variant);
 			_state.setB(0xe9, person);
 			_commList = -1;
@@ -4658,7 +4710,7 @@ void GameScreen::layoutTalkPage() {
 			if (promoted || i + 1 == ARRAYSIZE(kBalloons))
 				break;
 			if (height < _talkBox.height()) {
-				promoted = _world.lcgRandMasked(1) != 0;
+				promoted = _world.floppyDisplayRandom(1) != 0;
 				if (!promoted)
 					break;
 			}

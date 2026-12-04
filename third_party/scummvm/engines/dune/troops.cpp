@@ -31,6 +31,7 @@
 #include "common/util.h"
 
 #include "dune/debug.h"
+#include "dune/resource.h"
 
 namespace Dune {
 
@@ -57,14 +58,27 @@ enum {
 } // namespace
 
 void World::seedRandom() {
-	// The executable seeds both generators from the BIOS tick count at
-	// startup (seg000:00c3), so they are not part of a save. A harness run
-	// pins them with dune_rng_seed so its checkpoints stay reproducible.
-	uint32 seed = g_system->getMillis();
-	if (ConfMan.hasKey("dune_rng_seed"))
+	const bool fixed = ConfMan.hasKey("dune_rng_seed");
+	_legacyCampaignRng = fixed && ConfMan.hasKey("dune_speedrun");
+	uint32 seed;
+	if (fixed) {
 		seed = (uint32)ConfMan.getInt("dune_rng_seed");
-	_rngA = (uint16)(seed ^ 0x1234);
-	_rngB = (uint16)((seed >> 16) ^ seed ^ 0x5a5a);
+	} else if (_resources.amiga() || _resources.segaCd()) {
+		seed = g_system->getMillis();
+	} else {
+		// DOS floppy 0ef8-0f0b and CD 00bf-00cd read the BIOS clock.
+		TimeDate time;
+		g_system->getTimeAndDate(time);
+		const uint32 seconds = (time.tm_hour * 60 + time.tm_min) * 60 + time.tm_sec;
+		seed = (uint32)((uint64)seconds * 0x1800b0 / 86400);
+	}
+	_rngA = _rngB = _floppyDisplayRng = (uint16)seed;
+	if (_legacyCampaignRng || _resources.amiga() || _resources.segaCd()) {
+		// Published bot routes replay specific game-rule sequences. An
+		// explicitly seeded campaign keeps its dice independent of drawing.
+		_rngA = (uint16)(seed ^ 0x1234);
+		_rngB = (uint16)((seed >> 16) ^ seed ^ 0x5a5a);
+	}
 }
 
 uint16 World::lcgRand() {
@@ -75,11 +89,18 @@ uint16 World::lcgRand() {
 	return (uint16)(((p >> 8) & 0xff) | (((p >> 16) & 0xff) << 8));
 }
 
-uint16 World::lcgRandMasked(uint16 mask) {
-	// rand_masked, seg000:e3b7: the same with 0xe56d on the second state.
-	const uint32 p = (uint32)_rngB * 0xe56du + 1;
-	_rngB = (uint16)p;
+static uint16 nextMaskedRandom(uint16 &state, uint16 mask) {
+	const uint32 p = (uint32)state * 0xe56du + 1;
+	state = (uint16)p;
 	return (uint16)((((p >> 8) & 0xff) | (((p >> 16) & 0xff) << 8)) & mask);
+}
+
+uint16 World::lcgRandMasked(uint16 mask) {
+	return nextMaskedRandom(_rngB, mask);
+}
+
+uint16 World::floppyDisplayRandom(uint16 mask) {
+	return nextMaskedRandom(_legacyCampaignRng ? _floppyDisplayRng : _rngB, mask);
 }
 
 int World::troopPlace(uint id) const {

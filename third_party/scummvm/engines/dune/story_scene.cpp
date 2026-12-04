@@ -340,6 +340,7 @@ void GameScreen::drawKiss() {
 
 void GameScreen::openComm(bool seen) {
 	// VIEW NEW MESSAGES (seg000:283a) / Messages already seen (283e).
+	animateCommReceiver(true);
 	_commList = seen ? 1 : 0;
 	_world.purgeArrivalVisions();
 	_mode = kRoom;

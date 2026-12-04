@@ -577,6 +577,7 @@ public:
 	/** rand (seg000:e3cc) and rand_masked (e3b7): LCGs outside the save, so a reload rerolls. */
 	uint16 lcgRand();
 	uint16 lcgRandMasked(uint16 mask);
+	uint16 floppyDisplayRandom(uint16 mask);
 	/** dune_fix_leto_loop: Leto is in no room after his death (phase 0x4c); off = as the original. */
 	void setFixLetoLoop(bool on) { _fixLetoLoop = on; }
 	bool fixLetoLoop() const { return _fixLetoLoop; }
@@ -791,7 +792,8 @@ private:
 	Common::Array<byte> _map;
 	uint16 _ecologyLfsr = 1;
 	void raiseSkill(uint id, uint skillClass, byte amount);
-	uint16 _rngA = 1, _rngB = 1;
+	uint16 _rngA = 1, _rngB = 1, _floppyDisplayRng = 1;
+	bool _legacyCampaignRng = false;
 	uint16 _itemWords = 0xe8; ///< the COMMAND id of "a spice-harvester" (setItemWords)
 	void smugglerBuy(uint record);
 	uint _roomRotations = 0; ///< landings so far, for dune_room_rotations

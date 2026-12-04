@@ -337,6 +337,8 @@ private:
 	void endScene();
 	bool maybeStartScene();
 	void openComm(bool seen);
+	void animateCommReceiver(bool incoming);
+	void drawCommReceiver(Sprite &console, uint glow, uint panelFrame);
 	/** init_room_persons at a village (seg000:3166): stage its smugglers (seg000:2318). */
 	void stageVillageSmugglers();
 	void updateRoomVars();
@@ -553,6 +555,7 @@ private:
 	uint _sceneReturnRoom = 0;
 	Common::Array<byte> _cast;      ///< the scene's explicit cast (slot -> person, 0xff empty)
 	uint _sceneKiss = 0;            ///< CHANKISS over the shot: 1 sprite 0 (scene byte 0x0a), 2 sprite 1 (0x0c)
+	byte _commSignalRows[4] = {};
 	int _commList = -1;             ///< the COMM list on the panel: 0 new, 1 seen, -1 none
 	bool _desert = false;           ///< Paul stands in the open desert (current_scene 0xff)
 	bool _visionDream = false;
