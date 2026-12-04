@@ -667,7 +667,8 @@ private:
 	void setSkyPalette(bool skyDn);
 	void skyPeriodChanged(bool blend);
 	void updateSkyBlend(uint32 now);
-	void spiralPresent();
+	void spiralPresent(uint32 actionTime);
+	uint32 roomSpiralMillis(uint steps) const;
 	void waitPumping(uint32 millis);
 	uint _lastProbeStep = 0xffff; ///< the CD flight's probe, logged once a step
 	bool _waitingBlend = false; ///< the WAIT verbs blend even in a capture run
@@ -690,6 +691,7 @@ private:
 	enum {
 		kCdFlightStepMillis = 3834, ///< 0x300 ticks: the CD's travel step (travel_pump 4f2e)
 		kSkyStepMillis = 80,   ///< 0x10 ticks of the 200.3 Hz timer (CD 3901, floppy 3b9e)
+		kFloppyWaitPrepareMillis = 53, ///< original WAIT callback to the first VGA grid at 12 MIPS
 		kSpiralStepMillis = 11 ///< transition 0x2a's step (segvga 2572: 3 counts after the previous stamp, 2-3 ticks; fitted to captures/evening)
 	};
 	void passTime(uint slots);

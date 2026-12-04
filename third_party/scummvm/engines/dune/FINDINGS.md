@@ -1656,6 +1656,18 @@ visible change comes some 17 steps in. Measured (captures/evening, one
 checkpoint every 500 ms): the spiral by 1.5 s, the first change at 3.0 s,
 the evening reached at about 6.75 s.
 
+A direct instruction trace through the English floppy WAIT FOR EVENING command
+at 12 million emulated instructions per second reproduced all 40 historical
+VGA frames in the evening capture. From the WAIT handler at 0170:135b, the
+VGA driver entered at 53.320 ms, switched from clearing to revealing at
+512.543 ms and returned at 1441.111 ms. It cleared one 8-by-8 lattice
+position first and then cleared pairs each refresh. It revealed one position
+per refresh at 70 Hz. The sky task at 0170:3bb1 ran at 1441.282 ms and
+1516.967 ms. The original task dispatcher executes an overdue callback once
+when control returns from the transition. Native state byte 0x4233 contains
+the remaining number of palette steps. The runnable engine input for this
+comparison is [floppy-evening.script](../../../../tests/regression/floppy-evening.script).
+
 ### Built
 
 - `GameScreen::skyPaletteFor` (the record), `loadSkyRecord` (the ranges),

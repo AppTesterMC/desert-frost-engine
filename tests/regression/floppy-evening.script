@@ -1,0 +1,115 @@
+# Original floppy WAIT FOR EVENING. Use dune_real_time=true and dune_rng_seed=1.
+# Original input positions the pointer 30 ms before pressing, with fixed checkpoint times.
+# The e00 through e39 frames correspond to captures/evening at 500 ms intervals.
+wait 4000
+key ESC
+wait 4000
+key ESC
+wait 15000
+wait 3000
+move 275 189
+wait 30
+click left 275 189
+wait 2970
+move 275 189
+wait 30
+click left 275 189
+wait 2970
+move 275 189
+wait 30
+click left 275 189
+wait 3970
+checkpoint front
+move 275 189
+wait 30
+click left 275 189
+wait 2970
+move 275 189
+wait 30
+click left 275 189
+wait 2970
+checkpoint desert
+move 160 179
+wait 30
+click left 160 179
+wait 470
+checkpoint e00
+wait 500
+checkpoint e01
+wait 500
+checkpoint e02
+wait 500
+checkpoint e03
+wait 500
+checkpoint e04
+wait 500
+checkpoint e05
+wait 500
+checkpoint e06
+wait 500
+checkpoint e07
+wait 500
+checkpoint e08
+wait 500
+checkpoint e09
+wait 500
+checkpoint e10
+wait 500
+checkpoint e11
+wait 500
+checkpoint e12
+wait 500
+checkpoint e13
+wait 500
+checkpoint e14
+wait 500
+checkpoint e15
+wait 500
+checkpoint e16
+wait 500
+checkpoint e17
+wait 500
+checkpoint e18
+wait 500
+checkpoint e19
+wait 500
+checkpoint e20
+wait 500
+checkpoint e21
+wait 500
+checkpoint e22
+wait 500
+checkpoint e23
+wait 500
+checkpoint e24
+wait 500
+checkpoint e25
+wait 500
+checkpoint e26
+wait 500
+checkpoint e27
+wait 500
+checkpoint e28
+wait 500
+checkpoint e29
+wait 500
+checkpoint e30
+wait 500
+checkpoint e31
+wait 500
+checkpoint e32
+wait 500
+checkpoint e33
+wait 500
+checkpoint e34
+wait 500
+checkpoint e35
+wait 500
+checkpoint e36
+wait 500
+checkpoint e37
+wait 500
+checkpoint e38
+wait 500
+checkpoint e39
+quit

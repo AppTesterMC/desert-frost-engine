@@ -630,7 +630,19 @@ void GameScreen::updateSkyBlend(uint32 now) {
 	_system->updateScreen();
 }
 
-void GameScreen::spiralPresent() {
+uint32 GameScreen::roomSpiralMillis(uint steps) const {
+	if (!_world.floppy())
+		return steps * kSpiralStepMillis;
+	// Elapsed time since the first retrace after driver entry. One clear
+	// grid precedes it. STOSB then clears two grids in the same retrace
+	// window; MOVSB reveals one. Step 131 is the final retrace.
+	if (steps < 2)
+		return 0;
+	const uint retraces = steps <= 65 ? (steps - 2) / 2 : 32 + steps - 66;
+	return retraces * 1000 / 70;
+}
+
+void GameScreen::spiralPresent(uint32 actionTime) {
 	// vga_transition 0x2a (segvga 2eea, from ui_present_room_screen at CD
 	// 0fac / the floppy's WAIT verbs): the old picture of the 152-row view
 	// goes to black, one pixel of every 8x8 block per step through a spiral
@@ -657,7 +669,18 @@ void GameScreen::spiralPresent() {
 		return;
 	_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
 	_system->getPaletteManager()->setPalette(oldPalette, 0, 256);
+	const bool floppy = _world.floppy();
+	// At 12 MIPS the original WAIT handler reaches the VGA driver in
+	// 53 ms (floppy 135b to display driver 2d71). Include the time
+	// already used for the turn simulation and scene composition.
+	const uint32 now = _system->getMillis();
+	const uint32 ready = actionTime + kFloppyWaitPrepareMillis;
+	if (floppy && (int32)(ready - now) > 0)
+		waitPumping(ready - now);
 	const uint32 start = _system->getMillis();
+	// The first pair follows the initial clear at the next VGA retrace.
+	const uint32 refreshPhase = ((start % 1000) * 70) % 1000;
+	const uint32 sync = start + ((1000 - refreshPhase) % 1000) / 70;
 	uint stepCount = 0;
 	for (uint pass = 0; pass < 2; ++pass) {
 		if (pass == 1)
@@ -670,13 +693,22 @@ void GameScreen::spiralPresent() {
 					if (at < screen.size())
 						screen[at] = pass ? *(const byte *)_surface.getBasePtr(at % 320, at / 320) : 0;
 				}
+			++stepCount;
+			const uint32 due = (floppy && stepCount > 1 ? sync : start) + roomSpiralMillis(stepCount);
+			const uint32 now = _system->getMillis();
+			if (floppy && (int32)(due - now) > 0)
+				waitPumping(due - now);
 			_system->copyRectToScreen(screen.data(), 320, 0, 0, 320, 152);
 			_system->updateScreen();
-			// Paced by the clock, as the original waits on the PIT counter.
-			const uint32 due = start + ++stepCount * kSpiralStepMillis, now = _system->getMillis();
-			if ((int32)(due - now) > 0)
-				waitPumping(due - now);
+			const uint32 presented = _system->getMillis();
+			if (!floppy && (int32)(due - presented) > 0)
+				waitPumping(due - presented);
 		}
+	}
+	if (floppy) {
+		const uint32 due = sync + roomSpiralMillis(stepCount + 1), now = _system->getMillis();
+		if ((int32)(due - now) > 0)
+			waitPumping(due - now);
 	}
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
@@ -1749,6 +1781,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			drawRoom();
 			return;
 		case kRowWait: {
+			const uint32 actionTime = _system->getMillis();
 			// WAIT FOR EVENING (seg000:0f48): to period 12 of today; WAIT FOR
 			// MORNING (0f67): to period 0 of the next day. At phase 0x14 the
 			// wait also counts as 1000 idle ticks (seg000:0f8e): the first
@@ -1793,13 +1826,17 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 				return; // the ending, or a battle
 			if (_state.b(GameState::kPhase) == 0x14)
 				_idleStart = _system->getMillis() - 5000;
-			spiralPresent();
+			spiralPresent(actionTime);
 			// The frame tasks do not run during a transition: the blend's
-			// steps start after the spiral (a capture run, which skips it,
-			// waits as long). With (target - live) / steps truncated, the
-			// first visible change comes some 17 steps later (e05, 3.0 s).
-			if (_sky.steps)
-				_sky.next = _system->getMillis() + (isFastCapture() ? 2 * 65 * kSpiralStepMillis : 0) + kSkyStepMillis;
+			// first due step runs as soon as the spiral returns. The DOS
+			// dispatcher calls the overdue task once, not once per missed
+			// interval. The remaining steps keep the normal sky cadence.
+			if (_sky.steps) {
+				if (_world.floppy())
+					_sky.next = isFastCapture() ? actionTime + kFloppyWaitPrepareMillis + roomSpiralMillis(131) : _system->getMillis();
+				else
+					_sky.next = _system->getMillis() + (isFastCapture() ? roomSpiralMillis(130) : 0) + kSkyStepMillis;
+			}
 			return;
 		}
 		default:
