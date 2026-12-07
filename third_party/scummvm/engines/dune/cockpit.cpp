@@ -107,20 +107,24 @@ bool GameScreen::cockpitPlayer(int &x, int &y) const {
 
 int GameScreen::cockpitArrow(int x, int y) const {
 	const int arrow = _map->hitArrow(x, y);
-	if (arrow >= 0 || !_world.amiga() || y >= 155)
+	if (arrow >= 0 || !_world.floppy() || y >= 155)
 		return arrow;
 	// Amiga hunk 0 11356-113dc selects a directional cursor beside the
 	// window (template 1bf06); 102ca dispatches its click to the matching
-	// nav arrow. The horizontal bands are 50 pixels, the vertical ones 25.
-	if (y >= 45 && y < 134) {
-		if (x <= 80 && 80 - x < 50)
+	// nav arrow. The floppy cockpit accepts the same 50-pixel horizontal
+	// and 25-pixel vertical bands when steering to a free-flight target.
+	Common::Rect window = windowRect();
+	if (_world.amiga())
+		window.translate(-1, 0);
+	if (y >= window.top && y < window.bottom) {
+		if (x <= window.left && window.left - x < 50)
 			return 3;
-		if (x >= 240 && x - 240 < 50)
+		if (x >= window.right && x - window.right < 50)
 			return 1;
-	} else if (x >= 80 && x < 240) {
-		if (y <= 45 && 45 - y < 25)
+	} else if (x >= window.left && x < window.right) {
+		if (y <= window.top && window.top - y < 25)
 			return 0;
-		if (y >= 134 && y - 134 < 25)
+		if (y >= window.bottom && y - window.bottom < 25)
 			return 2;
 	}
 	return -1;
@@ -489,10 +493,8 @@ void GameScreen::showSighting(uint place, byte relativeBearing) {
 	openTalk((uint)speaker);
 	_cabinView = true;
 	_cabinWarning = false;
-	_talkLines.clear();
-	_talkLine = 0;
 	_talkLastPage = line;
-	_panel.wrapText(line, 208 - 2 * 16, false, _talkLines);
+	layoutTalkPage();
 	startTalkAnimation();
 	drawTalk();
 	dumpScreen(_system, "flight-sighting");

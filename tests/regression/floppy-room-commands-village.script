@@ -1,0 +1,49 @@
+# Start in the throne room with the native post-Stilgar save in Log 1.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+click left 160 163
+wait 3000
+click left 160 163
+wait 3000
+# Leave the sietch, board the ornithopter and pan east nine times.
+click left 275 189
+wait 3500
+click left 160 171
+wait 3000
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+click left 246 90
+wait 1200
+move 152 126
+wait 1000
+click left 152 126
+# Harah holds the sighting until GO TOWARDS THIS PLACE is selected.
+wait 118000
+checkpoint village-sighting
+click left 160 163
+wait 9500
+move 20 145
+wait 350
+checkpoint village-landed
+quit

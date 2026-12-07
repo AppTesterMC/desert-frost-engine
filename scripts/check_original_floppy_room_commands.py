@@ -20,8 +20,13 @@ SAVES = {
     "comm": "c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266",
     "pages": "f10aa928a86a1763e519fd10c0fcdeacec24c5ebc4dd916d61a66dbadf5d587c",
     "companions": "68e7f17ac32898156300efe429c03630b75bb162753ea4c277ee9adcd9d5a62a",
+    "village": "224cdf96516f853f0d306fdb67b85ecc0fb43302eb30436d08e2a0875f215175",
 }
 ORIGINAL = {
+    "village": {
+        "village-sighting": "7bb8a93b867f5d2690007278e488db587747e1affaa60438827d46a9ce4d86de",
+        "village-landed": "232cad12dec88b1ff18e6d50290071f202560d5e09fcb462ea3e7b89edc6cf85",
+    },
     "worm": {
         "desert": "f0586320b93e82debcee0846276dc73f58d816b8653bf7c35bc53532e34273f3",
         "after-worm-click": "f0586320b93e82debcee0846276dc73f58d816b8653bf7c35bc53532e34273f3",
@@ -86,7 +91,7 @@ def capture(args, output):
     with (output / "console.log").open("w") as log:
         subprocess.run([binary, "-c", ini, "--no-fullscreen", f"--path={data}", "dune:dune"],
                        env=dict(os.environ, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software"),
-                       stdout=log, stderr=subprocess.STDOUT, timeout=150, check=True)
+                       stdout=log, stderr=subprocess.STDOUT, timeout=215 if args.case == "village" else 150, check=True)
     return frames
 
 
@@ -104,7 +109,7 @@ def main():
     frames = capture(args, directory) if args.binary else directory
     passed = True
     for name, expected in ORIGINAL[args.case].items():
-        actual = hashlib.sha256(command_strip(frames / (name + ".png"), args.case == "companions")).hexdigest()
+        actual = hashlib.sha256(command_strip(frames / (name + ".png"), args.case in ("companions", "village"))).hexdigest()
         print(f"{name}: {'PASS' if actual == expected else 'FAIL'} {actual}")
         passed &= actual == expected
     return int(not passed)
