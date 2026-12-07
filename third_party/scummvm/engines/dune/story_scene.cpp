@@ -889,6 +889,10 @@ void GameScreen::floppyEndingCreditsSlideshow() {
                     waitPumping(delay);
             }
         }
+        // Fading darkens the VGA output. The next sparse sprite palette still
+        // inherits the previous card's colours from the game's palette buffer.
+        if (!reveal && !_quitRequested)
+            _system->getPaletteManager()->setPalette(target, 0, 255);
     };
     const uint32 holdMillis = 3000; // 600 PIT ticks per original wait.
     for (uint scene = 0; scene < 16 && !_quitRequested; ++scene) {
