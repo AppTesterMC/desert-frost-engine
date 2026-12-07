@@ -57,6 +57,9 @@ void captureDuneCheckpoint(OSystem *system, const Common::String &name);
  */
 uint takeDuneHarnessPeriods();
 
+/** Limit a polling sleep to the next scheduled script event. */
+uint32 duneInputDelay(uint32 now, uint32 maxDelay);
+
 /** Poll real input, or the next due command from dune_input. */
 bool pollDuneEvent(OSystem *system, Common::Event &event);
 

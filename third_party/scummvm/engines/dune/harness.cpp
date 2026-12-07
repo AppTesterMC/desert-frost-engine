@@ -306,6 +306,13 @@ uint takeDuneHarnessPeriods() {
 	return n;
 }
 
+uint32 duneInputDelay(uint32 now, uint32 maxDelay) {
+	if (!g_harness.start || g_harness.next >= g_harness.steps.size())
+		return maxDelay;
+	const int32 remaining = (int32)(g_harness.start + g_harness.steps[g_harness.next].at - now);
+	return (uint32)CLIP<int32>(remaining, 0, (int32)maxDelay);
+}
+
 static bool pollInput(OSystem *system, Common::Event &event) {
 	if (!loadScript())
 		return system->getEventManager()->pollEvent(event);

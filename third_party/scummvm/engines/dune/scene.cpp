@@ -603,6 +603,23 @@ void GameScreen::skyPeriodChanged(bool blend) {
 	_log.line(Common::String::format("Sky: blending to record %u", (uint)record + 8));
 }
 
+void GameScreen::waitForNextFrame() {
+	if (!_world.floppy() || !_sky.active) {
+		_system->delayMillis(10);
+		return;
+	}
+	const uint32 now = _system->getMillis();
+	uint32 delay = duneInputDelay(now, 10);
+	if (_sky.steps)
+		delay = (uint32)CLIP<int32>((int32)(_sky.next - now), 0, (int32)delay);
+	if (delay)
+		_system->delayMillis(delay);
+	// The floppy's frame-task dispatcher presents a due palette change
+	// before the next room interaction can sample the screen.
+	if (_sky.steps)
+		updateSkyBlend(_system->getMillis());
+}
+
 void GameScreen::updateSkyBlend(uint32 now) {
 	// The step task (CD 3916 / floppy 3bb1): vga_fade_step with the steps
 	// left, then one less; it stops when the view is left (ds:46df = 0,
@@ -631,7 +648,7 @@ void GameScreen::updateSkyBlend(uint32 now) {
 	_system->updateScreen();
 }
 
-uint32 GameScreen::roomSpiralMillis(uint steps) const {
+uint32 GameScreen::roomSpiralMillis(uint steps, uint refreshRemainder) const {
 	if (!_world.floppy())
 		return steps * kSpiralStepMillis;
 	// Elapsed time since the first retrace after driver entry. One clear
@@ -640,7 +657,7 @@ uint32 GameScreen::roomSpiralMillis(uint steps) const {
 	if (steps < 2)
 		return 0;
 	const uint retraces = steps <= 65 ? (steps - 2) / 2 : 32 + steps - 66;
-	return retraces * 1000 / 70;
+	return (refreshRemainder + retraces * 1000 + 69) / 70;
 }
 
 void GameScreen::spiralPresent(uint32 actionTime) {
@@ -681,7 +698,9 @@ void GameScreen::spiralPresent(uint32 actionTime) {
 	const uint32 start = _system->getMillis();
 	// The first pair follows the initial clear at the next VGA retrace.
 	const uint32 refreshPhase = ((start % 1000) * 70) % 1000;
-	const uint32 sync = start + ((1000 - refreshPhase) % 1000) / 70;
+	// Keep the fractional time to retrace until the final rounding. A
+	// millisecond backend must never present before the nominal VGA edge.
+	const uint32 refreshRemainder = (1000 - refreshPhase) % 1000;
 	uint stepCount = 0;
 	for (uint pass = 0; pass < 2; ++pass) {
 		if (pass == 1)
@@ -695,7 +714,7 @@ void GameScreen::spiralPresent(uint32 actionTime) {
 						screen[at] = pass ? *(const byte *)_surface.getBasePtr(at % 320, at / 320) : 0;
 				}
 			++stepCount;
-			const uint32 due = (floppy && stepCount > 1 ? sync : start) + roomSpiralMillis(stepCount);
+			const uint32 due = start + roomSpiralMillis(stepCount, refreshRemainder);
 			const uint32 now = _system->getMillis();
 			if (floppy && (int32)(due - now) > 0)
 				waitPumping(due - now);
@@ -707,7 +726,7 @@ void GameScreen::spiralPresent(uint32 actionTime) {
 		}
 	}
 	if (floppy) {
-		const uint32 due = sync + roomSpiralMillis(stepCount + 1), now = _system->getMillis();
+		const uint32 due = start + roomSpiralMillis(stepCount + 1, refreshRemainder), now = _system->getMillis();
 		if ((int32)(due - now) > 0)
 			waitPumping(due - now);
 	}
@@ -1897,9 +1916,13 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			// dispatcher calls the overdue task once, not once per missed
 			// interval. The remaining steps keep the normal sky cadence.
 			if (_sky.steps) {
-				if (_world.floppy())
-					_sky.next = isFastCapture() ? actionTime + kFloppyWaitPrepareMillis + roomSpiralMillis(131) : _system->getMillis();
-				else
+				if (_world.floppy()) {
+					const uint32 resumeAt = isFastCapture() ? actionTime + kFloppyWaitPrepareMillis + roomSpiralMillis(131) : _system->getMillis();
+					// Floppy d3d8-d3f2 calls the overdue task once and retains
+					// the elapsed PIT ticks modulo its 16-tick period.
+					const uint32 phaseStart = actionTime - actionTime % (kSkyStepMillis / 16);
+					_sky.next = resumeAt - (resumeAt - phaseStart) % kSkyStepMillis;
+				} else
 					_sky.next = _system->getMillis() + (isFastCapture() ? roomSpiralMillis(130) : 0) + kSkyStepMillis;
 			}
 			return;

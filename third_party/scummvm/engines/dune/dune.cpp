@@ -265,7 +265,7 @@ Common::Error DuneEngine::run() {
 		// so it has to be called every frame even when nothing of ours has
 		// changed; otherwise the pointer freezes between room changes.
 		_system->updateScreen();
-		_system->delayMillis(10);
+		screen.waitForNextFrame();
 	}
 
 	debugEnd();
