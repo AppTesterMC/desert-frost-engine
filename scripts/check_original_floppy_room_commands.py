@@ -20,6 +20,7 @@ from dune_save_patch import unpack
 
 
 SAVES = {
+    "person-hit": "d8f88cf2010b78723589dc66c601a98861828898ab04fbdc60ba143ec908ada8",
     "book": "f10aa928a86a1763e519fd10c0fcdeacec24c5ebc4dd916d61a66dbadf5d587c",
     "map-flight": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
     "exterior": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
@@ -30,6 +31,15 @@ SAVES = {
     "village": "224cdf96516f853f0d306fdb67b85ecc0fb43302eb30436d08e2a0875f215175",
 }
 ORIGINAL = {
+    "person-hit": {
+        "left-edge": "8b39b51d9542c7f2eb7cee5200cc09d550c87a3814fcb1d696d187a565bd6ed3",
+        "past-right": "8b39b51d9542c7f2eb7cee5200cc09d550c87a3814fcb1d696d187a565bd6ed3",
+        "top-edge": "8b39b51d9542c7f2eb7cee5200cc09d550c87a3814fcb1d696d187a565bd6ed3",
+        "past-bottom": "8b39b51d9542c7f2eb7cee5200cc09d550c87a3814fcb1d696d187a565bd6ed3",
+        "inside-top-left": "25ae659601d876699e182f39ec2452515ad48940419a9704bef6fd6b79aaa7b9",
+        "after-stop": "8b39b51d9542c7f2eb7cee5200cc09d550c87a3814fcb1d696d187a565bd6ed3",
+        "inside-bottom-right": "25ae659601d876699e182f39ec2452515ad48940419a9704bef6fd6b79aaa7b9",
+    },
     "book": {
         "early-cover": "e867a7bc685963e90555569e6cc66e241e69d8e532a7efb55816a022cb6f9bed",
         "early-spice": "e867a7bc685963e90555569e6cc66e241e69d8e532a7efb55816a022cb6f9bed",
@@ -156,6 +166,8 @@ def main():
     passed = True
     for name, expected in ORIGINAL[args.case].items():
         masks = args.case in ("companions", "village", "jessica", "exterior")
+        if args.case == "person-hit" and name.startswith("inside-"):
+            masks = True  # Native talk keeps an inverse selection.
         actual = hashlib.sha256(command_strip(frames / (name + ".png"), masks)).hexdigest()
         print(f"{name}: {'PASS' if actual == expected else 'FAIL'} {actual}")
         passed &= actual == expected

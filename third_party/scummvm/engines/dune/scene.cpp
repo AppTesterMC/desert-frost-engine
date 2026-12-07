@@ -5113,13 +5113,21 @@ int GameScreen::personAt(int x, int y) const {
 	if (sheet.empty())
 		return -1;
 	Sprite characters(_system, sheet);
+	const bool floppy = _world.floppy() && !_world.amiga();
 	for (uint who = 0; who < ARRAYSIZE(_personPos); ++who) {
-		if (_personPos[who].x < 0)
+		Common::Point origin = _personPos[who];
+		if (origin.x < 0)
 			continue;
-		uint16 w, h;
-		if (!characters.frameSize(_personFrame[who], w, h))
+		uint16 w = 32, h = 80;
+		if (floppy) {
+			// CS:9d75-9d93 accepts offsets 1..32 and 1..80 from
+			// the person's anchor, independently of sprite dimensions.
+			++origin.x;
+			++origin.y;
+		} else if (!characters.frameSize(_personFrame[who], w, h)) {
 			continue;
-		if (Common::Rect(_personPos[who].x, _personPos[who].y, _personPos[who].x + w, _personPos[who].y + h).contains(x, y))
+		}
+		if (Common::Rect(origin.x, origin.y, origin.x + w, origin.y + h).contains(x, y))
 			return (int)who;
 	}
 	return -1;

@@ -1,0 +1,54 @@
+# Load native chapter 6 Log 1, then click just inside and outside each
+# original boundary of Duncan’s COMM-room hotspot at (160, 69).
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch13-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch13-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint room
+click left 160 80
+wait 2600
+move 48 137
+wait 300
+checkpoint left-edge
+click left 193 110
+wait 2600
+move 48 137
+wait 300
+checkpoint past-right
+click left 175 69
+wait 2600
+move 48 137
+wait 300
+checkpoint top-edge
+click left 175 150
+wait 2600
+move 48 137
+wait 300
+checkpoint past-bottom
+click left 161 70
+wait 2600
+move 48 137
+wait 300
+checkpoint inside-top-left
+click left 160 179
+wait 2600
+move 48 137
+wait 300
+checkpoint after-stop
+click left 192 149
+wait 2600
+move 48 137
+wait 300
+checkpoint inside-bottom-right
+quit
