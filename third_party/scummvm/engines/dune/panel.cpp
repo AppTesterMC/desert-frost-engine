@@ -36,7 +36,8 @@
 
 namespace Dune {
 
-Panel::Panel(OSystem *system, Resource &resources) : _system(system), _leftPanel(kLeftBook) {
+Panel::Panel(OSystem *system, Resource &resources)
+	: _system(system), _leftPanel(kLeftBook), _disabledInk(resources.amiga() ? 246 : 245) {
 	for (uint i = 0; i < kCommandRows; ++i) {
 		_commandRows[i] = 0xffff;
 		_rowDisabled[i] = false;
@@ -134,9 +135,9 @@ Common::Rect Panel::arrowRect(uint arrow) {
 	return Common::Rect(rects[arrow][0], rects[arrow][1], rects[arrow][2], rects[arrow][3]);
 }
 
-// The font file holds 256 glyph widths, then the 128 ASCII glyphs as 9 rows
+// The font file holds 128 large and 128 small widths, then the 128 ASCII glyphs as 9 rows
 // of one byte each (MSB = leftmost pixel), then the same glyphs as a 7-row
-// small set at 1408, whose widths are capped at 6. That is 2304 bytes, the
+// small set at 1408. That is 2304 bytes, the
 // size of both DNCHAR.BIN and DUNECHAR.HSQ.
 void Panel::drawText(Graphics::ManagedSurface &surface, const char *text, int x, int y, byte colour, bool small) const {
 	const uint rows = small ? 7 : 9;
@@ -153,7 +154,7 @@ void Panel::drawText(Graphics::ManagedSurface &surface, const char *text, int x,
 					*(byte *)surface.getBasePtr(x + column, y + row) = colour;
 			}
 		}
-		x += small ? MIN<int>(6, _font[c]) : _font[c];
+		x += _font[(small ? 128 : 0) + c];
 	}
 }
 
@@ -162,7 +163,7 @@ int Panel::textWidth(const char *text, bool small) const {
 	if (_font.size() >= 256)
 		for (; *text; ++text) {
 			const byte c = (byte)*text & 0x7f;
-			width += small ? MIN<int>(6, _font[c]) : _font[c];
+			width += _font[(small ? 128 : 0) + c];
 		}
 	return width;
 }
@@ -248,7 +249,7 @@ void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pre
 			surface.fillRect(Common::Rect(kCommandLeft + 1, y + 1, kCommandRight - 1, y + 1 + 7), kLightColour);
 		const char *label = commandText(row);
 		if (label)
-			drawText(surface, label, kTextLeft, y + 1, pressed ? kDarkColour : _rowDisabled[row] ? kDarkColour + 3 : kLightColour,
+			drawText(surface, label, kTextLeft, y + 1, pressed ? kDarkColour : _rowDisabled[row] ? _disabledInk : kLightColour,
 					true);
 	}
 	// Paul's head (ICONES 0x10 + ds:E8), on top as ui_hud_head_redraw draws it;

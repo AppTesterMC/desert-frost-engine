@@ -1,0 +1,36 @@
+# Load the original chapter 5 Log 1, walk to COMM and cancel the Emperor's unread request.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+checkpoint ch06-00-loaded
+click left 160 163
+wait 3000
+checkpoint ch06-00-exit-globe
+click left 160 163
+wait 3000
+checkpoint ch06-00-room
+click left 258 177
+wait 3000
+click left 275 164
+wait 3500
+checkpoint c6-01-comm
+click left 160 171
+wait 2500
+checkpoint story-comm-list
+click left 160 171
+wait 3000
+move 45 140
+wait 350
+checkpoint after-cancel
+click left 160 171
+wait 3000
+move 45 140
+wait 350
+checkpoint reopened
+quit

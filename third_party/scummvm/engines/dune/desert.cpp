@@ -456,6 +456,7 @@ void GameScreen::desertStep(uint direction, bool counted) {
 			}
 	}
 	_mode = kRoom;
+	updateRoomVars();
 	drawRoom();
 	if (counted)
 		thirstCheck();

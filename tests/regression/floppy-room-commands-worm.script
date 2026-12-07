@@ -1,0 +1,26 @@
+# Walk from the starting throne room to the desert before Stilgar teaches worm riding.
+click left 275 189
+wait 3000
+click left 275 189
+wait 3000
+click left 275 189
+wait 3000
+click left 275 189
+wait 4000
+checkpoint front
+click left 275 189
+wait 3000
+click left 275 189
+wait 3000
+checkpoint desert
+click left 160 171
+wait 3500
+move 50 140
+wait 300
+checkpoint after-worm-click
+click left 160 179
+wait 7500
+move 50 140
+wait 300
+checkpoint after-wait
+quit

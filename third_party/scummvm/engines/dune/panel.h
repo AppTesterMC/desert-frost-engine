@@ -211,6 +211,7 @@ private:
 
 	OSystem *_system;
 	LeftPanel _leftPanel;
+	const byte _disabledInk; ///< DOS redraw_active_command_menu draws greyed verbs in palette entry 0xf5.
 	byte _companions[2] = { 0xff, 0xff };
 	Common::Array<byte> _icons;      ///< ICONES.HSQ
 	Common::Array<byte> _characters; ///< PERS.HSQ: characters and the interface palette

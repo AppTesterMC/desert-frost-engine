@@ -355,19 +355,35 @@ void GameScreen::stageVillageSmugglers() {
 	_world.stageSmugglers(_world.currentLocation()); // seg000:3166
 }
 
+void GameScreen::peopleAtCurrentPosition(Common::Array<byte> &people) const {
+	if (!_desert) {
+		_world.peopleInRoom(people);
+		return;
+	}
+	// In the open desert the original compares the same two position words
+	// as in a room, but they now hold longitude and fine latitude.
+	const uint16 latitude = ((uint16)_walkFine << 8) | (byte)_walkLat;
+	const uint16 with = _state.w(GameState::kPersonsWith);
+	people.clear();
+	for (uint c = 0; c < World::kCharacters; ++c) {
+		const uint record = World::kCharacterTable + c * World::kCharacterSize;
+		if ((with & (1 << c)) || (_state.w(record) == _walkLng && _state.w(record + 2) == latitude))
+			people.push_back((byte)c);
+	}
+}
+
 void GameScreen::updateRoomVars() {
 	// current_room (ds:0b), current_scene (ds:8) and persons_in_room (ds:12),
 	// which the dialogue conditions and the story routines read.
-	_state.setB(World::kCurrentRoom, (byte)_room);
+	// DOS copies the low byte of position word 4 even in the open desert.
+	_state.setB(World::kCurrentRoom, (byte)(_desert ? _walkLng : _room));
 	_state.setB(World::kCurrentScene, _desert ? 0xff : _world.placeType());
 	uint16 bits = 0;
-	if (!_desert) {
-		Common::Array<byte> people;
-		_world.peopleInRoom(people);
-		for (uint i = 0; i < people.size(); ++i)
-			if (people[i] < 16)
-				bits |= (uint16)(1 << people[i]);
-	}
+	Common::Array<byte> people;
+	peopleAtCurrentPosition(people);
+	for (uint i = 0; i < people.size(); ++i)
+		if (people[i] < 16)
+			bits |= (uint16)(1 << people[i]);
 	_state.setW(GameState::kPersonsInRoom, bits);
 	stageVillageSmugglers();
 	if (!_desert)

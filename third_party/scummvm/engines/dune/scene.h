@@ -342,6 +342,7 @@ private:
 	void drawCommReceiver(Sprite &console, uint glow, uint panelFrame);
 	/** init_room_persons at a village (seg000:3166): stage its smugglers (seg000:2318). */
 	void stageVillageSmugglers();
+	void peopleAtCurrentPosition(Common::Array<byte> &people) const;
 	void updateRoomVars();
 	/** room_person_present_auto_dialogue over the people here (seg000:35b4); true when one speaks. */
 	bool roomEntryScan(bool always = false);

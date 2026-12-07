@@ -1408,8 +1408,8 @@ const char *GameScreen::characterName(uint who) {
 
 void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *commands, bool *greyed, uint &count,
 		bool canLeave) {
-	auto add = [&](RowAction action, int argument, const char *text, bool grey = false, bool prefix = false) {
-		const uint16 id = text ? _panel.findCommand(text, prefix) : 0xffff;
+	auto add = [&](RowAction action, int argument, const char *text, bool grey = false) {
+		const uint16 id = text ? _panel.findCommand(text) : 0xffff;
 		if (count < kMaxRoomRows && id != 0xffff) {
 			actions[count] = action;
 			arguments[count] = argument;
@@ -1426,22 +1426,23 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 	if (_commList >= 0) {
 		// The COMM message list (seg000:2864): the senders, newest first,
 		// of the new or the seen messages, then "  Cancel" (seg000:29d4).
-		for (int i = (int)_world.sightingCount() - 1; i >= 0 && count < Panel::kCommandRows - 1; --i) {
+		for (int i = (int)_world.sightingCount() - 1; i >= 0; --i) {
 			const uint16 message = _world.sighting((uint)i);
 			if (((message & 0x80) != 0) == (_commList == 1))
 				add(kRowCommPick, i, characterName(message & 0x3f));
 		}
-		add(kRowCommCancel, 0, "Cancel", true);
+		add(kRowCommCancel, 0, "  Cancel");
 		return;
 	}
 	const byte phase = _state.b(GameState::kPhase);
+	const bool palace = _world.placeType() == Location::kPalace;
 	add(kRowMap, 0, "SEE DUNE MAP");
 	if (_desert) {
 		// Outside a place (seg000:2faa): CALL A WORM (greyed before phase
 		// 0x4f), WAIT FOR EVENING before period 11, else
 		// WAIT FOR MORNING. The way back is the ornithopter parked beside
 		// Paul (its hotspot, person 0x2f, gives TAKE AN ORNITHOPTER).
-		add(kRowWorm, 0, "CALL A WORM", false, phase < 0x4f);
+		add(kRowWorm, 0, "CALL A WORM", phase < 0x4f);
 		if (_world.timeSlot() < 11)
 			add(kRowWait, 0, "WAIT FOR EVENING");
 		else
@@ -1449,11 +1450,7 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 		// On foot (walked out of a place) there is no ornithopter to take.
 		if (!_walking)
 			add(kRowOrnithopter, 0, "TAKE AN ORNITHOPTER");
-		return;
-	}
-	const bool palace = _world.placeType() == Location::kPalace;
-	(void)canLeave;
-	if (_battle && _room == 1) {
+	} else if (_battle && _room == 1) {
 		// build_room_command_records (CD 2f1d, floppy 31c4) in a battle
 		// (ds:2b): no ornithopter, the two ways to fight and the worm; then,
 		// as in every room, the CD's Mixer Panel (2fa3) and the people
@@ -1461,7 +1458,7 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 		// chiefs after CALL A WORM, paged by " Others...").
 		add(kRowMassiveAttack, 0, "MASSIVE ATTACK");
 		add(kRowFightDay, 0, "FIGHT FOR A WHOLE DAY");
-		add(kRowWorm, 0, "CALL A WORM", false, phase < 0x4f);
+		add(kRowWorm, 0, "CALL A WORM", phase < 0x4f);
 		if (!kNightBattleView)
 			return;
 	} else if (_room == 1) {
@@ -1479,11 +1476,11 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 	// The CD's room verbs end with Mixer Panel (CD 2fa3, ds:21f4: after the
 	// ornithopter, messages, mirror or the battle's rows, before the people;
 	// not in the desert). The floppy's table has no such row.
-	add(kRowMixer, 0, "Mixer Panel");
-	(void)phase;
+	if (!_desert)
+		add(kRowMixer, 0, "Mixer Panel");
 	// build_persons_in_room_records: the people present.
 	Common::Array<byte> people;
-	_world.peopleInRoom(people);
+	peopleAtCurrentPosition(people);
 	// Floppy CS:334D/3353 scans residents first, then companions. Their
 	// travelling bits are the engine's source for the original flag 0x40.
 	const uint16 with = _state.w(GameState::kPersonsWith);
@@ -5074,6 +5071,18 @@ void GameScreen::endConversation() {
 		_endingText = _pendingEnding;
 		_pendingEnding = nullptr;
 		emperorEnding();
+		return;
+	}
+	if (_desert) {
+		// Talking to a traveller does not take Paul back to the place he left.
+		applyStory();
+		updateRoomVars();
+		_voiceMode = defaultVoiceMode();
+		debugSetScene("desert");
+		drawRoom();
+		headUp("room");
+		_idleStart = _system->getMillis();
+		maybeStartScene();
 		return;
 	}
 	// The room is drawn again, and init_room_persons stages a village's

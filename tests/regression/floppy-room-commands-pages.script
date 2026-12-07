@@ -1,0 +1,43 @@
+# Load the native chapter 19 Log 1 and page through its five seen Emperor messages.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+checkpoint ch06-00-loaded
+click left 160 163
+wait 3000
+checkpoint ch06-00-exit-globe
+click left 160 163
+wait 3000
+checkpoint loaded-room
+click left 160 179
+wait 3200
+move 50 138
+wait 300
+checkpoint first-page
+click left 160 195
+wait 3200
+move 50 138
+wait 300
+checkpoint next-page
+click left 160 179
+wait 1800
+move 50 138
+wait 300
+checkpoint rewind
+click left 160 195
+wait 1800
+move 50 138
+wait 300
+checkpoint next-again
+click left 160 171
+wait 3200
+move 50 138
+wait 300
+checkpoint canceled
+quit

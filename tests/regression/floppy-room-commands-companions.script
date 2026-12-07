@@ -1,0 +1,42 @@
+# Load chapter 13, walk into the open desert, then talk to Stilgar and Chani.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+click left 160 163
+wait 3000
+click left 160 163
+wait 3000
+checkpoint worm-00-room
+click left 275 189
+wait 1500
+click left 291 176
+wait 1500
+click left 275 189
+wait 1700
+click left 275 189
+wait 1700
+move 50 138
+wait 350
+checkpoint desert-party
+click left 160 187
+wait 3200
+move 50 138
+wait 350
+checkpoint stilgar
+click left 160 179
+wait 2800
+move 50 138
+wait 350
+checkpoint party-again
+click left 160 195
+wait 3200
+move 50 138
+wait 350
+checkpoint chani
+quit
