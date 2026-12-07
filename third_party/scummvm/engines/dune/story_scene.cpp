@@ -58,7 +58,7 @@ bool fastCapture() {
 	return (isDumpRun() && !dumpEveryMillis()) || isDuneHarnessRun();
 }
 
-// A floppy HSQ head has authored idle groups followed by a speech table.
+// A floppy HSQ cast sheet has authored lively and calm animation groups.
 // Paul banks his lively and calm poses together; a named actor has separate
 // groups. The original ending also runs both slots together on the last card.
 class FloppyCreditHead {
@@ -86,26 +86,24 @@ public:
     void tick(World &world) {
         if (!_sheet)
             return;
-        if (_settled) {
-            if (_budget <= 0) {
-                const uint window = world.randMasked(_bank >= 0 ? 0x0f18 : 0x0f38);
-                if (window >> 8)
-                    return;
-                select(_bank >= 0 ? _bank : _calm, window & 0x38);
-                _budget = 8;
-            } else {
-                _frame = (_frame + 1) % _length;
-            }
-            --_budget;
-        } else {
-            --_budget;
-            if (_frame + 1 < _length)
-                ++_frame;
-            else if (_budget < 0)
+        // Floppy a486 tests the next record for the terminator before drawing
+        // or decrementing the budget. The first idle tick repeats the setup pose.
+        if (!_settled && _nextFrame == _length) {
+            if (_budget < 0)
                 _settled = true;
             else
                 startLively(world);
         }
+        if (_settled && _budget <= 0) {
+            const uint window = world.floppyDisplayRandom(_bank >= 0 ? 0x0f18 : 0x0f38);
+            if (window >> 8)
+                return;
+            select(_bank >= 0 ? _bank : _calm, window & 0x38);
+            _budget = 8;
+        }
+        _frame = _nextFrame < _length ? _nextFrame : 0;
+        _nextFrame = _frame + 1;
+        --_budget;
     }
 
     void draw(Graphics::Surface &picture) {
@@ -115,19 +113,19 @@ public:
 
 private:
     void startLively(World &world) {
-        select(_bank >= 0 ? (uint)_bank : (world.randMasked(6) >> 1), _bank >= 0 ? 32 : 0);
+        select(_bank >= 0 ? (uint)_bank : (world.floppyDisplayRandom(6) >> 1), _bank >= 0 ? 32 : 0);
     }
 
     void select(uint group, uint frame) {
-        _animation = MIN<uint>(group, _sheet->animationCount() - 2);
+        _animation = MIN<uint>(group, _sheet->animationCount() - 1);
         _length = MAX<uint>(1, _sheet->animationFrameCount(_animation));
-        _frame = MIN<uint>(frame, _length - 1);
+        _frame = _nextFrame = MIN<uint>(frame, _length - 1);
     }
 
     Common::ScopedPtr<Sprite> _sheet;
     int _x = 0, _y = 0;
     int _bank = -1, _calm = 4, _budget = 0;
-    uint _animation = 0, _frame = 0, _length = 1;
+    uint _animation = 0, _frame = 0, _nextFrame = 0, _length = 1;
     bool _settled = false;
 };
 
@@ -1080,10 +1078,10 @@ void GameScreen::floppyEndingCreditsSlideshow() {
                 if (paul.load(_system, _resources, _world, "PAUL.HSQ", scene == 15 ? 45 : 0, 0, bank, 0, 4))
                     animated = true;
             } else {
-                // The named cast have 30 subtitle words' worth of lively time
-                // (120 animation ticks) for a card lasting only 600 PIT ticks.
+                // Floppy 07af sets one word for a cast portrait. A3ac
+                // multiplies it by four; a4f1 uses Chani's late calm bank.
                 animated = actor.load(_system, _resources, _world, kEndingHeads[scene],
-                        kEndingHeadDx[scene], 0, -1, 4, 120);
+                        kEndingHeadDx[scene], 0, -1, scene == 12 && _state.b(GameState::kPhase) >= 0xc8 ? 5 : 4, 4);
             }
             if (animated) {
                 backdrop.resize(picture.h * picture.pitch);

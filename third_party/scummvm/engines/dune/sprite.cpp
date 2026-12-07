@@ -473,21 +473,16 @@ void Sprite::parseAnimations() {
 	const uint32 animationToc = animationOffset + 14 + definitionOffset - 2;
 	if (definitionOffset < 2 || animationToc + 2 > animationOffset + blockSize)
 		return;
-	Common::Array<uint16> animationOffsets;
-	uint16 lastOffset = 0;
-	while (animationToc + animationOffsets.size() * 2 + 2 <= animationOffset + blockSize) {
-		const uint16 next = READ_LE_UINT16(_data.data() + animationToc + animationOffsets.size() * 2);
-		if (!animationOffsets.empty() && !(lastOffset < next && next < 0x100))
-			break;
-		animationOffsets.push_back(next);
-		lastOffset = next;
-	}
-	if (animationOffsets.empty())
+	// The first 16-bit offset is the byte size of this table. A calm
+	// sequence or a later Paul age bank can start well beyond byte 255.
+	const uint16 tocSize = READ_LE_UINT16(_data.data() + animationToc);
+	if (tocSize < 2 || (tocSize & 1) || animationToc + tocSize > animationOffset + blockSize)
 		return;
-
-	for (uint i = 0; i < animationOffsets.size(); ++i) {
-		const uint32 position = animationToc + animationOffsets[i];
-		if (position >= animationOffset + blockSize)
+	const uint count = tocSize / 2;
+	for (uint i = 0; i < count; ++i) {
+		const uint16 offset = READ_LE_UINT16(_data.data() + animationToc + 2 * i);
+		const uint32 position = animationToc + offset;
+		if (offset < tocSize || position >= animationOffset + blockSize)
 			return;
 		Animation animation = animationHeader;
 		AnimationFrame frame;
@@ -495,7 +490,7 @@ void Sprite::parseAnimations() {
 		// The final BARO definition's terminator is just beyond its declared
 		// block size; Swift's stream parser accepts it at resource EOF. Keep the
 		// same boundary for the final authored definition only.
-		const uint32 animationEnd = i + 1 == animationOffsets.size() ? _data.size() : animationOffset + blockSize;
+		const uint32 animationEnd = i + 1 == count ? _data.size() : animationOffset + blockSize;
 		while (cursor < animationEnd && _data[cursor] != 0xff) {
 			const byte groupIndex = _data[cursor++];
 			if (!groupIndex) {
