@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Exercise the floppy prologue through real keyboard and mouse events on SDL."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+
+from PIL import Image
 
 PAGES = ["stars", "globe-1", "desert", "paul-1", "baron", "globe-2", "paul-2", "night", "palace"]
 
@@ -77,6 +80,18 @@ def main():
                {"dune_checkpoint_dir": frames, "dune_floppy_start": 33})
     assert "Startup complete: throne room displayed" in log
     assert all((frames / f"prologue-{page}.png").is_file() for page in PAGES)
+    # Original DUNEPRG.EXE, English floppy, 3.5 s after each page advance.
+    # Compare the picture in the VGA DAC's six-bit RGB space, before captions.
+    for page, original_hash in {
+        "stars": "c2d56172c6684a119bfa79af1587daa3295704cef369a596c96a4914f3a849bb",
+        "globe-1": "d3458d0e24c7b9738c7ffe2dbc8d117ef4255f1f89fe49ba3be2f5d3cea9dc0b",
+        "globe-2": "d3458d0e24c7b9738c7ffe2dbc8d117ef4255f1f89fe49ba3be2f5d3cea9dc0b",
+    }.items():
+        with Image.open(frames / f"prologue-{page}.png") as frame:
+            picture = frame.convert("RGB").crop((0, 0, 320, 152))
+            dac = bytes(channel >> 2 for channel in picture.tobytes())
+        assert hashlib.sha256(dac).hexdigest() == original_hash, f"original floppy {page} differs"
+    print("PASS original floppy star and globe pictures", flush=True)
     print("PASS manual hold, nine individual advances, both Escape paths and unattended capture", flush=True)
     if args.movie_repeat:
         script = "wait 69000\ncheckpoint second-pass\nkey SPACE\nwait 1500\nquit\n"

@@ -115,7 +115,7 @@ void FloppyIntro::pixelate(Graphics::Surface &view, uint blockSize) {
 }
 
 bool FloppyIntro::runSceneImpl(const char *dumpName, uint32 duration, Transition in, uint32 inMillis, Transition out,
-		uint32 outMillis, uint32 captureAt, SceneRenderer &renderer) {
+		uint32 outMillis, uint32 captureAt, SceneRenderer &renderer, bool animateWhileHeld) {
 	if (_aborted || _quit)
 		return false;
 	debugSetScene(Common::String::format("floppy/%s", dumpName));
@@ -127,11 +127,14 @@ bool FloppyIntro::runSceneImpl(const char *dumpName, uint32 duration, Transition
 	composed.create(320, kViewHeight, Graphics::PixelFormat::createFormatCLUT8());
 	const uint32 start = _system->getMillis();
 	while (!_aborted && !_quit) {
-		const uint32 elapsed = isFastCapture() ? captureAt : MIN<uint32>(_system->getMillis() - start, holdAt);
+		const uint32 time = isFastCapture() ? captureAt : _system->getMillis() - start;
+		const uint32 elapsed = MIN(time, holdAt);
 		// As in swift-dune's Intro node, the picture stands still during a
 		// transition: the first frame while coming in, the last while going out.
 		uint32 sceneTime = elapsed;
-		if (in != kNoTransition && elapsed < inMillis)
+		if (_manualPrologue && animateWhileHeld && elapsed == holdAt)
+			sceneTime = time;
+		else if (in != kNoTransition && elapsed < inMillis)
 			sceneTime = inMillis;
 		else if (out != kNoTransition && outMillis && elapsed > duration - outMillis)
 			sceneTime = duration - outMillis;
@@ -173,6 +176,11 @@ bool FloppyIntro::runSceneImpl(const char *dumpName, uint32 duration, Transition
 			break;
 		}
 		if (elapsed >= holdAt) {
+			if (_manualPrologue && animateWhileHeld) {
+				if (!wait(50))
+					break;
+				continue;
+			}
 			// Once the card has settled, keep its picture and service input.
 			while (_manualPrologue && wait(50)) {
 			}
@@ -749,28 +757,38 @@ void FloppyIntro::creditsScene(const char *dumpName) {
 
 // ---- prologue ---------------------------------------------------------------
 
-// Stars.swift, planets and globe modes. With the globe the star field shows
-// frame 0 only and the planet turns 200 units per second from 5000.
 void FloppyIntro::prologueStarsScene(const char *dumpName, bool globe, uint16 subtitle) {
-	Common::Array<byte> starsData;
-	if (_aborted || _quit || !_resources.load("STARS.HSQ", starsData))
+	Common::Array<byte> starsData, atmosphereData;
+	if (_aborted || _quit || !_resources.load("STARS.HSQ", starsData) || (globe && !_resources.load("FRESK.HSQ", atmosphereData)))
 		return;
 	Sprite stars(_system, starsData);
+	Sprite atmosphere(_system, atmosphereData);
 	runScene(dumpName, 7000, kFade, 1000, kFade, 1000, 3000, [&](uint32 elapsed, Graphics::Surface &view) {
 		stars.setPalette();
-		stars.drawFrame(0, &view, 0, 0);
 		if (globe) {
-			const uint16 rotation = (uint16)(5000 + 200 * ((elapsed + 999) / 1000));
-			drawGlobeSphere(_system, view, _resources, rotation, 40);
+			// STARS at pan 32 scrolls left 512 pixels. FRESK 2 supplies the atmosphere.
+			stars.drawFrame(1, &view, -208, 0);
+			stars.drawFrame(2, &view, 96, 0);
+			stars.drawFrame(35, &view, 95, 24);
+			atmosphere.setPalette();
+			atmosphere.drawFrame(2, &view, 91, 20);
+			// DOS longitude 0x1964 starts at phase 39. In the native floppy capture
+			// the next complete globe passes appeared at 2980, 3530 and 4080 ms.
+			const uint32 firstAdvance = 2980;
+			const uint32 phase = elapsed < firstAdvance ? 39 : (40 + (elapsed - firstAdvance) / 550) % 398;
+			const uint16 rotation = (uint16)((phase * 65536 + 397) / 398);
+			drawGlobeSphere(_system, view, _resources, rotation, 32);
+			stars.setPalette();
 		} else {
-			stars.drawFrame(1, &view, 302, 0);
-			stars.drawFrame(2, &view, 604, 0);
+			// STARS at pan 0 uses 304-pixel tiles and centres each moon on its DOS anchor.
+			stars.drawFrame(0, &view, 0, 0);
+			stars.drawFrame(1, &view, 304, 0);
 			stars.drawFrame(36, &view, 45, 60);
-			stars.drawFrame(3, &view, 124, 72);
-			stars.drawFrame(37, &view, 235, 106);
+			stars.drawFrame(3, &view, 124, 75);
+			stars.drawFrame(37, &view, 235, 97);
 		}
 		drawSubtitle(subtitle);
-	});
+	}, globe);
 }
 
 // Background.swift, desert mode: dunes under a day sky.

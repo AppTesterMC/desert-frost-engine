@@ -173,12 +173,12 @@ private:
 	 * captureAt and writes dumpName.
 	 */
 	bool runSceneImpl(const char *dumpName, uint32 duration, Transition in, uint32 inMillis, Transition out,
-			uint32 outMillis, uint32 captureAt, SceneRenderer &renderer);
+			uint32 outMillis, uint32 captureAt, SceneRenderer &renderer, bool animateWhileHeld);
 	template<typename RenderFn>
 	bool runScene(const char *dumpName, uint32 duration, Transition in, uint32 inMillis, Transition out,
-			uint32 outMillis, uint32 captureAt, RenderFn render) {
+			uint32 outMillis, uint32 captureAt, RenderFn render, bool animateWhileHeld = false) {
 		LambdaRenderer<RenderFn> renderer(render);
-		return runSceneImpl(dumpName, duration, in, inMillis, out, outMillis, captureAt, renderer);
+		return runSceneImpl(dumpName, duration, in, inMillis, out, outMillis, captureAt, renderer, animateWhileHeld);
 	}
 	void dissolve(Graphics::Surface &view, uint clearedPerBlock);
 	void pixelate(Graphics::Surface &view, uint blockSize);
