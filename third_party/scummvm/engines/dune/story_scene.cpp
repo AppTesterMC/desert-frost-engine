@@ -759,45 +759,17 @@ void GameScreen::floppyEndingCreditsSlideshow() {
     if (_music && _resources.load("WORMSUIT.HSQ", song) && _music->play(song))
         _log.line("Credits: playing WORMSUIT.HSQ");
 
-    auto findPalace = [&]() -> uint {
-        for (uint i = 0; i < _world.locationCount(); ++i)
-            if (_world.location(i).type == Location::kPalace)
-                return i;
-        return 0;
-    };
-    auto findFortress = [&]() -> uint {
-        for (uint i = 0; i < _world.locationCount(); ++i)
-            if (_world.location(i).type >= Location::kFortressMin && _world.location(i).type <= Location::kHarkonnenPalace)
-                return i;
-        return 0;
-    };
-    auto findSietch = [&]() -> uint {
-        for (uint i = 0; i < _world.locationCount(); ++i)
-            if (_world.location(i).type <= Location::kSietchMax)
-                return i;
-        return 0;
-    };
-    // dune-re 0x703/0x802/0x803/0x1005: upper byte = exact sietch type, lower = room.
-    auto findSietchByType = [&](uint type) -> uint {
-        for (uint i = 0; i < _world.locationCount(); ++i)
-            if (_world.location(i).type == type)
-                return i;
-        return findSietch();
-    };
-    // dune-re 0x3002: Harkonnen palace (kHarkonnenPalace = 0x30) must match exactly;
-    // findFortress() scans [kFortressMin, kHarkonnenPalace] and may return a fortress first.
-    auto findHarkonnenPalace = [&]() -> uint {
-        for (uint i = 0; i < _world.locationCount(); ++i)
-            if (_world.location(i).type == Location::kHarkonnenPalace)
-                return i;
-        return findFortress();
-    };
-
-    auto drawRoomBackdrop = [&](uint locationIndex, uint room) {
-        _world.setPosition(locationIndex, room);
-        _room = room;
+    // The ending loads a scene and a location record (DX and BX in the
+    // original). The cast visits these sets independently of Paul's saved
+    // gameplay room, companions and the current owners of the sietches.
+    auto drawRoomBackdrop = [&](uint16 locationAndRoom, uint16 appearance) {
+        const uint locationIndex = (appearance >> 8) - 1;
+        _state.setW(GameState::kLocationAndRoom, locationAndRoom);
+        _state.setW(6, appearance); // DS:06, location appearance and one-based slot.
+        _state.setB(World::kCurrentScene, (byte)(locationAndRoom >> 8));
+        _state.setW(GameState::kCurrentLocation, (uint16)(Location::kTableOffset + locationIndex * Location::kRecordSize));
+        _room = (byte)locationAndRoom;
         refreshRooms();
-        updateRoomVars();
         _mode = kRoom;
         _menu = kMenuNone;
         _palacePlan = false;
@@ -928,40 +900,40 @@ void GameScreen::floppyEndingCreditsSlideshow() {
             break;
         }
         case 2:
-            drawRoomBackdrop(findPalace(), 0x0a);
+            drawRoomBackdrop(0x200a, 0x0180);
             shiftDown();
             break;
         case 3:
-            drawRoomBackdrop(findPalace(), 3);
+            drawRoomBackdrop(0x2003, 0x0180);
             shiftDown();
             break;
         case 4:
-            drawRoomBackdrop(findPalace(), 6);
+            drawRoomBackdrop(0x2006, 0x0180);
             shiftDown();
             break;
         case 5:
             // dune-re 0x2004: palace room 4. DES-271 passive-027 confirms location_and_room=2004.
-            drawRoomBackdrop(findPalace(), 4);
+            drawRoomBackdrop(0x2004, 0x0180);
             shiftDown();
             break;
         case 6:
             // dune-re 0x3002: Harkonnen palace room 2. DES-271 passive-032 confirms location_and_room=3002.
-            drawRoomBackdrop(findHarkonnenPalace(), 2);
+            drawRoomBackdrop(0x3002, 0x0280);
             shiftDown();
             break;
         case 7:
             // dune-re 0x703: sietch type 7 (Harah), room 3.
-            drawRoomBackdrop(findSietchByType(7), 3);
+            drawRoomBackdrop(0x0703, 0x1180);
             shiftDown();
             break;
         case 8:
             // dune-re 0x2008: palace room 8. DES-271 passive-042 confirms location_and_room=2008.
-            drawRoomBackdrop(findPalace(), 8);
+            drawRoomBackdrop(0x2008, 0x0180);
             shiftDown();
             break;
         case 9:
             // dune-re 0x802: sietch type 8 (Stilgar), room 2.
-            drawRoomBackdrop(findSietchByType(8), 2);
+            drawRoomBackdrop(0x0802, 0x1080);
             shiftDown();
             break;
         case 10: {
@@ -980,17 +952,17 @@ void GameScreen::floppyEndingCreditsSlideshow() {
         }
         case 11:
             // dune-re 0x3002: Harkonnen palace room 2. DES-271 passive-056 confirms location_and_room=3002.
-            drawRoomBackdrop(findHarkonnenPalace(), 2);
+            drawRoomBackdrop(0x3002, 0x0280);
             shiftDown();
             break;
         case 12:
             // dune-re 0x803: sietch type 8 (Chani), room 3.
-            drawRoomBackdrop(findSietchByType(8), 3);
+            drawRoomBackdrop(0x0803, 0x1080);
             shiftDown();
             break;
         case 13:
             // dune-re 0x1005: sietch type 0x10 (Liet), room 5.
-            drawRoomBackdrop(findSietchByType(0x10), 5);
+            drawRoomBackdrop(0x1005, 0x3f80);
             shiftDown();
             break;
         case 14: {
