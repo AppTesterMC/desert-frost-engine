@@ -43,7 +43,8 @@ for release in floppy cd; do
 	rm -rf "$run_root"
 	mkdir -p "$run_root/saves" "$run_root/frames"
 	config="$run_root/saboteurs.ini"
-	printf '[scummvm]\nsavepath=%s\ndune_input=%s\ndune_checkpoint_dir=%s\ndune_floppy_start=99\ndune_no_music=1\ndune_rng_seed=7\ndune_story_setup=saboteurs\n' \
+	# Seed 9 exercises every worm outcome within the fixture's forty days.
+	printf '[scummvm]\nsavepath=%s\ndune_input=%s\ndune_checkpoint_dir=%s\ndune_floppy_start=99\ndune_no_music=1\ndune_rng_seed=9\ndune_story_setup=saboteurs\n' \
 		"$run_root/saves" "$repo_root/tests/regression/saboteurs.script" "$run_root/frames" > "$config"
 	(cd "$local_root/build-sdl-dune" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy perl -e 'alarm 120; exec @ARGV' -- \
 		./scummvm -c "$config" --gfx-mode=surface --no-fullscreen --path="$data" dune >/dev/null 2>&1)
