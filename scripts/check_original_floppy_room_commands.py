@@ -4,7 +4,8 @@
 Run the matching tests/regression/floppy-room-commands-CASE.script on DOS or
 ScummVM. The worm scenario starts at the initial throne room. The other cases
 load an unmodified native Log 1 through the globe. Supply its path with --save
-when capturing an engine replay. These are private game saves, identified below.
+when capturing an engine replay. The save-clock scenario also needs --second-save
+for its second occupied slot. These are private game saves, identified below.
 The Jessica test also takes the original day-route-v1/ch13.full.script via
 --chapter-script. It walks the full chapter and saves the result through the globe.
 """
@@ -20,6 +21,7 @@ from dune_save_patch import unpack
 
 
 SAVES = {
+    "save-clock": "fc5e14581f2216dc5441d605d48d50cac4cc6c4f70219e5d6dc59508648b6e49",
     "person-hit": "d8f88cf2010b78723589dc66c601a98861828898ab04fbdc60ba143ec908ada8",
     "book": "f10aa928a86a1763e519fd10c0fcdeacec24c5ebc4dd916d61a66dbadf5d587c",
     "map-flight": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
@@ -31,6 +33,10 @@ SAVES = {
     "village": "224cdf96516f853f0d306fdb67b85ecc0fb43302eb30436d08e2a0875f215175",
 }
 ORIGINAL = {
+    "save-clock": {
+        "save-rows": "8da17a2574fe6edb944cf99ae84ea6aa62e347f9994fe730a49825a04f279f69",
+        "load-rows": "679a6274cba7a8a7248532b3745e051371037d77d86b42e8437f336e1b6af1c8",
+    },
     "person-hit": {
         "left-edge": "8b39b51d9542c7f2eb7cee5200cc09d550c87a3814fcb1d696d187a565bd6ed3",
         "past-right": "8b39b51d9542c7f2eb7cee5200cc09d550c87a3814fcb1d696d187a565bd6ed3",
@@ -126,6 +132,10 @@ def capture(args, output):
     if args.case in SAVES:
         if not args.save or hashlib.sha256(args.save.read_bytes()).hexdigest() != SAVES[args.case]:
             raise ValueError(f"{args.case} requires native Log 1 with SHA-256 {SAVES[args.case]}")
+    if args.case == "save-clock":
+        if not args.second_save or hashlib.sha256(args.second_save.read_bytes()).hexdigest() != (
+                "bb1c4e91d82536a55be53fefcdb4d56893c93e0b3bae36eedb7e4f43f16e2d09"):
+            raise ValueError("The save-clock check requires the native day 11, 7.30 p.m. Log 2 via --second-save")
     if args.case == "jessica":
         if not args.chapter_script or hashlib.sha256(args.chapter_script.read_bytes()).hexdigest() != (
                 "93f33a8f8e61420702508ee7ce61eede487d92b563ccefe7ed6ef0f61e4cb43f"):
@@ -139,6 +149,8 @@ def capture(args, output):
     saves.mkdir()
     if args.save:
         shutil.copyfile(args.save, saves / "DUNE21S1.SAV")
+    if args.case == "save-clock":
+        shutil.copyfile(args.second_save, saves / "DUNE21S2.SAV")
     ini = output / "game.ini"
     ini.write_text("[scummvm]\ndune_real_time=true\ndune_room_scans=1\ndune_scene_scripts=1\n"
                    "dune_rng_seed=1\ndune_no_music=1\ndune_floppy_start=99\ndune_intro_start=99\n"
@@ -157,6 +169,7 @@ def main():
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--data", type=Path)
     parser.add_argument("--save", type=Path)
+    parser.add_argument("--second-save", type=Path, help="native Log 2 for the save-clock test")
     parser.add_argument("--chapter-script", type=Path)
     args = parser.parse_args()
     if bool(args.binary) != bool(args.data):

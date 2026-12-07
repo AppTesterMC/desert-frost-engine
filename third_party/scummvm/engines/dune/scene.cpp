@@ -29,6 +29,7 @@
 #include "common/str.h"
 #include "common/system.h"
 #include "common/textconsole.h"
+#include "common/util.h"
 
 #include "engines/engine.h"
 
@@ -4280,21 +4281,25 @@ void GameScreen::setSaveMenuRows() {
 	RowAction actions[Panel::kCommandRows];
 	int arguments[Panel::kCommandRows];
 	uint16 commands[Panel::kCommandRows];
+	int times[SaveGame::kSlots];
 	const uint slotCount = _menu == kMenuSave ? 2 : SaveGame::kSlots;
 	for (uint slot = 0; slot < slotCount; ++slot) {
 		actions[slot] = _menu == kMenuSave ? kRowSaveSlot : kRowLoadSlot;
 		arguments[slot] = slot;
 		commands[slot] = _panel.findCommand(kSlots[slot], true);
+		times[slot] = _saves ? _saves->slotTime(slot) : -1;
+		if (!_world.amiga() && _menu == kMenuSave && times[slot] >= 0)
+			commands[slot] |= Panel::kCommandHighlight;
 	}
 	actions[slotCount] = kRowMenuBack;
 	arguments[slotCount] = 0;
 	commands[slotCount] = _panel.findCommand("Cancel", true);
 	setRows(actions, arguments, commands, slotCount + 1);
 	for (uint slot = 0; slot < 2; ++slot)
-		_panel.setRowText(slot, slotLabel(slot));
+		_panel.setRowText(slot, slotLabel(slot, times[slot], _panel.commandString(commands[slot] & ~Panel::kCommandHighlight)));
 	if (_menu == kMenuLoad)
 		for (uint slot = 0; slot < slotCount; ++slot)
-			_panel.setRowDisabled(slot, !_saves || _saves->slotTime(slot) < 0); // CS:b1f4: missing logs have flag 0x4000.
+			_panel.setRowDisabled(slot, times[slot] < 0); // CS:b1f4: missing logs have flag 0x4000.
 	if (_menu == kMenuSave && _menuStatus != 0xffff)
 		// CS:b251-b259 draws the status in row CX=4; Cancel stays in row 2.
 		_panel.setRowText(4, _panel.commandString(_menuStatus));
@@ -4309,16 +4314,34 @@ bool GameScreen::ensureSaves() {
 	return true;
 }
 
-Common::String GameScreen::slotLabel(uint slot) const {
-	// "Log 1: DAY  0 / 12.00 a.m.": the clock counts 24 units a day, the
-	// first day starting at midnight (the original's own reading of the
-	// time word is not decoded; see FINDINGS.md).
-	const int time = _saves ? _saves->slotTime(slot) : -1;
+Common::String GameScreen::slotLabel(uint slot, int time, Common::String label) const {
+	if (_world.amiga()) {
+		if (time < 0)
+			return Common::String::format("Log %u: (empty)", slot + 1);
+		const uint hour = (uint)time % 24;
+		return Common::String::format("Log %u: DAY %2u / %2u.00 %s", slot + 1, (uint)time / 24,
+				hour % 12 ? hour % 12 : 12, hour < 12 ? "a.m." : "p.m.");
+	}
+
+	// Floppy b1b2..b1ef, CD b2cd..b30e: patch the second number in the
+	// localized command and copy the ten characters for this clock period.
 	if (time < 0)
-		return Common::String::format("Log %u: (empty)", slot + 1);
-	const uint hour = (uint)time % 24;
-	return Common::String::format("Log %u: DAY %2u / %2u.00 %s", slot + 1, (uint)time / 24,
-			hour % 12 ? hour % 12 : 12, hour < 12 ? "a.m." : "p.m.");
+		return label;
+	uint end = 0;
+	for (uint number = 0; number < 2; ++number) {
+		while (end < label.size() && !Common::isDigit(label[end]))
+			++end;
+		while (end < label.size() && Common::isDigit(label[end]))
+			++end;
+	}
+	const Common::String times = _panel.commandString(_panel.findCommand("4.30 a.m.", true));
+	const uint start = (time & 15) * 10;
+	if (end >= 3 && end + 13 <= label.size() && start + 10 <= times.size()) {
+		const uint day = MIN<uint>(((uint16)(time + 3) >> 4) + 1, 999);
+		label.replace(end - 3, 3, Common::String::format("%3u", day));
+		label.replace(end + 3, 10, times.substr(start, 10));
+	}
+	return label;
 }
 
 bool GameScreen::saveSlot(uint slot) {

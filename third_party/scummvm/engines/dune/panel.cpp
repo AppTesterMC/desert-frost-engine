@@ -102,8 +102,8 @@ const char *Panel::commandText(uint row) const {
 		return nullptr;
 	if (!_rowText[row].empty())
 		return _rowText[row].c_str();
-	const uint16 index = _commandRows[row];
-	if (index == 0xffff || index >= _commandStrings.size() || _commandStrings[index].empty())
+	const uint16 index = _commandRows[row] & ~kCommandHighlight;
+	if (index >= _commandStrings.size() || _commandStrings[index].empty())
 		return nullptr;
 	return _commandStrings[index].c_str();
 }
@@ -244,7 +244,8 @@ void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pre
 	for (uint row = 0; row < kCommandRows; ++row) {
 		const int y = kCommandTop + (int)row * kCommandHeight;
 		icons.drawFrame(27, target, kCommandLeft, y);
-		const bool pressed = (int)row == pressedRow;
+		const bool pressed = (int)row == pressedRow ||
+				(_commandRows[row] != 0xffff && (_commandRows[row] & kCommandHighlight));
 		if (pressed)
 			surface.fillRect(Common::Rect(kCommandLeft + 1, y + 1, kCommandRight - 1, y + 1 + 7), kLightColour);
 		const char *label = commandText(row);

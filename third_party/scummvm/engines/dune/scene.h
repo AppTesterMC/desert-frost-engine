@@ -705,7 +705,7 @@ private:
 	void passTime(uint slots);
 	bool ensureSaves();
 	void setSaveMenuRows();
-	Common::String slotLabel(uint slot) const;
+	Common::String slotLabel(uint slot, int time, Common::String label) const;
 	void toggleMusic();
 	void playCurrentMusic();
 

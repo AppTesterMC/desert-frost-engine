@@ -1,0 +1,19 @@
+# Compare both occupied log dates and their Save / Load colours on the globe.
+wait 3000
+click left 160 163
+wait 3000
+click left 35 176
+wait 4000
+click left 160 179
+wait 2600
+move 45 138
+wait 350
+checkpoint save-rows
+click left 160 179
+wait 2800
+click left 160 187
+wait 3000
+move 45 138
+wait 350
+checkpoint load-rows
+quit

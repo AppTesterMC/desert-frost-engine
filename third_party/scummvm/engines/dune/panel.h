@@ -92,7 +92,8 @@ public:
 
 	enum {
 		kTop = 152,
-		kCommandRows = 5
+		kCommandRows = 5,
+		kCommandHighlight = 0x8000
 	};
 
 	Panel(OSystem *system, Resource &resources);
