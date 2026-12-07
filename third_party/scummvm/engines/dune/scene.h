@@ -605,7 +605,7 @@ private:
 	uint _lastContacted = 0;
 	/** draw_orni (seg000:3aa9): ORNYTK parts at a pad slot, @p frame 0 parked .. 0x21 gone. */
 	void drawOrni(Graphics::Surface &target, int x, int y, uint frame);
-	int orniPadX() const;
+	Common::Point orniPad() const;
 	void drawParkedOrnis(Graphics::Surface &target, uint skip);
 	/** orni_anim_loop (seg000:47fb): take-off (+1) or landing (-1) over the current room. */
 	void animateOrni(int step);

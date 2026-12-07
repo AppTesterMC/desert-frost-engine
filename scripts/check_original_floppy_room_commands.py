@@ -20,6 +20,7 @@ from dune_save_patch import unpack
 
 
 SAVES = {
+    "exterior": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
     "jessica": "47c3f8627e352539ee68f9c68d227dc7990f6673b114de6e1359e849a5d06b84",
     "comm": "c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266",
     "pages": "f10aa928a86a1763e519fd10c0fcdeacec24c5ebc4dd916d61a66dbadf5d587c",
@@ -27,6 +28,13 @@ SAVES = {
     "village": "224cdf96516f853f0d306fdb67b85ecc0fb43302eb30436d08e2a0875f215175",
 }
 ORIGINAL = {
+    "exterior": {
+        "exterior": "0fd7678a15427ce65a8fd399f4757dfdbcf2d2ee79666c22813032c1a09c7214",
+        "aircraft": "a55972f55d439b90951ad72e10f824f61cf82a0bebf1c11fae9be9f1374f3010",
+        "cancel": "0fd7678a15427ce65a8fd399f4757dfdbcf2d2ee79666c22813032c1a09c7214",
+        "enter": "e1745a6b77f4c1c15919b7289cf86f16ef44c5c523d5b5a5e5a0ed1f4c857696",
+        "interior": "e1745a6b77f4c1c15919b7289cf86f16ef44c5c523d5b5a5e5a0ed1f4c857696",
+    },
     "village": {
         "village-sighting": "7bb8a93b867f5d2690007278e488db587747e1affaa60438827d46a9ce4d86de",
         "village-landed": "232cad12dec88b1ff18e6d50290071f202560d5e09fcb462ea3e7b89edc6cf85",
@@ -129,7 +137,7 @@ def main():
     frames = capture(args, directory) if args.binary else directory
     passed = True
     for name, expected in ORIGINAL[args.case].items():
-        masks = args.case in ("companions", "village", "jessica")
+        masks = args.case in ("companions", "village", "jessica", "exterior")
         actual = hashlib.sha256(command_strip(frames / (name + ".png"), masks)).hexdigest()
         print(f"{name}: {'PASS' if actual == expected else 'FAIL'} {actual}")
         passed &= actual == expected

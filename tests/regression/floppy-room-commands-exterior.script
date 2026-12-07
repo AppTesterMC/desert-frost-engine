@@ -1,0 +1,38 @@
+# Load the native Tuono-Timin Log 1, use the parked aircraft, then walk inside.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+checkpoint ch16-00-loaded
+click left 160 163
+wait 3000
+checkpoint ch16-00-exit-globe
+click left 160 163
+wait 3000
+click left 275 189
+wait 3500
+move 50 130
+wait 300
+checkpoint exterior
+click left 199 96
+wait 3500
+move 50 130
+wait 300
+checkpoint aircraft
+click left 160 163
+wait 3500
+move 50 130
+wait 300
+checkpoint cancel
+click left 20 20
+wait 3500
+checkpoint enter
+click left 20 20
+wait 2000
+checkpoint interior
+quit

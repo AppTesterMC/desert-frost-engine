@@ -2300,8 +2300,10 @@ void GameScreen::drawOrni(Graphics::Surface &target, int x, int y, uint frame) {
 	orni.drawFrame((uint16)(8 + MIN<uint>(frame, 14)), &target, wingX, y - 3);
 }
 
-int GameScreen::orniPadX() const {
-	return _world.floppy() ? 0xb5 : 0xca; // floppy sub_5BD4 / CD seg000:3a95
+Common::Point GameScreen::orniPad() const {
+	if (_world.placeType() < Location::kPalace)
+		return Common::Point(0x95, 0x39);
+	return Common::Point(_world.floppy() ? 0xb5 : 0xca, 0x49); // floppy sub_5BD4 / CD seg000:3a95
 }
 
 void GameScreen::drawParkedOrnis(Graphics::Surface &target, uint skip) {
@@ -2310,8 +2312,8 @@ void GameScreen::drawParkedOrnis(Graphics::Surface &target, uint skip) {
 	// the floppy (0xB5; the palace front's orni sat 21 px too far right).
 	// Each further orni 70 to the right, 10 lower. The Amiga (code 0x5406,
 	// 0x53c6) parks at (0xb5, 0x49) too and spaces the ornis 50 apart.
-	const bool sietch = _world.placeType() < Location::kPalace;
-	int x = sietch ? 0x95 : orniPadX(), y = sietch ? 0x39 : 0x49;
+	const Common::Point pad = orniPad();
+	int x = pad.x, y = pad.y;
 	const int step = _world.amiga() ? 0x32 : 0x46;
 	const uint count = parkedOrnis();
 	for (uint i = 0; i < count; ++i, x += step, y += 0x0a)
@@ -2331,12 +2333,11 @@ void GameScreen::animateOrni(int step) {
 	Graphics::ManagedSurface clean;
 	clean.create(320, 152, Graphics::PixelFormat::createFormatCLUT8());
 	clean.blitFrom(*_surface.surfacePtr(), Common::Rect(0, 0, 320, 152), Common::Point(0, 0));
-	const bool sietch = _world.placeType() < Location::kPalace;
-	const int padX = sietch ? 0x95 : orniPadX(), padY = sietch ? 0x39 : 0x49;
+	const Common::Point pad = orniPad();
 	const bool fast = isFastCapture();
 	for (int frame = step > 0 ? 1 : 0x1f; frame >= 0 && frame <= 0x21; frame += step) {
 		_surface.blitFrom(clean, Common::Rect(0, 0, 320, 152), Common::Point(0, 0));
-		int x = padX, y = padY;
+		int x = pad.x, y = pad.y;
 		if (frame > 14) {
 			x -= 5 * (frame - 14) * (step > 0 ? 1 : 1);
 			y -= (frame - 14) * (frame - 14) / 2;
@@ -6399,16 +6400,24 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		}
 	} else if (event.type == Common::EVENT_LBUTTONDOWN && event.mouse.y < 152 && !_desert && !_sceneActive &&
 			_menu == kMenuNone && _commList < 0) {
-		// The original ignores a click in the view unless it lands on
-		// someone, whose talk it starts (checked on Spice86 in the day-1
-		// tour: clicks in the throne room's view do nothing). That includes
-		// Paul's head above the panel: the globe is reached from the map
-		// (the user chose the original's way on 2026-09-28).
+		// People take precedence over the parked ornithopter and the
+		// outdoor entrance. Inside a room a click on empty scenery is inert.
 		const int who = personAt(event.mouse.x, event.mouse.y);
 		_log.line(Common::String::format("Tap: room %u view at (%d, %d) -> %s", _room, event.mouse.x, event.mouse.y,
 				who >= 0 ? characterName((uint)who) : "nothing"));
-		if (who >= 0)
+		if (who >= 0) {
 			startConversation((uint)who);
+		} else if (_world.floppy() && !_world.amiga() && _room == 1 && !_state.b(0x11d6)) {
+			// The first parked orni registers a 78-by-60 hit area at its
+			// pad (floppy 9d95-9daf). A miss enters via the usual UP
+			// exit except in the smugglers' den (9d4d-9d68).
+			const Common::Point pad = orniPad();
+			const Common::Rect aircraft(pad.x + 13, pad.y + 8, pad.x + 91, pad.y + 68);
+			if (_orniFrame != 0xff && parkedOrnis() && aircraft.contains(event.mouse))
+				openCockpit(false);
+			else if (!_battle && _state.b(8) != Location::kVillageMin)
+				panelAction(Panel::kActionUp, -1, -1);
+		}
 	} else if (event.type == Common::EVENT_LBUTTONDOWN) {
 		int row, arrow;
 		const Panel::Action action = _panel.hitTest(event.mouse.x, event.mouse.y, row, arrow);
