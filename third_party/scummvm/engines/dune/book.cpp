@@ -92,6 +92,7 @@ bool Book::open() {
 	_topic = kTopicAll;
 	_page = 0;
 	_pages.clear();
+	collect();
 	return true;
 }
 
@@ -117,16 +118,29 @@ void Book::previousPage() {
 		--_page;
 }
 
-void Book::collect(Common::Array<Paragraph> &paragraphs) const {
+bool Book::topicAvailable(uint topic) const {
+	if (topic == kTopicAll)
+		return true;
+	for (uint i = 0; i < _paragraphs.size(); ++i)
+		if (_paragraphs[i].topic == topic)
+			return true;
+	return false;
+}
+
+void Book::collect() {
+	// Game time is suspended while the book is open. The topic menu and
+	// the pages share the same entries until the player next opens it.
+	_paragraphs.clear();
 	Dialogue::Entry entry;
 	uint offset = _dialogue.listOffset(kEncyclopediaCharacter, kEncyclopediaList);
 	while (_dialogue.entryAt(offset, entry)) {
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
-		if ((_topic == kTopicAll || topic == _topic) && _conditions.evaluate(entry.condition, _state)) {
+		if (_conditions.evaluate(entry.condition, _state)) {
 			Paragraph paragraph;
+			paragraph.topic = topic;
 			paragraph.text = _sentences.text((uint16)((entry.sentence + 1) | SentenceBank::kPhraseFlag),
 					_dialogue.secondPhraseFile(offset), _state);
-			paragraphs.push_back(paragraph);
+			_paragraphs.push_back(paragraph);
 		}
 		offset += 4;
 	}
@@ -136,13 +150,12 @@ void Book::collect(Common::Array<Paragraph> &paragraphs) const {
 		if (!_dialogue.entryAt(entryOffset, entry))
 			continue;
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
-		if (_topic != kTopicAll && topic != _topic)
-			continue;
 		Paragraph paragraph;
+		paragraph.topic = topic;
 		paragraph.header = _sentences.command(kJournalHeaderBase + character);
 		paragraph.text = _sentences.text((uint16)((entry.sentence + 1) | SentenceBank::kPhraseFlag),
 				_dialogue.secondPhraseFile(entryOffset), _state);
-		paragraphs.push_back(paragraph);
+		_paragraphs.push_back(paragraph);
 	}
 }
 
@@ -177,14 +190,15 @@ void Book::wrap(const Common::String &text, int narrowLines, Common::Array<Commo
 
 void Book::paginate() {
 	_pages.clear();
-	Common::Array<Paragraph> paragraphs;
-	collect(paragraphs);
 
 	Common::Array<Row> rows;
-	for (uint i = 0; i < paragraphs.size(); ++i) {
-		Common::String text = paragraphs[i].text;
+	for (uint i = 0; i < _paragraphs.size(); ++i) {
+		const Paragraph &paragraph = _paragraphs[i];
+		if (_topic != kTopicAll && _topic != paragraph.topic)
+			continue;
+		Common::String text = paragraph.text;
 		int dropCap = -1;
-		if (paragraphs[i].header.empty() && !text.empty()) {
+		if (paragraph.header.empty() && !text.empty()) {
 			const char *letter = strchr(kDropCapLetters, toupper(text[0]));
 			if (letter && *letter) {
 				dropCap = (amigaRelease() ? kAmigaFirstLetterFrame : kFirstLetterFrame) + (int)(letter - kDropCapLetters);
@@ -201,8 +215,8 @@ void Book::paginate() {
 				while (rows.size() % kLinesPerPage)
 					rows.push_back(blank);
 		}
-		if (!paragraphs[i].header.empty()) {
-			Row header = { paragraphs[i].header, -1, false };
+		if (!paragraph.header.empty()) {
+			Row header = { paragraph.header, -1, false };
 			rows.push_back(header);
 		}
 		Common::Array<Common::String> lines;

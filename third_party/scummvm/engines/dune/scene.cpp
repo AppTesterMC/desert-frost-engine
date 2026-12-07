@@ -5671,9 +5671,15 @@ void GameScreen::drawBook() {
 	for (uint i = 0; i < Panel::kCommandRows; ++i)
 		rows[i] = (uint16)(Book::kCommandAllTopics + i);
 	_panel.setCommandRows(rows, Panel::kCommandRows);
+	const bool floppyBook = _world.floppy() && !_world.amiga();
+	if (floppyBook) {
+		// Floppy CS:ae96-aebb greys the topics that have no page.
+		for (uint i = 1; i < Panel::kCommandRows; ++i)
+			_panel.setRowDisabled(i, !_book->topicAvailable(i));
+	}
 	_panel.setBookOpen(true);
 	const bool exits[4] = { false, false, false, false };
-	_panel.draw(_surface, exits, _book->onCover() ? -1 : (int)_book->topic(), -1, day());
+	_panel.draw(_surface, exits, _book->onCover() && !floppyBook ? -1 : (int)_book->topic(), -1, day());
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();

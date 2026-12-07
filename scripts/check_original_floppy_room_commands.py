@@ -20,6 +20,7 @@ from dune_save_patch import unpack
 
 
 SAVES = {
+    "book": "f10aa928a86a1763e519fd10c0fcdeacec24c5ebc4dd916d61a66dbadf5d587c",
     "map-flight": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
     "exterior": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
     "jessica": "47c3f8627e352539ee68f9c68d227dc7990f6673b114de6e1359e849a5d06b84",
@@ -29,6 +30,16 @@ SAVES = {
     "village": "224cdf96516f853f0d306fdb67b85ecc0fb43302eb30436d08e2a0875f215175",
 }
 ORIGINAL = {
+    "book": {
+        "early-cover": "e867a7bc685963e90555569e6cc66e241e69d8e532a7efb55816a022cb6f9bed",
+        "early-spice": "e867a7bc685963e90555569e6cc66e241e69d8e532a7efb55816a022cb6f9bed",
+        "early-fremen": "e867a7bc685963e90555569e6cc66e241e69d8e532a7efb55816a022cb6f9bed",
+        "early-politics": "2b6afefa5f20c07c9d71a1efa26eb83e88c9fe88c02d9e5ddac0f277a779c860",
+        "late-cover": "ce36389a910af841806b5146e48d8650760affe409fafeab755c5c6dd4e47888",
+        "late-spice": "22c7ed15dfc55b39abb69962d97fee87b7c4f08d0b659e0def59e59fb365e78b",
+        "late-fremen": "7abfb2fb29878e25ebb1d9cfa4bcfb3da405d836bdb3dab6ba7cfdd6855fe335",
+        "late-politics": "39f12d438c999bb4e33f678088f3efa37bbe4046fe54bf2a92f0c02f3005d56d",
+    },
     "map-flight": {
         "palace-map": "e29b456928b931754e6414520eb1b8ae6aa1ff260143f92cabc3217d88276b99",
         "palace-try": "e29b456928b931754e6414520eb1b8ae6aa1ff260143f92cabc3217d88276b99",
@@ -148,6 +159,18 @@ def main():
         actual = hashlib.sha256(command_strip(frames / (name + ".png"), masks)).hexdigest()
         print(f"{name}: {'PASS' if actual == expected else 'FAIL'} {actual}")
         passed &= actual == expected
+    if args.case == "book":
+        # The disabled clicks leave the entire day-one cover intact. Each
+        # later selection shows a distinct page, as does day-one politics.
+        views = {}
+        for name in ORIGINAL["book"]:
+            with Image.open(frames / (name + ".png")) as image:
+                views[name] = image.convert("RGB").crop((0, 0, 320, 152)).tobytes().translate(VGA)
+        correct = (views["early-cover"] == views["early-spice"] == views["early-fremen"]
+                   and views["early-cover"] != views["early-politics"]
+                   and len({views[name] for name in views if name.startswith("late-")}) == 4)
+        print(f"book pages: {'PASS' if correct else 'FAIL'}")
+        passed &= correct
     if args.case == "jessica" and args.binary:
         ds = unpack((directory / "saves/DUNE21S1.SAV").read_bytes())[-4718:]
         # Native chapter 13 ends in room 11 with Thufir following, Jessica

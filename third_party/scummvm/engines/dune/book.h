@@ -83,6 +83,7 @@ public:
 	uint topic() const { return _topic; }
 	uint page() const { return _page; }
 	uint pageCount() const { return _pages.size(); }
+	bool topicAvailable(uint topic) const;
 
 	void setTopic(uint topic);
 	/** From the cover: the first page; otherwise the next page when there is one. */
@@ -94,6 +95,7 @@ public:
 
 private:
 	struct Paragraph {
+		uint topic;
 		Common::String header; ///< The speaker, for journal lines.
 		Common::String text;
 	};
@@ -103,7 +105,7 @@ private:
 		bool indented; ///< Set beside a drop capital.
 	};
 
-	void collect(Common::Array<Paragraph> &paragraphs) const;
+	void collect();
 	void wrap(const Common::String &text, int narrowLines, Common::Array<Common::String> &lines) const;
 	void paginate();
 
@@ -120,6 +122,7 @@ private:
 	bool _cover;
 	uint _topic;
 	uint _page;
+	Common::Array<Paragraph> _paragraphs;
 	Common::Array<Common::Array<Row> > _pages;
 };
 

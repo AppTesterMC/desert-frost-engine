@@ -1,0 +1,62 @@
+# Probe day-one book topics, then reload the native chapter 19 Log 1
+# and verify that the same topics open once the journal has matching pages.
+wait 800
+click left 48 166
+wait 2800
+move 48 140
+wait 400
+checkpoint early-cover
+click left 160 187
+wait 2700
+move 48 140
+wait 400
+checkpoint early-spice
+click left 160 195
+wait 2700
+move 48 140
+wait 400
+checkpoint early-fremen
+click left 160 171
+wait 2700
+move 48 140
+wait 400
+checkpoint early-politics
+click left 275 176
+wait 2600
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch13-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch13-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+wait 800
+click left 48 166
+wait 2800
+move 48 140
+wait 400
+checkpoint late-cover
+click left 160 187
+wait 2700
+move 48 140
+wait 400
+checkpoint late-spice
+click left 160 195
+wait 2700
+move 48 140
+wait 400
+checkpoint late-fremen
+click left 160 171
+wait 2700
+move 48 140
+wait 400
+checkpoint late-politics
+quit
