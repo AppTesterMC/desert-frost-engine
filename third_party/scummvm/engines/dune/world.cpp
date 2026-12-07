@@ -205,6 +205,7 @@ bool World::loadAmigaInitialData() {
 
 bool World::loadInitialData() {
 	_mapTroopIconData.clear();
+	_shipmentFlight.clear();
 	if (_resources.amiga())
 		return loadAmigaInitialData();
 	if (_segaCdProgram)
@@ -238,6 +239,10 @@ bool World::loadInitialData() {
 		_mapTroopIconData.resize(0x195f - 0x169b);
 		memcpy(_mapTroopIconData.data(), image.data() + found + 0x169b, _mapTroopIconData.size());
 	}
+	// The floppy's COMM projector reads consecutive (sprite, x, y)
+	// words at DS:15db; the word after the thirtieth position is -1.
+	if (_floppy && found + 0x1691 <= image.size() && READ_LE_UINT16(image.data() + found + 0x168f) == 0xffff)
+		_shipmentFlight.assign(image.data() + found + 0x15db, image.data() + found + 0x168f);
 	findSceneScripts(image);
 	_log.line(Common::String::format("World: initial data from %s at %u (%u bytes)", used, found, available));
 	return findTables();

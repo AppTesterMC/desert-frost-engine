@@ -757,6 +757,23 @@ void FloppyIntro::creditsScene(const char *dumpName) {
 
 // ---- prologue ---------------------------------------------------------------
 
+void drawFloppyStars(Sprite &stars, Graphics::Surface &view, uint pan) {
+	// Floppy 0687: three 304-pixel starscape tiles and three centred moons.
+	const int square = pan * pan;
+	const int scroll = -(square / 2);
+	view.fillRect(Common::Rect(0, 0, 320, 152), 0);
+	for (int tile = 0; tile < 3; ++tile)
+		stars.drawFrame(tile, &view, scroll + 304 * tile, 0);
+	auto moon = [&](uint frame, int x, int y) {
+		uint16 width, height;
+		if (stars.frameSize(frame, width, height))
+			stars.drawFrame(frame, &view, x - width / 2, y - height / 2);
+	};
+	moon(0x24, 4 * scroll + 69, 78);
+	moon(0x25 + pan / 4, pan > 20 ? 2 * scroll + 994 : 4 * (int)pan + 242, 103);
+	moon(3 + pan, square / 32 + 128, 79);
+}
+
 void FloppyIntro::prologueStarsScene(const char *dumpName, bool globe, uint16 subtitle) {
 	Common::Array<byte> starsData, atmosphereData;
 	if (_aborted || _quit || !_resources.load("STARS.HSQ", starsData) || (globe && !_resources.load("FRESK.HSQ", atmosphereData)))
@@ -765,11 +782,8 @@ void FloppyIntro::prologueStarsScene(const char *dumpName, bool globe, uint16 su
 	Sprite atmosphere(_system, atmosphereData);
 	runScene(dumpName, 7000, kFade, 1000, kFade, 1000, 3000, [&](uint32 elapsed, Graphics::Surface &view) {
 		stars.setPalette();
+		drawFloppyStars(stars, view, globe ? 32 : 0);
 		if (globe) {
-			// STARS at pan 32 scrolls left 512 pixels. FRESK 2 supplies the atmosphere.
-			stars.drawFrame(1, &view, -208, 0);
-			stars.drawFrame(2, &view, 96, 0);
-			stars.drawFrame(35, &view, 95, 24);
 			atmosphere.setPalette();
 			atmosphere.drawFrame(2, &view, 91, 20);
 			// DOS longitude 0x1964 starts at phase 39. In the native floppy capture
@@ -779,13 +793,6 @@ void FloppyIntro::prologueStarsScene(const char *dumpName, bool globe, uint16 su
 			const uint16 rotation = (uint16)((phase * 65536 + 397) / 398);
 			drawGlobeSphere(_system, view, _resources, rotation, 32);
 			stars.setPalette();
-		} else {
-			// STARS at pan 0 uses 304-pixel tiles and centres each moon on its DOS anchor.
-			stars.drawFrame(0, &view, 0, 0);
-			stars.drawFrame(1, &view, 304, 0);
-			stars.drawFrame(36, &view, 45, 60);
-			stars.drawFrame(3, &view, 124, 75);
-			stars.drawFrame(37, &view, 235, 97);
 		}
 		drawSubtitle(subtitle);
 	}, globe);

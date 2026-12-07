@@ -309,6 +309,7 @@ public:
 	void setTroopOccupation(uint id, byte occupation);
 	/** Immutable floppy DS:169b-195e icon scripts, outside the saved state. */
 	const Common::Array<byte> &mapTroopIconData() const { return _mapTroopIconData; }
+	const Common::Array<byte> &shipmentFlight() const { return _shipmentFlight; }
 	/** A troop's whole record (27 bytes), to take an order back (troop_apply_occupation_choice's refusal). */
 	void saveTroopRecord(uint id, byte *record) const {
 		if (id >= 1 && id <= kTroops)
@@ -786,6 +787,7 @@ private:
 	void findSceneScripts(const Common::Array<byte> &image);
 	Common::Array<byte> _code;  ///< the executable's image, for the scripted scenes
 	Common::Array<byte> _mapTroopIconData;
+	Common::Array<byte> _shipmentFlight;
 	int _scriptBase = -1;
 	int _scriptDelta = 0;
 	bool _emperorEnding = false;

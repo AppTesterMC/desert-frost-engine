@@ -427,7 +427,7 @@ bool drawGlobeSphere(OSystem *system, Graphics::Surface &surface, Resource &reso
 }
 
 GameScreen::GameScreen(OSystem *system, Resource &resources, StartupLog &log) :
-		_system(system), _resources(resources), _log(log), _panel(system, resources), _mode(kRoom),
+		_system(system), _resources(resources), _log(log), _panel(system, resources), _shipmentSound(system), _mode(kRoom),
 		_room(kPalaceFirstRoom), _viewOk(false), _world(_state, resources, log), _sentences(nullptr),
 		_dialogue(nullptr), _conditions(nullptr), _conversation(nullptr), _book(nullptr), _map(nullptr),
 		_saves(nullptr), _menu(kMenuNone), _menuStatus(0xffff), _music(nullptr), _musicOn(false), _amigaMusic(2), _musicOrder(0),
@@ -898,11 +898,9 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick) {
 		_state.setB(GameState::kPhase, 0xc8);
 		_pendingScene = 0x128f;
 	}
-	if (_world.shipmentReady()) {
-		// seg000:135ad: entering the COMM room with Duncan after agreeing,
-		// the spice goes (sub_12566; its star-field animation is not shown).
+	const bool shipment = _world.shipmentReady();
+	if (shipment)
 		_world.shipSpice(_state.w(World::kAgreed));
-	}
 	debugSetRoom((int)number);
 	const bool palace = _world.placeType() == Location::kPalace;
 	if (palace && number >= 1 && number <= kPalaceRoomCount)
@@ -911,7 +909,9 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick) {
 		debugSetScene(Common::String::format("place-%u/room-%u", _world.currentLocation(), number));
 	_voiceMode = defaultVoiceMode(); // 1877: the room view restores ds:28E7
 	_panel.setHeadIndex(_state.b(GameState::kHeadIndex));
-	if (sietchExitClick)
+	if (shipment && _world.floppy() && !_world.amiga() && !isFastCapture())
+		playShipmentJourney();
+	else if (sietchExitClick)
 		dissolveSietchExit(*sietchExitClick);
 	else
 		drawRoom();
@@ -1585,8 +1585,8 @@ void GameScreen::drawPalacePlan() {
 	}
 }
 
-void GameScreen::drawRoom(int pressedRow, int pressedArrow) {
-	composeView();
+void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupants) {
+	composeView(includeOccupants);
 	const RoomRecord *record = currentRoom();
 
 	bool exits[4] = { false, false, false, false };
@@ -1703,6 +1703,18 @@ void GameScreen::drawCommReceiver(Sprite &console, uint glow, uint panelFrame) {
 	console.drawFrame(0x13 + panelFrame, view, 221, 92, true);
 }
 
+void GameScreen::rollCommSignalRows() {
+	uint previous = 15;
+	for (uint row = 0; row < ARRAYSIZE(_commSignalRows); ++row) {
+		uint sprite;
+		do {
+			sprite = _world.floppyDisplayRandom(15);
+		} while (sprite == previous);
+		_commSignalRows[row] = sprite;
+		previous = sprite;
+	}
+}
+
 void GameScreen::animateCommReceiver(bool incoming) {
 	if (!_world.floppy() || _world.amiga())
 		return;
@@ -1714,15 +1726,7 @@ void GameScreen::animateCommReceiver(bool incoming) {
 	for (uint frame = 0; frame < frames; ++frame) {
 		// Floppy 2add-2b11. DL enters each burst as 0x0f; the next row
 		// rejects the previous sparkle before picking its sprite.
-		uint previous = 15;
-		for (uint row = 0; row < ARRAYSIZE(_commSignalRows); ++row) {
-			uint sprite;
-			do {
-				sprite = _world.floppyDisplayRandom(15);
-			} while (sprite == previous);
-			_commSignalRows[row] = sprite;
-			previous = sprite;
-		}
+		rollCommSignalRows();
 		const uint step = frame & 7;
 		const uint glow = incoming ? 2 : 2 + MIN<uint>(step, 8 - step);
 		drawCommReceiver(console, glow, frame & 3);
@@ -2368,21 +2372,27 @@ void GameScreen::animateOrni(int step) {
 	clean.free();
 }
 
-void GameScreen::waitPumping(uint32 millis) {
-	// A blocking animation (the take-off, the spiral) still lets a harness
-	// script's checkpoints fall at their time; input is ignored, as the
-	// original's loops do, but a quit is kept.
+bool GameScreen::waitPumping(uint32 millis, bool interruptible) {
+	// Time-stamped checkpoints must be serviced during an animation.
+	// Only the DOS waits which accept a fresh input may finish early.
 	const uint32 until = _system->getMillis() + millis;
 	do {
 		Common::Event event;
-		while (pollDuneEvent(_system, event))
-			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+		while (pollDuneEvent(_system, event)) {
+			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER) {
 				_quitRequested = true;
+				return false;
+			}
+			if (interruptible && (event.type == Common::EVENT_KEYDOWN || event.type == Common::EVENT_LBUTTONDOWN ||
+					event.type == Common::EVENT_RBUTTONDOWN || event.type == Common::EVENT_MBUTTONDOWN))
+				return true;
+		}
 		const uint32 now = _system->getMillis();
 		if ((int32)(until - now) <= 0)
 			break;
 		_system->delayMillis(MIN<uint32>(until - now, 5));
 	} while (true);
+	return false;
 }
 
 byte GameScreen::defaultVoiceMode() const {

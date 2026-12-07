@@ -46,6 +46,9 @@ class StartupLog;
 /** Pixel order shared by the floppy intro and the VGA room dissolve (segvga:2e5e). */
 extern const byte kDissolveOrder[16][2];
 
+/** Pan the STARS landscape used by the floppy prologue and the COMM projector. */
+void drawFloppyStars(Sprite &stars, Graphics::Surface &view, uint pan);
+
 /** Draw the original production titles into a 320 by 152 view at the given scroll time. */
 void drawFloppyProductionCredits(Sprite &credits, Graphics::Surface &view, uint32 scrollMillis);
 

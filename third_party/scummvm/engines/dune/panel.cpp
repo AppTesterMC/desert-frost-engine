@@ -271,6 +271,14 @@ void Panel::redrawHead(Graphics::ManagedSurface &surface) {
 	icons.drawFrame(0x10 + _headIndex, surface.surfacePtr(), kHeadX, kHeadY);
 }
 
+void Panel::drawHeadAbovePanel(Graphics::Surface &view) const {
+	if (_icons.empty())
+		return;
+	Sprite icons(_system, _icons);
+	icons.drawFrame(15, &view, 126, 148);
+	icons.drawFrame(0x10 + _headIndex, &view, kHeadX, kHeadY);
+}
+
 void Panel::drawHead(Graphics::ManagedSurface &surface) const {
 	if (_icons.empty())
 		return;

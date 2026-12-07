@@ -35,6 +35,7 @@
 #include "dune/hnm.h"
 #include "dune/map.h"
 #include "dune/panel.h"
+#include "dune/sound.h"
 #include "dune/world.h"
 
 class OSystem;
@@ -303,7 +304,7 @@ private:
 	bool drawVideoBackdrop(byte placeType);
 	bool drawBackdropStill(byte placeType);
 	Common::String _lastBackdrop; ///< logged when it changes
-	void drawRoom(int pressedRow = -1, int pressedArrow = -1);
+	void drawRoom(int pressedRow = -1, int pressedArrow = -1, bool includeOccupants = true);
 	/** The navigation panel's layout and lit exits for the room (floppy seg000:329F). */
 	void roomNav(bool exits[4], bool &canLeave);
 	void refreshRooms();
@@ -339,6 +340,8 @@ private:
 	bool maybeStartScene();
 	void openComm(bool seen);
 	void animateCommReceiver(bool incoming);
+	void rollCommSignalRows();
+	void playShipmentJourney();
 	void drawCommReceiver(Sprite &console, uint glow, uint panelFrame);
 	/** init_room_persons at a village (seg000:3166): stage its smugglers (seg000:2318). */
 	void stageVillageSmugglers();
@@ -674,7 +677,7 @@ private:
 	void spiralPresent(uint32 actionTime);
 	uint32 roomSpiralMillis(uint steps, uint refreshRemainder = 0) const;
 	void dissolveSietchExit(uint32 clickTime);
-	void waitPumping(uint32 millis);
+	bool waitPumping(uint32 millis, bool interruptible = false);
 	uint _lastProbeStep = 0xffff; ///< the CD flight's probe, logged once a step
 	bool _waitingBlend = false; ///< the WAIT verbs blend even in a capture run
 	bool _holdPresent = false;  ///< drawRoom composes without showing
@@ -767,6 +770,7 @@ private:
 	Resource &_resources;
 	StartupLog &_log;
 	mutable Panel _panel;
+	Sound _shipmentSound; // the final receiver beep continues as Duncan opens his report
 	Graphics::ManagedSurface _surface;
 	Mode _mode;
 	uint _room;    ///< Current room, 1-based in the place's table.

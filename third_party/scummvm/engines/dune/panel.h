@@ -183,6 +183,8 @@ public:
 	void setHeadIndex(uint index) { _headIndex = index > kHeadFacing ? (uint)kHeadFacing : index; }
 	uint headIndex() const { return _headIndex; }
 	void redrawHead(Graphics::ManagedSurface &surface);
+	/** Restore the panel trim and Paul's head above the viewport boundary. */
+	void drawHeadAbovePanel(Graphics::Surface &view) const;
 	/** The head's frame alone, over whatever is there (a view redrawn under it). */
 	void drawHead(Graphics::ManagedSurface &surface) const;
 	enum {

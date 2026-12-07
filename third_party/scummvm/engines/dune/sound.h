@@ -42,6 +42,8 @@ public:
 
 	/** Start a decoded Dune VOC resource as an effects stream. */
 	bool playVOC(const Common::Array<byte> &data);
+	/** Play a mono Sound Blaster VOC and release its repeat block after the specified time. */
+	bool playLoopedVOC(const Common::Array<byte> &data, uint32 releaseMillis);
 	void stop();
 	bool isPlaying() const;
 

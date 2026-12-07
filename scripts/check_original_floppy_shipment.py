@@ -10,11 +10,29 @@ import shutil
 import subprocess
 import sys
 
+from PIL import Image
+
 from dune_save_patch import unpack
 
 
 def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# Both full 320 by 152 views come from the original chapter 6 capture.
+# At six seconds the camera is steady. At 8.5 seconds the ship is at pose 28.
+SHIPMENT_VIEWS = {
+    "shipment-stars": "e2b71c3714081613b2ce33a327b94d9483b85cd4965c0347088b2d4406214a89",
+    "shipment-departure": "19f139d08432920d9b31cff3de80959656c1eee4de7bd9e6275eeb50847b4791",
+}
+
+
+def view_matches(path, digest):
+    if not path.is_file():
+        return False
+    with Image.open(path) as img:
+        view = img.convert("RGB").crop((0, 0, 320, 152))
+        return hashlib.sha256(bytes(value >> 2 for value in view.tobytes())).hexdigest() == digest
 
 
 def shipment_state(ds):
@@ -57,6 +75,8 @@ def verify(chapters, output):
         "chapter saved and finished": "checkpoint ch06-99-saved" in log and
         log.rstrip().endswith(": quit"),
     }
+    for name, digest in SHIPMENT_VIEWS.items():
+        checks[name] = view_matches(output / "frames" / (name + ".png"), digest)
     report = {"checks": checks, "engine_final": actual, "original_final": final,
               "input_save_sha256": sha256(original_input),
               "script_sha256": sha256(chapters / "ch06.full.script"),
