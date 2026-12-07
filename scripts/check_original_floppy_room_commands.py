@@ -20,6 +20,7 @@ from dune_save_patch import unpack
 
 
 SAVES = {
+    "map-flight": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
     "exterior": "da24ac745b2f8a0f5862eda2bc596256d731225a1315e62a1f435732bac5d12b",
     "jessica": "47c3f8627e352539ee68f9c68d227dc7990f6673b114de6e1359e849a5d06b84",
     "comm": "c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266",
@@ -28,6 +29,12 @@ SAVES = {
     "village": "224cdf96516f853f0d306fdb67b85ecc0fb43302eb30436d08e2a0875f215175",
 }
 ORIGINAL = {
+    "map-flight": {
+        "palace-map": "e29b456928b931754e6414520eb1b8ae6aa1ff260143f92cabc3217d88276b99",
+        "palace-try": "e29b456928b931754e6414520eb1b8ae6aa1ff260143f92cabc3217d88276b99",
+        "sietch-map": "323b7bf70fa54c6aa5d1a4ed21dd6bd31397f805f6069b3aa388f9f7451f049a",
+        "sietch-try": "1268f47942f0528de29e49a31a872d2dd70a3b048cb2fe05d4a9ca7389fbe285",
+    },
     "exterior": {
         "exterior": "0fd7678a15427ce65a8fd399f4757dfdbcf2d2ee79666c22813032c1a09c7214",
         "aircraft": "a55972f55d439b90951ad72e10f824f61cf82a0bebf1c11fae9be9f1374f3010",
