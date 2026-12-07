@@ -864,7 +864,7 @@ void GameScreen::floppyEndingCreditsSlideshow() {
         return advance || _quitRequested;
     };
     // DOS transition 0x3a fades in three banks of 85 VGA colours, with 22
-    // steps of three DAC levels and three PIT ticks per bank refresh.
+    // steps of three DAC levels, synchronized to the VGA refresh.
     auto fade = [&](bool reveal) {
         byte target[256 * 3], current[256 * 3];
         _system->getPaletteManager()->grabPalette(target, 0, 256);
@@ -882,12 +882,15 @@ void GameScreen::floppyEndingCreditsSlideshow() {
                     current[i] = MAX(0, (int)target[i] - darken * 4);
                 _system->getPaletteManager()->setPalette(current + first * 3, first, 85);
                 _system->updateScreen();
-                const int32 delay = (int32)(start + ((step - 1) * 3 + bank + 1) * 15 - _system->getMillis());
+                // The floppy VGA driver waits on port 3DAh for each palette bank.
+                const uint32 refresh = (step - 1) * 3 + bank + 1;
+                const int32 delay = (int32)(start + (refresh * 1000 + 69) / 70 - _system->getMillis());
                 if (delay > 0)
                     waitPumping(delay);
             }
         }
     };
+    const uint32 holdMillis = 3000; // 600 PIT ticks per original wait.
     for (uint scene = 0; scene < 16 && !_quitRequested; ++scene) {
         bool skipHold = false;
         if (playSlides)
@@ -1016,11 +1019,13 @@ void GameScreen::floppyEndingCreditsSlideshow() {
                     fade(true);
                     const uint32 start = _system->getMillis();
                     skipHold = true;
+                    // Floppy 1a87 checks clip completion after each 600-tick wait.
+                    const uint32 holdEnd = ((scrollDuration + holdMillis - 1) / holdMillis) * holdMillis;
                     while (!_quitRequested) {
                         const uint32 elapsed = _system->getMillis() - start;
-                        if (elapsed >= scrollDuration)
+                        if (elapsed >= holdEnd)
                             break;
-                        drawCreditsFrame(elapsed);
+                        drawCreditsFrame(MIN(elapsed, scrollDuration));
                         _system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
                         _system->updateScreen();
                         if (advanceRequested())
@@ -1154,7 +1159,7 @@ void GameScreen::floppyEndingCreditsSlideshow() {
             uint32 nextTick = 80;
             while (!advanceRequested()) {
                 const uint32 elapsed = _system->getMillis() - start;
-                if (elapsed >= 3000 && !terminalKey)
+                if (elapsed >= holdMillis && !terminalKey)
                     break;
                 if (!backdrop.empty() && elapsed >= nextTick) {
                     do {
