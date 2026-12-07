@@ -5,6 +5,8 @@ Run the matching tests/regression/floppy-room-commands-CASE.script on DOS or
 ScummVM. The worm scenario starts at the initial throne room. The other cases
 load an unmodified native Log 1 through the globe. Supply its path with --save
 when capturing an engine replay. These are private game saves, identified below.
+The Jessica test also takes the original day-route-v1/ch13.full.script via
+--chapter-script. It walks the full chapter and saves the result through the globe.
 """
 import argparse
 import hashlib
@@ -14,9 +16,11 @@ import shutil
 import subprocess
 
 from PIL import Image
+from dune_save_patch import unpack
 
 
 SAVES = {
+    "jessica": "47c3f8627e352539ee68f9c68d227dc7990f6673b114de6e1359e849a5d06b84",
     "comm": "c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266",
     "pages": "f10aa928a86a1763e519fd10c0fcdeacec24c5ebc4dd916d61a66dbadf5d587c",
     "companions": "68e7f17ac32898156300efe429c03630b75bb162753ea4c277ee9adcd9d5a62a",
@@ -26,6 +30,15 @@ ORIGINAL = {
     "village": {
         "village-sighting": "7bb8a93b867f5d2690007278e488db587747e1affaa60438827d46a9ce4d86de",
         "village-landed": "232cad12dec88b1ff18e6d50290071f202560d5e09fcb462ea3e7b89edc6cf85",
+    },
+    "jessica": {
+        "c13-05-l2": "25ae659601d876699e182f39ec2452515ad48940419a9704bef6fd6b79aaa7b9",
+        "c13-05-l3": "25ae659601d876699e182f39ec2452515ad48940419a9704bef6fd6b79aaa7b9",
+        "c13-08-corridor": "06edc73122bbd3a4dc9f87a41fb83c6940966cb8fc56e731850b58c671df401e",
+        "c13-10-room11": "9bd9ec5c7c0bfa0ecf599914487c1b8dbdaddb9bb5e4ef6ae4bf3110494200ee",
+        "c13-13-room11": "6fdce4188358587e836279d8164fa0ff46fc07ed5d89eef3de28918c9fcca05e",
+        "c13-18-room11": "011880309351f5b5b52b46bde3c8db63caba4ae732f308070b71b6bfb3b3b1cd",
+        "ch13-99-end": "011880309351f5b5b52b46bde3c8db63caba4ae732f308070b71b6bfb3b3b1cd",
     },
     "worm": {
         "desert": "f0586320b93e82debcee0846276dc73f58d816b8653bf7c35bc53532e34273f3",
@@ -77,13 +90,19 @@ def capture(args, output):
     if args.case in SAVES:
         if not args.save or hashlib.sha256(args.save.read_bytes()).hexdigest() != SAVES[args.case]:
             raise ValueError(f"{args.case} requires native Log 1 with SHA-256 {SAVES[args.case]}")
+    if args.case == "jessica":
+        if not args.chapter_script or hashlib.sha256(args.chapter_script.read_bytes()).hexdigest() != (
+                "93f33a8f8e61420702508ee7ce61eede487d92b563ccefe7ed6ef0f61e4cb43f"):
+            raise ValueError("The Jessica scenario requires the original day-route-v1/ch13.full.script")
+        script = args.chapter_script.resolve()
+    else:
+        script = Path(__file__).resolve().parents[1] / "tests/regression" / f"floppy-room-commands-{args.case}.script"
     output.mkdir(parents=True, exist_ok=False)
     frames, saves = output / "frames", output / "saves"
     frames.mkdir()
     saves.mkdir()
     if args.save:
         shutil.copyfile(args.save, saves / "DUNE21S1.SAV")
-    script = Path(__file__).resolve().parents[1] / "tests/regression" / f"floppy-room-commands-{args.case}.script"
     ini = output / "game.ini"
     ini.write_text("[scummvm]\ndune_real_time=true\ndune_room_scans=1\ndune_scene_scripts=1\n"
                    "dune_rng_seed=1\ndune_no_music=1\ndune_floppy_start=99\ndune_intro_start=99\n"
@@ -91,7 +110,7 @@ def capture(args, output):
     with (output / "console.log").open("w") as log:
         subprocess.run([binary, "-c", ini, "--no-fullscreen", f"--path={data}", "dune:dune"],
                        env=dict(os.environ, SDL_AUDIODRIVER="dummy", SDL_VIDEODRIVER="dummy", SDL_RENDER_DRIVER="software"),
-                       stdout=log, stderr=subprocess.STDOUT, timeout=215 if args.case == "village" else 150, check=True)
+                       stdout=log, stderr=subprocess.STDOUT, timeout={"jessica": 360, "village": 215}.get(args.case, 150), check=True)
     return frames
 
 
@@ -102,6 +121,7 @@ def main():
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--data", type=Path)
     parser.add_argument("--save", type=Path)
+    parser.add_argument("--chapter-script", type=Path)
     args = parser.parse_args()
     if bool(args.binary) != bool(args.data):
         parser.error("--binary and --data must be supplied together")
@@ -109,9 +129,19 @@ def main():
     frames = capture(args, directory) if args.binary else directory
     passed = True
     for name, expected in ORIGINAL[args.case].items():
-        actual = hashlib.sha256(command_strip(frames / (name + ".png"), args.case in ("companions", "village"))).hexdigest()
+        masks = args.case in ("companions", "village", "jessica")
+        actual = hashlib.sha256(command_strip(frames / (name + ".png"), masks)).hexdigest()
         print(f"{name}: {'PASS' if actual == expected else 'FAIL'} {actual}")
         passed &= actual == expected
+    if args.case == "jessica" and args.binary:
+        ds = unpack((directory / "saves/DUNE21S1.SAV").read_bytes())[-4718:]
+        # Native chapter 13 ends in room 11 with Thufir following, Jessica
+        # and Gurney staying, and the story advanced to 0x25.
+        state = (ds[0x2a], ds[0x0b], int.from_bytes(ds[0x10:0x12], "little"),
+                 ds[0xff7], ds[0x1007], ds[0x1027])
+        correct = state == (0x25, 11, 4, 0x22, 0x62, 0x20)
+        print(f"chapter save: {'PASS' if correct else 'FAIL'} {state}")
+        passed &= correct
     return int(not passed)
 
 

@@ -268,6 +268,9 @@ void Conversation::start(uint character, uint list, byte mask, bool oneList, boo
 bool Conversation::next(Common::String &page, bool &newSentence) {
 	if (_paused)
 		return false;
+	// TALK TO ME clears the COME WITH ME / STAY HERE request count (CD 947a).
+	if (!_oneList)
+		_state.setB(0x1b, 0);
 	while (_active) {
 		if (_pageIndex < _pages.size()) {
 			newSentence = _pageIndex == 0;

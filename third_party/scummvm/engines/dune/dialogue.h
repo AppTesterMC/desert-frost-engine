@@ -211,11 +211,22 @@ public:
 		p.valid = true;
 		return p;
 	}
+	/** COME WITH ME and STAY HERE leave the normal topic cursor intact. */
+	Position interruptedTopic() const {
+		Position p = position();
+		p.valid = _active && !_oneList && !_endAfter && !_paused;
+		// DOS advances past an entry only after its last text part. A verb
+		// replaces its subtitle continuation, so an unfinished entry restarts.
+		if (_pendingFinish)
+			p.searchOffset = _current.offset;
+		return p;
+	}
 	/** Go on from @p p (the next entry after the one said there). */
 	void resumeAt(const Position &p) {
 		_active = true;
 		_paused = _pendingFinish = _endAfter = _answered = false;
 		_character = p.character;
+		_state.setW(GameState::kPersonsTalkingTo, _character < 16 ? (uint16)(1 << _character) : 0);
 		_list = p.list;
 		_searchOffset = p.searchOffset;
 		_mask = p.mask;

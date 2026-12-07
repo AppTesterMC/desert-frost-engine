@@ -4467,8 +4467,12 @@ void GameScreen::companionVerb() {
 	// COME WITH ME / STAY HERE (seg000:95e2, 9533): the speaker's topic
 	// 5 or 6 line, then the travelling bit (ds:10).
 	const uint16 bit = (uint16)(1 << _talkWho);
-	const bool with = (_state.w(GameState::kPersonsWith) & bit) != 0;
+	const bool with = _world.floppy() ? _talkCompanionWasFollowing : (_state.w(GameState::kPersonsWith) & bit) != 0;
+	if (_world.floppy() && _talkKind == kTalkNormal && !_companionResume.valid)
+		_companionResume = _conversation->interruptedTopic();
 	presentVerb(with ? 6 : 5);
+	if (_world.floppy())
+		_state.setB(0x1b, (byte)(_state.b(0x1b) + 1));
 	// The move happens unless the answer carried the refusal (event 2).
 	if (_conversation->gateHeld()) {
 		if (with) {
@@ -4535,6 +4539,7 @@ void GameScreen::startConversation(uint character) {
 }
 
 void GameScreen::openTalk(uint character) {
+	_companionResume.valid = false;
 	delete _talkSheet;
 	_talkSheet = nullptr;
 	// Troop chiefs past the first (groups 16, 17, ...) speak as group 15; a
@@ -4554,6 +4559,7 @@ void GameScreen::openTalk(uint character) {
 		_log.line(Common::String::format("Conversation: no portrait sheet for character %u", character));
 	_mode = kTalk;
 	_talkWho = character;
+	_talkCompanionWasFollowing = character < 16 && (_state.w(GameState::kPersonsWith) & (1 << character));
 	_talkEnded = false;
 	_talkRecruit = 0;
 	_talkLines.clear();
@@ -4595,6 +4601,11 @@ void GameScreen::advanceConversation() {
 		Common::String page;
 		bool newSentence = false;
 		bool more = !_talkEnded && _conversation->next(page, newSentence);
+		if (!more && !_talkEnded && _companionResume.valid && !_conversation->paused()) {
+			_conversation->resumeAt(_companionResume);
+			_companionResume.valid = false;
+			more = _conversation->next(page, newSentence);
+		}
 		if (!more && !_talkEnded && _wakeResume.valid && !_conversation->paused()) {
 			// The wake-up line said, the talk goes on where Stilgar's
 			// answer left it (the original's next line: "I don't know what
@@ -5035,6 +5046,7 @@ void GameScreen::stageIllnessNames(uint speaker) {
 }
 
 void GameScreen::endConversation() {
+	_companionResume.valid = false;
 	// STOP TALKING.
 	if (_pendingWakeUp) {
 		// Paul cannot walk away from the Water of Life: he passes out first.
@@ -5586,9 +5598,11 @@ void GameScreen::setTalkRows() {
 		add(kRowGiveOrders, "GIVE ORDERS TO TROOP");
 	else if (_talkWho == World::kCaptain && !_world.captainOverpowered() && _world.captainTroop(_world.currentLocation()))
 		add(kRowOverpower, "\" OVERPOWER THE PRISONER \""); // setup_npc_dialogue_menu 90c0
-	else if (_talkWho < World::kFremen && _talkWho != 0) // not the Duke in the palace
-		add(kRowCompanion, (_state.w(GameState::kPersonsWith) & (1 << _talkWho)) ? "\" STAY HERE \"" : "\" COME WITH ME \"");
-	else if (_talkWho == 0)
+	else if (_talkWho < World::kFremen && _talkWho != 0) { // not the Duke in the palace
+		const bool staying = _world.floppy() ? _talkCompanionWasFollowing :
+				(_state.w(GameState::kPersonsWith) & (1 << _talkWho)) != 0;
+		add(kRowCompanion, staying ? "\" STAY HERE \"" : "\" COME WITH ME \"");
+	} else if (_talkWho == 0)
 		add(kRowCompanion, "\" COME WITH ME \"");
 	// The CD's menu_NPC_actions (setup_npc_dialogue_menu, 90bd-9118) keeps
 	// " WHAT ? " (the last line again, 9ed5) before STOP TALKING; the
