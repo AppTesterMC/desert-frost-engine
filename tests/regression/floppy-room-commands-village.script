@@ -17,6 +17,11 @@ click left 275 189
 wait 3500
 click left 160 171
 wait 3000
+# Paul's head and book are inactive in the floppy destination picker.
+click left 160 155
+wait 250
+click left 35 172
+wait 250
 click left 246 90
 wait 1200
 click left 246 90

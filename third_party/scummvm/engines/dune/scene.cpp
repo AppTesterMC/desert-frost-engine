@@ -5954,10 +5954,15 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			}
 			if (action == Panel::kActionHead || action == Panel::kActionBook) {
 				// Paul's head and the book close the globe as they open it.
-				if (_cockpit)
+				if (_cockpit) {
+					// The floppy cockpit accepts its Cancel row; clicking
+					// the head or book leaves the destination map open.
+					if (_world.floppy() && !_world.amiga())
+						return false;
 					cockpitCancel();
-				else
+				} else {
 					leaveMap();
+				}
 				return false;
 			}
 			if (_map->density() && _map->mode() == MapScreen::kFlat &&
