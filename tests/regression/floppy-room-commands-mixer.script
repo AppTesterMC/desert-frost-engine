@@ -1,0 +1,6 @@
+# Stay in the starting throne room: its command rows are logged on draw.
+# The DOS CD lists Mixer Panel among the room verbs (CD 2fa3); the floppy
+# room table has no such row. Checked by scripts/check_mixer_panel_gate.py.
+wait 3000
+checkpoint throne
+quit

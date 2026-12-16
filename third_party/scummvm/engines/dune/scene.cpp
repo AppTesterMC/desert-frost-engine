@@ -1476,8 +1476,9 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 	}
 	// The CD's room verbs end with Mixer Panel (CD 2fa3, ds:21f4: after the
 	// ornithopter, messages, mirror or the battle's rows, before the people;
-	// not in the desert). The floppy's table has no such row.
-	if (!_desert)
+	// not in the desert). The floppy's table has no such row. floppy() is
+	// the DOS floppy and the floppy-like Amiga; only the DOS CD adds it.
+	if (!_desert && !_world.floppy())
 		add(kRowMixer, 0, "Mixer Panel");
 	// build_persons_in_room_records: the people present.
 	Common::Array<byte> people;
