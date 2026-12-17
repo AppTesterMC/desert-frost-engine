@@ -1,0 +1,60 @@
+# Dune (1992) DOS floppy | Taking the Emperor’s Palace with Vegetation | English TAS route
+# Engine session tas-ecology-english-f3gzlR | tas-ecology | seed 1 | pace 50 | 320x200, origin top left
+# Source tas-ecology-english-f3gzlR/saves/dune-ios.log | SHA-256 f52af2ea6b48c52633af626aeed137d3ea7f82d8ca1fccbe4531a6a2fabd8abe
+# Partial. The bot also calls game functions directly. No elapsed time, release events,
+# or keystrokes were logged. L numbers refer to source lines. Do not replay as a continuous macro.
+# Only coordinates explicitly present in Tap records. Attack poll counts are metadata.
+# 43 logged taps.
+
+click left 160 171  # L2244 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L2248 logged | room 8 | command EMPEROR SHADDAM IV
+click left 275 177  # L2419 logged | room 2 | plan
+click left 275 177  # L2424 logged | room 2 | plan
+click left 160 171  # L2681 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L2685 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L2892 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L2896 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L5133 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L5137 logged | room 8 | command BARON VLADIMIR HARKONNEN
+click left 160 171  # L6020 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L6024 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L6209 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L6213 logged | room 8 | command EMPEROR SHADDAM IV
+click left 275 177  # L7569 logged | room 2 | plan
+click left 275 177  # L7574 logged | room 2 | plan
+click left 160 171  # L7818 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L7822 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L8621 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L8625 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L8634 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L8638 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L9159 logged | room 1 | command MASSIVE ATTACK
+# L9164 day 28 00:00 | TAS: attack 1 after 5 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L9165 logged | room 1 | command MASSIVE ATTACK
+# L9170 day 28 00:00 | TAS: attack 2 after 13 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L9171 logged | room 1 | command MASSIVE ATTACK
+# L9176 day 28 00:00 | TAS: attack 3 after 109 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L9177 logged | room 1 | command MASSIVE ATTACK
+# L9182 day 28 00:00 | TAS: attack 4 after 14 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L9183 logged | room 1 | command MASSIVE ATTACK
+# L9188 day 28 00:00 | TAS: attack 5 after 30 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L9189 logged | room 1 | command MASSIVE ATTACK
+# L9194 day 28 00:00 | TAS: attack 6 after 119 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L9195 logged | room 1 | command MASSIVE ATTACK
+# L9204 day 28 00:00 | TAS: attack 7 after 0 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L9277 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L9281 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L9290 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L9294 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L10052 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10056 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L10065 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10069 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L10624 logged | room 1 | command MASSIVE ATTACK
+# L10632 day 41 06:00 | TAS: attack 1 after 0 idle polls (polls before the preceding attack, not ms)
+click left 160 171  # L10816 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10820 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L10829 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10833 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L10986 logged | room 1 | command MASSIVE ATTACK
+# L10994 day 43 06:00 | TAS: attack 1 after 0 idle polls (polls before the preceding attack, not ms)

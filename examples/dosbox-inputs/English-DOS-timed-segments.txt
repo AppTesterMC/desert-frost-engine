@@ -1,0 +1,963 @@
+# Dune floppy DOS | English | separate timed reference segments from Spice86
+# Independent DOS captures, not events from the engine MP4. Each section starts a new clock.
+# 320x200. wait N = elapsed emulated milliseconds between logged inputs. Times refer to command start.
+# Key and click commands are logged as units. Separate down and up times were not captured.
+# Section boundaries require a fresh session and, where indicated, a specific save file.
+# These are reference transcripts. Do not concatenate them for playback.
+# Original DOS English reference chapters 1-6 only, up to the first shipment. No recorded English TAS finale.
+
+# ===== Chapter 1 from a fresh start =====
+# Source captures/chapters/ch01/autoplay.log | IPS 12000000
+# SHA-256 14c63a24062a163c4c040db45996685f723eed1a747b2e5820126fcf137bb315
+wait 3000
+key ESC  # 3000 ms | L2
+# 6000 ms | 00-prelude-throne-room
+wait 3500
+click left 160 171  # 6500 ms | L4
+wait 1000
+click left 160 80  # 7500 ms | L5
+wait 1000
+click left 160 80  # 8500 ms | L6
+wait 1000
+click left 160 80  # 9500 ms | L7
+# 10500 ms | sp-01-leto-done
+wait 1000
+click left 275 189  # 10500 ms | L9
+wait 1200
+click left 160 171  # 11700 ms | L10
+wait 1200
+click left 160 80  # 12900 ms | L11
+# 14100 ms | sp-02-jessica-done
+wait 1200
+click left 275 189  # 14100 ms | L13
+wait 1200
+click left 275 189  # 15300 ms | L14
+wait 1200
+click left 275 189  # 16500 ms | L15
+# 18000 ms | sp-03-palace-front
+wait 1500
+click left 160 171  # 18000 ms | L17
+wait 1500
+click left 181 102  # 19500 ms | L18
+# 45500 ms | sp-04-carthag-tuek
+wait 26000
+click left 275 164  # 45500 ms | L20
+# 47500 ms | sp-05-sietch
+wait 2000
+click left 160 171  # 47500 ms | L22
+wait 1200
+click left 160 171  # 48700 ms | L23
+wait 1200
+click left 160 80  # 49900 ms | L24
+wait 1200
+click left 160 80  # 51100 ms | L25
+wait 1200
+click left 160 80  # 52300 ms | L26
+# 53500 ms | sp-06-gurney-joined
+wait 1200
+click left 160 171  # 53500 ms | L28
+wait 1200
+click left 160 171  # 54700 ms | L29
+# 55900 ms | sp-07-tuek-troop-works
+wait 1200
+click left 160 171  # 55900 ms | L31
+# 57400 ms | sp-t1-orders
+wait 1500
+click left 160 171  # 57400 ms | L33
+# 58600 ms | sp-t1-occ
+wait 1200
+click left 160 163  # 58600 ms | L35
+# 59800 ms | sp-t1-spice
+wait 1200
+click left 160 195  # 59800 ms | L37
+# 61300 ms | sp-t1-room
+wait 1500
+click left 275 189  # 61300 ms | L39
+# 62800 ms | sp-08-tuek-exterior
+wait 1500
+click left 160 171  # 62800 ms | L41
+wait 1500
+click left 153 63  # 64300 ms | L42
+wait 8000
+click left 160 163  # 72300 ms | L43
+# 74300 ms | sp-09-carthag-harg
+wait 2000
+click left 275 164  # 74300 ms | L45
+# 76300 ms | sp-10-harg-inside
+wait 2000
+click left 160 171  # 76300 ms | L47
+wait 1200
+click left 160 171  # 77500 ms | L48
+# 78700 ms | sp-11-harg-troop-works
+wait 1200
+click left 160 171  # 78700 ms | L50
+# 80200 ms | sp-t2-orders
+wait 1500
+click left 160 171  # 80200 ms | L52
+# 81400 ms | sp-t2-occ
+wait 1200
+click left 160 163  # 81400 ms | L54
+# 82600 ms | sp-t2-spice
+wait 1200
+click left 160 195  # 82600 ms | L56
+# 84100 ms | sp-t2-room
+wait 1500
+click left 275 189  # 84100 ms | L58
+# 85600 ms | sp-12-harg-exterior
+wait 1500
+click left 160 171  # 85600 ms | L60
+wait 1500
+click left 170 100  # 87100 ms | L61
+wait 8000
+click left 160 163  # 95100 ms | L62
+# 97100 ms | sp-13-carthag-timin
+wait 2000
+click left 275 164  # 97100 ms | L64
+# 99100 ms | sp-14-timin-inside
+wait 2000
+click left 160 171  # 99100 ms | L66
+wait 1200
+click left 160 171  # 100300 ms | L67
+# 101500 ms | sp-15-timin-troop-works
+wait 1200
+click left 160 80  # 101500 ms | L69
+wait 1200
+click left 160 80  # 102700 ms | L70
+wait 1200
+click left 160 80  # 103900 ms | L71
+wait 1200
+click left 275 189  # 105100 ms | L72
+# 106600 ms | sp-16-timin-exterior
+wait 1500
+click left 160 171  # 106600 ms | L74
+wait 1500
+click left 140 90  # 108100 ms | L75
+wait 8000
+click left 160 163  # 116100 ms | L76
+# 118100 ms | sp-17-palace-front
+wait 2000
+click left 275 164  # 118100 ms | L78
+wait 1200
+click left 275 164  # 119300 ms | L79
+wait 1200
+click left 275 164  # 120500 ms | L80
+# 121700 ms | sp-18-hall
+wait 1200
+click left 275 164  # 121700 ms | L82
+# 122900 ms | sp-19-throne-room
+wait 1200
+click left 160 171  # 122900 ms | L84
+# 124100 ms | sp-20-leto-a
+wait 1200
+click left 160 80  # 124100 ms | L86
+# 125300 ms | sp-21-leto-b
+wait 1200
+click left 160 80  # 125300 ms | L88
+# 126500 ms | sp-22-leto-c
+wait 1200
+click left 160 80  # 126500 ms | L90
+# 127700 ms | sp-23-leto-d
+wait 1200
+click left 160 80  # 127700 ms | L92
+# 128900 ms | sp-24-leto-e
+wait 1200
+click left 20 20  # 128900 ms | L94
+wait 2500
+click left 20 20  # 131400 ms | L95
+wait 2500
+click left 20 20  # 133900 ms | L96
+wait 2500
+click left 20 20  # 136400 ms | L97
+# 138900 ms | ch01-99-end
+wait 2500
+click left 160 163  # 138900 ms | L99
+wait 3000
+click left 35 176  # 141900 ms | L100
+wait 3000
+click left 160 179  # 144900 ms | L101
+wait 2000
+click left 160 163  # 146900 ms | L102
+# 149900 ms | ch01-99-saved
+# End of session at 149900 ms
+
+# ===== Chapter 2 using the preceding chapter save =====
+# Source captures/chapters/ch02/autoplay.log | IPS 12000000
+# SHA-256 94edee9798365f0a59c4e9006949cebaadeb4bef50ab12fac099451a336039ec
+wait 3000
+key ESC  # 3000 ms | L2
+# 6000 ms | 00-prelude-throne-room
+wait 3500
+click left 160 163  # 6500 ms | L4
+wait 3000
+click left 35 176  # 9500 ms | L5
+wait 3000
+click left 160 187  # 12500 ms | L6
+wait 2000
+click left 160 163  # 14500 ms | L7
+# 19500 ms | ch02-00-loaded
+wait 5000
+click left 160 163  # 19500 ms | L9
+# 22500 ms | ch02-00-exit-globe
+wait 3000
+click left 160 163  # 22500 ms | L11
+# 25500 ms | ch02-00-room
+wait 3000
+click left 275 189  # 25500 ms | L13
+wait 2500
+click left 275 189  # 28000 ms | L14
+wait 2500
+click left 275 189  # 30500 ms | L15
+wait 2500
+click left 275 189  # 33000 ms | L16
+# 36000 ms | c2-01-front
+wait 3000
+click left 160 171  # 36000 ms | L18
+wait 3000
+click left 179 101  # 39000 ms | L19
+wait 8000
+click left 160 163  # 47000 ms | L20
+# 52000 ms | c2-02-tuek
+wait 5000
+click left 275 164  # 52000 ms | L22
+# 56000 ms | c2-03-inside
+wait 4000
+click left 160 171  # 56000 ms | L24
+# 58500 ms | c2-04-talk1
+wait 2500
+click left 160 80  # 58500 ms | L26
+# 61000 ms | c2-05-talk2
+wait 2500
+click left 160 80  # 61000 ms | L28
+# 63500 ms | c2-06-talk3
+wait 2500
+click left 160 80  # 63500 ms | L30
+# 66000 ms | c2-07-talk4
+wait 2500
+click left 160 80  # 66000 ms | L32
+# 68500 ms | c2-08-talk5
+wait 2500
+click left 160 80  # 68500 ms | L34
+# 71000 ms | c2-09-talk6
+wait 2500
+click left 275 189  # 71000 ms | L36
+# 74000 ms | c2-10-exterior
+wait 3000
+click left 160 171  # 74000 ms | L38
+# 77000 ms | c2-11-cockpit
+wait 3000
+click left 236 96  # 77000 ms | L40
+# 91980 ms | c2-12-sighting
+wait 14980
+click left 160 163  # 91980 ms | L43
+# 99120 ms | c2-13-tuono-tabr
+wait 7140
+click left 275 164  # 99120 ms | L46
+# 103120 ms | c2-14-inside
+wait 4000
+click left 275 164  # 103120 ms | L48
+# 106620 ms | c2-16-fremen-room
+wait 3500
+click left 160 171  # 106620 ms | L50
+# 109120 ms | c2-17-f1
+wait 2500
+click left 160 80  # 109120 ms | L52
+# 111620 ms | c2-17-f2
+wait 2500
+click left 160 80  # 111620 ms | L54
+# 114120 ms | c2-17-f3
+wait 2500
+click left 160 80  # 114120 ms | L56
+# 116620 ms | c2-17-f4
+wait 2500
+click left 160 80  # 116620 ms | L58
+# 119120 ms | c2-17-f5
+wait 2500
+click left 160 80  # 119120 ms | L60
+# 121620 ms | c2-17-f6
+wait 2500
+click left 160 80  # 121620 ms | L62
+# 124120 ms | c2-17-f7
+wait 2500
+click left 160 171  # 124120 ms | L64
+# 126620 ms | c2-18-work1
+wait 2500
+click left 160 171  # 126620 ms | L66
+# 129620 ms | c2-t5-orders
+wait 3000
+click left 160 171  # 129620 ms | L68
+# 132120 ms | c2-t5-occ
+wait 2500
+click left 160 163  # 132120 ms | L70
+# 134620 ms | c2-t5-spice
+wait 2500
+click left 160 195  # 134620 ms | L72
+# 137620 ms | c2-t5-room
+# 137620 ms | c2-18-work2
+wait 3000
+click left 20 20  # 137620 ms | L75
+wait 2500
+click left 20 20  # 140120 ms | L76
+wait 2500
+click left 20 20  # 142620 ms | L77
+wait 2500
+click left 20 20  # 145120 ms | L78
+# 147620 ms | ch02-99-end
+wait 2500
+click left 160 163  # 147620 ms | L80
+wait 3000
+click left 35 176  # 150620 ms | L81
+wait 3000
+click left 160 179  # 153620 ms | L82
+wait 2000
+click left 160 163  # 155620 ms | L83
+# 158620 ms | ch02-99-saved
+# End of session at 158620 ms
+
+# ===== Chapter 3 using the preceding chapter save =====
+# Source captures/chapters/ch03/autoplay.log | IPS 12000000
+# SHA-256 90a9a9966a9d9341f4204458a49beb6b6091ba267504c0450abdebf17064a0e5
+wait 3000
+key ESC  # 3000 ms | L2
+# 6000 ms | 00-prelude-throne-room
+wait 3500
+click left 160 163  # 6500 ms | L4
+wait 3000
+click left 35 176  # 9500 ms | L5
+wait 3000
+click left 160 187  # 12500 ms | L6
+wait 2000
+click left 160 163  # 14500 ms | L7
+# 19500 ms | ch03-00-loaded
+wait 5000
+click left 160 163  # 19500 ms | L9
+# 22500 ms | ch03-00-exit-globe
+wait 3000
+click left 160 163  # 22500 ms | L11
+# 25500 ms | ch03-00-room
+wait 3000
+click left 275 189  # 25500 ms | L13
+wait 3000
+click left 275 189  # 28500 ms | L14
+wait 3500
+click left 160 171  # 32000 ms | L15
+wait 3000
+click left 155 59  # 35000 ms | L16
+# 70420 ms | c3-04-arrived
+wait 35420
+click left 275 164  # 70420 ms | L19
+# 73920 ms | c3-05-r1
+wait 3500
+click left 160 171  # 73920 ms | L21
+# 76420 ms | c3-08-talk
+wait 2500
+click left 160 171  # 76420 ms | L23
+# 78920 ms | c3-09-workforme
+wait 2500
+click left 160 80  # 78920 ms | L25
+# 81420 ms | c3-10-room
+wait 2500
+click left 160 171  # 81420 ms | L27
+# 84420 ms | c3-t8-orders
+wait 3000
+click left 160 171  # 84420 ms | L29
+# 86920 ms | c3-t8-occ
+wait 2500
+click left 160 163  # 86920 ms | L31
+# 89420 ms | c3-t8-spice
+wait 2500
+click left 160 195  # 89420 ms | L33
+# 92420 ms | c3-t8-room
+wait 3000
+click left 275 189  # 92420 ms | L35
+wait 3500
+click left 160 171  # 95920 ms | L36
+wait 3000
+click left 142 106  # 98920 ms | L37
+# 122820 ms | c3-11-timin
+wait 23900
+click left 275 164  # 122820 ms | L40
+# 126320 ms | c3-12-timin-in
+wait 3500
+click left 160 171  # 126320 ms | L42
+wait 2500
+click left 160 171  # 128820 ms | L43
+# 131320 ms | c3-13-timin-work
+wait 2500
+click left 160 80  # 131320 ms | L45
+# 133820 ms | c3-14-timin-room
+wait 2500
+click left 160 171  # 133820 ms | L47
+# 136820 ms | c3-t3-orders
+wait 3000
+click left 160 171  # 136820 ms | L49
+# 139320 ms | c3-t3-occ
+wait 2500
+click left 160 163  # 139320 ms | L51
+# 141820 ms | c3-t3-spice
+wait 2500
+click left 160 195  # 141820 ms | L53
+wait 3000
+click left 160 163  # 144820 ms | L54
+wait 3000
+click left 160 163  # 147820 ms | L55
+wait 3000
+click left 160 163  # 150820 ms | L56
+wait 3000
+click left 160 163  # 153820 ms | L57
+wait 3000
+click left 160 163  # 156820 ms | L58
+wait 3000
+click left 160 163  # 159820 ms | L59
+wait 3000
+click left 160 163  # 162820 ms | L60
+wait 3000
+click left 160 163  # 165820 ms | L61
+wait 3000
+click left 160 163  # 168820 ms | L62
+wait 3000
+click left 160 163  # 171820 ms | L63
+wait 3000
+click left 160 163  # 174820 ms | L64
+wait 3000
+click left 160 163  # 177820 ms | L65
+wait 3000
+click left 160 163  # 180820 ms | L66
+wait 3000
+click left 160 163  # 183820 ms | L67
+# 186820 ms | c3-t3-lesson
+wait 3000
+click left 160 195  # 186820 ms | L69
+# 189820 ms | c3-t3-room
+wait 3000
+click left 275 189  # 189820 ms | L71
+wait 3500
+click left 160 171  # 193320 ms | L72
+wait 3000
+click left 141 89  # 196320 ms | L73
+# 215740 ms | c3-15-palace
+wait 19420
+click left 275 164  # 215740 ms | L76
+wait 2500
+click left 275 164  # 218240 ms | L77
+wait 2500
+click left 275 164  # 220740 ms | L78
+wait 2500
+click left 275 164  # 223240 ms | L79
+# 226240 ms | c3-16-throne
+wait 3000
+click left 160 171  # 226240 ms | L81
+# 228740 ms | c3-17-leto1
+wait 2500
+click left 160 80  # 228740 ms | L83
+wait 2500
+click left 160 80  # 231240 ms | L84
+wait 2500
+click left 160 80  # 233740 ms | L85
+wait 2500
+click left 160 80  # 236240 ms | L86
+# 238740 ms | c3-18-leto-done
+wait 2500
+click left 275 164  # 238740 ms | L88
+# 241740 ms | c3-19-paulroom
+wait 3000
+click left 160 179  # 241740 ms | L90
+# 244240 ms | c3-20-jessica
+wait 2500
+click left 160 171  # 244240 ms | L92
+# 246740 ms | c3-21-jessica-comes
+wait 2500
+click left 160 80  # 246740 ms | L94
+# 249240 ms | c3-22-paulroom
+wait 2500
+click left 275 189  # 249240 ms | L96
+# 252240 ms | c3-23-throne
+wait 3000
+click left 275 189  # 252240 ms | L98
+# 255240 ms | c3-24-hall
+wait 3000
+click left 275 189  # 255240 ms | L100
+# 258240 ms | c3-25-corridor
+wait 3000
+click left 275 189  # 258240 ms | L102
+# 261240 ms | c3-26-equipment
+wait 3000
+click left 160 80  # 261240 ms | L104
+# 263740 ms | c3-27-feel2
+wait 2500
+click left 160 80  # 263740 ms | L106
+# 266240 ms | c3-27-feel3
+wait 2500
+click left 20 20  # 266240 ms | L108
+# 268740 ms | c3-27-feel4
+wait 2500
+click left 258 177  # 268740 ms | L110
+# 271740 ms | c3-28-hidden
+wait 3000
+click left 275 164  # 271740 ms | L112
+# 274740 ms | c3-30-up
+wait 3000
+click left 20 20  # 274740 ms | L114
+# 277240 ms | c3-30-up2
+wait 2500
+click left 20 20  # 277240 ms | L116
+# 279740 ms | c3-30-up3
+wait 2500
+click left 160 171  # 279740 ms | L118
+# 282240 ms | c3-31-talkj
+wait 2500
+click left 160 163  # 282240 ms | L120
+# 284740 ms | c3-32-cont01
+wait 2500
+click left 160 163  # 284740 ms | L122
+# 287240 ms | c3-32-cont02
+wait 2500
+click left 160 163  # 287240 ms | L124
+# 289740 ms | c3-32-cont03
+wait 2500
+click left 160 163  # 289740 ms | L126
+# 292240 ms | c3-32-cont04
+wait 2500
+click left 160 163  # 292240 ms | L128
+# 294740 ms | c3-32-cont05
+wait 2500
+click left 160 163  # 294740 ms | L130
+# 297240 ms | c3-32-cont06
+wait 2500
+click left 160 163  # 297240 ms | L132
+# 299740 ms | c3-32-cont07
+wait 2500
+click left 160 163  # 299740 ms | L134
+# 302240 ms | c3-32-cont08
+wait 2500
+click left 160 163  # 302240 ms | L136
+# 304740 ms | c3-32-cont09
+wait 2500
+click left 160 163  # 304740 ms | L138
+# 307240 ms | c3-32-cont10
+wait 2500
+click left 20 20  # 307240 ms | L140
+wait 2500
+click left 20 20  # 309740 ms | L141
+wait 2500
+click left 20 20  # 312240 ms | L142
+wait 2500
+click left 20 20  # 314740 ms | L143
+# 317240 ms | ch03-99-end
+wait 2500
+click left 160 163  # 317240 ms | L145
+wait 3000
+click left 35 176  # 320240 ms | L146
+wait 3000
+click left 160 179  # 323240 ms | L147
+wait 2000
+click left 160 163  # 325240 ms | L148
+# 328240 ms | ch03-99-saved
+# End of session at 328240 ms
+
+# ===== Chapter 4 using the preceding chapter save =====
+# Source captures/chapters/ch04/autoplay.log | IPS 12000000
+# SHA-256 cf5b4512be4a39bde00ac208c5622d7dfac3f3e7774369cb3c88699057012571
+wait 3000
+key ESC  # 3000 ms | L2
+# 6000 ms | 00-prelude-throne-room
+wait 3500
+click left 160 163  # 6500 ms | L4
+wait 3000
+click left 35 176  # 9500 ms | L5
+wait 3000
+click left 160 187  # 12500 ms | L6
+wait 2000
+click left 160 163  # 14500 ms | L7
+# 19500 ms | ch04-00-loaded
+wait 5000
+click left 160 163  # 19500 ms | L9
+# 22500 ms | ch04-00-exit-globe
+wait 3000
+click left 160 163  # 22500 ms | L11
+# 25500 ms | ch04-00-room
+wait 3000
+click left 275 189  # 25500 ms | L13
+# 28500 ms | c4-01-r12
+wait 3000
+click left 291 176  # 28500 ms | L15
+# 31500 ms | c4-02-r2
+wait 3000
+click left 275 189  # 31500 ms | L17
+# 34500 ms | c4-03-front
+wait 3000
+click left 160 171  # 34500 ms | L19
+# 37500 ms | c4-04-cockpit
+wait 3000
+click left 236 72  # 37500 ms | L21
+# 76240 ms | c4-05-sighting
+wait 38740
+click left 160 163  # 76240 ms | L24
+# 83380 ms | c4-06-arrived
+wait 7140
+click left 160 171  # 83380 ms | L27
+wait 3000
+click left 103 102  # 86380 ms | L28
+# 129480 ms | c4-07-palace
+wait 43100
+click left 275 164  # 129480 ms | L31
+wait 3000
+click left 258 177  # 132480 ms | L32
+wait 3000
+click left 275 164  # 135480 ms | L33
+# 138980 ms | c4-08-comm
+wait 3500
+click left 160 171  # 138980 ms | L35
+# 141480 ms | c4-09-list
+wait 2500
+click left 160 163  # 141480 ms | L37
+# 143980 ms | c4-10-msg1
+wait 2500
+click left 20 20  # 143980 ms | L39
+# 146480 ms | c4-10-msg2
+# 146480 ms | c4-10-comm-done
+wait 2500
+click left 275 189  # 146480 ms | L42
+wait 3000
+click left 291 176  # 149480 ms | L43
+wait 3000
+click left 275 164  # 152480 ms | L44
+wait 3000
+click left 275 164  # 155480 ms | L45
+# 158980 ms | c4-11-hall
+wait 3500
+click left 160 171  # 158980 ms | L47
+# 161480 ms | c4-12-d1
+wait 2500
+click left 160 80  # 161480 ms | L49
+# 163980 ms | c4-12-d2
+wait 2500
+click left 160 80  # 163980 ms | L51
+# 166480 ms | c4-12-d3
+wait 2500
+click left 160 80  # 166480 ms | L53
+# 168980 ms | c4-12-d4
+wait 2500
+click left 160 80  # 168980 ms | L55
+# 171480 ms | c4-12-d5
+wait 2500
+click left 160 80  # 171480 ms | L57
+# 173980 ms | c4-12-d6
+wait 2500
+click left 160 80  # 173980 ms | L59
+# 176480 ms | c4-12-d7
+wait 2500
+click left 160 80  # 176480 ms | L61
+# 178980 ms | c4-12-d8
+wait 2500
+click left 160 80  # 178980 ms | L63
+# 181480 ms | c4-12-d9
+wait 2500
+click left 275 189  # 181480 ms | L65
+# 184480 ms | c4-13-corridor
+wait 3000
+click left 20 20  # 184480 ms | L67
+wait 2500
+click left 20 20  # 186980 ms | L68
+wait 2500
+click left 20 20  # 189480 ms | L69
+wait 2500
+click left 20 20  # 191980 ms | L70
+# 194480 ms | ch04-99-end
+wait 2500
+click left 160 163  # 194480 ms | L72
+wait 3000
+click left 35 176  # 197480 ms | L73
+wait 3000
+click left 160 179  # 200480 ms | L74
+wait 2000
+click left 160 163  # 202480 ms | L75
+# 205480 ms | ch04-99-saved
+# End of session at 205480 ms
+
+# ===== Chapter 5 using the preceding chapter save =====
+# Source captures/chapters/ch05/autoplay.log | IPS 12000000
+# SHA-256 913021cd01c24af48adf8469ab6dd9950ed95136bce2d031ce4b5a59326b116e
+wait 3000
+key ESC  # 3000 ms | L2
+# 6000 ms | 00-prelude-throne-room
+wait 3500
+click left 160 163  # 6500 ms | L4
+wait 3000
+click left 35 176  # 9500 ms | L5
+wait 3000
+click left 160 187  # 12500 ms | L6
+wait 2000
+click left 160 163  # 14500 ms | L7
+# 19500 ms | ch05-00-loaded
+wait 5000
+click left 160 163  # 19500 ms | L9
+# 22500 ms | ch05-00-exit-globe
+wait 3000
+click left 160 163  # 22500 ms | L11
+# 25500 ms | ch05-00-room
+wait 3000
+click left 275 189  # 25500 ms | L13
+wait 3000
+click left 275 189  # 28500 ms | L14
+wait 3500
+click left 160 171  # 32000 ms | L15
+wait 3000
+move 211 118  # 35000 ms | L16
+# 36000 ms | c5-01-target
+wait 1000
+click left 211 118  # 36000 ms | L18
+# 74040 ms | c5-02-sighting
+wait 38040
+click left 160 163  # 74040 ms | L21
+# 81160 ms | c5-03-tuono-timin
+wait 7120
+click left 275 164  # 81160 ms | L24
+wait 3500
+click left 275 164  # 84660 ms | L25
+# 88160 ms | c5-03b-room3
+wait 3500
+click left 160 171  # 88160 ms | L27
+# 90660 ms | c5-03c-h1
+wait 2500
+click left 160 171  # 90660 ms | L29
+# 93160 ms | c5-03d-comes
+wait 2500
+click left 160 80  # 93160 ms | L31
+# 95660 ms | c5-03e
+wait 2500
+click left 160 179  # 95660 ms | L33
+# 98160 ms | c5-03f-room3
+wait 2500
+click left 275 189  # 98160 ms | L35
+wait 3000
+click left 275 189  # 101160 ms | L36
+wait 3500
+click left 160 171  # 104660 ms | L37
+wait 3000
+move 135 91  # 107660 ms | L38
+# 108660 ms | c5-04-target
+wait 1000
+click left 135 91  # 108660 ms | L40
+wait 8000
+click left 160 163  # 116660 ms | L41
+# 120700 ms | c5-06-habbanya-timin
+wait 4040
+click left 275 164  # 120700 ms | L44
+# 124200 ms | c5-07-inside
+wait 3500
+click left 160 171  # 124200 ms | L46
+# 126700 ms | c5-08-f1
+wait 2500
+click left 160 171  # 126700 ms | L48
+# 129200 ms | c5-09-work
+wait 2500
+click left 160 171  # 129200 ms | L50
+# 132200 ms | c5-10-orders
+wait 3000
+click left 160 171  # 132200 ms | L52
+# 134700 ms | c5-11-occ
+wait 2500
+click left 160 163  # 134700 ms | L54
+# 137200 ms | c5-12-spice
+wait 2500
+click left 160 195  # 137200 ms | L56
+# 140200 ms | c5-13-room
+wait 3000
+click left 275 189  # 140200 ms | L58
+wait 3500
+click left 160 171  # 143700 ms | L59
+wait 3000
+move 131 59  # 146700 ms | L60
+# 147700 ms | c5-18-target
+wait 1000
+click left 131 59  # 147700 ms | L62
+wait 8000
+click left 160 163  # 155700 ms | L63
+# 159760 ms | c5-19-palace
+wait 4060
+click left 160 179  # 159760 ms | L66
+# 162260 ms | c5-20-g1
+wait 2500
+click left 160 171  # 162260 ms | L68
+# 164760 ms | c5-21-g-stays
+wait 2500
+click left 160 179  # 164760 ms | L70
+# 167260 ms | c5-22-front
+wait 2500
+click left 160 187  # 167260 ms | L72
+# 169760 ms | c5-23-h1
+wait 2500
+click left 160 171  # 169760 ms | L74
+# 172260 ms | c5-24-h-stays
+wait 2500
+click left 160 179  # 172260 ms | L76
+# 174760 ms | c5-25-front
+wait 2500
+click left 275 189  # 174760 ms | L78
+# 178260 ms | c5-26-desert
+# 182880 ms | c5-27-vision
+wait 8120
+click left 160 80  # 182880 ms | L82
+# 185380 ms | c5-28-message
+wait 2500
+click left 160 80  # 185380 ms | L84
+# 187880 ms | c5-29-desert
+wait 2500
+click left 275 164  # 187880 ms | L86
+# 191380 ms | c5-30-front
+wait 3500
+click left 275 164  # 191380 ms | L88
+# 194380 ms | c5-31-equipment
+wait 3000
+click left 20 20  # 194380 ms | L90
+wait 2500
+click left 20 20  # 196880 ms | L91
+wait 2500
+click left 20 20  # 199380 ms | L92
+wait 2500
+click left 20 20  # 201880 ms | L93
+# 204380 ms | ch05-99-end
+wait 2500
+click left 160 163  # 204380 ms | L95
+wait 3000
+click left 35 176  # 207380 ms | L96
+wait 3000
+click left 160 179  # 210380 ms | L97
+wait 2000
+click left 160 163  # 212380 ms | L98
+# 215380 ms | ch05-99-saved
+# End of session at 215380 ms
+
+# ===== Chapter 6 using the preceding chapter save =====
+# Source captures/chapters/ch06/autoplay.log | IPS 12000000
+# SHA-256 0a77d567c55558a8fa81954267fdc8f70a34de3fe0744ca4086876301f6f3d07
+wait 3000
+key ESC  # 3000 ms | L2
+# 6000 ms | 00-prelude-throne-room
+wait 3500
+click left 160 163  # 6500 ms | L4
+wait 3000
+click left 35 176  # 9500 ms | L5
+wait 3000
+click left 160 187  # 12500 ms | L6
+wait 2000
+click left 160 163  # 14500 ms | L7
+# 19500 ms | ch06-00-loaded
+wait 5000
+click left 160 163  # 19500 ms | L9
+# 22500 ms | ch06-00-exit-globe
+wait 3000
+click left 160 163  # 22500 ms | L11
+# 25500 ms | ch06-00-room
+wait 3000
+click left 258 177  # 25500 ms | L13
+wait 3000
+click left 275 164  # 28500 ms | L14
+# 32000 ms | c6-01-comm
+wait 3500
+click left 160 171  # 32000 ms | L16
+# 34500 ms | c6-02-list
+wait 2500
+click left 160 163  # 34500 ms | L18
+# 37500 ms | c6-03-msg
+wait 3000
+click left 160 163  # 37500 ms | L20
+# 40000 ms | c6-04-comm
+wait 2500
+click left 160 80  # 40000 ms | L22
+# 42500 ms | c6-05-comm
+wait 2500
+click left 275 189  # 42500 ms | L24
+wait 3000
+click left 291 176  # 45500 ms | L25
+wait 3000
+click left 275 164  # 48500 ms | L26
+wait 3000
+click left 275 164  # 51500 ms | L27
+# 55000 ms | c6-06-hall
+wait 3500
+click left 160 171  # 55000 ms | L29
+# 57500 ms | c6-07-d1
+wait 2500
+click left 160 80  # 57500 ms | L31
+# 60000 ms | c6-07-d2
+wait 2500
+click left 160 80  # 60000 ms | L33
+# 62500 ms | c6-07-d3
+wait 2500
+click left 160 80  # 62500 ms | L35
+# 65000 ms | c6-07-d4
+wait 2500
+click left 160 80  # 65000 ms | L37
+# 67500 ms | c6-07-d5
+wait 2500
+click left 160 80  # 67500 ms | L39
+# 70000 ms | c6-07-d6
+wait 2500
+click left 160 80  # 70000 ms | L41
+# 72500 ms | c6-07-d7
+wait 2500
+click left 160 80  # 72500 ms | L43
+# 75000 ms | c6-07-d8
+wait 2500
+click left 160 80  # 75000 ms | L45
+# 77500 ms | c6-07-d9
+wait 2500
+click left 160 171  # 77500 ms | L47
+# 80000 ms | c6-08-accept
+wait 2500
+click left 160 171  # 80000 ms | L49
+# 82500 ms | c6-09-comes
+wait 2500
+click left 160 179  # 82500 ms | L51
+# 85000 ms | c6-10-hall
+wait 2500
+click left 275 189  # 85000 ms | L53
+wait 3000
+click left 275 189  # 88000 ms | L54
+wait 3000
+click left 258 177  # 91000 ms | L55
+wait 3000
+click left 275 164  # 94000 ms | L56
+# 99000 ms | c6-11-ship
+# 114000 ms | c6-12-shipped
+wait 20000
+click left 160 80  # 114000 ms | L59
+# 116500 ms | c6-13-d1
+wait 2500
+click left 160 80  # 116500 ms | L61
+# 119000 ms | c6-13-d2
+wait 2500
+click left 160 80  # 119000 ms | L63
+# 121500 ms | c6-13-d3
+wait 2500
+click left 160 171  # 121500 ms | L65
+# 124000 ms | c6-14-list
+wait 2500
+click left 160 163  # 124000 ms | L67
+# 127000 ms | c6-15-reply
+wait 3000
+click left 160 163  # 127000 ms | L69
+# 129500 ms | c6-16-comm
+wait 2500
+click left 160 80  # 129500 ms | L71
+# 132000 ms | c6-17-comm
+wait 2500
+click left 20 20  # 132000 ms | L73
+wait 2500
+click left 20 20  # 134500 ms | L74
+wait 2500
+click left 20 20  # 137000 ms | L75
+wait 2500
+click left 20 20  # 139500 ms | L76
+# 142000 ms | ch06-99-end
+wait 2500
+click left 160 163  # 142000 ms | L78
+wait 3000
+click left 35 176  # 145000 ms | L79
+wait 3000
+click left 160 179  # 148000 ms | L80
+wait 2000
+click left 160 163  # 150000 ms | L81
+# 153000 ms | ch06-99-saved
+# End of session at 153000 ms

@@ -152,6 +152,16 @@ results apply to the tested build and do not certify an untested IPA.
 The reverse-engineering record, with a source and confidence for each fact, is
 in [`FINDINGS.md`](third_party/scummvm/engines/dune/FINDINGS.md).
 
+## Original DOSBox-X input replay
+
+The repository includes `scripts/dosbox_autoplay.py` and a macOS DOSBox-X
+input bridge for replaying one timed reference chapter at a time. The English
+DOS transcript covers six separate segments through the first spice shipment;
+the reconstructed clicks and logged taps are partial engine traces, not full
+DOSBox TAS files. See the [replay guide](docs/dosbox-input-replay.md) for
+setup, chapter saves, limitations, and the distinction from the engine route
+bot.
+
 ## Input recording and playback
 
 The engine can record and replay timestamped input for DOS floppy, DOS CD, Amiga

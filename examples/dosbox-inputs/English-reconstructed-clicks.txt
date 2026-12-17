@@ -1,0 +1,988 @@
+# Dune (1992) DOS floppy | Taking the Emperor’s Palace with Vegetation | English TAS route
+# Engine session tas-ecology-english-f3gzlR | tas-ecology | seed 1 | pace 50 | 320x200, origin top left
+# Source tas-ecology-english-f3gzlR/saves/dune-ios.log | SHA-256 f52af2ea6b48c52633af626aeed137d3ea7f82d8ca1fccbe4531a6a2fabd8abe
+# Partial. The bot also calls game functions directly. No elapsed time, release events,
+# or keystrokes were logged. L numbers refer to source lines. Do not replay as a continuous macro.
+# In source order. "logged" = Tap coordinates. "derived" = coordinates reconstructed from commands.
+# Menu centers use speedrun.cpp speedrunClickRow and scene.cpp menu order. Harvester center uses
+# story_scene.cpp drawEquipmentPanel and the floppy ONMAP frame width.
+# Estimates for bulbs use the closest matching inventory from the earlier seed-1 day-44 saves
+# under notes/temp/tas-floppy-reproduction/evidence/day44-checkpoints. They assume the same
+# item layout at the transfer. Troop inventory is on y=27 and free items on y=60. The first
+# bulb center is x=88. Each preceding free item type adds its sprite width plus 3 pixels.
+# Estimates are not observed coordinates. Look for "estimate" to exclude them.
+# Times in comments are game clock readings. Poll counts describe the preceding attack.
+# 43 logged taps, 408 inferred menu clicks, 14 inferred harvester clicks, 5 estimated bulb clicks.
+
+click left 160 171  # L32 derived | map menu | SEE RESULTS
+# L35 day 1 03:00 | story phase 0
+# L36 context | Travel: to place 12 (type 0)
+# L64 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L181 derived | map menu | SEE RESULTS
+# L184 day 1 06:00 | story phase 0x1
+# L200 context | Travel: to place 11 (type 0x1)
+# L231 context | Travel: to place 12 (type 0)
+click left 160 171  # L266 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L272 derived | troop menu L270 | SELECT TROOP OCCUPATION
+click left 160 163  # L275 derived | troop menu L273 | SPECIALIZE IN SPICE
+click left 160 195  # L281 derived | troop menu L279 | NO MORE ORDERS
+# L300 context | Travel: to place 0 (type 0x20)
+# L323 context | Travel: to place 12 (type 0)
+# L332 context | Travel: to place 13 (type 0x3)
+click left 160 171  # L367 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L373 derived | troop menu L371 | SELECT TROOP OCCUPATION
+click left 160 163  # L376 derived | troop menu L374 | SPECIALIZE IN SPICE
+click left 160 195  # L382 derived | troop menu L380 | NO MORE ORDERS
+# L405 day 1 15:00 | orders: troop 2 contacted from the map
+click left 160 195  # L407 derived | troop menu L390 | CUT CONTACT
+# L409 context | Travel: to place 0 (type 0x20)
+# L432 context | Travel: to place 13 (type 0x3)
+# L445 day 1 18:00 | orders: troop 2 contacted from the map
+click left 160 195  # L447 derived | troop menu L390 | CUT CONTACT
+# L450 context | Travel: to place 0 (type 0x20)
+# L578 day 2 19:30 | orders: troop 2 contacted from the map
+click left 160 195  # L580 derived | troop menu L390 | CUT CONTACT
+click left 160 171  # L583 derived | map menu | SEE RESULTS
+# L586 day 2 19:30 | story phase 0x2
+# L673 context | Travel: to place 11 (type 0x1)
+# L704 context | Travel: to place 12 (type 0)
+# L739 day 2 22:30 | orders: troop 2 contacted from the map
+click left 160 195  # L741 derived | troop menu L390 | CUT CONTACT
+click left 160 171  # L744 derived | map menu | SEE RESULTS
+# L747 day 2 22:30 | story phase 0x3
+# L748 context | Travel: to place 0 (type 0x20)
+# L863 context | Travel: to place 11 (type 0x1)
+# L894 context | Travel: to place 12 (type 0)
+# L919 context | Travel: to place 13 (type 0x3)
+# L977 day 2 06:00 | orders: troop 2 contacted from the map
+click left 160 195  # L979 derived | troop menu L961 | CUT CONTACT
+# L982 context | Travel: to place 12 (type 0)
+# L990 context | Travel: to place 15 (type 0x8)
+# L999 context | Travel: to place 0 (type 0x20)
+# L1022 context | Travel: to place 15 (type 0x8)
+click left 160 171  # L1073 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L1079 derived | troop menu L1077 | SELECT TROOP OCCUPATION
+click left 160 163  # L1082 derived | troop menu L1080 | SPECIALIZE IN SPICE
+click left 160 179  # L1088 derived | troop menu L1086 | MODIFY EQUIPMENT
+click left 95 60  # L1090 derived | harvester | troop 5 takes item 0
+click left 160 163  # L1093 derived | troop menu | Done
+click left 160 195  # L1094 derived | troop menu L1086 | NO MORE ORDERS
+# L1115 day 2 16:30 | orders: troop 2 contacted from the map
+click left 160 195  # L1117 derived | troop menu L1114 | CUT CONTACT
+click left 160 171  # L1120 derived | map menu | SEE RESULTS
+# L1123 day 2 16:30 | story phase 0x4
+# L1124 context | Travel: to place 0 (type 0x20)
+# L1244 context | Travel: to place 10 (type 0x2)
+click left 160 171  # L1279 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L1285 derived | troop menu L1283 | SELECT TROOP OCCUPATION
+click left 160 163  # L1288 derived | troop menu L1286 | SPECIALIZE IN SPICE
+click left 160 195  # L1294 derived | troop menu L1292 | NO MORE ORDERS
+# L1299 context | Travel: to place 11 (type 0x1)
+click left 160 171  # L1338 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L1344 derived | troop menu L1342 | SELECT TROOP OCCUPATION
+click left 160 163  # L1347 derived | troop menu L1345 | SPECIALIZE IN SPICE
+click left 160 163  # L1354 derived | troop menu L1352 | Continue...
+click left 160 163  # L1358 derived | troop menu L1352 | Continue...
+click left 160 163  # L1362 derived | troop menu L1352 | Continue...
+click left 160 195  # L1364 derived | troop menu L1363 | NO MORE ORDERS
+# L1375 day 3 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L1376 derived | troop menu L1374 | MOVE TROOP
+# L1385 day 3 00:00 | orders: troop 3 picks its three sietches
+click left 160 195  # L1386 derived | troop menu L1384 | CUT CONTACT
+# L1393 day 3 00:00 | orders: troop 2 contacted from the map
+click left 160 187  # L1394 derived | troop menu L1392 | MOVE TROOP
+# L1403 day 3 00:00 | orders: troop 2 picks place 15
+# L1410 day 3 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L1411 derived | troop menu L1409 | MOVE TROOP
+# L1420 day 3 00:00 | orders: troop 8 picks place 15
+click left 160 171  # L1423 derived | map menu | SEE RESULTS
+# L1426 day 3 00:00 | story phase 0x5
+# L1427 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L1549 derived | map menu | SEE RESULTS
+# L1552 day 3 01:30 | story phase 0x6
+click left 160 171  # L1754 derived | map menu | SEE RESULTS
+# L1757 day 3 01:30 | story phase 0xc
+# L1828 context | Travel: to place 10 (type 0x2)
+# L1844 context | Travel: to place 11 (type 0x1)
+# L1860 context | Travel: to place 12 (type 0)
+# L1886 context | Travel: to place 13 (type 0x3)
+# L1903 context | Travel: to place 15 (type 0x8)
+# L1951 context | Travel: to place 17 (type 0x4)
+click left 160 171  # L1986 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L1992 derived | troop menu L1990 | SELECT TROOP OCCUPATION
+click left 160 163  # L1995 derived | troop menu L1993 | SPECIALIZE IN SPICE
+click left 160 195  # L2001 derived | troop menu L1999 | NO MORE ORDERS
+# L2084 day 3 16:30 | orders: troop 9 contacted from the map
+click left 160 187  # L2085 derived | troop menu L2068 | MOVE TROOP
+# L2094 day 3 16:30 | orders: troop 9 picks place 12
+# L2096 context | Travel: to place 0 (type 0x20)
+# L2107 context | Travel: to place 17 (type 0x4)
+# L2133 context | Travel: to place 10 (type 0x2)
+# L2142 context | Travel: to place 18 (type 0x3)
+# L2157 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L2244 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L2248 logged | room 8 | command EMPEROR SHADDAM IV
+# L2320 day 4 16:30 | orders: troop 9 contacted from the map
+click left 160 187  # L2321 derived | troop menu L2319 | MOVE TROOP
+# L2330 day 4 16:30 | orders: troop 9 picks place 18
+# L2337 day 4 16:30 | orders: troop 2 contacted from the map
+click left 160 187  # L2338 derived | troop menu L2336 | MOVE TROOP
+# L2347 day 4 16:30 | orders: troop 2 picks place 18
+click left 160 171  # L2351 derived | map menu | SEE RESULTS
+# L2354 day 4 16:30 | story phase 0x11
+# L2364 context | Travel: to place 15 (type 0x8)
+# L2373 context | Travel: to place 16 (type 0x7)
+# L2403 context | Travel: to place 0 (type 0x20)
+click left 275 177  # L2419 logged | room 2 | plan
+click left 275 177  # L2424 logged | room 2 | plan
+# L2577 day 5 01:30 | orders: troop 2 contacted from the map
+click left 160 179  # L2578 derived | troop menu L2346 | MODIFY EQUIPMENT
+click left 95 60  # L2580 derived | harvester | troop 2 takes item 0
+click left 160 163  # L2583 derived | troop menu | Done
+click left 160 195  # L2584 derived | troop menu L2346 | CUT CONTACT
+# L2590 day 5 01:30 | orders: troop 1 contacted from the map
+click left 160 187  # L2591 derived | troop menu L2589 | MOVE TROOP
+# L2600 day 5 01:30 | orders: troop 1 picks place 16
+# L2608 day 5 01:30 | orders: troop 2 contacted from the map
+click left 160 187  # L2609 derived | troop menu L2607 | MOVE TROOP
+# L2618 day 5 01:30 | orders: troop 2 picks place 15
+click left 160 171  # L2621 derived | map menu | SEE RESULTS
+# L2624 day 5 01:30 | story phase 0x14
+click left 160 171  # L2669 derived | map menu | SEE RESULTS
+# L2672 day 5 18:00 | story phase 0x15
+click left 160 171  # L2674 derived | map menu | SEE RESULTS
+click left 160 171  # L2681 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L2685 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L2708 derived | talk menu | ACCEPT
+click left 160 171  # L2721 derived | talk menu | ACCEPT
+# L2744 day 5 18:00 | shipment: 1000 kg agreed, stock 1340 -> 340 kg
+click left 160 171  # L2892 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L2896 logged | room 8 | command EMPEROR SHADDAM IV
+# L2988 day 5 18:00 | orders: troop 9 contacted from the map
+click left 160 179  # L2989 derived | troop menu L2987 | MODIFY EQUIPMENT
+click left 95 60  # L2991 derived | harvester | troop 9 takes item 0
+click left 160 163  # L2994 derived | troop menu | Done
+click left 160 195  # L2995 derived | troop menu L2987 | CUT CONTACT
+# L3001 day 5 18:00 | orders: troop 1 contacted from the map
+click left 160 179  # L3002 derived | troop menu L3000 | MODIFY EQUIPMENT
+click left 95 60  # L3004 derived | harvester | troop 1 takes item 0
+click left 160 163  # L3007 derived | troop menu | Done
+click left 160 195  # L3008 derived | troop menu L3000 | CUT CONTACT
+# L3015 day 5 18:00 | orders: troop 3 contacted from the map
+click left 160 187  # L3016 derived | troop menu L3014 | MOVE TROOP
+# L3024 day 5 18:00 | orders: troop 3 picks its three sietches
+click left 160 195  # L3025 derived | troop menu L3023 | CUT CONTACT
+# L3032 day 5 18:00 | orders: troop 9 contacted from the map
+click left 160 187  # L3033 derived | troop menu L3031 | MOVE TROOP
+# L3042 day 5 18:00 | orders: troop 9 picks place 17
+# L3049 day 5 18:00 | orders: troop 2 contacted from the map
+click left 160 187  # L3050 derived | troop menu L3048 | MOVE TROOP
+# L3059 day 5 18:00 | orders: troop 2 picks place 17
+# L3066 day 5 18:00 | orders: troop 1 contacted from the map
+click left 160 187  # L3067 derived | troop menu L3065 | MOVE TROOP
+# L3076 day 5 18:00 | orders: troop 1 picks place 17
+click left 160 171  # L3079 derived | map menu | SEE RESULTS
+# L3082 day 5 18:00 | story phase 0x18
+click left 160 171  # L3227 derived | map menu | SEE RESULTS
+# L3230 day 5 18:00 | story phase 0x20
+click left 160 171  # L3396 derived | map menu | SEE RESULTS
+# L3399 day 5 18:00 | story phase 0x24
+click left 160 171  # L3563 derived | map menu | SEE RESULTS
+# L3566 day 5 18:00 | story phase 0x25
+# L3624 context | Travel: to place 21 (type 0x5)
+click left 160 171  # L3662 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L3668 derived | troop menu L3666 | SELECT TROOP OCCUPATION
+click left 160 163  # L3671 derived | troop menu L3669 | SPECIALIZE IN SPICE
+click left 160 179  # L3677 derived | troop menu L3675 | MODIFY EQUIPMENT
+click left 95 60  # L3679 derived | harvester | troop 7 takes item 0
+click left 160 163  # L3682 derived | troop menu | Done
+click left 160 195  # L3683 derived | troop menu L3675 | NO MORE ORDERS
+# L3692 context | Travel: to place 22 (type 0x4)
+click left 160 171  # L3735 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L3741 derived | troop menu L3739 | SELECT TROOP OCCUPATION
+click left 160 163  # L3744 derived | troop menu L3742 | SPECIALIZE IN SPICE
+click left 160 195  # L3750 derived | troop menu L3748 | NO MORE ORDERS
+# L3755 context | Travel: to place 23 (type 0x7)
+click left 160 171  # L3790 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L3796 derived | troop menu L3794 | SELECT TROOP OCCUPATION
+click left 160 163  # L3799 derived | troop menu L3797 | SPECIALIZE IN SPICE
+click left 160 195  # L3805 derived | troop menu L3803 | NO MORE ORDERS
+# L3851 day 6 01:30 | orders: troop 4 contacted from the map
+click left 160 187  # L3852 derived | troop menu L3850 | MOVE TROOP
+# L3861 day 6 01:30 | orders: troop 4 picks place 12
+# L3868 day 6 01:30 | orders: troop 7 contacted from the map
+click left 160 187  # L3869 derived | troop menu L3867 | MOVE TROOP
+# L3878 day 6 01:30 | orders: troop 7 picks place 12
+# L3885 day 6 01:30 | orders: troop 6 contacted from the map
+click left 160 187  # L3886 derived | troop menu L3884 | MOVE TROOP
+# L3895 day 6 01:30 | orders: troop 6 picks place 12
+click left 160 171  # L3898 derived | map menu | SEE RESULTS
+# L3901 day 6 01:30 | story phase 0x26
+# L3902 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L4048 derived | map menu | SEE RESULTS
+# L4051 day 6 06:00 | story phase 0x28
+# L4053 context | Travel: to place 64 (type 0x3)
+# L4066 context | Travel: to place 45 (type 0x4)
+# L4097 context | Travel: to place 0 (type 0x20)
+# L4306 day 7 06:00 | orders: troop 8 contacted from the map
+click left 160 187  # L4307 derived | troop menu L4305 | MOVE TROOP
+# L4316 day 7 06:00 | orders: troop 8 picks place 44
+click left 160 171  # L4320 derived | map menu | SEE RESULTS
+# L4323 day 7 06:00 | story phase 0x2d
+click left 160 171  # L4500 derived | map menu | SEE RESULTS
+# L4503 day 7 06:00 | story phase 0x2e
+# L4582 context | Travel: to place 44 (type 0x7)
+click left 160 171  # L4618 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L4624 derived | troop menu L4622 | SELECT TROOP OCCUPATION
+click left 160 171  # L4627 derived | troop menu L4625 | SPECIALIZE IN ARMY
+click left 160 195  # L4633 derived | troop menu L4631 | NO MORE ORDERS
+# L4642 context | Travel: to place 45 (type 0x4)
+click left 160 171  # L4677 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L4683 derived | troop menu L4681 | SELECT TROOP OCCUPATION
+click left 160 171  # L4686 derived | troop menu L4684 | SPECIALIZE IN ARMY
+click left 160 195  # L4692 derived | troop menu L4690 | NO MORE ORDERS
+# L4697 context | Travel: to place 46 (type 0x5)
+click left 160 171  # L4733 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L4739 derived | troop menu L4737 | SELECT TROOP OCCUPATION
+click left 160 171  # L4742 derived | troop menu L4740 | SPECIALIZE IN ARMY
+click left 160 195  # L4748 derived | troop menu L4746 | NO MORE ORDERS
+# L4757 context | Travel: to place 48 (type 0x1)
+click left 160 171  # L4794 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L4800 derived | troop menu L4798 | SELECT TROOP OCCUPATION
+click left 160 171  # L4803 derived | troop menu L4801 | SPECIALIZE IN ARMY
+click left 160 195  # L4809 derived | troop menu L4807 | NO MORE ORDERS
+# L4996 day 8 04:30 | orders: troop 15 contacted from the map
+click left 160 187  # L4997 derived | troop menu L4995 | MOVE TROOP
+# L5006 day 8 04:30 | orders: troop 15 picks place 64
+# L5013 day 8 04:30 | orders: troop 16 contacted from the map
+click left 160 187  # L5014 derived | troop menu L5012 | MOVE TROOP
+# L5023 day 8 04:30 | orders: troop 16 picks place 48
+# L5030 day 8 04:30 | orders: troop 17 contacted from the map
+click left 160 187  # L5031 derived | troop menu L5029 | MOVE TROOP
+# L5040 day 8 04:30 | orders: troop 17 picks place 48
+# L5048 context | Travel: to place 48 (type 0x1)
+# L5066 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L5133 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L5137 logged | room 8 | command BARON VLADIMIR HARKONNEN
+# L5209 day 8 18:00 | orders: troop 4 contacted from the map
+click left 160 187  # L5210 derived | troop menu L5208 | MOVE TROOP
+# L5219 day 8 18:00 | orders: troop 4 picks place 23
+# L5226 day 8 18:00 | orders: troop 9 contacted from the map
+click left 160 187  # L5227 derived | troop menu L5225 | MOVE TROOP
+# L5236 day 8 18:00 | orders: troop 9 picks place 23
+# L5243 day 8 18:00 | orders: troop 2 contacted from the map
+click left 160 187  # L5244 derived | troop menu L5242 | MOVE TROOP
+# L5253 day 8 18:00 | orders: troop 2 picks place 23
+click left 160 171  # L5262 derived | map menu | SEE RESULTS
+# L5265 day 8 18:00 | story phase 0x32
+click left 160 171  # L5428 derived | map menu | SEE RESULTS
+# L5431 day 8 18:00 | story phase 0x35
+# L5541 context | Travel: to place 48 (type 0x1)
+# L5591 context | Travel: to place 45 (type 0x4)
+# L5775 day 9 09:00 | orders: troop 5 contacted from the map
+click left 160 195  # L5776 derived | troop menu L5774 | CUT CONTACT
+# L5782 day 9 09:00 | orders: troop 8 contacted from the map
+click left 160 195  # L5783 derived | troop menu L5781 | CUT CONTACT
+# L5798 context | Travel: to place 0 (type 0x20)
+# L5810 context | Travel: to place 24 (type 0x3)
+# L5820 context | Travel: to place 0 (type 0x20)
+# L5863 day 10 03:00 | orders: troop 4 contacted from the map
+click left 160 187  # L5864 derived | troop menu L5862 | MOVE TROOP
+# L5873 day 10 03:00 | orders: troop 4 picks place 24
+# L5880 day 10 03:00 | orders: troop 2 contacted from the map
+click left 160 187  # L5881 derived | troop menu L5879 | MOVE TROOP
+# L5890 day 10 03:00 | orders: troop 2 picks place 44
+# L5897 day 10 03:00 | orders: troop 8 contacted from the map
+click left 160 179  # L5898 derived | troop menu L5896 | MODIFY EQUIPMENT
+click left 95 60  # L5900 derived | harvester | troop 8 takes item 0
+click left 160 163  # L5903 derived | troop menu | Done
+click left 160 195  # L5904 derived | troop menu L5896 | CUT CONTACT
+# L5911 day 10 03:00 | orders: troop 7 contacted from the map
+click left 160 187  # L5912 derived | troop menu L5910 | MOVE TROOP
+# L5921 day 10 03:00 | orders: troop 7 picks place 21
+# L5928 day 10 03:00 | orders: troop 1 contacted from the map
+click left 160 187  # L5929 derived | troop menu L5927 | MOVE TROOP
+# L5938 day 10 03:00 | orders: troop 1 picks place 23
+# L5945 day 10 03:00 | orders: troop 5 contacted from the map
+click left 160 187  # L5946 derived | troop menu L5944 | MOVE TROOP
+# L5955 day 10 03:00 | orders: troop 5 picks place 23
+# L5962 day 10 03:00 | orders: troop 6 contacted from the map
+click left 160 187  # L5963 derived | troop menu L5961 | MOVE TROOP
+# L5972 day 10 03:00 | orders: troop 6 picks place 21
+# L5979 day 10 03:00 | orders: troop 8 contacted from the map
+click left 160 187  # L5980 derived | troop menu L5978 | MOVE TROOP
+# L5989 day 10 03:00 | orders: troop 8 picks place 21
+# L5993 context | Travel: to place 10 (type 0x2)
+click left 160 171  # L6004 derived | map menu | SEE RESULTS
+# L6007 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L6020 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L6024 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L6047 derived | talk menu | ACCEPT
+click left 160 171  # L6062 derived | talk menu | ACCEPT
+# L6086 day 10 09:00 | shipment: 2510 kg agreed, stock 7610 -> 5100 kg
+# L6087 context | Travel: to place 19 (type 0x6)
+# L6102 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L6209 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L6213 logged | room 8 | command EMPEROR SHADDAM IV
+# L6289 day 11 21:00 | orders: troop 4 contacted from the map
+click left 160 179  # L6290 derived | troop menu L6288 | MODIFY EQUIPMENT
+click left 95 60  # L6292 derived | harvester | troop 4 takes item 0
+click left 160 163  # L6295 derived | troop menu | Done
+click left 160 195  # L6296 derived | troop menu L6288 | CUT CONTACT
+# L6302 day 11 21:00 | orders: troop 1 contacted from the map
+click left 160 187  # L6303 derived | troop menu L6301 | MOVE TROOP
+# L6312 day 11 21:00 | orders: troop 1 picks place 19
+# L6320 day 11 21:00 | orders: troop 3 contacted from the map
+click left 160 187  # L6321 derived | troop menu L6319 | MOVE TROOP
+# L6329 day 11 21:00 | orders: troop 3 picks its three sietches
+click left 160 195  # L6330 derived | troop menu L6328 | CUT CONTACT
+# L6337 day 11 21:00 | orders: troop 4 contacted from the map
+click left 160 187  # L6338 derived | troop menu L6336 | MOVE TROOP
+# L6347 day 11 21:00 | orders: troop 4 picks place 17
+click left 160 171  # L6350 derived | map menu | SEE RESULTS
+# L6353 day 11 21:00 | story phase 0x3a
+# L6354 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L6357 derived | map menu | SEE RESULTS
+# L6360 context | Travel: to place 30 (type 0x21)
+click left 160 171  # L6385 derived | map menu | SEE RESULTS
+# L6388 day 11 00:00 | story phase 0x3c
+# L6389 context | Travel: to place 0 (type 0x20)
+# L6422 context | Travel: to place 16 (type 0x7)
+# L6446 context | Travel: to place 0 (type 0x20)
+# L6574 day 11 12:00 | orders: troop 1 contacted from the map
+click left 160 179  # L6575 derived | troop menu L6573 | MODIFY EQUIPMENT
+click left 95 60  # L6577 derived | harvester | troop 1 takes item 0
+click left 160 163  # L6580 derived | troop menu | Done
+click left 160 195  # L6581 derived | troop menu L6573 | CUT CONTACT
+# L6587 day 11 12:00 | orders: troop 5 contacted from the map
+click left 160 187  # L6588 derived | troop menu L6586 | MOVE TROOP
+# L6597 day 11 12:00 | orders: troop 5 picks place 26
+# L6604 day 11 12:00 | orders: troop 6 contacted from the map
+click left 160 187  # L6605 derived | troop menu L6603 | MOVE TROOP
+# L6614 day 11 12:00 | orders: troop 6 picks place 26
+# L6622 day 11 12:00 | orders: troop 7 contacted from the map
+click left 160 187  # L6623 derived | troop menu L6621 | MOVE TROOP
+# L6632 day 11 12:00 | orders: troop 7 picks place 17
+# L6639 day 11 12:00 | orders: troop 1 contacted from the map
+click left 160 187  # L6640 derived | troop menu L6638 | MOVE TROOP
+# L6649 day 11 12:00 | orders: troop 1 picks place 23
+click left 160 171  # L6652 derived | map menu | SEE RESULTS
+# L6655 day 11 12:00 | story phase 0x44
+# L6656 context | Travel: to place 26 (type 0x5)
+click left 160 171  # L6725 derived | map menu | SEE RESULTS
+# L6728 day 12 21:00 | story phase 0x48
+# L6729 context | Travel: to place 0 (type 0x20)
+# L6874 context | Travel: to place 48 (type 0x1)
+# L6921 context | Travel: to place 16 (type 0x7)
+# L6961 context | Travel: to place 25 (type 0x9)
+click left 160 171  # L6999 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L7005 derived | troop menu L7003 | SELECT TROOP OCCUPATION
+click left 160 171  # L7008 derived | troop menu L7006 | SPECIALIZE IN ARMY
+click left 160 195  # L7014 derived | troop menu L7012 | NO MORE ORDERS
+click left 160 179  # L7029 derived | talk menu | REFUSE
+# L7038 context | Travel: to place 26 (type 0x5)
+# L7079 context | Travel: to place 27 (type 0x2)
+click left 160 171  # L7122 derived | talk menu | GIVE ORDERS TO TROOP
+click left 160 171  # L7128 derived | troop menu L7126 | SELECT TROOP OCCUPATION
+click left 160 171  # L7131 derived | troop menu L7129 | SPECIALIZE IN ARMY
+click left 160 195  # L7137 derived | troop menu L7135 | NO MORE ORDERS
+# L7147 day 14 22:30 | orders: troop 5 contacted from the map
+click left 160 179  # L7148 derived | troop menu L7146 | MODIFY EQUIPMENT
+click left 95 60  # L7150 derived | harvester | troop 5 takes item 0
+click left 160 163  # L7153 derived | troop menu | Done
+click left 160 195  # L7154 derived | troop menu L7146 | CUT CONTACT
+# L7160 day 14 22:30 | orders: troop 6 contacted from the map
+click left 160 179  # L7161 derived | troop menu L7159 | MODIFY EQUIPMENT
+click left 95 60  # L7163 derived | harvester | troop 6 takes item 0
+click left 160 163  # L7166 derived | troop menu | Done
+click left 160 195  # L7167 derived | troop menu L7159 | CUT CONTACT
+# L7174 day 14 22:30 | orders: troop 4 contacted from the map
+click left 160 187  # L7175 derived | troop menu L7173 | MOVE TROOP
+# L7184 day 14 22:30 | orders: troop 4 picks place 19
+# L7191 day 14 22:30 | orders: troop 9 contacted from the map
+click left 160 187  # L7192 derived | troop menu L7190 | MOVE TROOP
+# L7201 day 14 22:30 | orders: troop 9 picks place 19
+# L7208 day 14 22:30 | orders: troop 7 contacted from the map
+click left 160 187  # L7209 derived | troop menu L7207 | MOVE TROOP
+# L7218 day 14 22:30 | orders: troop 7 picks place 19
+# L7225 day 14 22:30 | orders: troop 1 contacted from the map
+click left 160 187  # L7226 derived | troop menu L7224 | MOVE TROOP
+# L7235 day 14 22:30 | orders: troop 1 picks place 24
+# L7242 day 14 22:30 | orders: troop 5 contacted from the map
+click left 160 187  # L7243 derived | troop menu L7241 | MOVE TROOP
+# L7252 day 14 22:30 | orders: troop 5 picks place 24
+# L7259 day 14 22:30 | orders: troop 6 contacted from the map
+click left 160 187  # L7260 derived | troop menu L7258 | MOVE TROOP
+# L7269 day 14 22:30 | orders: troop 6 picks place 24
+# L7275 day 14 22:30 | orders: troop 2 contacted from the map
+click left 160 195  # L7276 derived | troop menu L7274 | CUT CONTACT
+# L7282 day 14 22:30 | orders: troop 7 contacted from the map
+click left 160 195  # L7283 derived | troop menu L7281 | CUT CONTACT
+# L7289 day 14 22:30 | orders: troop 9 contacted from the map
+click left 160 195  # L7290 derived | troop menu L7288 | CUT CONTACT
+click left 160 171  # L7305 derived | map menu | SEE RESULTS
+# L7308 day 14 22:30 | story phase 0x4c
+# L7309 context | Travel: to place 0 (type 0x20)
+# L7486 day 14 03:00 | orders: troop 15 contacted from the map
+click left 160 195  # L7487 derived | troop menu L7485 | CUT CONTACT
+# L7493 day 14 03:00 | orders: troop 17 contacted from the map
+click left 160 195  # L7494 derived | troop menu L7492 | CUT CONTACT
+# L7506 context | Travel: to place 10 (type 0x2)
+# L7517 day 14 06:00 | Ecology: first worm journey completed through play
+# L7520 context | Travel: to place 0 (type 0x20)
+# L7561 context | Travel: to place 0 (type 0x20)
+click left 275 177  # L7569 logged | room 2 | plan
+click left 275 177  # L7574 logged | room 2 | plan
+# L7591 context | Travel: to place 0 (type 0x20)
+# L7611 context | Travel: to place 62 (type 0x10)
+# L7677 day 15 19:30 | Ecology: ending the conversation after Liet's first greeting
+# L7678 day 15 19:30 | Ecology: troop 14 moves to Sihaya-Tuek to grow bulbs
+# L7683 day 15 19:30 | orders: troop 14 contacted from the map
+click left 160 187  # L7684 derived | troop menu L7682 | MOVE TROOP
+# L7693 day 15 19:30 | orders: troop 14 picks place 62
+# L7711 day 15 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L7712 derived | troop menu L7710 | MOVE TROOP
+# L7721 day 15 00:00 | orders: troop 3 picks its three sietches
+# L7728 day 15 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L7729 derived | troop menu L7727 | MOVE TROOP
+# L7738 day 15 00:00 | orders: troop 4 picks place 16
+# L7745 day 15 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L7746 derived | troop menu L7744 | MOVE TROOP
+# L7755 day 15 00:00 | orders: troop 9 picks place 16
+# L7762 day 15 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L7763 derived | troop menu L7761 | MOVE TROOP
+# L7772 day 15 00:00 | orders: troop 7 picks place 16
+click left 160 171  # L7788 derived | map menu | SEE RESULTS
+# L7793 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L7818 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L7822 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L7840 derived | talk menu | ACCEPT
+click left 160 171  # L7854 derived | talk menu | ACCEPT
+# L7878 day 15 15:00 | shipment: 4260 kg agreed, stock 21300 -> 17040 kg
+# L7883 day 15 15:00 | orders: troop 14 contacted from the map
+click left 160 171  # L7884 derived | troop menu L7882 | CHANGE TROOP OCCUPATION
+click left 160 187  # L7887 derived | troop menu L7885 | SPECIALIZE IN ECOLOGY
+click left 160 195  # L7894 derived | troop menu L7891 | CUT CONTACT
+# L7896 day 15 15:00 | Ecology: troop 14 starts the normal bulb-growing job at Sihaya-Tuek
+# L7901 day 15 15:00 | orders: troop 17 contacted from the map
+click left 160 187  # L7902 derived | troop menu L7900 | MOVE TROOP
+# L7911 day 15 15:00 | orders: troop 17 picks place 62
+# L7917 day 15 15:00 | orders: troop 11 contacted from the map
+click left 160 187  # L7918 derived | troop menu L7916 | MOVE TROOP
+# L7927 day 15 15:00 | orders: troop 11 picks place 10
+# L7950 day 16 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L7951 derived | troop menu L7949 | MOVE TROOP
+# L7960 day 16 00:00 | orders: troop 9 picks place 21
+# L7967 day 16 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L7968 derived | troop menu L7966 | MOVE TROOP
+# L7977 day 16 00:00 | orders: troop 7 picks place 23
+# L7988 day 16 04:30 | orders: troop 17 contacted from the map
+click left 160 171  # L7989 derived | troop menu L7987 | CHANGE TROOP OCCUPATION
+click left 160 187  # L7992 derived | troop menu L7990 | SPECIALIZE IN ECOLOGY
+click left 160 195  # L7999 derived | troop menu L7996 | CUT CONTACT
+# L8020 day 17 19:30 | orders: troop 11 contacted from the map
+click left 160 171  # L8021 derived | troop menu L8019 | CHANGE TROOP OCCUPATION
+click left 160 171  # L8023 derived | troop menu L8022 | Espionage
+click left 160 195  # L8028 derived | troop menu L8026 | CUT CONTACT
+# L8035 day 17 22:30 | TAS: scout 11 revealed place 7
+# L8039 day 17 22:30 | orders: troop 11 contacted from the map
+click left 160 187  # L8040 derived | troop menu L8026 | MOVE TROOP
+# L8049 day 17 22:30 | orders: troop 11 picks place 10
+# L8059 day 17 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L8060 derived | troop menu L8058 | MOVE TROOP
+# L8069 day 17 00:00 | orders: troop 4 picks place 23
+# L8076 day 17 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L8077 derived | troop menu L8075 | MOVE TROOP
+# L8086 day 17 00:00 | orders: troop 1 picks place 21
+# L8093 day 17 00:00 | orders: troop 6 contacted from the map
+click left 160 187  # L8094 derived | troop menu L8092 | MOVE TROOP
+# L8103 day 17 00:00 | orders: troop 6 picks place 23
+# L8112 day 17 01:30 | orders: troop 11 contacted from the map
+click left 160 171  # L8113 derived | troop menu L8111 | CHANGE TROOP OCCUPATION
+click left 160 171  # L8115 derived | troop menu L8114 | Espionage
+click left 160 195  # L8120 derived | troop menu L8118 | CUT CONTACT
+# L8132 day 17 09:00 | TAS: scout 11 revealed place 5
+# L8136 day 17 09:00 | orders: troop 11 contacted from the map
+click left 160 187  # L8137 derived | troop menu L8118 | MOVE TROOP
+# L8146 day 17 09:00 | orders: troop 11 picks place 10
+# L8157 day 17 16:30 | orders: troop 11 contacted from the map
+click left 160 171  # L8158 derived | troop menu L8145 | CHANGE TROOP OCCUPATION
+click left 160 171  # L8160 derived | troop menu L8159 | Espionage
+click left 160 195  # L8165 derived | troop menu L8163 | CUT CONTACT
+# L8175 day 18 21:00 | TAS: scout 11 revealed place 6
+# L8179 day 18 21:00 | orders: troop 11 contacted from the map
+click left 160 187  # L8180 derived | troop menu L8163 | MOVE TROOP
+# L8189 day 18 21:00 | orders: troop 11 picks place 10
+# L8200 day 18 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L8201 derived | troop menu L8199 | MOVE TROOP
+# L8210 day 18 00:00 | orders: troop 4 picks place 25
+# L8217 day 18 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L8218 derived | troop menu L8216 | MOVE TROOP
+# L8227 day 18 00:00 | orders: troop 9 picks place 25
+# L8234 day 18 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L8235 derived | troop menu L8233 | MOVE TROOP
+# L8244 day 18 00:00 | orders: troop 7 picks place 25
+# L8252 day 18 01:30 | orders: troop 11 contacted from the map
+click left 160 171  # L8253 derived | troop menu L8251 | CHANGE TROOP OCCUPATION
+click left 160 171  # L8255 derived | troop menu L8254 | Espionage
+click left 160 195  # L8260 derived | troop menu L8258 | CUT CONTACT
+# L8270 day 18 07:30 | TAS: scout 11 revealed place 3
+# L8275 day 18 07:30 | orders: troop 10 contacted from the map
+click left 160 187  # L8276 derived | troop menu L8274 | MOVE TROOP
+# L8285 day 18 07:30 | orders: troop 10 picks place 17
+# L8291 day 18 07:30 | orders: troop 15 contacted from the map
+click left 160 187  # L8292 derived | troop menu L8290 | MOVE TROOP
+# L8301 day 18 07:30 | orders: troop 15 picks place 17
+# L8324 day 19 00:00 | orders: troop 6 contacted from the map
+click left 160 187  # L8325 derived | troop menu L8323 | MOVE TROOP
+# L8334 day 19 00:00 | orders: troop 6 picks place 27
+# L8386 day 21 00:00 | orders: troop 6 contacted from the map
+click left 160 179  # L8387 derived | troop menu L8333 | MODIFY EQUIPMENT
+click left 95 60  # L8389 derived | harvester | troop 6 takes item 0
+click left 160 163  # L8392 derived | troop menu | Done
+click left 160 195  # L8393 derived | troop menu L8333 | CUT CONTACT
+# L8400 day 21 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L8401 derived | troop menu L8399 | MOVE TROOP
+# L8410 day 21 00:00 | orders: troop 4 picks place 67
+# L8417 day 21 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L8418 derived | troop menu L8416 | MOVE TROOP
+# L8427 day 21 00:00 | orders: troop 7 picks place 67
+# L8434 day 21 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L8435 derived | troop menu L8433 | MOVE TROOP
+# L8444 day 21 00:00 | orders: troop 1 picks place 25
+# L8451 day 21 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L8452 derived | troop menu L8450 | MOVE TROOP
+# L8461 day 21 00:00 | orders: troop 5 picks place 25
+# L8468 day 21 00:00 | orders: troop 6 contacted from the map
+click left 160 187  # L8469 derived | troop menu L8467 | MOVE TROOP
+# L8478 day 21 00:00 | orders: troop 6 picks place 67
+# L8485 day 21 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L8486 derived | troop menu L8484 | MOVE TROOP
+# L8495 day 21 00:00 | orders: troop 8 picks place 23
+# L8501 day 21 00:00 | orders: troop 1 contacted from the map
+click left 160 195  # L8502 derived | troop menu L8500 | CUT CONTACT
+# L8508 day 21 00:00 | orders: troop 2 contacted from the map
+click left 160 195  # L8509 derived | troop menu L8507 | CUT CONTACT
+# L8515 day 21 00:00 | orders: troop 3 contacted from the map
+click left 160 195  # L8516 derived | troop menu L8514 | CUT CONTACT
+# L8522 day 21 00:00 | orders: troop 4 contacted from the map
+click left 160 195  # L8523 derived | troop menu L8521 | CUT CONTACT
+# L8529 day 21 00:00 | orders: troop 5 contacted from the map
+click left 160 195  # L8530 derived | troop menu L8528 | CUT CONTACT
+# L8536 day 21 00:00 | orders: troop 6 contacted from the map
+click left 160 195  # L8537 derived | troop menu L8535 | CUT CONTACT
+# L8543 day 21 00:00 | orders: troop 7 contacted from the map
+click left 160 195  # L8544 derived | troop menu L8542 | CUT CONTACT
+# L8550 day 21 00:00 | orders: troop 8 contacted from the map
+click left 160 195  # L8551 derived | troop menu L8549 | CUT CONTACT
+# L8557 day 21 00:00 | orders: troop 9 contacted from the map
+click left 160 195  # L8558 derived | troop menu L8556 | CUT CONTACT
+# L8564 day 21 00:00 | orders: troop 10 contacted from the map
+click left 160 195  # L8565 derived | troop menu L8563 | CUT CONTACT
+# L8571 day 21 00:00 | orders: troop 11 contacted from the map
+click left 160 195  # L8572 derived | troop menu L8570 | CUT CONTACT
+# L8578 day 21 00:00 | orders: troop 14 contacted from the map
+click left 160 195  # L8579 derived | troop menu L8577 | CUT CONTACT
+# L8585 day 21 00:00 | orders: troop 15 contacted from the map
+click left 160 195  # L8586 derived | troop menu L8584 | CUT CONTACT
+# L8592 day 21 00:00 | orders: troop 16 contacted from the map
+click left 160 195  # L8593 derived | troop menu L8591 | CUT CONTACT
+# L8599 day 21 00:00 | orders: troop 17 contacted from the map
+click left 160 195  # L8600 derived | troop menu L8598 | CUT CONTACT
+# L8606 day 21 00:00 | orders: troop 68 contacted from the map
+click left 160 195  # L8607 derived | troop menu L8605 | CUT CONTACT
+click left 160 171  # L8617 derived | map menu | SEE RESULTS
+click left 160 171  # L8621 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L8625 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L8634 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L8638 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L8653 derived | talk menu | ACCEPT
+# L8683 day 21 04:30 | shipment: 5130 kg agreed, stock 41020 -> 41020 kg
+# L8707 day 22 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L8708 derived | troop menu L8706 | MOVE TROOP
+# L8717 day 22 00:00 | orders: troop 8 picks place 25
+# L8725 day 22 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L8726 derived | troop menu L8724 | MOVE TROOP
+# L8734 day 22 00:00 | orders: troop 3 picks its three sietches
+click left 160 195  # L8735 derived | troop menu L8733 | CUT CONTACT
+# L8768 day 23 00:00 | orders: troop 8 contacted from the map
+click left 160 179  # L8769 derived | troop menu L8767 | MODIFY EQUIPMENT
+click left 95 60  # L8771 derived | harvester | troop 8 takes item 0
+click left 160 163  # L8774 derived | troop menu | Done
+click left 160 195  # L8775 derived | troop menu L8767 | CUT CONTACT
+# L8802 day 24 22:30 | orders: troop 14 contacted from the map
+click left 160 179  # L8803 derived | troop menu L8801 | MODIFY EQUIPMENT
+click left 88 60  # L8805 estimate | Equipment: troop 14 takes item 6 | Sihaya-Tuek | no other free item types | period 417
+click left 160 163  # L8807 derived | troop menu | Done
+click left 160 195  # L8808 derived | troop menu L8801 | CUT CONTACT
+# L8813 day 24 22:30 | orders: troop 14 contacted from the map
+click left 160 187  # L8814 derived | troop menu L8801 | MOVE TROOP
+# L8823 day 24 22:30 | orders: troop 14 picks place 17
+# L8829 day 24 22:30 | orders: troop 17 contacted from the map
+click left 160 187  # L8830 derived | troop menu L8828 | MOVE TROOP
+# L8839 day 24 22:30 | orders: troop 17 picks place 17
+# L8849 day 24 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L8850 derived | troop menu L8848 | MOVE TROOP
+# L8858 day 24 00:00 | orders: troop 3 picks its three sietches
+click left 160 195  # L8859 derived | troop menu L8857 | CUT CONTACT
+# L8866 day 24 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L8867 derived | troop menu L8865 | MOVE TROOP
+# L8876 day 24 00:00 | orders: troop 4 picks place 69
+# L8883 day 24 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L8884 derived | troop menu L8882 | MOVE TROOP
+# L8893 day 24 00:00 | orders: troop 7 picks place 69
+# L8900 day 24 00:00 | orders: troop 6 contacted from the map
+click left 160 187  # L8901 derived | troop menu L8899 | MOVE TROOP
+# L8910 day 24 00:00 | orders: troop 6 picks place 69
+# L8941 day 25 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L8942 derived | troop menu L8940 | MOVE TROOP
+# L8951 day 25 00:00 | orders: troop 9 picks place 26
+# L8958 day 25 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L8959 derived | troop menu L8957 | MOVE TROOP
+# L8968 day 25 00:00 | orders: troop 1 picks place 26
+# L8975 day 25 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L8976 derived | troop menu L8974 | MOVE TROOP
+# L8985 day 25 00:00 | orders: troop 5 picks place 26
+# L9014 day 26 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L9015 derived | troop menu L9013 | MOVE TROOP
+# L9024 day 26 00:00 | orders: troop 9 picks place 23
+# L9048 context | Travel: to place 17 (type 0x4)
+# L9072 day 27 12:00 | orders: troop 10 contacted from the map
+click left 160 187  # L9073 derived | troop menu L9071 | MOVE TROOP
+# L9082 day 27 12:00 | orders: troop 10 picks place 3
+# L9088 day 27 12:00 | orders: troop 15 contacted from the map
+click left 160 187  # L9089 derived | troop menu L9087 | MOVE TROOP
+# L9098 day 27 12:00 | orders: troop 15 picks place 3
+# L9106 day 27 13:30 | orders: troop 14 contacted from the map
+click left 160 187  # L9107 derived | troop menu L9105 | MOVE TROOP
+# L9116 day 27 13:30 | orders: troop 14 picks place 3
+# L9122 day 27 13:30 | orders: troop 17 contacted from the map
+click left 160 187  # L9123 derived | troop menu L9121 | MOVE TROOP
+# L9132 day 27 13:30 | orders: troop 17 picks place 3
+click left 160 171  # L9139 derived | map menu | SEE RESULTS
+# L9144 context | Travel: to place 3 (type 0x2b)
+click left 160 171  # L9159 logged | room 1 | command MASSIVE ATTACK
+# L9164 day 28 00:00 | TAS: attack 1 after 5 idle polls
+click left 160 171  # L9165 logged | room 1 | command MASSIVE ATTACK
+# L9170 day 28 00:00 | TAS: attack 2 after 13 idle polls
+click left 160 171  # L9171 logged | room 1 | command MASSIVE ATTACK
+# L9176 day 28 00:00 | TAS: attack 3 after 109 idle polls
+click left 160 171  # L9177 logged | room 1 | command MASSIVE ATTACK
+# L9182 day 28 00:00 | TAS: attack 4 after 14 idle polls
+click left 160 171  # L9183 logged | room 1 | command MASSIVE ATTACK
+# L9188 day 28 00:00 | TAS: attack 5 after 30 idle polls
+click left 160 171  # L9189 logged | room 1 | command MASSIVE ATTACK
+# L9194 day 28 00:00 | TAS: attack 6 after 119 idle polls
+click left 160 171  # L9195 logged | room 1 | command MASSIVE ATTACK
+# L9204 day 28 00:00 | TAS: attack 7 after 0 idle polls
+# L9205 day 28 00:00 | TAS: Arrakeen-Timin captured
+# L9215 day 28 00:00 | Ecology: troop 14 takes the grown bulbs through MODIFY EQUIPMENT
+# L9223 day 28 01:30 | orders: troop 14 contacted from the map
+click left 160 171  # L9224 derived | troop menu L9222 | CHANGE TROOP OCCUPATION
+click left 160 171  # L9227 derived | troop menu L9225 | ASSEMBLY WIND-TRAP
+click left 160 195  # L9233 derived | troop menu L9231 | CUT CONTACT
+# L9239 day 28 01:30 | orders: troop 17 contacted from the map
+click left 160 171  # L9240 derived | troop menu L9238 | CHANGE TROOP OCCUPATION
+click left 160 171  # L9243 derived | troop menu L9241 | ASSEMBLY WIND-TRAP
+click left 160 195  # L9249 derived | troop menu L9247 | CUT CONTACT
+click left 160 171  # L9257 derived | map menu | SEE RESULTS
+# L9262 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L9277 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L9281 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L9290 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L9294 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L9311 derived | talk menu | ACCEPT
+click left 160 171  # L9324 derived | talk menu | ACCEPT
+# L9348 day 28 09:00 | shipment: 7430 kg agreed, stock 74460 -> 67030 kg
+# L9351 context | Travel: to place 3 (type 0x2b)
+# L9374 day 29 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L9375 derived | troop menu L9373 | MOVE TROOP
+# L9384 day 29 00:00 | orders: troop 7 picks place 3
+# L9391 day 29 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L9392 derived | troop menu L9390 | MOVE TROOP
+# L9401 day 29 00:00 | orders: troop 1 picks place 3
+# L9409 day 29 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L9410 derived | troop menu L9408 | MOVE TROOP
+# L9419 day 29 00:00 | orders: troop 4 picks place 61
+# L9426 day 29 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L9427 derived | troop menu L9425 | MOVE TROOP
+# L9436 day 29 00:00 | orders: troop 9 picks place 26
+# L9443 day 29 00:00 | orders: troop 6 contacted from the map
+click left 160 187  # L9444 derived | troop menu L9442 | MOVE TROOP
+# L9453 day 29 00:00 | orders: troop 6 picks place 61
+# L9460 day 29 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L9461 derived | troop menu L9459 | MOVE TROOP
+# L9470 day 29 00:00 | orders: troop 8 picks place 26
+# L9496 day 30 22:30 | Ecology: ordinary irrigation starts vegetation at sietch 3
+# L9509 day 30 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L9510 derived | troop menu L9508 | MOVE TROOP
+# L9519 day 30 00:00 | orders: troop 3 picks its three sietches
+# L9527 day 30 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L9528 derived | troop menu L9526 | MOVE TROOP
+# L9537 day 30 00:00 | orders: troop 5 picks place 22
+# L9544 day 30 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L9545 derived | troop menu L9543 | MOVE TROOP
+# L9554 day 30 00:00 | orders: troop 8 picks place 22
+# L9581 day 31 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L9582 derived | troop menu L9580 | MOVE TROOP
+# L9591 day 31 00:00 | orders: troop 4 picks place 22
+# L9598 day 31 00:00 | orders: troop 6 contacted from the map
+click left 160 187  # L9599 derived | troop menu L9597 | MOVE TROOP
+# L9608 day 31 00:00 | orders: troop 6 picks place 60
+# L9639 day 32 00:00 | orders: troop 7 contacted from the map
+click left 160 179  # L9640 derived | troop menu L9638 | MODIFY EQUIPMENT
+click left 95 60  # L9642 derived | harvester | troop 7 takes item 0
+click left 160 163  # L9645 derived | troop menu | Done
+click left 160 195  # L9646 derived | troop menu L9638 | CUT CONTACT
+# L9652 day 32 00:00 | orders: troop 1 contacted from the map
+click left 160 179  # L9653 derived | troop menu L9651 | MODIFY EQUIPMENT
+click left 95 60  # L9655 derived | harvester | troop 1 takes item 0
+click left 160 163  # L9658 derived | troop menu | Done
+click left 160 195  # L9659 derived | troop menu L9651 | CUT CONTACT
+# L9666 day 32 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L9667 derived | troop menu L9665 | MOVE TROOP
+# L9676 day 32 00:00 | orders: troop 9 picks place 27
+# L9683 day 32 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L9684 derived | troop menu L9682 | MOVE TROOP
+# L9693 day 32 00:00 | orders: troop 7 picks place 27
+# L9700 day 32 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L9701 derived | troop menu L9699 | MOVE TROOP
+# L9710 day 32 00:00 | orders: troop 1 picks place 27
+# L9717 day 32 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L9718 derived | troop menu L9716 | MOVE TROOP
+# L9727 day 32 00:00 | orders: troop 5 picks place 26
+# L9779 day 34 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L9780 derived | troop menu L9778 | MOVE TROOP
+# L9789 day 34 00:00 | orders: troop 4 picks place 67
+# L9796 day 34 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L9797 derived | troop menu L9795 | MOVE TROOP
+# L9806 day 34 00:00 | orders: troop 7 picks place 67
+# L9813 day 34 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L9814 derived | troop menu L9812 | MOVE TROOP
+# L9823 day 34 00:00 | orders: troop 5 picks place 27
+# L9851 day 35 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L9852 derived | troop menu L9850 | MOVE TROOP
+# L9861 day 35 00:00 | orders: troop 3 picks its three sietches
+# L9868 day 35 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L9869 derived | troop menu L9867 | MOVE TROOP
+# L9878 day 35 00:00 | orders: troop 9 picks place 44
+# L9885 day 35 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L9886 derived | troop menu L9884 | MOVE TROOP
+# L9895 day 35 00:00 | orders: troop 1 picks place 44
+# L9902 day 35 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L9903 derived | troop menu L9901 | MOVE TROOP
+# L9912 day 35 00:00 | orders: troop 5 picks place 44
+# L9918 day 35 00:00 | orders: troop 1 contacted from the map
+click left 160 195  # L9919 derived | troop menu L9917 | CUT CONTACT
+# L9925 day 35 00:00 | orders: troop 2 contacted from the map
+click left 160 195  # L9926 derived | troop menu L9924 | CUT CONTACT
+# L9932 day 35 00:00 | orders: troop 3 contacted from the map
+click left 160 195  # L9933 derived | troop menu L9931 | CUT CONTACT
+# L9939 day 35 00:00 | orders: troop 4 contacted from the map
+click left 160 195  # L9940 derived | troop menu L9938 | CUT CONTACT
+# L9946 day 35 00:00 | orders: troop 5 contacted from the map
+click left 160 195  # L9947 derived | troop menu L9945 | CUT CONTACT
+# L9953 day 35 00:00 | orders: troop 6 contacted from the map
+click left 160 195  # L9954 derived | troop menu L9952 | CUT CONTACT
+# L9960 day 35 00:00 | orders: troop 7 contacted from the map
+click left 160 195  # L9961 derived | troop menu L9959 | CUT CONTACT
+# L9967 day 35 00:00 | orders: troop 8 contacted from the map
+click left 160 195  # L9968 derived | troop menu L9966 | CUT CONTACT
+# L9974 day 35 00:00 | orders: troop 9 contacted from the map
+click left 160 195  # L9975 derived | troop menu L9973 | CUT CONTACT
+# L9981 day 35 00:00 | orders: troop 10 contacted from the map
+click left 160 195  # L9982 derived | troop menu L9980 | CUT CONTACT
+# L9988 day 35 00:00 | orders: troop 11 contacted from the map
+click left 160 195  # L9989 derived | troop menu L9987 | CUT CONTACT
+# L9995 day 35 00:00 | orders: troop 14 contacted from the map
+click left 160 195  # L9996 derived | troop menu L9994 | CUT CONTACT
+# L10002 day 35 00:00 | orders: troop 15 contacted from the map
+click left 160 195  # L10003 derived | troop menu L10001 | CUT CONTACT
+# L10009 day 35 00:00 | orders: troop 16 contacted from the map
+click left 160 195  # L10010 derived | troop menu L10008 | CUT CONTACT
+# L10016 day 35 00:00 | orders: troop 17 contacted from the map
+click left 160 195  # L10017 derived | troop menu L10015 | CUT CONTACT
+# L10023 day 35 00:00 | orders: troop 68 contacted from the map
+click left 160 195  # L10024 derived | troop menu L10022 | CUT CONTACT
+click left 160 171  # L10035 derived | map menu | SEE RESULTS
+# L10040 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L10052 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10056 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L10065 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10069 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 163  # L10086 derived | talk menu | ARGUE
+click left 160 163  # L10089 derived | talk menu | ARGUE
+click left 160 171  # L10092 derived | talk menu | ACCEPT
+click left 160 163  # L10105 derived | talk menu | ARGUE
+# L10129 day 35 09:00 | shipment: 13590 kg agreed, stock 85680 -> 72090 kg
+# L10132 context | Travel: to place 3 (type 0x3)
+# L10158 day 36 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L10159 derived | troop menu L10157 | MOVE TROOP
+# L10168 day 36 00:00 | orders: troop 8 picks place 48
+# L10181 day 36 07:30 | orders: troop 14 contacted from the map
+click left 160 179  # L10182 derived | troop menu L10180 | MODIFY EQUIPMENT
+click left 88 27  # L10184 estimate | Equipment: troop 14 leaves item 6 | troop 14 | carries only bulbs | period 553
+click left 160 163  # L10186 derived | troop menu | Done
+click left 160 195  # L10187 derived | troop menu L10180 | CUT CONTACT
+# L10213 day 37 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L10214 derived | troop menu L10212 | MOVE TROOP
+# L10222 day 37 00:00 | orders: troop 3 picks its three sietches
+click left 160 195  # L10223 derived | troop menu L10221 | CUT CONTACT
+# L10230 day 37 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L10231 derived | troop menu L10229 | MOVE TROOP
+# L10240 day 37 00:00 | orders: troop 4 picks place 63
+# L10247 day 37 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L10248 derived | troop menu L10246 | MOVE TROOP
+# L10257 day 37 00:00 | orders: troop 9 picks place 48
+# L10264 day 37 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L10265 derived | troop menu L10263 | MOVE TROOP
+# L10274 day 37 00:00 | orders: troop 7 picks place 63
+# L10281 day 37 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L10282 derived | troop menu L10280 | MOVE TROOP
+# L10291 day 37 00:00 | orders: troop 1 picks place 48
+# L10298 day 37 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L10299 derived | troop menu L10297 | MOVE TROOP
+# L10308 day 37 00:00 | orders: troop 5 picks place 64
+# L10338 day 38 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L10339 derived | troop menu L10337 | MOVE TROOP
+# L10348 day 38 00:00 | orders: troop 9 picks place 64
+# L10355 day 38 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L10356 derived | troop menu L10354 | MOVE TROOP
+# L10365 day 38 00:00 | orders: troop 1 picks place 64
+# L10372 day 38 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L10373 derived | troop menu L10371 | MOVE TROOP
+# L10382 day 38 00:00 | orders: troop 5 picks place 62
+# L10417 day 39 00:00 | orders: troop 14 contacted from the map
+click left 160 179  # L10418 derived | troop menu L10416 | MODIFY EQUIPMENT
+click left 160 163  # L10420 derived | troop menu | Done
+click left 160 195  # L10421 derived | troop menu L10416 | CUT CONTACT
+# L10423 day 39 00:00 | Ecology: irrigation resumes at sietch 3 through MODIFY EQUIPMENT / DONE
+# L10430 day 39 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L10431 derived | troop menu L10429 | MOVE TROOP
+# L10440 day 39 00:00 | orders: troop 5 picks place 64
+# L10447 day 39 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L10448 derived | troop menu L10446 | MOVE TROOP
+# L10457 day 39 00:00 | orders: troop 8 picks place 62
+# L10463 day 39 00:00 | orders: troop 14 contacted from the map
+click left 160 179  # L10464 derived | troop menu L10462 | MODIFY EQUIPMENT
+click left 110 60  # L10466 estimate | Equipment: troop 14 takes item 6 | Timin | free ornithopters before the first raid | period 553
+click left 160 163  # L10468 derived | troop menu | Done
+click left 160 195  # L10469 derived | troop menu L10462 | CUT CONTACT
+# L10497 day 40 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L10498 derived | troop menu L10496 | MOVE TROOP
+# L10507 day 40 00:00 | orders: troop 9 picks place 62
+# L10514 day 40 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L10515 derived | troop menu L10513 | MOVE TROOP
+# L10524 day 40 00:00 | orders: troop 1 picks place 62
+# L10531 day 40 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L10532 derived | troop menu L10530 | MOVE TROOP
+# L10541 day 40 00:00 | orders: troop 5 picks place 26
+# L10572 day 41 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L10573 derived | troop menu L10571 | MOVE TROOP
+# L10583 day 41 00:00 | orders: troop 3 picks its three sietches
+# L10590 day 41 00:00 | orders: troop 5 contacted from the map
+click left 160 187  # L10591 derived | troop menu L10589 | MOVE TROOP
+# L10600 day 41 00:00 | orders: troop 5 picks place 48
+# L10619 day 41 06:00 | Arrakeen-Timin: defending the ecology crew against a raid
+click left 160 171  # L10621 derived | map menu | SEE RESULTS
+click left 160 171  # L10624 logged | room 1 | command MASSIVE ATTACK
+# L10632 day 41 06:00 | TAS: attack 1 after 0 idle polls
+# L10637 day 41 06:00 | orders: troop 14 contacted from the map
+click left 160 171  # L10638 derived | troop menu L10636 | CHANGE TROOP OCCUPATION
+click left 160 187  # L10641 derived | troop menu L10639 | SPECIALIZE IN ECOLOGY
+click left 160 195  # L10647 derived | troop menu L10645 | CUT CONTACT
+# L10661 day 41 16:30 | orders: troop 14 contacted from the map
+click left 160 179  # L10662 derived | troop menu L10645 | MODIFY EQUIPMENT
+click left 88 27  # L10664 estimate | Equipment: troop 14 leaves item 6 | troop 14 | bulbs only before deposit | periods 553 and 665
+click left 160 163  # L10666 derived | troop menu | Done
+click left 160 195  # L10667 derived | troop menu L10645 | CUT CONTACT
+# L10682 day 42 00:00 | orders: troop 1 contacted from the map
+click left 160 195  # L10683 derived | troop menu L10681 | CUT CONTACT
+# L10689 day 42 00:00 | orders: troop 2 contacted from the map
+click left 160 195  # L10690 derived | troop menu L10688 | CUT CONTACT
+# L10696 day 42 00:00 | orders: troop 3 contacted from the map
+click left 160 195  # L10697 derived | troop menu L10695 | CUT CONTACT
+# L10703 day 42 00:00 | orders: troop 4 contacted from the map
+click left 160 195  # L10704 derived | troop menu L10702 | CUT CONTACT
+# L10710 day 42 00:00 | orders: troop 5 contacted from the map
+click left 160 195  # L10711 derived | troop menu L10709 | CUT CONTACT
+# L10717 day 42 00:00 | orders: troop 6 contacted from the map
+click left 160 195  # L10718 derived | troop menu L10716 | CUT CONTACT
+# L10724 day 42 00:00 | orders: troop 7 contacted from the map
+click left 160 195  # L10725 derived | troop menu L10723 | CUT CONTACT
+# L10731 day 42 00:00 | orders: troop 8 contacted from the map
+click left 160 195  # L10732 derived | troop menu L10730 | CUT CONTACT
+# L10738 day 42 00:00 | orders: troop 9 contacted from the map
+click left 160 195  # L10739 derived | troop menu L10737 | CUT CONTACT
+# L10745 day 42 00:00 | orders: troop 10 contacted from the map
+click left 160 195  # L10746 derived | troop menu L10744 | CUT CONTACT
+# L10752 day 42 00:00 | orders: troop 11 contacted from the map
+click left 160 195  # L10753 derived | troop menu L10751 | CUT CONTACT
+# L10759 day 42 00:00 | orders: troop 14 contacted from the map
+click left 160 195  # L10760 derived | troop menu L10758 | CUT CONTACT
+# L10766 day 42 00:00 | orders: troop 15 contacted from the map
+click left 160 195  # L10767 derived | troop menu L10765 | CUT CONTACT
+# L10773 day 42 00:00 | orders: troop 16 contacted from the map
+click left 160 195  # L10774 derived | troop menu L10772 | CUT CONTACT
+# L10780 day 42 00:00 | orders: troop 17 contacted from the map
+click left 160 195  # L10781 derived | troop menu L10779 | CUT CONTACT
+# L10787 day 42 00:00 | orders: troop 68 contacted from the map
+click left 160 195  # L10788 derived | troop menu L10786 | CUT CONTACT
+click left 160 171  # L10798 derived | map menu | SEE RESULTS
+# L10803 context | Travel: to place 0 (type 0x20)
+click left 160 171  # L10816 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10820 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 171  # L10829 logged | room 8 | command VIEW NEW MESSAGES
+click left 160 163  # L10833 logged | room 8 | command EMPEROR SHADDAM IV
+click left 160 163  # L10850 derived | talk menu | ARGUE
+click left 160 163  # L10853 derived | talk menu | ARGUE
+click left 160 171  # L10856 derived | talk menu | ACCEPT
+click left 160 163  # L10869 derived | talk menu | ARGUE
+# L10893 day 42 09:00 | shipment: 13470 kg agreed, stock 95950 -> 82480 kg
+# L10896 context | Travel: to place 3 (type 0x3)
+# L10920 day 43 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L10921 derived | troop menu L10919 | MOVE TROOP
+# L10930 day 43 00:00 | orders: troop 3 picks its three sietches
+click left 160 195  # L10931 derived | troop menu L10929 | CUT CONTACT
+# L10938 day 43 00:00 | orders: troop 4 contacted from the map
+click left 160 187  # L10939 derived | troop menu L10937 | MOVE TROOP
+# L10948 day 43 00:00 | orders: troop 4 picks place 60
+# L10955 day 43 00:00 | orders: troop 7 contacted from the map
+click left 160 187  # L10956 derived | troop menu L10954 | MOVE TROOP
+# L10965 day 43 00:00 | orders: troop 7 picks place 60
+# L10981 day 43 06:00 | Arrakeen-Timin: defending the ecology crew against a raid
+click left 160 171  # L10983 derived | map menu | SEE RESULTS
+click left 160 171  # L10986 logged | room 1 | command MASSIVE ATTACK
+# L10994 day 43 06:00 | TAS: attack 1 after 0 idle polls
+# L10999 day 43 06:00 | orders: troop 14 contacted from the map
+click left 160 171  # L11000 derived | troop menu L10998 | CHANGE TROOP OCCUPATION
+click left 160 187  # L11003 derived | troop menu L11001 | SPECIALIZE IN ECOLOGY
+click left 160 195  # L11009 derived | troop menu L11007 | CUT CONTACT
+# L11030 day 44 00:00 | orders: troop 14 contacted from the map
+click left 160 179  # L11031 derived | troop menu L11007 | MODIFY EQUIPMENT
+click left 160 163  # L11033 derived | troop menu | Done
+click left 160 195  # L11034 derived | troop menu L11007 | CUT CONTACT
+# L11036 day 44 00:00 | Ecology: irrigation resumes at sietch 3 through MODIFY EQUIPMENT / DONE
+# L11043 day 44 00:00 | orders: troop 3 contacted from the map
+click left 160 187  # L11044 derived | troop menu L11042 | MOVE TROOP
+# L11054 day 44 00:00 | orders: troop 3 picks its three sietches
+# L11061 day 44 00:00 | orders: troop 9 contacted from the map
+click left 160 187  # L11062 derived | troop menu L11060 | MOVE TROOP
+# L11071 day 44 00:00 | orders: troop 9 picks place 44
+# L11078 day 44 00:00 | orders: troop 1 contacted from the map
+click left 160 187  # L11079 derived | troop menu L11077 | MOVE TROOP
+# L11088 day 44 00:00 | orders: troop 1 picks place 44
+# L11095 day 44 00:00 | orders: troop 8 contacted from the map
+click left 160 187  # L11096 derived | troop menu L11094 | MOVE TROOP
+# L11105 day 44 00:00 | orders: troop 8 picks place 44
+# L11111 day 44 00:00 | orders: troop 14 contacted from the map
+click left 160 179  # L11112 derived | troop menu L11110 | MODIFY EQUIPMENT
+click left 150 60  # L11114 estimate | Equipment: troop 14 takes item 6 | Timin | free types 1 through 5 after the second raid | period 689
+click left 160 163  # L11116 derived | troop menu | Done
+click left 160 195  # L11117 derived | troop menu L11110 | CUT CONTACT
+# L11119 context | Ecology: the vegetation takes place 1 from the Harkonnens
+# L11122 day 44 01:30 | Ecology: Paul travels to the captured palace for the native floppy ending
+# L11125 context | Travel: to place 1 (type 0x30)
+# L11194 context | Credits: slideshow (16 scenes)
+# L11207 day 44 01:30 | Ecology: the palace victory scene reached its ending
+# L11208 day 44 01:30 | end
