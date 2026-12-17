@@ -49,27 +49,33 @@ export DYLD_INSERT_LIBRARIES="$bridge"
 /opt/homebrew/bin/dosbox-x -conf "/path/to/your/dosbox-x.conf"
 ```
 
-Start the game at the state specified by the selected chapter. The chapter
-commands do not load a DOS save automatically. Leave this DOSBox-X process
-running and use another terminal to start exactly one chapter:
+Start the game in the English floppy configuration and leave this DOSBox-X
+process running. Chapter 1 starts fresh. Chapters 2 through 6 contain menu
+clicks intended to load the preceding chapter's save, so that save must be in
+the expected slot. In another terminal, set the same run path and start exactly
+one chapter:
 
 ```sh
+run="$HOME/Movies/Dune/dosbox-chapter-1"
 python3 scripts/dosbox_autoplay.py \
   examples/dosbox-inputs/English-DOS-timed-segments.txt \
   "$run/checkpoints" \
   --control "$run/control.sock" \
   --milestones "$run/milestones.txt" \
   --release floppy \
+  --action-pause 0 \
   --chapter 1
 ```
 
 The runner sends `QUIT` when the selected section completes, so DOSBox-X closes
-at the chapter boundary. For the next chapter, start a new DOSBox-X session,
-load the save from the previous chapter, choose a new run directory and
+at the chapter boundary. For the next chapter, start a new DOSBox-X session
+with the save from the previous chapter available, choose a new run directory and
 milestones file, then pass the next `--chapter` number. The timings are
-reference timings; emulator speed, game state, and input response can affect
-whether the clicks land as expected. Check the milestone and checkpoint files
-for what the runner actually observed.
+reference timings from Spice86; the runner uses host wall-clock waits and adds
+short mouse and key press durations. Emulator speed, game state, and input
+response can affect whether the clicks land as expected. The recorded chapter
+references contain no automated checkpoints, so inspect gameplay and the
+milestones log to determine how far a run got.
 
 To run a standalone script rather than a section from the combined reference,
 pass its path and omit `--chapter`:

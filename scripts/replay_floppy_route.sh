@@ -5,8 +5,11 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
-route=${1:-late-ecology}
-[ "$#" -eq 0 ] || shift
+route=late-ecology
+case ${1:-} in
+	''|-*) ;;
+	*) route=$1; shift ;;
+esac
 seed=1
 music=no
 data=${DUNE_DATA_FLOPPY:-$repo_root/data/floppy}
