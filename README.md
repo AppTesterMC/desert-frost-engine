@@ -80,6 +80,47 @@ is more limited (see its row). The table shows what works; the full status is in
 | Sega CD / Mega CD | its own host: the disc's index, text, tile screens and initial game data, the original room screens, panel, conversations with portraits, and the map with travel. Not yet: verbs, videos, sound, flight and battles. The Mega CD (Europe) entry is detected but untested |
 | Not yet | full command lists per room |
 
+### Run the scripted speedrun bot
+
+The bot runs inside this engine. It does not replay a DOSBox TAS input file or
+the original DOS `/REC` and `/DEM` recordings. It follows the route through
+engine actions; see the separate `DUNEREC1` input recording format below.
+
+From the repository root, point the launcher at your legally obtained floppy
+game files and start a visible fresh-game run:
+
+```sh
+scripts/watch_speedrun.sh full --release floppy \
+  --data "$HOME/Games/DuneFloppy" --seed 1
+```
+
+For the natural floppy ecology campaign through palace capture and the ending:
+
+```sh
+scripts/watch_speedrun.sh late-ecology --release floppy \
+  --data "$HOME/Games/DuneFloppy" --seed 1
+```
+
+The window shows the run; close it to stop. `--pace 100` controls the bot's
+display pauses. `--action-pause-before N`, `--action-pause-after N`, and
+`--skip-flight-after N` set optional waits in seconds. Add `--music` to enable
+game music. The launcher builds the desktop engine if needed and writes its
+game log under the local run directory.
+
+To check a fresh floppy route headlessly and get a per-run evidence report:
+
+```sh
+DUNE_SPEEDRUN_RELEASES=floppy \
+DUNE_DATA_FLOPPY="$HOME/Games/DuneFloppy" \
+  scripts/check_speedrun.sh full 1
+```
+
+Use `campaign` instead of `full` to begin from the route's declared post-Leto
+setup. Use `ecology` or `late-ecology` for floppy ecology checks. The command
+prints the retained evidence directory; inspect its `evidence.json` and logs.
+These checks are assisted engine-logic coverage, not proof of an uninterrupted
+player-input run. They do not reproduce the original DOSBox TAS video.
+
 `scripts/check_speedrun.sh [campaign|full] [seed...]` checks the known PC route
 through scripted engine actions (the route is in
 [`notes/speedrun/route.md`](notes/speedrun/route.md)). `campaign` starts after
