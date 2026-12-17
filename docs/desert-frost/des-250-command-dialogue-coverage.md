@@ -7,6 +7,11 @@ that remain explicitly unverified or inaccessible from this workspace.
 Recorded board evidence from December 2026 is cited as recorded evidence;
 only the gates listed under "Re-run" were executed for this record.
 
+Scope: this patch and record cover only the DOS floppy/CD Mixer Panel room
+row. They do not close DES-250 acceptance. Every branch listed under
+"Explicitly unverified or inaccessible branches" stays open and tracked;
+merging the narrow gate must not be read as whole-game DES-250 completion.
+
 ## Fixes in the baseline (recorded December 2026 evidence)
 
 - `8897233` gated room commands, COMM paging and desert companion dialogue.
@@ -43,9 +48,10 @@ CD feature (CD `2fa3`); the floppy table has no such row, as the code comment
 already stated. `GameScreen::addRoomRows` in
 `third_party/scummvm/engines/dune/scene.cpp` now adds the row only when
 `!_desert && !_world.floppy()` (`floppy()` covers the DOS floppy and the
-floppy-like Amiga, so only the DOS CD shows it). An earlier gate with the same
-condition existed only on a divergent local branch and never reached
-`origin/main`.
+floppy-like Amiga, so in the engine only the DOS CD shows it; the original
+Amiga behaviour is explicitly unverified, see the unverified list below). An
+earlier gate with the same condition existed only on a divergent local branch
+and never reached `origin/main`.
 
 Regression: `tests/regression/floppy-room-commands-mixer.script` stays in the
 starting throne room on both DOS releases;
@@ -71,6 +77,35 @@ before and after the fix.
   SHA-256 hashes, before and after the fix.
 - `check_leto_loop.sh`: PASS on floppy and CD, option off and on (4/4).
 - `check_room_leave.sh`: PASS on floppy and CD (2/2).
+
+### Test environment for the re-run (CONTRIBUTING.md record)
+
+The gates above were re-run unchanged on 2026-12-17 on this host, after the
+merge review asked for the exact platform and ScummVM revision. Results were
+identical: mixer gate 4/4 PASS (floppy rows `[SEE DUNE MAP] [DUKE LETO
+ATREIDES]`, CD rows `[SEE DUNE MAP] [Mixer Panel] [DUKE LETO ATREIDES]`),
+worm room-command case 3/3 PASS, `check_leto_loop.sh` 4/4 PASS,
+`check_room_leave.sh` 2/2 PASS. Environment of that re-run:
+
+- Host platform: macOS 26.5.2 (Build 25F84), Darwin 25.5.0 `arm64`, Apple M3;
+  Apple clang 21.0.0 (target `arm64-apple-darwin25.5.0`); Python 3.14.3 for
+  the checkers; headless SDL (`SDL_VIDEODRIVER=dummy`), no window shown.
+- ScummVM release/revision: version string `2026.3.1git` at upstream commit
+  `430653b98d75e86d15a293c0aa3b3dbed56b499d`, the pin in `BUILDING.md` and
+  the default `SCUMMVM_REF` in `scripts/scummvm_source.sh`. The built binary
+  reports `ScummVM 2026.3.1git (Dec 17 2026 10:11:59)`, SDL backend 2.32.10.
+- Engine tree under test: commit `be4c74f8356b25692a20eb6a04f193a021f94ac6`
+  on branch `des-250-mixer-panel-gate` (baseline `926876c`), built in an
+  isolated `DUNE_LOCAL_BUILD_ROOT` by
+  `./scripts/test_dune_scummvm_sdl.sh build` (exit 0).
+- Game data (SHA-256): DOS floppy `DUNEPRG.EXE`
+  `021e6767485735e643fdb842aa0850f339b2e5114a5142e4d7c8a10d0dc6bea7`
+  (floppy v2.1 release); DOS CD `DNCDPRG.EXE`
+  `5f30aeb84d67cf2e053a83c09c2890f010f2e25ee877ebec58ea15c5b30cfff9` and
+  `DUNE.DAT`
+  `60060efa7fb0bd49447dcc7327549a554808aa0e9f11ccbc4866a30895960623` — all
+  matching the hashes pinned in `BUILDING.md`. No Amiga or Sega CD data was
+  present or used.
 
 `make verify` reported 37 mismatches against the `golden/` set copied from the
 main worktree. That set is not a valid reference here: at least
@@ -103,10 +138,14 @@ must not be seeded from engine output.
 - Explore takeoff HUD: not reproduced and not runnable here (the exterior
   case save above is absent). The map-takeoff gate `0b578d6` is in the
   baseline. Recorded as unverified, not as fixed.
-- Amiga and Sega CD DES-250 gates: not run (no Amiga/Sega CD data in this
-  workspace). Shared-path CD checks PASS (Leto loop, room leave, mixer gate);
-  `World::floppy()` including the Amiga means the mixer gate also covers the
-  Amiga row inventory, which still needs an Amiga-side confirmation run.
+- Amiga Mixer Panel row: explicitly unverified. `World::floppy()` includes
+  the Amiga (`world.h:212`), so the engine gate also suppresses the row on
+  the Amiga path, but no original Amiga comparison was run (no Amiga data in
+  this workspace). Whether the original Amiga lists or hides a Mixer Panel
+  row is therefore not verified and is not claimed either way. Sega CD
+  DES-250 gates: likewise not run (no Sega CD data in this workspace). The
+  DOS CD shared-path checks PASS (Leto loop, room leave, mixer gate) say
+  nothing about original Amiga or Sega CD behaviour.
 
 ## Coordination
 
