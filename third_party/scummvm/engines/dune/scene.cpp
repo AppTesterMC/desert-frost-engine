@@ -4478,6 +4478,7 @@ void GameScreen::workForMe() {
 	const uint troop = _world.localTroop(false);
 	if (!troop)
 		return;
+	const bool resumeGreeting = _world.floppy() && !_world.amiga() && _conversation->endedRoomGreeting();
 	_talkRecruitOk = _world.troopAgreesToFollow(troop);
 	_state.setB(0x23, _talkRecruitOk ? 0 : 2); // pending_room_action: the check's outcome for the conditions
 	_talkRecruit = troop;
@@ -4492,6 +4493,13 @@ void GameScreen::workForMe() {
 		return;
 	}
 	_world.rallyTroop(troop);
+	if (resumeGreeting) {
+		// Resume the Fremen's normal topic after the recruitment answer;
+		// the menu already addresses the chief of the newly rallied troop.
+		_companionResume = Conversation::Position();
+		_companionResume.character = World::kFremen;
+		_companionResume.valid = true;
+	}
 	for (uint who = World::kFremenChief; who < World::kFremenChief + 8; ++who) {
 		if (_world.troopForPerson(who) != troop)
 			continue;

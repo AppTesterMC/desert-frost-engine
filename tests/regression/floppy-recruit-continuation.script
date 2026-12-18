@@ -1,0 +1,74 @@
+# Fast-capture navigation from the retained chapter-16 floppy save. The
+# engine completes flight synchronously, so there is no in-flight skip click.
+# This verifies the recruitment continuation, not original real-time pacing.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 150               # the save loads, back on the globe
+checkpoint ch17-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint ch17-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint ch17-00-room
+# Chapter 17 (day 4): Gurney to the Fremen (phase 0x30: he stays to train an
+# army troop), with a short hop: troop 4 at Habbanya-Timin, south-east of the
+# palace, is hired for the army. From COMM: down 12, right 2, up 7, right 11,
+# down 6 to the armoury, where Gurney is.
+#
+# Comments after '#' on a command line say what a click hits and what a
+# wait lets finish (the host and the engine's harness both ignore them).
+click left 275 189      # compass, down arrow: the walkway (12)
+wait 150               # the room draws
+click left 291 176      # compass, right arrow: the equipment room (2)
+wait 150               # the room draws
+click left 275 164      # compass, up arrow: the corridor (7)
+wait 150               # the room draws
+click left 291 176      # compass, right arrow: room 11
+wait 150               # the room draws
+click left 275 189      # compass, down arrow: the armoury (6): Gurney
+wait 150               # the room draws
+checkpoint c17-01-armoury
+click left 160 171      # row 2: Gurney HALLECK: talk
+wait 150               # his line shows
+checkpoint c17-02-gurney
+click left 160 171      # row 2: " COME WITH ME "
+wait 150               # his answer shows
+checkpoint c17-03-comes
+click left 160 179      # row 3: STOP TALKING
+wait 150               # back to the armoury
+checkpoint c17-04-armoury
+click left 275 164      # compass, up arrow: room 11
+wait 150               # the room draws
+click left 258 177      # compass, left arrow: the corridor (7)
+wait 150               # the room draws
+click left 275 189      # compass, down arrow: the equipment room (2)
+wait 150               # the room draws
+click left 275 189      # compass, down arrow: the palace front (1)
+wait 150               # the front draws
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 150               # the cockpit opens
+move 187 115            # the pointer over Habbanya-Timin (south-east of the palace; its troop 4 is not yet hired)
+wait 150               # the name shows
+checkpoint c17-05-target
+click left 187 115      # cockpit map: Habbanya-Timin (place 22), a short hop (the long Ergsun-Tabr flight cost 8 slots: ch17-ergsun.script)
+wait 150               # fast-capture flight completes
+wait 150
+wait 150               # the exterior draws
+checkpoint c17-06-habbanya-timin
+click left 275 164      # compass, up arrow: into the sietch
+wait 150               # the room draws
+checkpoint c17-07-inside
+click left 160 171      # row 2: " RALLY ME ": the chief's answer (the troop works for Paul)
+wait 150               # his answer shows
+checkpoint c17-08-rally
+click left 160 80       # view: next line (“...”)
+wait 150               # the line shows
+checkpoint c17-09
+quit
