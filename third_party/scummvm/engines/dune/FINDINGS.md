@@ -3130,3 +3130,18 @@ flag set. A second run from a copied save with only that flag cleared remained
 at phase `0x2e` and displayed `WORK FOR ME`. The engine's focused check accepts
 the same chapter-16 save and offers `--clear-rally-flag` for this constructed
 control. It does not certify other phases or editions.
+
+## DOS foot arrival and character locations
+
+The DOS floppy and CD executables call the character-arrival routine when
+Paul enters a place on foot, at floppy `CS:42ae` and CD `CS:4054`. The engine
+now invokes its existing arrival shuffle for DOS walking arrivals as well as
+flights. The Amiga walking path remains unchanged pending its own comparison.
+
+In a retained French floppy shipment save, Paul walked out of the palace and
+back without advancing the game period. The original returned Duncan from room
+8 to room 4; the earlier engine left him in room 8. The focused replay now
+matches all 21 selected shipment and location fields in the original save.
+It uses an original save supplied separately and does not establish whole-save
+or CD runtime parity. The later ninth demand amount and spice stock in the full
+multi-day comparison still differ.

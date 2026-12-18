@@ -1,0 +1,44 @@
+# Fast-capture navigation from the retained original post-shipment save.
+# This checks the state after walking back in, not real-time presentation.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 150               # the save loads, back on the globe
+checkpoint ch17-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint ch17-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint ch17-00-room
+checkpoint before-attack
+click left 275 189
+wait 150
+checkpoint outside-12
+click left 291 176
+wait 150
+checkpoint outside-2
+click left 275 189
+wait 150
+checkpoint outside-1
+click left 275 189
+wait 150
+checkpoint desert
+click left 275 164
+wait 150
+checkpoint first-palace-room
+click left 160 163
+wait 150
+click left 35 176
+wait 150
+click left 160 179
+wait 150
+click left 160 171
+wait 150
+checkpoint saved-log2
+quit

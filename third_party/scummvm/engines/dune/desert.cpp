@@ -449,6 +449,10 @@ void GameScreen::desertStep(uint direction, bool counted) {
 					_walking = false;
 					_desert = false;
 					_log.line(Common::String::format("Desert: Paul walks back into place %u", i));
+					// DOS floppy 42ae and CD 4054 reposition characters on
+					// a foot arrival, just as on an ornithopter landing.
+					if (!_world.amiga())
+						_world.arrivalShuffle(i);
 					_world.setPosition(i, 1);
 					showRoom(1);
 					return;
