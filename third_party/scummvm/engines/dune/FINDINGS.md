@@ -3145,3 +3145,52 @@ matches all 21 selected shipment and location fields in the original save.
 It uses an original save supplied separately and does not establish whole-save
 or CD runtime parity. The later ninth demand amount and spice stock in the full
 multi-day comparison still differ.
+
+## DOS shipment random generator
+
+The original DOS masked random routine uses a runtime seed separate from the
+saved rolling word at `DS:0000`: floppy `CS:deac` uses `DS:fc48`, and CD
+`CS:e3b7` uses `DS:d824`. Shipment demand and scheduling call that masked
+generator. The engine now uses its corresponding runtime generator on DOS;
+the existing Amiga and Sega CD behavior is unchanged pending comparison.
+
+With independently captured native instruction bytes, the linked engine and
+original routines agree for all 65,536 seeds with mask `0x3f`, including the
+output, next runtime seed, and unchanged saved random word. A further 150
+constructed floppy due-day demand cases match demand, counter and both random
+words. The Amiga and Sega CD checks verify only that the previous fallback was
+preserved. These tests do not establish original parity for those editions,
+the full CD shipment sequence, or matching random call order throughout a game.
+An original floppy chapter replay from the same save and player inputs also
+matches the 1,080 kg first shipment, selected final state and two departure
+checkpoints. That chapter does not exercise a later randomly generated demand.
+The original's increment of the low product word does not carry into its high
+word; the engine's existing full-width generators still differ at that edge
+for masks using the high byte. Shipment masks `0x3f` and `0x03` do not expose
+that difference. This remains a separate battle and scene fidelity issue.
+
+`scripts/check_dos_masked_rng.py` requires Unicorn, a separately supplied
+original full memory capture, and the linked test drivers. On macOS, after
+building the candidate SDL engine and its objects, the drivers can be built
+and checked as follows. Set `build_root` to its `build-sdl-dune` directory,
+`source_root` to the corresponding staged `scummvm` source, and `capture` to
+the original memory image. The test checks the captured instruction hashes;
+no original executable or capture is distributed here.
+
+```sh
+set -- "$build_root/engines/dune/world.o" "$build_root/engines/dune/troops.o" \
+  "$build_root/engines/dune/dialogue.o"
+g++ -std=c++11 -DHAVE_CONFIG_H -I "$build_root" -I "$source_root" \
+  -I "$source_root/engines" tests/regression/dos-masked-rng-driver.cpp \
+  "$@" "$build_root/common/libcommon.a" -Wl,-dead_strip -o "$build_root/rng-driver"
+g++ -std=c++11 -DHAVE_CONFIG_H -I "$build_root" -I "$source_root" \
+  -I "$source_root/engines" tests/regression/dos-demand-driver.cpp \
+  "$@" "$build_root/engines/dune/story.o" "$build_root/common/libcommon.a" \
+  -Wl,-dead_strip -o "$build_root/demand-driver"
+python3 scripts/check_dos_masked_rng.py --edition floppy --compat-controls \
+  --driver "$build_root/rng-driver" --demand-driver "$build_root/demand-driver" \
+  --native-memory "$capture"
+```
+
+Use `--edition cd` and a CD memory capture to check the CD masked routine;
+omit `--demand-driver`, since the due-day control currently covers floppy only.

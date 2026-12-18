@@ -574,7 +574,11 @@ public:
 	// ---- Troop marches (troops.cpp) and battles (battle.cpp) ----
 	/** Seed the two battle generators (not saved; dune_rng_seed pins them). */
 	void seedRandom();
-	uint randMasked(uint mask) { return rollRandom(0x10000) & mask; } ///< rand_masked (seg000:e3b7)
+	uint randMasked(uint mask) {
+		// DOS keeps this generator separate from the rolling word at ds:0.
+		// Amiga and Sega CD retain their existing behavior until compared.
+		return (amiga() || segaCd()) ? rollRandom(0x10000) & mask : lcgRandMasked((uint16)mask);
+	}
 	/** rand (seg000:e3cc) and rand_masked (e3b7): LCGs outside the save, so a reload rerolls. */
 	uint16 lcgRand();
 	uint16 lcgRandMasked(uint16 mask);
