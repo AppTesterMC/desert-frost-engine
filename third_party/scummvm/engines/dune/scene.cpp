@@ -5647,9 +5647,13 @@ void GameScreen::setTalkRows() {
 		return;
 	}
 	add(kRowTalkMore, "\" TALK TO ME \"");
-	if (_talkWho == World::kFremen)
-		add(kRowWorkForMe, "\" WORK FOR ME \"");
-	else if (_talkWho >= World::kFremenChief)
+	if (_talkWho == World::kFremen) {
+		// Floppy CS:9be0-9bed selects the next COMMAND1 entry when Paul's
+		// met-Stilgar flag is set; both commands use the same callback.
+		const bool ralliedVerb = _world.floppy() && !_world.amiga() &&
+				(_state.b(World::kPaulEvents) & 0x10);
+		add(kRowWorkForMe, ralliedVerb ? "\" RALLY ME \"" : "\" WORK FOR ME \"");
+	} else if (_talkWho >= World::kFremenChief)
 		add(kRowGiveOrders, "GIVE ORDERS TO TROOP");
 	else if (_talkWho == World::kCaptain && !_world.captainOverpowered() && _world.captainTroop(_world.currentLocation()))
 		add(kRowOverpower, "\" OVERPOWER THE PRISONER \""); // setup_npc_dialogue_menu 90c0

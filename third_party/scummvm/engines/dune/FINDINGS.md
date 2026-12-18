@@ -3115,3 +3115,18 @@ Travel mode ds:11c9 (CD) / ds:11d6 (floppy) after the confirm: & 3 = 1 the ornit
 Built in `worm.cpp`, `cockpit.cpp` (the map without the cockpit), `scene.cpp` (flight hooks) and `story_scene.cpp` (the DFL2 view). Checked by `scripts/check_worm_ride.sh` and the fidelity scenarios `worm-ride` and `cd-worm-ride`.
 
 Not built: a CD worm ride to a desert point is homing (the original flies it free, with BACK TO STARTING POINT, TOWARDS NEAREST PLACE and the steering arrows); a companion's sighting during a ride shows the ornithopter cabin (the original redraws the worm view, 36cb); the SN8 loop end at frame 0x0b (the VOC plays once).
+
+## Floppy Fremen recruitment verb
+
+In the original DOS floppy menu setup, `CS:9bdb` selects the Fremen branch.
+It loads command ID `0x8c` and at `CS:9be6` tests bit `0x10` of Paul's event
+byte at `DS:000a`. When set, it advances the command ID to `0x8d`; both use
+the same recruitment callback. The English command bank names those entries
+`WORK FOR ME` and `RALLY ME`, respectively. This is an event flag, rather
+than a direct comparison with the story phase.
+
+The original was observed in the chapter-17 sietch with phase `0x2e` and the
+flag set. A second run from a copied save with only that flag cleared remained
+at phase `0x2e` and displayed `WORK FOR ME`. The engine's focused check accepts
+the same chapter-16 save and offers `--clear-rally-flag` for this constructed
+control. It does not certify other phases or editions.

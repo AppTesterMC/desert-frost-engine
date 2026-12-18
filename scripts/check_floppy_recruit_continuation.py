@@ -12,6 +12,8 @@ import shutil
 import subprocess
 import sys
 
+import dune_save_patch
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -19,6 +21,8 @@ def main():
     parser.add_argument('--game-data', type=Path, required=True)
     parser.add_argument('--chapter16-saves', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
+    parser.add_argument('--clear-rally-flag', action='store_true',
+                        help='clear the met-Stilgar flag in a copied save for a constructed control')
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     engine, data = args.engine.resolve(strict=True), args.game_data.resolve(strict=True)
@@ -34,6 +38,15 @@ def main():
     (out / 'frames').mkdir()
     for path in saves.glob('*.SAV'):
         shutil.copyfile(path, out / 'saves' / path.name)
+    if args.clear_rally_flag:
+        copied_save = out / 'saves' / 'DUNE21S1.SAV'
+        packed = copied_save.read_bytes()
+        body = dune_save_patch.unpack(packed)
+        offset = len(body) - 4718 + 0x0a
+        if not body[offset] & 0x10:
+            parser.error('reference save does not have the expected rally flag')
+        body[offset] &= ~0x10
+        copied_save.write_bytes(dune_save_patch.pack(body, packed))
     script = root / 'tests/regression/floppy-recruit-continuation.script'
     config = out / 'game.ini'
     config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\n'
@@ -48,8 +61,9 @@ def main():
                                 cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=90)
     log_path = out / 'saves' / 'dune-ios.log'
     log = log_path.read_text() if log_path.is_file() else ''
+    verb = 'WORK FOR ME' if args.clear_rally_flag else 'RALLY ME'
     expected = ('Room: character 14 speaks on entry', 'condition 467',
-                'Troops: troop 4 rallied', 'checkpoint c17-08-rally',
+                f'Talk command: " {verb} "', 'Troops: troop 4 rallied', 'checkpoint c17-08-rally',
                 'Tap: conversation page', 'condition 465', 'checkpoint c17-09')
     position = 0
     missing = []
@@ -62,7 +76,7 @@ def main():
     if result.returncode or missing:
         print(f'FAIL: engine exit {result.returncode}; missing or out of order {missing}; artifacts: {out}', file=sys.stderr)
         return 1
-    print(f'PASS: Fremen greeting continues after recruitment; artifacts: {out}')
+    print(f'PASS: {verb}; Fremen greeting continues after recruitment; artifacts: {out}')
     return 0
 
 
