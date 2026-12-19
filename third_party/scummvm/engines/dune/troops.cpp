@@ -84,23 +84,26 @@ void World::seedRandom() {
 uint16 World::lcgRand() {
 	// rand, seg000:e3cc: s = s * 0xcbd1 + 1; al = bits 8-15 of the new state,
 	// ah = bits 16-23 of the product.
-	const uint32 p = (uint32)_rngA * 0xcbd1u + 1;
-	_rngA = (uint16)p;
-	return (uint16)(((p >> 8) & 0xff) | (((p >> 16) & 0xff) << 8));
+	const uint32 product = (uint32)_rngA * 0xcbd1u;
+	_rngA = (uint16)(product + 1);
+	// DOS increments AX only; a low-word overflow does not carry into DX.
+	const uint32 high = (amiga() || segaCd()) ? product + 1 : product;
+	return (uint16)((_rngA >> 8) | (((high >> 16) & 0xff) << 8));
 }
 
-static uint16 nextMaskedRandom(uint16 &state, uint16 mask) {
-	const uint32 p = (uint32)state * 0xe56du + 1;
-	state = (uint16)p;
-	return (uint16)((((p >> 8) & 0xff) | (((p >> 16) & 0xff) << 8)) & mask);
+static uint16 nextMaskedRandom(uint16 &state, uint16 mask, bool dos) {
+	const uint32 product = (uint32)state * 0xe56du;
+	state = (uint16)(product + 1);
+	const uint32 high = dos ? product : product + 1;
+	return (uint16)(((state >> 8) | (((high >> 16) & 0xff) << 8)) & mask);
 }
 
 uint16 World::lcgRandMasked(uint16 mask) {
-	return nextMaskedRandom(_rngB, mask);
+	return nextMaskedRandom(_rngB, mask, !amiga() && !segaCd());
 }
 
 uint16 World::floppyDisplayRandom(uint16 mask) {
-	return nextMaskedRandom(_legacyCampaignRng ? _floppyDisplayRng : _rngB, mask);
+	return nextMaskedRandom(_legacyCampaignRng ? _floppyDisplayRng : _rngB, mask, !amiga() && !segaCd());
 }
 
 int World::troopPlace(uint id) const {

@@ -3164,10 +3164,15 @@ the full CD shipment sequence, or matching random call order throughout a game.
 An original floppy chapter replay from the same save and player inputs also
 matches the 1,080 kg first shipment, selected final state and two departure
 checkpoints. That chapter does not exercise a later randomly generated demand.
-The original's increment of the low product word does not carry into its high
-word; the engine's existing full-width generators still differ at that edge
-for masks using the high byte. Shipment masks `0x3f` and `0x03` do not expose
-that difference. This remains a separate battle and scene fidelity issue.
+The original increments the low product word without carrying into the high
+word. The engine now does the same on DOS for both runtime generators: before
+the change, masked seed `0x139b` returned `0x9200` instead of `0x9100`, and
+unmasked seed `0x92cf` returned `0xe200` instead of `0xe100`. The full-width
+outputs and next seeds now match the captured floppy and CD routines for all
+65,536 seeds for each generator. The unchanged Amiga and Sega CD behavior was
+checked against its earlier calculation, not against original code. The
+floppy and CD synthetic raid, final-battle and endless-play checks passed;
+these do not prove complete campaign or original battle parity.
 
 `scripts/check_dos_masked_rng.py` requires Unicorn, a separately supplied
 original full memory capture, and the linked test drivers. On macOS, after
@@ -3194,3 +3199,8 @@ python3 scripts/check_dos_masked_rng.py --edition floppy --compat-controls \
 
 Use `--edition cd` and a CD memory capture to check the CD masked routine;
 omit `--demand-driver`, since the due-day control currently covers floppy only.
+For the full-width carry regression, build `tests/regression/dos-rng-carry-driver.cpp`
+with the same objects as `rng-driver`, then run `scripts/check_dos_rng_carry.py`
+with the same `--driver`, `--native-memory` and `--edition` options. Add
+`--all-seeds --compat-controls` to compare all seeds and verify that the
+non-DOS calculations have not changed.
