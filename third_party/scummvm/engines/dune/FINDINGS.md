@@ -3253,3 +3253,20 @@ that control. Deliberately clearing desert state on dream exit makes the test
 fail. The fixture injects the vision: it is not an uninterrupted comparison
 of the historical campaign, and does not establish parity for other vision
 types or locations.
+
+In a separate chapter-17 floppy replay, an English original and the engine
+both reached the Habbanya-Timin recruitment and Gurney's training dialogue.
+At a checkpoint 3.5 seconds after the click closing the dialogue, the
+original still showed the room while the engine showed the queued palace
+vision. In an
+instrumented engine run the room was ready 28 ms after its click and the
+dream appeared after 2,248 ms of idle time. The original trace instead reset
+its idle timestamp 1,423 ms after recognizing that click. Floppy input code
+`CS:d532-d54f` builds current-button and change flags, and `CS:d26a-d287`
+resets the timer for nonzero input; the observed `0x04` is a left-button
+release. The original replay host sends press and release events, whereas
+the engine's scripted click sends only a press. The engine replay also
+substitutes a measured time for one original state wait. Why the original
+processes the release late, whether identical physical inputs still differ,
+and final-save parity remain unverified. Do not treat this observation as a
+reason to add a fixed delay to all visions.
