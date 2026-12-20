@@ -1,0 +1,9 @@
+# Dismiss the injected harvester-loss dream and inspect the returned view.
+wait 1000
+checkpoint harvester-dream
+click left 160 80
+wait 1000
+checkpoint after-harvester-dream
+click left 160 179
+wait 500
+quit

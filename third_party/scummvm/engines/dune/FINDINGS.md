@@ -3242,3 +3242,14 @@ Run `scripts/check_floppy_vision_rng.sh` with installed floppy data to exercise
 the game screen, conditions 686, 681 and 691, and their next RNG results. The
 test uses developer `dune_story_setup` fixtures; the previous build passes
 the Fremen control and fails the two named-speaker checks.
+
+In a retained floppy replay, dismissing the condition-686 harvester-loss dream
+while Paul was walking outside the palace returned to the desert, with the
+wait command available. An older engine replay instead returned to the palace
+exterior. A controlled current-engine fixture that walks out, injects the
+same message, dismisses it and selects the wait command now stays outdoors.
+Run `scripts/check_floppy_vision_desert.sh` with installed floppy data for
+that control. Deliberately clearing desert state on dream exit makes the test
+fail. The fixture injects the vision: it is not an uninterrupted comparison
+of the historical campaign, and does not establish parity for other vision
+types or locations.

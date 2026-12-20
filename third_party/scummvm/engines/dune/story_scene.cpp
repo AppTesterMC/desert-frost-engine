@@ -1368,6 +1368,19 @@ void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
 	_log.line(Common::String::format("Story setup: %s", what.c_str()));
+	if (what == "harvester-vision-desert") {
+		// Regression fixture for the captured floppy harvester-loss dream.
+		// Put Paul outdoors through the normal entry path before presenting it.
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(1);
+		walkOut(0xfd);
+		_world.queueVision(0x0f06, World::placeOffset(25));
+		presentVision(true);
+		return;
+	}
 	if (what == "harvester-vision-rng" || what == "arrival-vision-rng" || what == "reminder-vision-rng") {
 		// Regression fixtures: reproduce captured floppy vision messages and
 		// their original masked RNG words, supplied by the test config.
