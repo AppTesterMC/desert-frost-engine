@@ -3204,3 +3204,30 @@ with the same objects as `rng-driver`, then run `scripts/check_dos_rng_carry.py`
 with the same `--driver`, `--native-memory` and `--edition` options. Add
 `--all-seeds --compat-controls` to compare all seeds and verify that the
 non-DOS calculations have not changed.
+
+## Floppy vision and gameplay RNG
+
+The original floppy uses the same masked runtime RNG for gameplay and for
+dialogue descriptor selection. In a retained original replay, a Fremen's
+harvester-loss vision selected condition 686 at period 812. Immediately after
+its text was prepared, `CS:9990` called `CS:deac` with mask 1 and seed `0x0002`,
+advancing the word to `0xcadb`. A later shipment demand used that same word.
+
+The earlier engine presented the same English vision for the same place and
+seed without advancing the word, because dream layout bypassed the descriptor
+selection. DOS floppy dreams now perform the original fit check and its RNG
+call while retaining their existing on-screen box. The condition-686 control
+matches the observed RNG advance; its before and after engine screenshots are
+identical. The original and engine controls use an injected vision and seed on
+the engine side, so they do not prove that the two full campaigns reach the
+same worm event or RNG history. Other messages and long text remain to be
+compared against original execution.
+
+In the same original run, the later condition-681 and condition-691 visions
+each made an additional masked call from `CS:a3ed` with mask 6 after their
+descriptor call. That later animation-selection path still needs a paired
+engine comparison; this change does not establish parity for those calls.
+
+Run `scripts/check_floppy_vision_rng.sh` with installed floppy data to exercise
+the game screen, condition 686, and the next RNG result. The test uses a
+developer `dune_story_setup` fixture; the previous engine fails this check.

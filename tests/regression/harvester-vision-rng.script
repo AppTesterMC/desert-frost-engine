@@ -1,0 +1,4 @@
+# The setup presents the captured harvester-loss vision and probes the next RNG.
+wait 2000
+checkpoint harvester-vision
+quit

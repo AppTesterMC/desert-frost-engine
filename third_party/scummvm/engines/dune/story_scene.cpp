@@ -1368,6 +1368,24 @@ void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
 	_log.line(Common::String::format("Story setup: %s", what.c_str()));
+	if (what == "harvester-vision-rng") {
+		// Regression fixture: reproduce the captured floppy condition 686
+		// vision at Habbanya-Harg with the original masked RNG word 2.
+		if (!_world.floppy() || _world.amiga() || _world.segaCd())
+			return;
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_world.seedRandom(); // test config supplies dune_rng_seed=2
+		_world.queueVision(0x0f06, World::placeOffset(25));
+		presentVision(true);
+		// A second masked call distinguishes the original vision's consumed
+		// word (0xcadb) from the unadvanced starting word.
+		const uint16 next = _world.lcgRandMasked(0xffff);
+		_log.line(Common::String::format("Story setup: harvester vision RNG probe %#x", next));
+		return;
+	}
 	if (what == "arrival-home-rooms") {
 		// Amiga hunk0 3332-33fc, CD 2170-21f9: characters left outside
 		// the palace go to their home rooms when Paul lands elsewhere.

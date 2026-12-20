@@ -4766,6 +4766,9 @@ namespace {
 // window while keeping the original tile phase and word positions.
 constexpr int kFloppyBalloonCrop = 28;
 
+struct Balloon { int top, width, height; };
+static const Balloon kBalloons[] = { { 14, 192, 72 }, { 16, 200, 86 }, { 8, 208, 97 } };
+
 struct SubtitleLine {
 	Common::Array<Common::String> words;
 	int advance, pad;
@@ -4849,6 +4852,19 @@ void GameScreen::layoutTalkPage() {
 		return;
 	}
 	if (_visionDream) {
+		if (_world.floppy() && !_world.amiga() && !_world.segaCd()) {
+			// DOS selects a dialogue descriptor before drawing a dream, too
+			// (floppy 9947-9993). That selection shares the gameplay RNG.
+			// Preserve its random call while retaining the dream's existing box.
+			for (uint i = 0; i + 1 < ARRAYSIZE(kBalloons); ++i) {
+				Common::Array<SubtitleLine> nativeLines;
+				layoutSubtitleLines(_panel, _talkLastPage, kBalloons[i].width - 40 - 16, nativeLines);
+				if ((int)nativeLines.size() * 10 + 32 < kBalloons[i].height) {
+					_world.floppyDisplayRandom(1);
+					break;
+				}
+			}
+		}
 		// Floppy saboteur dream: the window runs from (152,17) through (316,101).
 		_talkBox = Common::Rect(152, 17, 317, 102);
 		_panel.wrapText(_talkLastPage, _talkBox.width() - 6, false, _talkLines, true);
@@ -4858,8 +4874,6 @@ void GameScreen::layoutTalkPage() {
 	// Keep the compact windows clear of the speaker's mouth. Measure against
 	// the actual window before choosing its height and paging the text.
 	static const int16 kMouthRight[] = { 99, 105, 140, 101, 104, 114, 109, 114, 101, 113, 126, 120, 84, 86, 119, 137, 100 };
-	struct Balloon { int top, width, height; };
-	static const Balloon kBalloons[] = { { 14, 192, 72 }, { 16, 200, 86 }, { 8, 208, 97 } };
 	const uint troop = _world.troopForPerson(_talkWho);
 	const uint head = troop ? 14 + World::fremenHead(troop) : MIN<uint>(_talkWho, 16);
 	// Per-head origin in floppy DS:28FE, shared by all three descriptors.
