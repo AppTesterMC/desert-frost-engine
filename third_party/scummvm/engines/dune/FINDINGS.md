@@ -3225,9 +3225,20 @@ compared against original execution.
 
 In the same original run, the later condition-681 and condition-691 visions
 each made an additional masked call from `CS:a3ed` with mask 6 after their
-descriptor call. That later animation-selection path still needs a paired
-engine comparison; this change does not establish parity for those calls.
+descriptor call. For condition 681, seed `0x4640` became `0x2941` after the
+descriptor and `0xb5ae` after the animation selection; for condition 691,
+seed `0xb5ae` became `0x0117` and then `0x09cc`. With the same injected
+messages and seeds, the previous engine stopped after the descriptor call.
+The engine now consumes one additional masked value for the observed Thufir
+and Duncan dream speakers. The captured condition-686 Fremen vision does not
+make that extra call and remains a negative control.
+
+These are paired, controlled observations, not proof of full animation or
+campaign RNG parity. Other speakers, multi-page messages and subsequent
+animation restarts still require original execution comparisons; the engine's
+portrait animation choice is not yet matched to the original.
 
 Run `scripts/check_floppy_vision_rng.sh` with installed floppy data to exercise
-the game screen, condition 686, and the next RNG result. The test uses a
-developer `dune_story_setup` fixture; the previous engine fails this check.
+the game screen, conditions 686, 681 and 691, and their next RNG results. The
+test uses developer `dune_story_setup` fixtures; the previous build passes
+the Fremen control and fails the two named-speaker checks.

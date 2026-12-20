@@ -5192,6 +5192,12 @@ void GameScreen::startTalkAnimation() {
 	// One of the sheet's talking animations per page (the last one is the
 	// lip-sync set), at the resources' 12 fps. Harness and dump runs keep
 	// the rest pose so their frames stay deterministic.
+	if (_visionDream && _world.floppy() && !_world.amiga() && !_world.segaCd() &&
+			(_talkWho == 2 || _talkWho == 3) && _talkSheet) {
+		// Floppy a3e3-a3f0 uses the shared masked RNG for the observed
+		// Thufir and Duncan visions. Other speakers need original traces.
+		_world.floppyDisplayRandom(6);
+	}
 	const uint talking = _talkSheet && _talkSheet->animationCount() > 1 ?
 			MIN<uint>(4, _talkSheet->animationCount() - 1) : 0;
 	_talkAnimating = talking > 0 && !isDumpRun() && !isDuneHarnessRun();
