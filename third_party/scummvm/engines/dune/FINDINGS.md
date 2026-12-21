@@ -3479,6 +3479,17 @@ state bytes and runtime seed. These are constructed direct calls, not a
 natural day or full-campaign comparison. Changing the generator can change
 previously seeded floppy bot routes; replay compatibility remains unverified.
 
+## DOS troop period-loop boundary
+
+The engine's period loop uses IDs 1 through 67, stopping before ID 68. This
+matches the fixed address bound in both examined DOS executables: floppy
+`CS:79fd` starts at `DS:08aa`, adds `0x1b` per record and loops while the
+pointer is below `0x0fbb` at `CS:7a34`; CD `CS:6c8f` and `CS:6cc3` use the
+same bounds. ID 67 starts at `0x0fa0`; ID 68 would start at `0x0fbb` and is
+not processed by these loops. Retained floppy and CD snapshots show ID 67's
+record and zeroes at the next boundary. This does not establish that other
+callers, Amiga or Sega CD use the same bound.
+
 ## Floppy full-party companion departure
 
 In the retained chapter-22 floppy replay, Duncan accepts COME WITH ME while
