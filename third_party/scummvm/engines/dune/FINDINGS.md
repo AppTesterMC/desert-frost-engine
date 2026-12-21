@@ -3434,3 +3434,24 @@ scan skips that case and does not implement that clear. The native scan can
 deliver a queued vision, which the engine's room scan does not yet do, and its
 person enumeration can differ outside the tested palace room. Cancellation,
 other callbacks and editions also need original-runtime comparisons.
+
+## Near-palace vision timing observation
+
+Using the same engine-origin period-689 autosave outside the Harkonnen palace,
+the original floppy and the engine both had a vision for message `0x0f07` at
+the front of the queue. In the retained original, the palace-entry checkpoint
+was captured while the driver was already executing dream-entry effect `0x06`;
+the vision became visible at the next checkpoint. The engine had already
+displayed the dream at the palace-entry checkpoint. The native probe reproduced
+both retained original screenshot hashes, but this is not an original campaign
+from a new game or a complete credits comparison.
+
+In this particular 10 MIPS emulator run, the native input loop sampled the
+physical mouse release about 451 ms after the host sent it. A separate SDL
+log watcher, aligned at the preceding map checkpoint, placed the engine's
+glances and dream about 430–445 ms earlier than the native events. The SDL
+watcher's scheduling error has no measured strict upper bound, and the old
+native capture's exact click-hold configuration was not recorded. The delayed
+release may explain some of the difference but has not been proven to be the
+only cause. Effect `0x06`, original input sampling, and full natural RNG timing
+still need paired implementation and testing.
