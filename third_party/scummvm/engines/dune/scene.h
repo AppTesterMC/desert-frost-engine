@@ -497,7 +497,7 @@ private:
 	void speedrunEcologyCampaign(bool conquerForts);
 	void speedrunFinalAttack();
 	bool speedrunFight(uint place);
-	void speedrunEquip(uint place);
+	void speedrunEquip(uint place, uint reservedAtomics = 0);
 	bool speedrunEquipment(uint id, uint equipment, bool take);
 	void speedrunConverse();
 	bool speedrunMeet(uint who);

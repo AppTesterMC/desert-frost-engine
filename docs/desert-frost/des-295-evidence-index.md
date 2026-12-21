@@ -35,6 +35,9 @@ original and engine have both been tested, identify each result separately.
   The previously cited seed-30 reports and evidence files were not present in
   this checkout, so uninterrupted player-input completion is **unverified by
   this index**, including for floppy, CD and Amiga.
+- [Atomic fetch planning](atomic-fetch-reservations.md) documents the engine
+  bot's equipment reservations, staged regression checks, assisted-run
+  evidence and remaining limits. It does not establish original-game parity.
 - Desert-walking shortcut, save/restart step-counter reset, and clock-reset TAS
   claims require separately identified original-game reproductions, editions,
   inputs and outcomes. Do not treat descriptions of those exploits as proof

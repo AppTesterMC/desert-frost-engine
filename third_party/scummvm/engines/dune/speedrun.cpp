@@ -338,7 +338,7 @@ bool GameScreen::speedrunFight(uint place) {
 	return false;
 }
 
-void GameScreen::speedrunEquip(uint place) {
+void GameScreen::speedrunEquip(uint place, uint reservedAtomics) {
 	// MODIFY EQUIPMENT at a won place: atomics first, then the other arms.
 	static const uint kOrder[4] = { kAtomics, 4, 3, 2 }; // atomics, weirding modules, laser guns, krys knives
 	Common::Array<uint> ids;
@@ -346,6 +346,12 @@ void GameScreen::speedrunEquip(uint place) {
 	for (uint k = 0; k < 4; ++k)
 		for (uint i = 0; i < ids.size(); ++i) {
 			const Troop t = _world.troop(ids[i]);
+			if (kOrder[k] == kAtomics && reservedAtomics) {
+				byte free[7];
+				_world.placeFreeEquipment(place, free);
+				if (free[kAtomics] <= reservedAtomics)
+					continue;
+			}
 			if (!t.harkonnen() && t.hired() && _world.takeEquipment(ids[i], kOrder[k]))
 				speedrunLog(Common::String::format("troop %u takes equipment %u at place %u", ids[i], kOrder[k], place));
 		}
@@ -2267,61 +2273,245 @@ void GameScreen::speedrunFinalAttack() {
 			speedrunLog(Common::String::format("troop %u (atomics, occupation %#x at %d) back to army training", id, c.occupation, at));
 		}
 	}
-	for (uint id = 1; id <= World::kTroops; ++id) {
-		const Troop t = _world.troop(id);
-		const int here = _world.troopPlace(id);
-		if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x60) || !(t.equipment & 0x04) || here < 0)
-			continue;
-		if (here < 2 || here > 4)
-			_world.issueMoveOrder(id, 2 + id % 3);
-	}
 	// Atomics lying free, including around the palace: a store there
 	// still needs a troop to carry it. As a player short of men would,
 	// the biggest troop without atomics marches there, takes them (MODIFY
 	// EQUIPMENT) and comes back.
-	Common::HashMap<uint, uint> fetch; // troop -> the place of the atomics
-	for (uint i = 0; i < _world.locationCount(); ++i) {
-		if (!_world.friendlyPlace(i) || _world.placeInBattle(i))
-			continue;
-		byte c[7];
-		_world.placeFreeEquipment(i, c);
-		for (uint n = 0; n < c[5]; ++n) {
-			uint best = 0;
-			for (uint id = 1; id <= World::kTroops; ++id) {
-				const Troop t = _world.troop(id);
-				if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x60) || (t.equipment & 0x04) ||
-						_world.troopPlace(id) < 0 || fetch.contains(id) || id == World::kProspectorTroop)
-					continue;
-				if (!best || t.population > _world.troop(best).population)
-					best = id;
+	int fetch[World::kTroops + 1]; // troop -> reserved place; -1 means none
+	const uint placeCount = _world.locationCount();
+	Common::Array<uint> retryAfter;
+	retryAfter.resize((World::kTroops + 1) * placeCount);
+	for (uint i = 0; i < retryAfter.size(); ++i)
+		retryAfter[i] = 0;
+	uint planningPeriod = 0;
+	uint stalled[World::kTroops + 1] = {};
+	uint16 lastLongitude[World::kTroops + 1] = {}, lastLatitude[World::kTroops + 1] = {};
+	uint returnRetryAfter[World::kTroops + 1] = {};
+	uint returnStalled[World::kTroops + 1] = {};
+	uint16 returnLongitude[World::kTroops + 1] = {}, returnLatitude[World::kTroops + 1] = {};
+	bool returnTracked[World::kTroops + 1] = {};
+	// An inactive route may recover; retry later without denying other places.
+	auto retryAt = [&](uint id, uint place) -> uint & { return retryAfter[id * placeCount + place]; };
+	auto sendCarrier = [&](uint id, int avoid) {
+		const bool wasMoving = (_world.troop(id).occupation & 0x40) != 0;
+		auto accepted = [&](uint dest) {
+			const byte *record = _state.vars + World::kTroopTable + (id - 1) * World::kTroopSize;
+			returnTracked[id] = true;
+			returnStalled[id] = 0;
+			returnLongitude[id] = READ_LE_UINT16(record + 6);
+			returnLatitude[id] = READ_LE_UINT16(record + 8);
+			returnRetryAfter[id] = planningPeriod + 4;
+			if (wasMoving)
+				speedrunLog(Common::String::format("troop %u ordered to redirect its atomics toward place %u", id, dest));
+			else
+				speedrunLog(Common::String::format("troop %u has the atomics and marches back to place %u", id, dest));
+		};
+		if (id == World::kProspectorTroop) {
+			// issueMoveOrder follows the prospector's queue, not its dest
+			// argument. Predict the effective head without changing that queue.
+			const int here = _world.troopPlace(id);
+			const bool moving = (_world.troop(id).occupation & 0x40) != 0;
+			int queued = -1;
+			for (uint slot = 0; slot < 3; ++slot) {
+				const uint16 head = _world.prospectorDestination(slot);
+				if (!head)
+					break;
+				queued = _world.placeIndex(head);
+				if (queued != here || moving)
+					break;
+				queued = -1;
 			}
-			if (!best)
-				break;
-			fetch[best] = i;
-			if (_world.troopPlace(best) != (int)i)
-				_world.issueMoveOrder(best, i);
-			speedrunLog(Common::String::format("troop %u (%u men) goes to fetch the atomics lying at place %u", best,
-					_world.troop(best).population, i));
+			if (queued >= 2 && queued <= 4 && queued != avoid && _world.friendlyPlace(queued) &&
+					!_world.placeInBattle(queued) && _world.issueMoveOrder(id, queued)) {
+				accepted((uint)queued);
+				return;
+			}
+			returnRetryAfter[id] = planningPeriod + 4;
+			speedrunLog(Common::String::format("troop %u cannot return with atomics; will retry", id));
+			return;
 		}
+		const uint preferred = id % 3;
+		for (uint n = 0; n < 3; ++n) {
+			const uint dest = 2 + (preferred + n) % 3;
+			if ((int)dest == avoid || !_world.friendlyPlace(dest) || _world.placeInBattle(dest))
+				continue;
+			if (_world.issueMoveOrder(id, dest)) {
+				accepted(dest);
+				return;
+			}
+		}
+		returnRetryAfter[id] = planningPeriod + 4;
+		speedrunLog(Common::String::format("troop %u cannot return with atomics; will retry", id));
+	};
+	for (uint id = 1; id <= World::kTroops; ++id) {
+		const Troop t = _world.troop(id);
+		const int here = _world.troopPlace(id);
+		if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x20) || !(t.equipment & 0x04))
+			continue;
+		if (t.occupation & 0x40) {
+			const byte *record = _state.vars + World::kTroopTable + (id - 1) * World::kTroopSize;
+			returnTracked[id] = true;
+			returnLongitude[id] = READ_LE_UINT16(record + 6);
+			returnLatitude[id] = READ_LE_UINT16(record + 8);
+			returnRetryAfter[id] = planningPeriod + 4;
+		} else if (here >= 0 && (here < 2 || here > 4))
+			sendCarrier(id, -1);
 	}
+	for (uint id = 0; id <= World::kTroops; ++id)
+		fetch[id] = -1;
+	auto planFetchers = [&]() {
+		for (uint i = 0; i < _world.locationCount(); ++i) {
+			if (!_world.friendlyPlace(i) || _world.placeInBattle(i))
+				continue;
+			byte c[7];
+			_world.placeFreeEquipment(i, c);
+			uint reserved = 0;
+			for (uint id = 1; id <= World::kTroops; ++id)
+				if (fetch[id] == (int)i)
+					++reserved;
+			while (reserved < c[kAtomics]) {
+				uint best = 0;
+				for (uint id = 1; id <= World::kTroops; ++id) {
+					const Troop t = _world.troop(id);
+					if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x60) || (t.equipment & 0x04) ||
+							_world.troopPlace(id) < 0 || fetch[id] >= 0 || retryAt(id, i) > planningPeriod || id == World::kProspectorTroop)
+						continue;
+					if (!best || t.population > _world.troop(best).population)
+						best = id;
+				}
+				if (!best)
+					break;
+				if (_world.troopPlace(best) != (int)i && !_world.issueMoveOrder(best, i)) {
+					retryAt(best, i) = planningPeriod + 16;
+					speedrunLog(Common::String::format("troop %u cannot fetch atomics at place %u", best, i));
+					continue;
+				}
+				fetch[best] = (int)i;
+				stalled[best] = 0;
+				const byte *record = _state.vars + World::kTroopTable + (best - 1) * World::kTroopSize;
+				lastLongitude[best] = READ_LE_UINT16(record + 6);
+				lastLatitude[best] = READ_LE_UINT16(record + 8);
+				++reserved;
+				speedrunLog(Common::String::format("troop %u (%u men) goes to fetch the atomics lying at place %u", best,
+						_world.troop(best).population, i));
+			}
+		}
+	};
+	planFetchers();
 	for (uint p = 0; p < 96 && !_world.finalAttackReady() && speedrunAlive(); ++p) {
 		passTime(1);
-		for (Common::HashMap<uint, uint>::iterator it = fetch.begin(); it != fetch.end(); ++it) {
-			const Troop t = _world.troop(it->_key);
-			if (it->_value == 0xffff || (t.occupation & 0x40) || _world.troopPlace(it->_key) != (int)it->_value)
+		planningPeriod = p + 1;
+		for (uint id = 1; id <= World::kTroops; ++id) {
+			if (fetch[id] < 0)
 				continue;
-			// MODIFY EQUIPMENT for the fetcher itself (the others there would
-			// take them first in speedrunEquip's order).
-			if (_world.takeEquipment(it->_key, kAtomics))
-				speedrunLog(Common::String::format("troop %u takes equipment %u at place %u", it->_key, (uint)kAtomics, it->_value));
-			if (_world.troop(it->_key).equipment & 0x04) {
-				_world.issueMoveOrder(it->_key, 2 + it->_key % 3);
-				speedrunLog(Common::String::format("troop %u has the atomics and marches back to place %u", it->_key, 2 + it->_key % 3));
+			const uint place = (uint)fetch[id];
+			const Troop t = _world.troop(id);
+			const byte *record = _state.vars + World::kTroopTable + (id - 1) * World::kTroopSize;
+			const uint16 longitude = READ_LE_UINT16(record + 6), latitude = READ_LE_UINT16(record + 8);
+			const bool paused = _world.floppy() && (READ_LE_UINT16(record + 0x12) & 0x430);
+			if ((t.occupation & 0x40) && !paused && longitude == lastLongitude[id] && latitude == lastLatitude[id])
+				++stalled[id];
+			else
+				stalled[id] = 0;
+			lastLongitude[id] = longitude;
+			lastLatitude[id] = latitude;
+			if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x20) || !_world.friendlyPlace(place) ||
+					_world.placeInBattle(place) || _world.troopPlace(id) != (int)place || stalled[id] >= 16) {
+				speedrunLog(Common::String::format("troop %u cannot complete its atomics reservation at place %u", id, place));
+				fetch[id] = -1;
+				retryAt(id, place) = planningPeriod + 16;
+				continue;
 			}
-			it->_value = 0xffff;
+			if (!(t.occupation & 0x40) && (t.equipment & 0x04)) {
+				fetch[id] = -1;
+				if (_world.troopPlace(id) < 2 || _world.troopPlace(id) > 4)
+					sendCarrier(id, -1);
+			}
 		}
+		// External changes may consume stock while fetchers are travelling.
+		// Keep the larger troops' reservations and release excess claims.
+		for (uint place = 0; place < _world.locationCount(); ++place) {
+			byte c[7];
+			_world.placeFreeEquipment(place, c);
+			uint reserved = 0;
+			for (uint id = 1; id <= World::kTroops; ++id)
+				if (fetch[id] == (int)place)
+					++reserved;
+			while (reserved > c[kAtomics]) {
+				uint smallest = 0;
+				for (uint id = 1; id <= World::kTroops; ++id)
+					if (fetch[id] == (int)place && (!smallest || _world.troop(id).population < _world.troop(smallest).population))
+						smallest = id;
+				fetch[smallest] = -1;
+				retryAt(smallest, place) = planningPeriod + 16;
+				--reserved;
+				speedrunLog(Common::String::format("troop %u lost its atomics reservation at place %u", smallest, place));
+			}
+		}
+		// Reconcile the remaining stock before arrivals consume it: if stock
+		// shrank, a lower-ID troop must not beat a larger reserved fetcher.
+		for (uint id = 1; id <= World::kTroops; ++id) {
+			if (fetch[id] < 0 || (_world.troop(id).occupation & 0x40))
+				continue;
+			const uint place = (uint)fetch[id];
+			if (!_world.takeEquipment(id, kAtomics)) {
+				speedrunLog(Common::String::format("troop %u could not take reserved atomics at place %u", id, place));
+				fetch[id] = -1;
+				retryAt(id, place) = planningPeriod + 16;
+				continue;
+			}
+			speedrunLog(Common::String::format("troop %u takes equipment %u at place %u", id, (uint)kAtomics, place));
+			fetch[id] = -1;
+			if (_world.troopPlace(id) < 2 || _world.troopPlace(id) > 4)
+				sendCarrier(id, -1);
+		}
+		for (uint id = 1; id <= World::kTroops; ++id) {
+			// Re-discover a carrier after capture, recovery or a stalled order;
+			// its previous failed attempt must not be its only chance to return.
+			const Troop t = _world.troop(id);
+			const int here = _world.troopPlace(id);
+			if (!t.id || t.harkonnen() || !t.hired() || !(t.equipment & 0x04)) {
+				returnTracked[id] = false;
+				continue;
+			}
+			if (t.occupation & 0x20) {
+				returnStalled[id] = 0;
+				continue;
+			}
+			if (t.occupation & 0x40) {
+				const byte *record = _state.vars + World::kTroopTable + (id - 1) * World::kTroopSize;
+				if (!returnTracked[id]) {
+					returnTracked[id] = true;
+					returnStalled[id] = 0;
+					returnLongitude[id] = READ_LE_UINT16(record + 6);
+					returnLatitude[id] = READ_LE_UINT16(record + 8);
+					returnRetryAfter[id] = planningPeriod + 4;
+					continue;
+				}
+				const uint16 longitude = READ_LE_UINT16(record + 6), latitude = READ_LE_UINT16(record + 8);
+				const bool paused = _world.floppy() && (READ_LE_UINT16(record + 0x12) & 0x430);
+				if (!paused && longitude == returnLongitude[id] && latitude == returnLatitude[id])
+					++returnStalled[id];
+				else
+					returnStalled[id] = 0;
+				returnLongitude[id] = longitude;
+				returnLatitude[id] = latitude;
+				const bool unsafe = here < 2 || here > 4 || !_world.friendlyPlace(here) || _world.placeInBattle(here);
+				if ((unsafe || (!paused && returnStalled[id] >= 16)) && planningPeriod >= returnRetryAfter[id])
+					sendCarrier(id, here);
+				continue;
+			}
+			returnTracked[id] = false;
+			if (here >= 0 && (here < 2 || here > 4) && planningPeriod >= returnRetryAfter[id])
+				sendCarrier(id, -1);
+		}
+		planFetchers();
 		for (uint index = 2; index <= 4; ++index) {
-			speedrunEquip(index);
+			uint reserved = 0;
+			for (uint id = 1; id <= World::kTroops; ++id)
+				if (fetch[id] == (int)index)
+					++reserved;
+			speedrunEquip(index, reserved);
 			Common::Array<uint> ids;
 			_world.troopsAt(index, ids);
 			for (uint i = 0; i < ids.size(); ++i) {
