@@ -1,0 +1,42 @@
+# Retained original ninth-demand save. A view click while walking outside
+# is ignored; the explicit compass UP enters the palace.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+click left 160 163
+wait 3000
+click left 160 163
+wait 3000
+click left 275 189
+wait 2700
+click left 291 176
+wait 2700
+click left 275 189
+wait 2700
+click left 275 189
+wait 2700
+checkpoint desert
+wait 10000
+checkpoint before-click
+click left 159 69
+wait 2700
+checkpoint after-click
+click left 25 69
+wait 2700
+checkpoint after-left-view
+click left 285 69
+wait 2700
+checkpoint after-right-view
+click left 175 100
+wait 2700
+checkpoint after-view-matrix
+click left 275 164
+wait 2700
+checkpoint after-compass
+quit

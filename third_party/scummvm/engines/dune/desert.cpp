@@ -438,6 +438,9 @@ void GameScreen::desertStep(uint direction, bool counted) {
 	default:
 		break;
 	}
+	if (counted && isDuneHarnessRun())
+		_log.line(Common::String::format("Desert: counted step %u at %d,%d fine %u thirst %u",
+				_walkSteps, _walkLng, _walkLat, _walkFine, _state.b(0xf4)));
 	if (_walkFine == 0) {
 		// Back on a place's own cell and longitude: arrival, room 1 (floppy 4279).
 		const int cell = _world.mapCell(_walkLng, _walkLat);

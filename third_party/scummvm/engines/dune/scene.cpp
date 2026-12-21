@@ -6651,6 +6651,12 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		default:
 			break;
 		}
+	} else if (event.type == Common::EVENT_LBUTTONDOWN && event.mouse.y < 152 && _desert && _walking &&
+			_world.floppy() && !_world.amiga() && !_world.segaCd() && !_sceneActive && _menu == kMenuNone && _commList < 0) {
+		// In the original on-foot desert scene the compass arrows, not a
+		// scenery click, move Paul. Native checks at the left, right and
+		// center of the palace desert leave his location unchanged.
+		_log.line(Common::String::format("Tap: walking desert view at (%d, %d) -> nothing", event.mouse.x, event.mouse.y));
 	} else if (event.type == Common::EVENT_LBUTTONDOWN && event.mouse.y < 152 && !_desert && !_sceneActive &&
 			_menu == kMenuNone && _commList < 0) {
 		// People take precedence over the parked ornithopter and the
