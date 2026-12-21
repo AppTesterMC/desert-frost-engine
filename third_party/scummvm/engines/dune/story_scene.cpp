@@ -391,11 +391,12 @@ void GameScreen::updateRoomVars() {
 		_world.stageLocationForConditions(_world.currentLocation());
 }
 
-bool GameScreen::roomEntryScan(bool always) {
-	// The room-entry scan (seg000:35b4 via 36ee): with pending_room_action 5
-	// from the move (seg000:3fca), the first person here with a topic-4 line
-	// whose condition holds says it and the talk opens on them (93df); a
-	// person with no such line may deliver a queued vision message instead.
+bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
+	// The room-entry scan (seg000:35b4 via 36ee): the first person here
+	// with an eligible topic-4 line says it and the talk opens (93df).
+	// Movement uses pending_room_action 5; a floppy COMM redraw uses 6
+	// and the observed native selector mask 0x20. The native scan may also
+	// deliver a queued vision; that part is not implemented here.
 	// Capture runs skip it (@p always: a story step that needs it, the
 	// Water of Life's wake-up).
 	if ((fastCapture() && !always && !ConfMan.hasKey("dune_room_scans")) || _sceneActive || !loadDialogue())
@@ -407,9 +408,9 @@ bool GameScreen::roomEntryScan(bool always) {
 		const uint group = MIN<uint>(who, World::kFremenChief);
 		if (const uint troop = _world.troopForPerson(who))
 			stageTroopForConditions(troop); // the Fremen's lines read their troop
-		if (_conversation->hasLine(group, 4, 0x80)) {
+		if (_conversation->hasLine(group, 4, mask)) {
 			_log.line(Common::String::format("Room: character %u speaks on entry", who));
-			presentLine(who, group, 4, 0x80, kTalkNormal);
+			presentLine(who, group, 4, mask, kTalkNormal);
 			// advanceConversation commits the chapter on the final segment.
 			// The resulting scene (CD 11196/1771) keeps the greeting visible
 			// until Continue instead of requesting another TALK command.
@@ -419,11 +420,13 @@ bool GameScreen::roomEntryScan(bool always) {
 				_pendingScene = 0;
 				startScene(script, true);
 			}
-			_state.setB(0x23, 0);
+			if (!preserveContext)
+				_state.setB(0x23, 0);
 			return true;
 		}
 	}
-	_state.setB(0x23, 0);
+	if (!preserveContext)
+		_state.setB(0x23, 0);
 	return false;
 }
 

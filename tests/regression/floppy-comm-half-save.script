@@ -1,0 +1,31 @@
+# Read the retained 1.5x reply and save through the original in-game menus.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+click left 160 163
+wait 3000
+click left 160 163
+wait 3000
+click left 160 171
+wait 2400
+click left 160 163
+wait 2800
+click left 160 163
+wait 2000
+wait 2200
+click left 160 163
+wait 2500
+click left 35 176
+wait 2500
+click left 160 179
+wait 2500
+click left 160 171
+wait 2500
+checkpoint saved-log2
+quit

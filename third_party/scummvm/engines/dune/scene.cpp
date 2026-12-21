@@ -5306,6 +5306,7 @@ void GameScreen::stageIllnessNames(uint speaker) {
 
 void GameScreen::endConversation() {
 	_companionResume.valid = false;
+	const bool scanCommRoom = _talkKind == kTalkComm && _world.floppy() && !_world.amiga() && !_world.segaCd();
 	// STOP TALKING.
 	if (_pendingWakeUp) {
 		// Paul cannot walk away from the Water of Life: he passes out first.
@@ -5374,6 +5375,22 @@ void GameScreen::endConversation() {
 	if (revealFold)
 		_holdPresent = true;
 	showRoom(_world.room());
+	if (scanCommRoom && _mode == kRoom && !_sceneActive && !_state.b(0x11d6)) {
+		// Floppy 384f/3866 redraws and scans present characters after a
+		// COMM message, with pending room action 6. Keep the action context
+		// that the original retains after the scan.
+		_state.setB(0x23, 6);
+		// The original's word at ds:0 changes with its main-loop RNG. A
+		// harness may supply a captured word at this boundary to compare
+		// scan behavior without claiming matching prior RNG histories.
+		if (isDuneHarnessRun() && ConfMan.hasKey("dune_test_comm_scan_rng")) {
+			const uint16 rng = (uint16)ConfMan.getInt("dune_test_comm_scan_rng");
+			_state.setW(GameState::kRandomBits, rng);
+			_log.line(Common::String::format("Harness: COMM scan random word %#x context %u sender %u flag %u",
+					rng, _state.b(0x23), _state.b(0xe9), _state.b(0xdb)));
+		}
+		roomEntryScan(false, 0x20, true);
+	}
 	if (revealFold)
 		_holdPresent = false;
 	if (revealFold && _mode == kRoom && !_sceneActive && !_quitRequested) {

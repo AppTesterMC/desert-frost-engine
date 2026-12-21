@@ -1,0 +1,24 @@
+# Start from an original post-shipment save, read the Emperor's reply and
+# observe whether a person in COMM speaks when the room is redrawn.
+wait 500
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+click left 160 163
+wait 3000
+click left 160 163
+wait 3000
+click left 160 171
+wait 2400
+click left 160 163
+wait 2800
+checkpoint emperor-reply
+click left 160 163
+wait 2000
+checkpoint closed
+quit

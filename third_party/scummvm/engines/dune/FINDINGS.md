@@ -3397,3 +3397,40 @@ prove every mouse, keyboard, battle, or callback combination. The prior build
 fails the missing-glance check. Existing REC/DEM sessions
 deliberately retain their prior timing and do not yet render these glances;
 night-battle behavior and fully matched long-campaign timing remain unverified.
+
+## Floppy room scan after a COMM reply
+
+After the original floppy viewed a two-times shipment reply, it redrew the
+COMM room and selected Thufir's automatic line at physical record 1088,
+condition 143, sentence 181 one-based. The prior engine redrew the room without
+scanning the people there. In a separate one-and-a-half-times reply, the
+original evaluated that same condition false and stayed in the room. A fresh
+original post-read save retained pending room action `ds:23 = 6`; the previous
+engine saved 5. The native selection reads `ds:23`, `ds:e9`, `ds:db` and the
+low bits of the changing word at `ds:0`. The observed original words differed
+between runs, so the two shipment amounts alone do not determine the line.
+
+The original's retained floppy code uses selector mask `0x20` for this scan;
+the observed line's flags were `0x80`. The COMM-close path now stages action 6
+and runs the floppy scan with that mask while preserving callback changes to
+the context. Other scan callers and editions retain their existing behavior.
+The native trace does not itself record the mask. A separately captured code
+segment from an executable with the same file hash contains the matching
+instructions; it is not a full memory capture from the exact reply run.
+
+`scripts/check_floppy_comm_reply_scan.sh` uses the two retained original
+post-shipment saves and injects each observed native random word *only at the
+test harness scan boundary*. It verifies the selected or absent line and
+the other condition operands; inverted low-bit cases are constructed controls.
+The old `0x80` mask misses the observed line even with the native word. The
+separate `scripts/check_floppy_comm_reply_state.py` compares eight selected
+fields in a fresh 1.5-times post-read save, including action 6 and the message
+and said bits. These controls do not establish equal natural input timing,
+hidden RNG state, all persistent fields, or every room/callback. In
+particular, the executable advances its unsaved RNG and refreshes `ds:0` while
+polling for input; the engine's full polling and RNG sequence is not yet
+matched. The native nonzero `ds:11d6` path clears `ds:23`; the engine's new
+scan skips that case and does not implement that clear. The native scan can
+deliver a queued vision, which the engine's room scan does not yet do, and its
+person enumeration can differ outside the tested palace room. Cancellation,
+other callbacks and editions also need original-runtime comparisons.

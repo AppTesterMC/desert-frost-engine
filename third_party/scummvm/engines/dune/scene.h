@@ -346,7 +346,7 @@ private:
 	void peopleAtCurrentPosition(Common::Array<byte> &people) const;
 	void updateRoomVars();
 	/** room_person_present_auto_dialogue over the people here (seg000:35b4); true when one speaks. */
-	bool roomEntryScan(bool always = false);
+	bool roomEntryScan(bool always = false, byte mask = 0x80, bool preserveContext = false);
 	void landInDesert();
 	void drawDesert();
 	// ---- The walk out into the desert (desert.cpp, notes/desert-walk-spec.md) ----
