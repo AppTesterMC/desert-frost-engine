@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import subprocess
 
 EXE_SHA = '021e6767485735e643fdb842aa0850f339b2e5114a5142e4d7c8a10d0dc6bea7'
 CODE_SHA = 'bd5bdadace138a735cea8a2735d710d6f4cd17c516390af13f76a771e113cbba'
@@ -32,6 +33,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for arg in ('log', 'code', 'exe', 'runtime', 'runtime-exe'):
         p.add_argument('--' + arg, type=Path, required=True)
+    p.add_argument('--driver', type=Path,
+                   help='linked dos-rng-carry-driver; compare the engine generator for each observed seed')
     a = p.parse_args()
     check(sha(a.exe) == EXE_SHA and sha(a.runtime_exe) == EXE_SHA, 'original EXE hashes')
     check(sha(a.code) == CODE_SHA, 'retained code segment hash')
@@ -62,12 +65,24 @@ def main():
     check(len(selectors) == 1, 'one captured condition-143 selector')
     check(len(branches) == 1 and branches[0][1] == f"{selectors[0]['stack']:04X}" and
           int(branches[0][0]) > selectors[0]['cycle'], 'captured selector branch')
+    driver_rows = None
+    if a.driver:
+        output = subprocess.check_output([str(a.driver.resolve(strict=True)), 'raw', 'dos'], text=True)
+        rows = output.splitlines()
+        check(len(rows) == 65536, 'engine RNG driver seed count')
+        try:
+            driver_rows = [tuple(int(value, 16) for value in row.split()) for row in rows]
+        except ValueError:
+            raise SystemExit('FAIL: invalid engine RNG driver output') from None
+        check(all(len(row) == 2 for row in driver_rows), 'engine RNG driver row shape')
     for i, (call, ret) in enumerate(zip(calls, returns)):
         product = call['seed'] * 0xcbd1
         new_seed = (product + 1) & 0xffff
         new_word = (new_seed >> 8) | (((product >> 16) & 0xff) << 8)
         check(call['stack'] == 0xd231 and call['cycle'] < ret['cycle'], f'call {i} return site/order')
         check(ret['ax'] == new_seed, f'call {i} generator low word')
+        if driver_rows is not None:
+            check(driver_rows[call['seed']] == (new_word, new_seed), f'call {i} engine generator')
         if i + 1 < len(calls):
             nxt = calls[i + 1]
             check(ret['cycle'] < nxt['cycle'] and nxt['seed'] == new_seed and nxt['word'] == new_word,
@@ -78,10 +93,11 @@ def main():
                   'last computed seed/word at selector')
     print(json.dumps({'calls': len(calls), 'first_ms': calls[0]['ms'], 'last_ms': calls[-1]['ms'],
                       'selector': selectors[0], 'branch_dx': int(branches[0][2], 16),
-                      'log_sha256': sha(a.log),
+                      'log_sha256': sha(a.log), 'engine_driver_sha256': sha(a.driver) if a.driver else None,
                       'limits': 'Observed sites/window only; D231 stores inferred from bytes, return site '
                                 'and adjacent samples. Native seed and input timing are not matched '
-                                'to the engine. The separate runtime is not a full segment match.'}, indent=2))
+                                'to the engine. Driver comparison covers individual generator calls, '
+                                'not engine scheduling. The separate runtime is not a full segment match.'}, indent=2))
 
 
 if __name__ == '__main__':

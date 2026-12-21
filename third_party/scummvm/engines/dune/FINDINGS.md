@@ -3456,6 +3456,10 @@ and generator bytes agree with a separate runtime snapshot from the same EXE.
 its `--help` lists the required files. Individual stores were not directly
 traced, and the observed call rate is specific to this run. The trace did not
 establish input-poll scheduling or match the earlier native run's hidden seed.
+With `--driver`, the verifier also checks every captured seed against the
+linked engine generator: all 12,124 calls matched the recorded sequence.
+Build the driver from `tests/regression/dos-rng-carry-driver.cpp` as described
+above. This checks generator outputs, not the order or number of engine calls.
 
 ## Floppy full-party companion departure
 
