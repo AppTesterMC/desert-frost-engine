@@ -3435,6 +3435,18 @@ deliver a queued vision, which the engine's room scan does not yet do, and its
 person enumeration can differ outside the tested palace room. Cancellation,
 other callbacks and editions also need original-runtime comparisons.
 
+A harness-only read-only COMM scan probe records `ds:0`, `ds:23`, `ds:e9`
+and `ds:db` without setting the random word. In two saved-state replays with
+engine seed 1, the 2-times case saw `0xaba1` and did not select condition 143;
+the 1.5-times case saw `0x86d8` and selected it. Probe-on and probe-off
+transcripts and checkpoint images matched in those tests. The retained native
+cases saw `0x5bb8` and `0xebe5`, respectively, and took the opposite branches.
+Their hidden seeds and input timing were not matched, so these observations do
+not isolate the cause or establish natural RNG parity. Run
+`python3 scripts/check_floppy_comm_scan_probe.py --help` for the required local inputs.
+Logging may itself affect wall-clock scheduling; matching the observed outputs
+does not prove full-state equivalence.
+
 ## Near-palace vision timing observation
 
 Using the same engine-origin period-689 autosave outside the Harkonnen palace,

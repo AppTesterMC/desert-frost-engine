@@ -5465,6 +5465,12 @@ void GameScreen::endConversation() {
 			_log.line(Common::String::format("Harness: COMM scan random word %#x context %u sender %u flag %u",
 					rng, _state.b(0x23), _state.b(0xe9), _state.b(0xdb)));
 		}
+		// Optional read-only test observation immediately before the selector.
+		// No seed or game state is changed by this probe.
+		if (isDuneHarnessRun() && ConfMan.hasKey("dune_test_comm_scan_probe") &&
+				ConfMan.getBool("dune_test_comm_scan_probe"))
+			_log.line(Common::String::format("Harness: COMM scan operands w00=%04x b23=%u be9=%u bdb=%u",
+					_state.w(GameState::kRandomBits), _state.b(0x23), _state.b(0xe9), _state.b(0xdb)));
 		roomEntryScan(false, 0x20, true);
 	}
 	if (revealFold)
