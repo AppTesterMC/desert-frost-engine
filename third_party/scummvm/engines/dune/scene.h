@@ -562,6 +562,7 @@ private:
 	int _commList = -1;             ///< the COMM list on the panel: 0 new, 1 seen, -1 none
 	bool _desert = false;           ///< Paul stands in the open desert (current_scene 0xff)
 	bool _visionDream = false;
+	bool _deferDreamPresentation = false;
 	/**
 	 * The dream (present_vision_dream, CD seg000:2bd2 / floppy 2eba): the
 	 * troop whose chief speaks a report (2c23-2c43: the place record's byte 9,
@@ -681,6 +682,7 @@ private:
 	bool waitPanelTransition(uint32 millis);
 	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
 	void playFloppyVisionGlance(bool medium);
+	void playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette);
 	Common::Array<Common::Event> _panelDeferredInput;
 	Common::Event _panelLastMouseEvent;
 	uint _blockingInputDepth = 0;

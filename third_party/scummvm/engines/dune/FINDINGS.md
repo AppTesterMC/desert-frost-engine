@@ -1628,7 +1628,7 @@ and its limits are recorded in
 - **The CD's map window.** The line carries dialogue action 13 (`callback_event_dialogue_line_0d`, `a28e`). Unless the voices speak alone (ds:28E7 == 1) or the place is Paul's own, it draws PALPLAN.HSQ sprite 7 at 168,23, the map window 176,32 to 288,88 centred on the place (`5b55`, `map_draw_zoomed_globe`), the markers (`5dce`) and ICONES 0x36 over the place (`62fe`). The floppy's capture has no window.
 - **Evidence.** The floppy dream is built to match its capture (captures/saboteurs/message; message-memdump adds the memory: ds:E8 = 10, speaker 0x0e). The CD dream is built from the code above (and madmoose's annotations and ports), not from a capture, as the user asked. A CD capture had been taken before that change of plan (captures/cd-dream: a patched day-1 CD save, tests/fidelity/saves/cd-dream; series/ holds one frame a second). It shows the same screen: the dream about 3 s after the load, for 16 s, ds:E8 = 0, ds:47C4 = 0x0e, ds:28E7 = 0, then the palace front with ds:E8 = 10.
 - **What was wrong.** The engine drew VIS sprite 0 alone (on the floppy a sparse layer, so the clouds came out mostly black), deleted the portrait, showed " Continue..." and waited for a click. It also spoke the report through the troop at Paul's place, not the one at the message's place.
-- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette and ends the dream; a click or a key ends it early (`endDream`). Not built: transition 6 (the engine has no transitions yet) and the CD voice (the engine plays no CD voices).
+- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette and ends the dream; a click or a key ends it early (`endDream`). A later change approximates floppy transition 6; see the scoped observation below. The CD voice is not built (the engine plays no CD voices).
 - **Checks.** `scripts/check_dream.sh` (both releases, real time: the troop, the portrait, clouds not black, blank verbs, the head, the end by itself). Fidelity `saboteurs-message` (floppy) and the new `cd-dream`. `scripts/dune_fidelity.py` now also copies a scenario's CD saves (DUNE37Sn.SAV).
 
 ## The light of the hour and WAIT FOR EVENING (2026-09-29)
@@ -3453,5 +3453,40 @@ glances and dream about 430–445 ms earlier than the native events. The SDL
 watcher's scheduling error has no measured strict upper bound, and the old
 native capture's exact click-hold configuration was not recorded. The delayed
 release may explain some of the difference but has not been proven to be the
-only cause. Effect `0x06`, original input sampling, and full natural RNG timing
-still need paired implementation and testing.
+only cause. Original input sampling and full natural RNG timing still need
+paired implementation and testing.
+
+## Floppy dream-entry mosaic
+
+In a retained near-palace floppy run, effect `0x06` used six successive
+mosaic passes: 2-by-2, 4-by-4 and 8-by-8 blocks of the outgoing view, then
+8-by-8, 4-by-4 and 2-by-2 blocks of the incoming dream. The captured palette
+changed at the midpoint. The panel changed colour with that palette before
+its dream contents appeared. The driver loops for 36 PIT ticks per pass;
+the actual raster progress within a pass depends on the emulator and host.
+
+The engine now approximates this sequence for normal floppy dreams, using
+180 ms per pass and fitted stamp rates. Its input handling continues to pump
+events during the transition; a complete click within it is coalesced and
+quit is serviced. Existing REC/DEM, fast-harness and single-dump paths retain
+their earlier presentation. `scripts/check_floppy_dream_entry.sh` and
+`scripts/check_floppy_dream_entry_input.sh` exercise the engine presentation
+and input paths. `scripts/check_floppy_dream_mosaic.py` compares four retained
+original 8-by-8 frames outside the cursor region: their geometry matched with
+partial-block boundaries fitted from those same frames. It does not establish
+the timing of other runs or the complete integrated palette and display.
+
+A synthetic unmatched dream followed immediately by scene `0x1313` exposed a
+presentation bug in this implementation: the scene opened Chani's conversation
+while dream drawing was deferred, leaving the previous room visible. The engine
+now redraws a replacement conversation after deferral ends. The `immediate`
+and `immediate-fold` cases of `scripts/check_floppy_vision_no_line.sh` check
+the actual displayed dialogue and the existing fold control. The staged state
+tests the engine path; natural reachability in the original is not established.
+
+In a controlled replay from an engine-origin autosave, both original and
+engine reached the palace victory sequence and Gurney's first line. Their
+sampled pictures and timing still differed. Cursor visibility in the native
+dream, precise input sampling, other scenes and editions, and a complete
+natural campaign remain unverified. These observations do not establish
+endgame or condition-table parity.

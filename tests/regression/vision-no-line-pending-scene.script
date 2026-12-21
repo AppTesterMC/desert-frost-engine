@@ -1,0 +1,8 @@
+# Synthetic unmatched vision with a staged scene: the scene remains visible.
+wait 100
+checkpoint before
+wait 2600
+checkpoint after
+wait 1000
+checkpoint after2
+quit

@@ -666,6 +666,17 @@ void GameScreen::presentVision(bool dream) {
 	uint16 id, location;
 	_world.vision(0, id, location);
 	_world.dequeueVision();
+	const bool floppyEntry = dream && _world.floppy() && !_world.amiga() && !_world.segaCd() &&
+			!duneDemoActive() && !isDuneFastHarness() && !(isDumpRun() && !dumpEveryMillis());
+	Common::Array<byte> oldFrame;
+	byte oldPalette[256 * 3], newPalette[256 * 3];
+	if (floppyEntry) {
+		oldFrame.resize(320 * 200);
+		for (uint y = 0; y < 200; ++y)
+			memcpy(oldFrame.data() + y * 320, _surface.getBasePtr(0, y), 320);
+		_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
+		_deferDreamPresentation = true;
+	}
 	const byte sender = id >> 8;
 	if (!dream)
 		_world.purgeVisions(sender, location); // loc_03542: delivered in person
@@ -714,6 +725,22 @@ void GameScreen::presentVision(bool dream) {
 				_dreamUntil - _dreamStart));
 	}
 	presentLine(MIN<uint>(sender, World::kFremenChief), 16, 4, 0, kTalkVision);
+	if (floppyEntry) {
+		_deferDreamPresentation = false;
+		if (_mode == kTalk && _visionDream && !_quitRequested) {
+			_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
+			playFloppyDreamEntry(oldFrame, oldPalette, newPalette);
+			// The original begins its interruptible dream hold after effect 6.
+			_dreamStart = _system->getMillis();
+			_dreamUntil = _dreamStart + 0x7d0u * 4993u / 1000u;
+			dumpScreen(_system, Common::String::format("talk-%u", _talkPage).c_str());
+		} else if (_mode == kTalk && !_quitRequested) {
+			// An unmatched vision can synchronously start a scene whose first
+			// operation opens another conversation. Its drawTalk() ran while
+			// presentation was deferred; display that conversation now.
+			drawTalk();
+		}
+	}
 	if (where >= 0 && !dream)
 		_world.stageLocationForConditions(_world.currentLocation());
 	_state.setB(World::kVisionType, 0xff);
@@ -1395,14 +1422,24 @@ void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
 	_log.line(Common::String::format("Story setup: %s", what.c_str()));
-	if (what == "vision-idle-input-edges" || what == "vision-idle-no-queue" || what == "vision-idle-present") {
+	if (what == "vision-idle-input-edges" || what == "vision-idle-no-queue" || what == "vision-idle-present" || what == "vision-idle-no-line" || what == "vision-idle-no-line-pending-scene" || what == "vision-idle-no-line-immediate-scene" || what == "vision-idle-no-line-immediate-scene-fold") {
 		// Regression fixture: a queued dream from a speaker outside this room.
 		_world.firstVision();
 		_state.setB(GameState::kPhase, 0x58);
 		while (_world.visionCount())
 			_world.dequeueVision();
 		if (what != "vision-idle-no-queue")
-			_world.queueVision(0x0201, 0);
+			_world.queueVision(what == "vision-idle-no-line" || what == "vision-idle-no-line-pending-scene" || what == "vision-idle-no-line-immediate-scene" || what == "vision-idle-no-line-immediate-scene-fold" ? 0x02ff : 0x0201, 0);
+		if (what == "vision-idle-no-line-pending-scene")
+			_pendingScene = 0x128f;
+		if (what == "vision-idle-no-line-immediate-scene" || what == "vision-idle-no-line-immediate-scene-fold") {
+			// Synthetic reentrancy fixture: this real scene begins with a talk.
+			_pendingScene = 0x1313;
+			if (what == "vision-idle-no-line-immediate-scene") {
+				_state.setB(GameState::kHeadIndex, 0);
+				_panel.setHeadIndex(0);
+			}
+		}
 		if (what == "vision-idle-present")
 			_state.setW(GameState::kPersonsInRoom, _state.w(GameState::kPersonsInRoom) | (1 << 2));
 		_idleStart = _system->getMillis();

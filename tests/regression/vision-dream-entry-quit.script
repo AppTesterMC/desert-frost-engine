@@ -1,0 +1,3 @@
+# Quit while the blocking dream transition is in progress.
+wait 2400
+quit

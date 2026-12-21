@@ -1,0 +1,10 @@
+# An absent sender produces fine/medium glances, then a dream transition.
+wait 100
+checkpoint room-before-dream
+wait 2300
+checkpoint dream-entry-early
+wait 500
+checkpoint dream-entry-middle
+wait 1000
+checkpoint dream-entry-complete
+quit

@@ -1,0 +1,11 @@
+# Synthetic unmatched queued vision: return to the room, then talk normally.
+wait 100
+checkpoint before
+wait 2600
+checkpoint after
+wait 500
+checkpoint settled
+click left 160 171
+wait 1000
+checkpoint click-after
+quit

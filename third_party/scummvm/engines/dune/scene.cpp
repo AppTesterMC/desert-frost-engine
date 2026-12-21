@@ -2594,6 +2594,80 @@ void GameScreen::playFloppyVisionGlance(bool medium) {
 	_log.line("Vision: floppy glance ends");
 }
 
+void GameScreen::playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette) {
+	_log.line("Vision: floppy dream entry begins");
+	Common::Array<byte> target(320 * 200), visible(320 * 152);
+	for (uint y = 0; y < 200; ++y)
+		memcpy(target.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	memcpy(visible.data(), oldFrame.data(), 320 * 152);
+	const bool cursorVisible = CursorMan.isVisible();
+	CursorMan.showMouse(false);
+	_system->getPaletteManager()->setPalette(oldPalette, 0, 256);
+	_system->copyRectToScreen(oldFrame.data(), 320, 0, 0, 320, 200);
+	_system->updateScreen();
+	static const unsigned fine[] = { 0, 0x141, 1, 0x140 };
+	static const unsigned medium[] = { 0x141, 0x3c0, 0x283, 2, 0x140, 0x3c2, 0, 0x281,
+		3, 0x3c1, 0x142, 0x3c3, 0x282, 1, 0x143, 0x280 };
+	static const unsigned coarse[] = { 0x3c3, 0x640, 0x505, 0x284, 0x3c0, 0x644, 0x280, 0x503,
+		0x285, 0x643, 0x3c4, 0x645, 0x504, 0x283, 0x3c5, 0x502 };
+	static const uint sizes[] = { 2, 4, 8, 8, 4, 2 };
+	beginBlockingInput();
+	for (uint pass = 0; pass < ARRAYSIZE(sizes) && !_quitRequested; ++pass) {
+		const uint size = sizes[pass];
+		const unsigned *offsets = size == 2 ? fine : size == 4 ? medium : coarse;
+		const unsigned count = size == 2 ? ARRAYSIZE(fine) : ARRAYSIZE(medium);
+		const unsigned blocks = (320 / size) * (152 / size);
+		const unsigned pixelsPerBlock = size * size;
+		// The driver runs each pass for 36 PIT ticks. Raster throughput is
+		// host-dependent; these stamp durations approximate a DOS capture.
+		const unsigned stampMicros = size == 2 ? 6200 : size == 4 ? 6630 : 5000;
+		const byte *source = pass < 3 ? oldFrame.data() : target.data();
+		if (pass == 3) {
+			// The native transition keeps the old panel's indices on screen
+			// while applying the dream palette at the source/target switch.
+			_system->getPaletteManager()->setPalette(newPalette, 0, 256);
+		}
+		const Common::Array<byte> initial(visible);
+		const uint32 start = _system->getMillis();
+		uint32 lastRecorded = start;
+		while (!_quitRequested) {
+			const uint32 elapsed = _system->getMillis() - start;
+			if (elapsed >= 180)
+				break;
+			const unsigned micros = elapsed * 1000;
+			const unsigned stamp = micros / stampMicros;
+			const unsigned pixelCount = (micros % stampMicros) * blocks * pixelsPerBlock / stampMicros;
+			const unsigned fullBlocks = pixelCount / pixelsPerBlock;
+			const unsigned granularity = size == 2 ? 2 : 4;
+			const unsigned partialPixels = (pixelCount % pixelsPerBlock) / granularity * granularity;
+			if (stamp)
+				floppyVisionMosaicStamp(visible.data(), source, size, offsets[(stamp - 1) % count], blocks);
+			else
+				visible = initial;
+			floppyVisionMosaicStamp(visible.data(), source, size, offsets[stamp % count], fullBlocks, partialPixels);
+			_system->copyRectToScreen(visible.data(), 320, 0, 0, 320, 152);
+			_system->updateScreen();
+			const uint32 recordingNow = _system->getMillis();
+			if (isRecording() && recordingNow - lastRecorded >= 33) {
+				recordFrame(_system, recordingNow - lastRecorded);
+				lastRecorded = recordingNow;
+			}
+			waitPanelTransition(5);
+		}
+		const uint32 recordingEnd = _system->getMillis();
+		if (isRecording() && recordingEnd != lastRecorded)
+			recordFrame(_system, recordingEnd - lastRecorded);
+		if (!_quitRequested)
+			floppyVisionMosaicStamp(visible.data(), source, size, offsets[(179000 / stampMicros) % count], blocks);
+	}
+	_system->getPaletteManager()->setPalette(newPalette, 0, 256);
+	_system->copyRectToScreen(target.data(), 320, 0, 0, 320, 200);
+	CursorMan.showMouse(cursorVisible);
+	_system->updateScreen();
+	endBlockingInput();
+	_log.line("Vision: floppy dream entry ends");
+}
+
 byte GameScreen::defaultVoiceMode() const {
 	return ConfMan.hasKey("dune_cd_voice_mode") ? (byte)CLIP<int>(ConfMan.getInt("dune_cd_voice_mode"), 0, 2) : 0;
 }
@@ -4918,7 +4992,9 @@ void GameScreen::advanceConversation() {
 	// for another TALK (Kynes's bulb line already puts the game at 0x5c).
 	if (_talkLine + bubbleLines() >= _talkLines.size())
 		applyStory();
-	dumpScreen(_system, Common::String::format("talk-%u", ++_talkPage).c_str());
+	++_talkPage;
+	if (!_deferDreamPresentation)
+		dumpScreen(_system, Common::String::format("talk-%u", _talkPage).c_str());
 }
 
 void GameScreen::waterOfLifeWakeUp() {
@@ -5692,6 +5768,8 @@ void GameScreen::drawTalk() {
 	_panel.setCompanions(_world.companion(0), _world.companion(1));
 	_panel.draw(_surface, exits, highlightedTalkRow(), -1, day());
 	debugOverlay(*_surface.surfacePtr());
+	if (_deferDreamPresentation)
+		return;
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
 }

@@ -1,0 +1,8 @@
+# A complete click while the blocking effect runs must not dismiss the dream.
+wait 2400
+button-down left 1 1
+wait 90
+button-up left 1 1
+wait 1500
+checkpoint dream-after-hidden-click
+quit
