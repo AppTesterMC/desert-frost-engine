@@ -41,6 +41,7 @@
 #include "dune/harness.h"
 #include "dune/map.h"
 #include "dune/palace.h"
+#include "dune/resource.h"
 #include "dune/world.h"
 
 namespace Dune {
@@ -1401,6 +1402,11 @@ void GameScreen::speedrunShipment() {
 	if (speedrunCompanion(3, true)) {
 		if (_world.currentLocation() != 0)
 			speedrunTravel(0);
+		// A floppy offer accepted inside COMM ships only on re-entry.
+		if (_resources.dosFloppy() && _world.currentLocation() == 0 && !_desert && _room == 8) {
+			speedrunEnterRoom(12, true);
+			speedrunConverse();
+		}
 		speedrunEnterRoom(8, true);
 		speedrunConverse();
 		speedrunCompanion(3, false);

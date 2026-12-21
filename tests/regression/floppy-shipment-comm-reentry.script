@@ -1,0 +1,56 @@
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch22-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch22-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint ch22-00-room
+click left 160 193
+wait 1800
+checkpoint other-commands
+click left 160 163      # row 1: Duncan IDAHO: “Our stocks of spice are currently 540 kgs.”
+wait 2500               # his line shows
+checkpoint c22-02-d1
+click left 160 80       # view: next line “Yesterday, we only produced 120 kgs of spice…”
+wait 2500               # the line shows
+checkpoint c22-02-d2
+click left 160 80       # view: next line “The Emperor asked for a spice shipment, didn't he?” (his offers are set)
+wait 2500               # the line shows
+checkpoint c22-02-d3
+click left 160 80       # view: next line “Unfortunately, we don't have enough spice in stock…”
+wait 2500               # the line shows
+checkpoint c22-02-d4
+click left 160 80       # view: next line “Why don't you find out why the Fremen troops can't produce more spice…?”
+wait 2500               # the line shows
+checkpoint c22-02-d5
+click left 160 80       # view: next line his offer “We can send him the totality of our stocks… 540 kgs” (ARGUE / ACCEPT / REFUSE)
+wait 2500               # the line shows
+checkpoint c22-02-d6
+click left 160 171      # row 2: ACCEPT: the 540 kg are agreed
+wait 2500               # his answer shows
+checkpoint c22-03-accept
+click left 160 171      # row 2: " COME WITH ME ": Duncan comes along to the COMM room
+wait 2500               # his answer shows
+checkpoint c22-04-comes
+click left 160 179      # row 3: STOP TALKING
+wait 2500               # back to the hall
+checkpoint finished-in-comm
+wait 17000
+checkpoint waited-in-comm
+click left 275 189
+wait 4000
+checkpoint left-comm
+click left 275 164
+wait 17000
+checkpoint returned-to-comm
+
+quit

@@ -109,7 +109,7 @@ public:
 	/** A new game: the executable's initial data, then the throne room. */
 	void startNewGame();
 	/** Show a room of the current place (1-based in its room table; also used by dump runs). */
-	void showRoom(uint number, const uint32 *sietchExitClick = nullptr);
+	void showRoom(uint number, const uint32 *sietchExitClick = nullptr, bool shipmentEntry = false);
 	/** Kept for the palace dumps: the palace rooms are numbered as in palace.h. */
 	void showPalaceRoom(uint number) { showRoom(number); }
 	/** Fly to a place and land in its entrance. */

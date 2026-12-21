@@ -35,6 +35,7 @@
 #include "common/util.h"
 
 #include "dune/debug.h"
+#include "dune/resource.h"
 
 namespace Dune {
 
@@ -43,7 +44,7 @@ namespace {
 enum {
 	kEventDay = 0x118d,   ///< the shipment's day (get_ingame_day units: time >> 4)
 	kUnpaid = 0x11bb,     ///< the Emperor was not paid: the consequence comes
-	kShipArmed = 0x1158,  ///< 0xffff while an agreed amount waits to be shipped
+	kShipArmed = 0x1158,  ///< CD shipment latch; the DOS floppy omits this word
 	kSpentToday = 0x1172,
 	kSightingList = 0x1179,
 	kVisionQueue = 0x1190,
@@ -388,7 +389,8 @@ void World::duncanAccept(bool smugglerBill) {
 		return;
 	const uint index = (uint)(_state.b(kArguing) - 1) & 3;
 	_state.setW(kAgreed, _state.w(kOffers + 2 * index));
-	setWord(kShipArmed, 0xffff);
+	if (!_resources.dosFloppy()) // floppy 2825 stores only the agreed amount
+		setWord(kShipArmed, 0xffff);
 	_log.line(Common::String::format("Shipments: agreed on %u kg", _state.w(kAgreed) * 10));
 }
 
@@ -409,7 +411,9 @@ uint16 World::duncanClosing(bool &endTalk) {
 }
 
 bool World::shipmentReady() const {
-	return _state.b(kCurrentRoom) == 8 && (_state.w(kAgreed) & word(kShipArmed)) &&
+	// Floppy 3871 tests the agreed amount; ds:1156 is the illness deadline.
+	const uint16 agreed = _state.w(kAgreed);
+	return _state.b(kCurrentRoom) == 8 && (_resources.dosFloppy() ? agreed : (agreed & word(kShipArmed))) &&
 		   (_state.w(GameState::kPersonsInRoom) & 8);
 }
 
@@ -454,7 +458,8 @@ void World::shipSpice(uint16 amount) {
 	eventDay = (uint16)(eventDay + randMasked((_state.b(kShipments) >> 1) & 3));
 	setWord(kEventDay, eventDay);
 	_state.setB(GameState::kDaysToShipment, (byte)(eventDay - (_state.w(GameState::kGameTime) >> 4)));
-	setWord(kShipArmed, 0);
+	if (!_resources.dosFloppy())
+		setWord(kShipArmed, 0);
 	_log.line(Common::String::format("Shipments: shipped %u kg (%u%% of the demand), next in %u days", amount * 10,
 			fulfilment * 100 / 128, _state.b(GameState::kDaysToShipment)));
 }

@@ -882,7 +882,7 @@ const RoomRecord *GameScreen::currentRoom() const {
 	return _room >= 1 && _room <= _rooms.size() ? &_rooms[_room - 1] : nullptr;
 }
 
-void GameScreen::showRoom(uint number, const uint32 *sietchExitClick) {
+void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipmentEntry) {
 	applyStory();
 	_palacePlan = false;
 	_mode = kRoom;
@@ -903,7 +903,9 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick) {
 		_state.setB(GameState::kPhase, 0xc8);
 		_pendingScene = 0x128f;
 	}
-	const bool shipment = _world.shipmentReady();
+	// Floppy 384f skips the entry scan on a redraw. Only normal movement
+	// supplies an entry here; direct-load and other entry paths remain unverified.
+	const bool shipment = (!_resources.dosFloppy() || shipmentEntry) && _world.shipmentReady();
 	if (shipment)
 		_world.shipSpice(_state.w(World::kAgreed));
 	debugSetRoom((int)number);
@@ -2049,7 +2051,7 @@ void GameScreen::enterRoom(uint room, int row, int arrow) {
 	}
 	_state.setB(0x0c, (byte)room);
 	_state.setB(0x23, 5);
-	showRoom(room, dissolve ? &clickTime : nullptr);
+	showRoom(room, dissolve ? &clickTime : nullptr, room != _room);
 	if (_mode == kRoom)
 		roomEntryScan();
 }
