@@ -1569,6 +1569,12 @@ A separate replay's frame at 1000 ms after the preceding checkpoint had
 the 200, 500 and 1500 ms frames did not. The original driver code and call
 sites tie this to the fine mosaic, not a generic conversation delay.
 
+A second full chapter-17 replay captured both `0x28` and `0x26` entering
+from the idle check, and 11 calls to the shared panel-fold handler during
+loading, conversations, travel and troop orders. The panel effect is
+therefore not specific to this one dialogue. This trace is still limited to
+one English floppy route and emulator configuration.
+
 The engine currently presents the dream too early at this checkpoint, even
 after the mouse-edge and held-button idle fixes. It does not yet implement
 these idle-glance effects or the original's processing of input during them.
