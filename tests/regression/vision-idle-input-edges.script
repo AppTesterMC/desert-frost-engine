@@ -1,0 +1,10 @@
+# Release one second after the press; the queued dream must use that edge.
+wait 500
+button-down left 1 1
+wait 1000
+button-up left 1 1
+wait 1400
+checkpoint before-dream
+wait 1100
+checkpoint after-dream
+quit

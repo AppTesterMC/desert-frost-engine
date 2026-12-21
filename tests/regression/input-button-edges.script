@@ -1,0 +1,8 @@
+# An explicit held press and release should select the map exactly once.
+wait 500
+button-down left 160 163
+wait 90
+button-up left 160 163
+wait 500
+checkpoint button-edges-map
+quit

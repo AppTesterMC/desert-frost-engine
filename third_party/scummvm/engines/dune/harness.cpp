@@ -48,6 +48,8 @@ namespace {
 enum StepType {
 	kStepMove,
 	kStepClick,
+	kStepButtonDown,
+	kStepButtonUp,
 	kStepKey,
 	kStepQuit,
 	kStepCheckpoint,
@@ -207,6 +209,11 @@ bool loadScript() {
 		} else if (command == "click" && tokens.size() == 4 && parseButton(tokens[1], step.button)
 				&& parseInteger(tokens[2], step.x) && parseInteger(tokens[3], step.y)) {
 			step.type = kStepClick;
+		} else if ((command == "button-down" || command == "button-up") && tokens.size() == 4 &&
+				parseButton(tokens[1], step.button) && parseInteger(tokens[2], step.x) && parseInteger(tokens[3], step.y)) {
+			// Explicit edges let parity tests model a held mouse button without
+			// changing the established one-down-event semantics of click.
+			step.type = command == "button-down" ? kStepButtonDown : kStepButtonUp;
 		} else if (command == "key" && tokens.size() == 2 && (step.key = parseKey(tokens[1])) != Common::KEYCODE_INVALID) {
 			step.type = kStepKey;
 		} else if (command == "quit" && tokens.size() == 1) {
@@ -263,8 +270,14 @@ bool makeEvent(const Step &step, Common::Event &event) {
 		event.mouse = Common::Point(step.x, step.y);
 		return true;
 	case kStepClick:
+	case kStepButtonDown:
 		event.type = step.button == Common::MOUSE_BUTTON_RIGHT ? Common::EVENT_RBUTTONDOWN :
 			step.button == Common::MOUSE_BUTTON_MIDDLE ? Common::EVENT_MBUTTONDOWN : Common::EVENT_LBUTTONDOWN;
+		event.mouse = Common::Point(step.x, step.y);
+		return true;
+	case kStepButtonUp:
+		event.type = step.button == Common::MOUSE_BUTTON_RIGHT ? Common::EVENT_RBUTTONUP :
+			step.button == Common::MOUSE_BUTTON_MIDDLE ? Common::EVENT_MBUTTONUP : Common::EVENT_LBUTTONUP;
 		event.mouse = Common::Point(step.x, step.y);
 		return true;
 	case kStepKey:

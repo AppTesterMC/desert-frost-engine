@@ -3264,9 +3264,27 @@ dream appeared after 2,248 ms of idle time. The original trace instead reset
 its idle timestamp 1,423 ms after recognizing that click. Floppy input code
 `CS:d532-d54f` builds current-button and change flags, and `CS:d26a-d287`
 resets the timer for nonzero input; the observed `0x04` is a left-button
-release. The original replay host sends press and release events, whereas
-the engine's scripted click sends only a press. The engine replay also
-substitutes a measured time for one original state wait. Why the original
-processes the release late, whether identical physical inputs still differ,
-and final-save parity remain unverified. Do not treat this observation as a
-reason to add a fixed delay to all visions.
+release. A second original replay logged the host sending the release 90 ms
+after the press; the game processed it another 1,333 ms later. The original
+replay host sends press and release events, whereas the engine's established
+scripted `click` sends only a press. The engine harness also accepts explicit
+`button-down left X Y` and `button-up left X Y` steps, separated by a `wait`,
+so subsequent comparisons can represent both edges. A replay sending the
+relevant press and release 90 ms apart still showed the dream early, both
+before and after the release-edge fix. The engine replay substitutes a
+measured time for one original state wait and its earlier clicks still use
+the old harness model. Why the original processes the release late, whether
+fully matched physical inputs still differ, and final-save parity remain
+unverified. Do not add a fixed delay to all visions based on this evidence.
+
+For DOS floppy, the engine now re-arms the idle timer when it processes a
+left or right mouse release, or a right press. The existing left-press and
+keyboard behavior is unchanged. `scripts/check_floppy_vision_input_idle.sh`
+exercises a queued dream and a one-second held press; pass `right` to test the
+other mouse button or `right-press` to test that press separately. The prior
+engine showed the dream before the first checkpoint, while the changed engine
+waits until after it. This is a
+controlled edge test, not a reconstruction of the native delay: the engine
+does not yet reproduce the original's continued polling while a button is
+held or necessarily defer its processing during blocking transitions. Other
+editions have not been compared for this rule.

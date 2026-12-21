@@ -1,0 +1,9 @@
+# A right press near the idle deadline must restart the queued-dream timer.
+wait 1800
+button-down right 1 1
+wait 1000
+checkpoint before-dream
+button-up right 1 1
+wait 2500
+checkpoint after-dream
+quit

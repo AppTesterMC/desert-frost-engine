@@ -1368,6 +1368,16 @@ void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
 	_log.line(Common::String::format("Story setup: %s", what.c_str()));
+	if (what == "vision-idle-input-edges") {
+		// Regression fixture: a queued dream from a speaker outside this room.
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_world.queueVision(0x0201, 0);
+		_idleStart = _system->getMillis();
+		return;
+	}
 	if (what == "harvester-vision-desert") {
 		// Regression fixture for the captured floppy harvester-loss dream.
 		// Put Paul outdoors through the normal entry path before presenting it.
