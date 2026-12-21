@@ -340,9 +340,10 @@ void World::smugglerChoice(byte choice) {
 }
 
 void World::smugglerRestock() {
-	// seg000:1ca5: one timer-random word for the day, two bits per refill;
-	// a visited record's sold-out goods whose price has bit 7 get 0-3.
-	uint16 r = (uint16)rollRandom(0);
+	// CD 1ca5 / floppy 1fe9: one random word for the day, two bits per
+	// refill; a visited record's sold-out goods whose price has bit 7 get
+	// 0-3. Floppy calls its unsaved raw runtime RNG, without changing ds:0.
+	uint16 r = _resources.dosFloppy() ? lcgRand() : (uint16)rollRandom(0);
 	uint refills = 0;
 	for (uint p = kSmugglers; p + kSmugglerRecord <= GameState::kSize && _state.vars[p] < 0x14; p += kSmugglerRecord) {
 		if (!(_state.vars[p + 2] & 8))

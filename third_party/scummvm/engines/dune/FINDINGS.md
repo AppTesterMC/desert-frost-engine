@@ -3461,6 +3461,24 @@ linked engine generator: all 12,124 calls matched the recorded sequence.
 Build the driver from `tests/regression/dos-rng-carry-driver.cpp` as described
 above. This checks generator outputs, not the order or number of engine calls.
 
+## Floppy smuggler restocking RNG
+
+Floppy `CS:1fe9` calls the raw runtime generator once before traversing the
+smuggler records. It uses the returned word for the restock rotations; it does
+not update the rolling word at `DS:0`. The engine previously called its
+saved-word LFSR instead. The DOS floppy now uses `lcgRand()` here; other
+editions keep their previous behavior pending their own comparisons.
+
+`scripts/check_floppy_smuggler_restock.py` compares the original instructions
+with the linked `tests/regression/dos-smuggler-restock-driver.cpp`. The driver
+can be built like the RNG driver above with `story.o` added to the linked
+objects. The check requires a separately supplied original code segment and
+Unicorn. Three seeds and eligible, ineligible and mixed inventories yielded
+differences before the fix and matched afterward across the compared `0x1500`
+state bytes and runtime seed. These are constructed direct calls, not a
+natural day or full-campaign comparison. Changing the generator can change
+previously seeded floppy bot routes; replay compatibility remains unverified.
+
 ## Floppy full-party companion departure
 
 In the retained chapter-22 floppy replay, Duncan accepts COME WITH ME while
