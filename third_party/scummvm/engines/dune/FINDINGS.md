@@ -3270,9 +3270,9 @@ replay host sends press and release events, whereas the engine's established
 scripted `click` sends only a press. The engine harness also accepts explicit
 `button-down left X Y` and `button-up left X Y` steps, separated by a `wait`,
 so subsequent comparisons can represent both edges. A replay sending the
-relevant press and release 90 ms apart still showed the dream early, both
-before and after the release-edge fix. The engine replay substitutes a
-measured time for one original state wait and its earlier clicks still use
+relevant press and release 90 ms apart still showed the dream early before
+and after the release-edge and held-state fixes. The engine replay substitutes
+a measured time for one original state wait and its earlier clicks still use
 the old harness model. Why the original processes the release late, whether
 fully matched physical inputs still differ, and final-save parity remain
 unverified. Do not add a fixed delay to all visions based on this evidence.
@@ -3283,8 +3283,13 @@ keyboard behavior is unchanged. `scripts/check_floppy_vision_input_idle.sh`
 exercises a queued dream and a one-second held press; pass `right` to test the
 other mouse button or `right-press` to test that press separately. The prior
 engine showed the dream before the first checkpoint, while the changed engine
-waits until after it. This is a
-controlled edge test, not a reconstruction of the native delay: the engine
-does not yet reproduce the original's continued polling while a button is
-held or necessarily defer its processing during blocking transitions. Other
-editions have not been compared for this rule.
+waits until after it. This controlled edge test does not reconstruct the
+native delay. Ordinary
+floppy gameplay now also refreshes the idle timer while either mouse button
+is held; explicit harness edges model a held button, while existing scripted
+`click` steps remain momentary. Pass `held-left`, `held-right` or `held-both`
+to the check for these cases, or `legacy-click` for the compatibility control.
+REC and DEM sessions retain their prior held-button behavior because older
+recordings can contain a press without its release; reconciling those
+recordings with held-input fidelity remains open. Delayed processing during
+blocking transitions and the other editions also remain unverified.

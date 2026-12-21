@@ -1,0 +1,15 @@
+# Releasing one mouse button must not clear the other button's held state.
+wait 500
+button-down left 1 1
+wait 200
+button-down right 1 1
+wait 2000
+button-up left 1 1
+wait 2800
+checkpoint while-held
+button-up right 1 1
+wait 1000
+checkpoint before-dream
+wait 2000
+checkpoint after-dream
+quit

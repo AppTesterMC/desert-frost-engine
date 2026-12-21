@@ -70,6 +70,7 @@ struct Step {
 struct HarnessState {
 	bool loaded;
 	bool warned;
+	bool legacyClick;
 	uint32 start;
 	uint next;
 	uint periods;
@@ -78,11 +79,12 @@ struct HarnessState {
 
 	StartupLog *log;
 
-	HarnessState() : loaded(false), warned(false), start(0), next(0), periods(0), log(nullptr) {
+	HarnessState() : loaded(false), warned(false), legacyClick(false), start(0), next(0), periods(0), log(nullptr) {
 	}
 };
 
 HarnessState g_harness;
+byte g_heldMouseButtons = 0;
 
 bool checkpointing() {
 	if (g_harness.output.empty() && ConfMan.hasKey("dune_checkpoint_dir"))
@@ -310,7 +312,12 @@ void captureDuneCheckpoint(OSystem *system, const Common::String &name) {
 
 void setDuneHarnessLog(StartupLog *log) {
 	if (log && !g_harness.log) g_harness = HarnessState();
+	if (!log || !g_harness.log) g_heldMouseButtons = 0;
 	g_harness.log = log;
+}
+
+bool duneMouseButtonsHeld() {
+	return !duneDemoActive() && g_heldMouseButtons != 0;
 }
 
 uint takeDuneHarnessPeriods() {
@@ -327,6 +334,7 @@ uint32 duneInputDelay(uint32 now, uint32 maxDelay) {
 }
 
 static bool pollInput(OSystem *system, Common::Event &event) {
+	g_harness.legacyClick = false;
 	if (!loadScript())
 		return system->getEventManager()->pollEvent(event);
 	if (!g_harness.start)
@@ -349,6 +357,7 @@ static bool pollInput(OSystem *system, Common::Event &event) {
 			g_harness.periods += (uint)step.x;
 			continue;
 		}
+		g_harness.legacyClick = step.type == kStepClick;
 		return makeEvent(step, event);
 	}
 	return system->getEventManager()->pollEvent(event);
@@ -369,6 +378,20 @@ bool pollDuneEvent(OSystem *system, Common::Event &event) {
 	}
 	recordDuneDemo(Common::Event());
 	if (!pollInput(system, event)) return false;
+	// Legacy scripted clicks have always been single down events. Treat them
+	// as momentary so they cannot leave a button held indefinitely. Explicit
+	// edges and real input retain their state even when a transition consumes
+	// an event without passing it to GameScreen::handleEvent.
+	if (!duneDemoActive() && !g_harness.legacyClick) {
+		switch (event.type) {
+		case Common::EVENT_LBUTTONDOWN: g_heldMouseButtons |= 1; break;
+		case Common::EVENT_LBUTTONUP: g_heldMouseButtons &= ~1; break;
+		case Common::EVENT_RBUTTONDOWN: g_heldMouseButtons |= 2; break;
+		case Common::EVENT_RBUTTONUP: g_heldMouseButtons &= ~2; break;
+		case Common::EVENT_INPUT_CHANGED: g_heldMouseButtons = 0; break;
+		default: break;
+		}
+	}
 	if (duneDemoActive() && event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_F12) {
 		event.type = Common::EVENT_QUIT;
 		recordDuneDemo(event);

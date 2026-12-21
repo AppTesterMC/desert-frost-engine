@@ -600,6 +600,12 @@ void GameScreen::checkIdle(uint32 now) {
 		_idleStart = now;
 		return;
 	}
+	// Floppy d532/d26e-d287 refreshes the idle stamp on every input poll
+	// while either mouse button remains down, not just on its initial edge.
+	if (_world.floppy() && !_world.amiga() && !_world.segaCd() && duneMouseButtonsHeld()) {
+		_idleStart = now;
+		return;
+	}
 	const uint32 idle = now - _idleStart;
 	const byte phase = _state.b(GameState::kPhase);
 	if (phase < 0x14)

@@ -37,6 +37,9 @@ class StartupLog;
 /** The engine's log, where each script step is written with its line number. */
 void setDuneHarnessLog(StartupLog *log);
 
+/** Whether a real or explicitly scripted mouse button is held outside REC/DEM. */
+bool duneMouseButtonsHeld();
+
 /** True when named checkpoint capture is enabled for a desktop run. */
 bool isDuneHarnessRun();
 

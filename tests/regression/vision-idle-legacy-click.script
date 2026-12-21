@@ -1,0 +1,6 @@
+# A legacy click is momentary; it must not suppress a queued dream forever.
+wait 500
+click left 1 1
+wait 3100
+checkpoint after-dream
+quit

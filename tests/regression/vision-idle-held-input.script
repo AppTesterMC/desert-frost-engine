@@ -1,0 +1,11 @@
+# A held mouse button prevents a queued dream until after release.
+wait 500
+button-down left 1 1
+wait 2800
+checkpoint while-held
+button-up left 1 1
+wait 1000
+checkpoint before-dream
+wait 2000
+checkpoint after-dream
+quit
