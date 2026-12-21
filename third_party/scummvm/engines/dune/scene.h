@@ -405,7 +405,7 @@ private:
 	int16 _changeLatitude = 0;
 	bool _landAtSet = false; ///< travelToward set the landing point for landInDesert()
 	void drawKiss();
-	void checkIdle(uint32 now);
+	void checkIdle(uint32 now, bool pendingFoldCallback = false);
 	void presentVision(bool dream);
 	void emperorEnding();
 	void endingCreditsSlideshow();
@@ -680,6 +680,7 @@ private:
 	void endBlockingInput();
 	bool waitPanelTransition(uint32 millis);
 	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
+	void playFloppyVisionGlance(bool medium);
 	Common::Array<Common::Event> _panelDeferredInput;
 	Common::Event _panelLastMouseEvent;
 	uint _blockingInputDepth = 0;

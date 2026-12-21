@@ -35,6 +35,7 @@
 
 #include "graphics/font.h"
 #include "graphics/fontman.h"
+#include "graphics/cursorman.h"
 #include "graphics/paletteman.h"
 
 #include "dune/amiga.h"
@@ -58,6 +59,7 @@
 #include "dune/sprite.h"
 #include "dune/text.h"
 #include "dune/world.h"
+#include "dune/vision_glance.h"
 
 namespace Dune {
 
@@ -2528,6 +2530,68 @@ void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
 	_system->copyRectToScreen(_surface.getBasePtr(228, 152), _surface.pitch, 228, 152, 92, 48);
 	_system->updateScreen();
 	_log.line("Panel: floppy fold ends");
+}
+
+void GameScreen::playFloppyVisionGlance(bool medium) {
+	_log.line(medium ? "Vision: floppy medium glance begins" : "Vision: floppy fine glance begins");
+	Common::Array<byte> source(320 * 152), visible(320 * 152);
+	for (uint y = 0; y < 152; ++y)
+		memcpy(source.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	visible = source;
+	const bool cursorVisible = CursorMan.isVisible();
+	CursorMan.showMouse(false);
+	beginBlockingInput();
+	static const unsigned fine[] = { 0, 0x141, 1, 0x140 };
+	static const unsigned coarse[] = { 0x141, 0x3c0, 0x283, 2, 0x140, 0x3c2, 0, 0x281,
+		3, 0x3c1, 0x142, 0x3c3, 0x282, 1, 0x143, 0x280 };
+	for (uint pass = 0; pass < 4 && !_quitRequested; ++pass) {
+		const unsigned size = medium && (pass == 1 || pass == 2) ? 4 : 2;
+		const unsigned *offsets = size == 2 ? fine : coarse;
+		const unsigned count = size == 2 ? ARRAYSIZE(fine) : ARRAYSIZE(coarse);
+		const unsigned blocks = (320 / size) * (152 / size);
+		// A stamp takes about 6.2/6.6 ms on the measured 12 MIPS DOSBox-X
+		// capture. Original hardware speeds can change the raster boundary.
+		const unsigned stampMicros = size == 2 ? 6200 : 6630;
+		const Common::Array<byte> initial(visible);
+		const uint32 start = _system->getMillis();
+		uint32 lastRecorded = start;
+		while (!_quitRequested) {
+			const uint32 elapsed = _system->getMillis() - start;
+			if (elapsed >= 180)
+				break;
+			const unsigned micros = elapsed * 1000;
+			const unsigned stamp = micros / stampMicros;
+			const unsigned partial = (micros % stampMicros) * blocks / stampMicros;
+			if (stamp)
+				floppyVisionMosaicStamp(visible.data(), source.data(), size, offsets[(stamp - 1) % count], blocks);
+			else
+				visible = initial;
+			floppyVisionMosaicStamp(visible.data(), source.data(), size, offsets[stamp % count], partial);
+			_system->copyRectToScreen(visible.data(), 320, 0, 0, 320, 152);
+			_system->updateScreen();
+			// Bound the optional BMP recorder to roughly 30 Hz instead of
+			// writing one file for every input poll. Include elapsed I/O time
+			// in the next frame's duration when storage is slow.
+			const uint32 recordingNow = _system->getMillis();
+			if (isRecording() && recordingNow - lastRecorded >= 33) {
+				recordFrame(_system, recordingNow - lastRecorded);
+				lastRecorded = recordingNow;
+			}
+			waitPanelTransition(5);
+		}
+		const uint32 recordingEnd = _system->getMillis();
+		if (isRecording() && recordingEnd != lastRecorded)
+			recordFrame(_system, recordingEnd - lastRecorded);
+		// The native raster routine completes its current stamp before
+		// returning to the caller, even when the pass timer has expired.
+		if (!_quitRequested)
+			floppyVisionMosaicStamp(visible.data(), source.data(), size, offsets[(179000 / stampMicros) % count], blocks);
+	}
+	_system->copyRectToScreen(source.data(), 320, 0, 0, 320, 152);
+	CursorMan.showMouse(cursorVisible);
+	_system->updateScreen();
+	endBlockingInput();
+	_log.line("Vision: floppy glance ends");
 }
 
 byte GameScreen::defaultVoiceMode() const {
@@ -5315,6 +5379,8 @@ void GameScreen::endConversation() {
 	if (revealFold && _mode == kRoom && !_sceneActive && !_quitRequested) {
 		beginBlockingInput();
 		playFloppyPanelFold(oldFrame);
+		if (!_quitRequested && !duneDemoActive())
+			checkIdle(_system->getMillis(), true);
 		endBlockingInput();
 	} else if (revealFold) {
 		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
@@ -5386,7 +5452,7 @@ void GameScreen::update() {
 	if (!isFastCapture())
 		updateNightBattle(_system->getMillis());
 	if (!isFastCapture()) {
-		const uint32 now = _system->getMillis();
+		uint32 now = _system->getMillis();
 		if (_sceneActive && !_world.floppy() && (_mode == kRoom || _mode == kTalk) && _rowActions[0] == kRowContinue) {
 			// CD 1771 installs the 176b callback every 100 PIT ticks; d515
 			// reads its toggle instead of the mouse to highlight Continue.
@@ -5404,6 +5470,7 @@ void GameScreen::update() {
 		else if (now - _clockStart >= World::kPeriodMillis)
 			passTime(1);
 		checkIdle(now);
+		now = _system->getMillis(); // the floppy glance can block for several ticks
 		updateCockpit(now);
 		if ((_mode == kMap || (_mode == kTroop && _troopFromMap)) && _map &&
 				_map->mode() == MapScreen::kFlat && !_cockpit && !isDumpRun() && _map->tickTroopIcons(now)) {

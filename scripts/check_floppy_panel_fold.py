@@ -71,6 +71,7 @@ if len(sys.argv) == 3:
     log = (replay / "saves/dune-ios.log").read_text()
     expected_order = ("checkpoint c17-16", "button-down left 160 80", "Panel: floppy fold begins",
                       "button-up left 160 80", "Panel: floppy fold ends",
+                      "Vision: floppy fine glance begins", "Vision: floppy glance ends",
                       "Panel: deferred mouse release delivered", "checkpoint c17-17")
     position = 0
     for item in expected_order:
@@ -110,4 +111,4 @@ if len(sys.argv) == 3:
             raise SystemExit(f"FAIL integrated frame at {ms} ms: no progressing original step matches "
                              f"(closest allowed step differs by {best} pixels)")
         possible_previous = matches
-    print("PASS: integrated replay preserves the release and displays original panel steps")
+    print("PASS: integrated replay displays original panel steps and holds the release through the glance")

@@ -38,6 +38,7 @@
 
 #include "dune/amiga.h"
 #include "dune/debug.h"
+#include "dune/demo.h"
 #include "dune/dialogue.h"
 #include "dune/harness.h"
 #include "dune/intro.h"
@@ -592,7 +593,7 @@ void GameScreen::drawDesert() {
 
 // ---- Vision messages ---------------------------------------------------------------
 
-void GameScreen::checkIdle(uint32 now) {
+void GameScreen::checkIdle(uint32 now, bool pendingFoldCallback) {
 	// idle_room_message_check (seg000:2b2a), run while the room waits. A
 	// harness run keeps its clock (and so the messages) stopped unless it
 	// plays in real time (dune_real_time).
@@ -602,12 +603,17 @@ void GameScreen::checkIdle(uint32 now) {
 	}
 	// Floppy d532/d26e-d287 refreshes the idle stamp on every input poll
 	// while either mouse button remains down, not just on its initial edge.
-	if (_world.floppy() && !_world.amiga() && !_world.segaCd() && duneMouseButtonsHeld()) {
+	if (!pendingFoldCallback && _world.floppy() && !_world.amiga() && !_world.segaCd() && duneMouseButtonsHeld()) {
 		_idleStart = now;
 		return;
 	}
 	const uint32 idle = now - _idleStart;
 	const byte phase = _state.b(GameState::kPhase);
+	// The native chapter-17 trace establishes only the absent-sender fine
+	// glance immediately after a panel fold, before the next mouse poll.
+	// Leave the first-vision path and other callbacks to the normal loop.
+	if (pendingFoldCallback && phase <= 0x14)
+		return;
 	if (phase < 0x14)
 		return;
 	if (phase == 0x14) {
@@ -629,10 +635,22 @@ void GameScreen::checkIdle(uint32 now) {
 	// (sender 0x0f) only at the place the message is about (ds:114e).
 	const bool present = sender < 16 && ((_state.w(GameState::kPersonsInRoom) >> sender) & 1) &&
 						 (sender != 0x0f || (!_desert && location == _world.placeOffset(_world.currentLocation())));
+	if (pendingFoldCallback && (present || idle < (0x32u * 4993u + 999u) / 1000u ||
+			idle >= (0x96u * 4993u + 999u) / 1000u))
+		return;
 	if (present && idle >= kIdleSpeakerMillis)
 		presentVision(false);
 	else if (idle >= kIdleDreamMillis)
 		presentVision(true);
+	else if (_world.floppy() && !_world.amiga() && !_world.segaCd() && !duneDemoActive() && !_state.b(0x2b)) {
+		// Floppy 2e15-2eba: the absent speaker's first and second idle
+		// windows repeatedly call VGA effects 0x28 and 0x26. Legacy REC/DEM
+		// timing has different mouse semantics; leave it unchanged for now.
+		if (idle >= (0x32u * 4993u + 999u) / 1000u && idle < (0x96u * 4993u + 999u) / 1000u)
+			playFloppyVisionGlance(false);
+		else if (idle >= (0xfau * 4993u + 999u) / 1000u && idle < (0x15eu * 4993u + 999u) / 1000u)
+			playFloppyVisionGlance(true);
+	}
 }
 
 void GameScreen::presentVision(bool dream) {
@@ -1374,13 +1392,16 @@ void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
 	_log.line(Common::String::format("Story setup: %s", what.c_str()));
-	if (what == "vision-idle-input-edges") {
+	if (what == "vision-idle-input-edges" || what == "vision-idle-no-queue" || what == "vision-idle-present") {
 		// Regression fixture: a queued dream from a speaker outside this room.
 		_world.firstVision();
 		_state.setB(GameState::kPhase, 0x58);
 		while (_world.visionCount())
 			_world.dequeueVision();
-		_world.queueVision(0x0201, 0);
+		if (what != "vision-idle-no-queue")
+			_world.queueVision(0x0201, 0);
+		if (what == "vision-idle-present")
+			_state.setW(GameState::kPersonsInRoom, _state.w(GameState::kPersonsInRoom) | (1 << 2));
 		_idleStart = _system->getMillis();
 		return;
 	}

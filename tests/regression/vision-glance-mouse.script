@@ -1,0 +1,8 @@
+# Start a mouse press while the first glance is blocking input.
+wait 400
+button-down left 1 1
+wait 90
+button-up left 1 1
+wait 1800
+checkpoint finished
+quit

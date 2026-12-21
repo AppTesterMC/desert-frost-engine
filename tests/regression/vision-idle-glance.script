@@ -1,0 +1,14 @@
+# An absent sender produces a blocking glance before the dream.
+wait 100
+checkpoint before-glance
+wait 400
+checkpoint during-glance
+wait 650
+checkpoint after-first-glance
+wait 300
+checkpoint during-medium-glance
+wait 650
+checkpoint after-medium-glance
+wait 3400
+checkpoint after-dream
+quit

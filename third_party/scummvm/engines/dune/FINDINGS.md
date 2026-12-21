@@ -3351,3 +3351,49 @@ REC and DEM sessions retain their prior held-button behavior because older
 recordings can contain a press without its release; reconciling those
 recordings with held-input fidelity remains open. Delayed processing during
 blocking transitions and the other editions also remain unverified.
+
+## On-foot desert clicks after a shipment
+
+Starting from a retained floppy save after the eighth shipment, the original
+was walked out of the palace. After ten seconds outside, a click at (159, 69)
+left the saved location fields unchanged; clicking the compass UP then entered
+the palace. The same center click stayed outside after WAIT FOR MORNING. In a
+separate original run, (25, 69), (285, 69), and (175, 100) also left the
+location unchanged before compass UP entered the palace. These are sampled
+points in one on-foot scene, not proof for every view position, landing, worm,
+or edition. The original host generates physical press/release events; the
+engine harness uses its legacy momentary click for this comparison.
+
+The engine previously treated those view clicks as compass UP. It now ignores
+view clicks while walking in the DOS floppy desert; actual compass arrows are
+unchanged. `scripts/check_floppy_desert_viewport.sh` requires the retained
+ninth-demand Log 1 through `DUNE_NINTH_DEMAND_SAVES`, verifies its hash, and
+replays the center and three additional clicks followed by compass UP. The
+previous build enters early and fails this check. This is not a full shipment
+campaign comparison, and the behavior of other editions remains unverified.
+
+## Floppy idle vision glances
+
+In the recorded chapter-17 floppy scene, an absent vision sender causes the
+room view to undergo repeated raster-ordered 2-by-2 mosaic stamps before the
+dream; a later window uses 2-by-2 and 4-by-4 stamps. The source and destination
+views were the same room image in that capture. The DOS driver offsets and
+fifteen retained fine-mosaic screenshots agree with the reconstructed stamp
+geometry outside the mouse cursor, apart from two pixels in one capture taken
+while the original was writing a block. The per-frame raster boundaries were
+inferred from those same screenshots and do not independently prove timing;
+the 4-by-4 geometry has synthetic coverage but no direct native-frame match.
+
+Ordinary DOS floppy gameplay now renders the fine and medium glances in the
+observed idle windows and restores the room view. Its approximately 6.2/6.6 ms
+stamp pacing reflects a particular 12 MIPS DOSBox-X capture, not a measured
+constant for every host. The test `scripts/check_floppy_vision_glance.sh`
+checks both effects, view restoration, an in-room sender, and an empty queue;
+`scripts/check_floppy_vision_mosaic.py` compares the retained original frames.
+The chapter-17 replay now also checks that the first glance finishes before
+the release delayed by the panel fold is delivered; the standalone input check
+exercises a short click and a held press during a glance. These checks do not
+prove every mouse, keyboard, battle, or callback combination. The prior build
+fails the missing-glance check. Existing REC/DEM sessions
+deliberately retain their prior timing and do not yet render these glances;
+night-battle behavior and fully matched long-campaign timing remain unverified.
