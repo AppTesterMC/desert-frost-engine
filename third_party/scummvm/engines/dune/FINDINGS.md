@@ -1550,6 +1550,33 @@ Queue item F8. The head above the command box is ICONES 0x10 + ds:E8 at 150,137,
 
 Queue item F5. When Paul idles in a room with a message queued (0x1c2 ticks, CD `2b8a`, floppy `2e75`) and the sender is not there, the message comes as a dream. The two releases share the idea, not the code: the floppy's routine is not the CD's shifted by a constant.
 
+### Floppy idle glance and chapter-17 input timing (2026-12-21)
+
+The original floppy does more than wait for the dream threshold. After the
+in-room sender check and outside a night attack, `2e45`-`2e89` selects VGA
+effect `0x28` for idle ticks `0x32` through `0x95`, and `0x26` for ticks
+`0xfa` through `0x15d`; it starts the dream at `0x1c2`. The intervening
+windows do not select either glance. These ranges are original instruction
+evidence, not a claim that every room or queued message has been tested.
+
+In one instrumented English floppy chapter-17 replay at a 12 MIPS emulator
+setting, a left press and release were sent at 106110 and 106200 ms. The
+original entered the pending panel effect `0x14` at 106264 ms, entered the
+fine idle-glance effect `0x28` at 106806 ms, and processed the release at
+107533 ms. The original still showed the room at the 109580 ms checkpoint.
+A separate replay's frame at 1000 ms after the preceding checkpoint had
+12160 of 12160 aligned 2-by-2 blocks uniform in the 320-by-152 game view;
+the 200, 500 and 1500 ms frames did not. The original driver code and call
+sites tie this to the fine mosaic, not a generic conversation delay.
+
+The engine currently presents the dream too early at this checkpoint, even
+after the mouse-edge and held-button idle fixes. It does not yet implement
+these idle-glance effects or the original's processing of input during them.
+Those effects and their interaction with the pending panel transition need
+separate original-versus-engine tests; neither a fixed delay nor this single
+trace proves full vision timing parity. The local observation and its limits
+are recorded in `notes/temp/des33-condition-parity/observed-routes/ch17-vision-dec11/transition-observation-20261221.md`.
+
 | Step | CD seg000 (`present_vision_dream`, `2bd2`) | Floppy (`2eba`) |
 | --- | --- | --- |
 | Stage the place for the conditions and the names 0x81/0x82 | `2bf1`, `2c1d` -> `331e`, `2e98` | `2ec8`, `2ee7` -> `35ca`, `3144` |
