@@ -1,0 +1,61 @@
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch22-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch22-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint ch22-00-room
+# Chapter 22 (day 7): the second shipment, before the Emperor's day-8 end.
+# The 4350 kg demand (day 6) is unanswered and the last shipment was short,
+# so on day 8 "my Sardaukar terror troops took control" (tried from chapter
+# 21's save). Duncan in the hall offers the whole stock; it goes in the COMM
+# room.
+#
+# Comments after '#' on a command line say what a click hits and what a
+# wait lets finish (the host and the engine's harness both ignore them).
+click left 275 189      # compass, down arrow: the walkway (12)
+wait 3000               # the room draws
+click left 291 176      # compass, right arrow: the equipment room (2)
+wait 3000               # the room draws
+click left 275 164      # compass, up arrow: the corridor (7)
+wait 3000               # the room draws
+click left 275 164      # compass, up arrow: the hall (4): Duncan
+wait 3500               # the room draws
+checkpoint c22-01-hall
+click left 160 171      # row 2: Duncan IDAHO: “Our stocks of spice are currently 540 kgs.”
+wait 2500               # his line shows
+checkpoint c22-02-d1
+click left 160 80       # view: next line “Yesterday, we only produced 120 kgs of spice…”
+wait 2500               # the line shows
+checkpoint c22-02-d2
+click left 160 80       # view: next line “The Emperor asked for a spice shipment, didn't he?” (his offers are set)
+wait 2500               # the line shows
+checkpoint c22-02-d3
+click left 160 80       # view: next line “Unfortunately, we don't have enough spice in stock…”
+wait 2500               # the line shows
+checkpoint c22-02-d4
+click left 160 80       # view: next line “Why don't you find out why the Fremen troops can't produce more spice…?”
+wait 2500               # the line shows
+checkpoint c22-02-d5
+click left 160 80       # view: next line his offer “We can send him the totality of our stocks… 540 kgs” (ARGUE / ACCEPT / REFUSE)
+wait 2500               # the line shows
+checkpoint c22-02-d6
+click left 160 171      # row 2: ACCEPT: the 540 kg are agreed
+wait 2500               # his answer shows
+checkpoint c22-03-accept
+click left 160 171      # row 2: " COME WITH ME ": Duncan comes along to the COMM room
+wait 2500               # his answer shows
+checkpoint c22-04-comes
+click left 160 179      # row 3: STOP TALKING
+wait 2500               # back to the hall
+checkpoint c22-05-hall
+quit

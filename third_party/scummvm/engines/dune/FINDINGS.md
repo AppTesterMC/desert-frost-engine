@@ -3457,6 +3457,27 @@ its `--help` lists the required files. Individual stores were not directly
 traced, and the observed call rate is specific to this run. The trace did not
 establish input-poll scheduling or match the earlier native run's hidden seed.
 
+## Floppy full-party companion departure
+
+In the retained chapter-22 floppy replay, Duncan accepts COME WITH ME while
+both companion seats are occupied. The original marks him travelling during
+his answer, then on STOP TALKING removes the first seated companion, Stilgar,
+and selects condition 344 for his temporary "I'm staying here" reaction. The
+floppy code stores the evicted character ID plus `0x64` at `ds:23` (A156-A15B)
+and invokes the reaction scan and 100-tick wait (A332-A33E). The previous
+engine removed Stilgar while Duncan's answer was still open and missed the
+reaction. The floppy engine now seats the new companion on close, then scans
+with the departure context; the other editions retain their existing handling.
+
+`scripts/check_floppy_full_party_departure.py` replays the observed sequence
+from a hash-checked, locally supplied original save. It failed before the
+change and passed afterward, checking the event order and selected sentence.
+In a longer replay, the selected dialogue record and sampled party, phase,
+room, shipment and countdown fields matched the retained original save. The
+unpacked saves still differed in 20 bytes, including game time and random
+state. The observed picture timing, other party arrangements, input timing,
+full campaign and other editions are not established by this comparison.
+
 ## Near-palace vision timing observation
 
 Using the same engine-origin period-689 autosave outside the Harkonnen palace,

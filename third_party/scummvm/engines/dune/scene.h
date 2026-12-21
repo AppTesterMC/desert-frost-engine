@@ -590,6 +590,7 @@ private:
 	Conversation::Position _wakeResume; ///< the talk the wake-up line interrupted, to go on after it
 	Conversation::Position _companionResume;
 	bool _talkCompanionWasFollowing = false; ///< the verb installed when entering this NPC's menu
+	bool _seatCompanionOnClose = false; ///< floppy seats a newly following companion on talk close
 	uint32 _idleStart = 0;
 	bool _troopEquipment = false;   ///< the MODIFY EQUIPMENT panel is up (seg000:7cbb)
 	Common::Rect _equipRects[2][7]; ///< hit zones: the troop's items, the place's free ones

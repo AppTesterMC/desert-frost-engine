@@ -4803,6 +4803,11 @@ void GameScreen::companionVerb() {
 			_world.chaniStaysHere(_talkWho); // CD 9548, floppy a00c: the epidemic's cure
 		} else {
 			_world.setTravelling(_talkWho, true);
+			// Floppy A0C5 marks the traveller now; A278/A2CB seats them on close.
+			if (_world.floppy() && !_world.amiga() && !_world.segaCd() && _talkKind == kTalkNormal) {
+				_seatCompanionOnClose = true;
+				return;
+			}
 			// seg000:9673: two at most; a third sends the first home (9556).
 			const int home = _world.addCompanion(_talkWho);
 			if (home >= 0 && (uint)home < 16) {
@@ -4858,6 +4863,7 @@ void GameScreen::startConversation(uint character) {
 }
 
 void GameScreen::openTalk(uint character) {
+	_seatCompanionOnClose = false;
 	_companionResume.valid = false;
 	delete _talkSheet;
 	_talkSheet = nullptr;
@@ -5401,6 +5407,31 @@ void GameScreen::endConversation() {
 	}
 	if (_mode == kTalk && _talkKind == kTalkNormal && _conversation)
 		_world.talkEnded(MIN<uint>(_talkWho, World::kFremenChief)); // 2997 -> 97cf
+	if (_seatCompanionOnClose) {
+		_seatCompanionOnClose = false;
+		const int home = _world.addCompanion(_talkWho);
+		if (home >= 0 && home < 16) {
+			_world.setTravelling(home, false);
+			_world.settleCharacter(home);
+			if (_desert)
+				_world.settleCharacterInDesert(home, _walkLng, _walkLat, _walkFine);
+			_log.line(Common::String::format("Talk: character %d goes home", home));
+			// Floppy A156-A15B stores evicted ID + 0x64 as the reaction
+			// context; A332 calls the scan and waits 100 timer ticks.
+			_state.setB(0x23, (byte)(100 + home));
+			if (roomEntryScan(true)) {
+				// The scan replaces the now-finished talk. Do not tear down a
+				// scene it started synchronously, or a different active mode.
+				if (_mode != kTalk || _talkKind != kTalkNormal || _sceneActive) {
+					_state.setB(0x23, 0);
+					return;
+				}
+				_conversation->finishPending();
+				waitPumping(499);
+			}
+			_state.setB(0x23, 0);
+		}
+	}
 	delete _talkSheet;
 	_talkSheet = nullptr;
 	_talkLines.clear();
