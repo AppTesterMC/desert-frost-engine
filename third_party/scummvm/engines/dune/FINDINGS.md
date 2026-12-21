@@ -3447,6 +3447,16 @@ not isolate the cause or establish natural RNG parity. Run
 Logging may itself affect wall-clock scheduling; matching the observed outputs
 does not prove full-state equivalence.
 
+A later native 2-times reply replay observed 12,124 calls to the floppy
+generator during 404 ms of emulated time, all returning to the `D231` write
+site. The recorded adjacent generator seeds and rolling words agree, and the
+last computed word matches the subsequent condition-143 selector. The writer
+and generator bytes agree with a separate runtime snapshot from the same EXE.
+`scripts/check_floppy_comm_poll_trace.py` checks these retained local artifacts;
+its `--help` lists the required files. Individual stores were not directly
+traced, and the observed call rate is specific to this run. The trace did not
+establish input-poll scheduling or match the earlier native run's hidden seed.
+
 ## Near-palace vision timing observation
 
 Using the same engine-origin period-689 autosave outside the Harkonnen palace,
