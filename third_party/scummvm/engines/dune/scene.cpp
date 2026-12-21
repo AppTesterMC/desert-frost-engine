@@ -40,6 +40,7 @@
 #include "dune/amiga.h"
 #include "dune/book.h"
 #include "dune/debug.h"
+#include "dune/demo.h"
 #include "dune/dialogue.h"
 #include "dune/harness.h"
 #include "dune/hnm.h"
@@ -2408,14 +2409,59 @@ bool GameScreen::pollEvent(Common::Event &event) {
 	return pollDuneEvent(_system, event);
 }
 
+void GameScreen::beginBlockingInput() {
+	if (_blockingInputDepth++ != 0)
+		return;
+	// The native floppy mouse routine compares the current button state with
+	// the state it last sampled. A complete press/release between polls is
+	// not a new click. Old DUNEREC1 files may omit releases; preserve their
+	// existing playback behavior. New recordings store the sampled result.
+	_panelCoalesceMouse = !duneDemoPlayback();
+	_panelStartButtons = duneMouseButtonBits();
+	_panelSawMouse = false;
+}
+
+void GameScreen::endBlockingInput() {
+	if (!_blockingInputDepth || --_blockingInputDepth != 0)
+		return;
+	if (!_panelCoalesceMouse || !_panelSawMouse || _quitRequested)
+		return;
+	Common::Event event = _panelLastMouseEvent;
+	// The current position survives even if a click began and ended while the
+	// game was unable to poll it.
+	event.type = Common::EVENT_MOUSEMOVE;
+	recordDuneDemo(event);
+	_panelDeferredInput.push_back(event);
+	const byte current = duneMouseButtonBits();
+	const byte changed = _panelStartButtons ^ current;
+	if (changed & 1) {
+		event.type = current & 1 ? Common::EVENT_LBUTTONDOWN : Common::EVENT_LBUTTONUP;
+		recordDuneDemo(event);
+		_panelDeferredInput.push_back(event);
+	}
+	if (changed & 2) {
+		event.type = current & 2 ? Common::EVENT_RBUTTONDOWN : Common::EVENT_RBUTTONUP;
+		recordDuneDemo(event);
+		_panelDeferredInput.push_back(event);
+	}
+}
+
 bool GameScreen::waitPanelTransition(uint32 millis) {
 	const uint32 until = _system->getMillis() + millis;
 	do {
 		Common::Event event;
-		while (pollDuneEvent(_system, event)) {
+		while (pollDuneEvent(_system, event, !(_blockingInputDepth && _panelCoalesceMouse))) {
 			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER) {
 				_quitRequested = true;
 				return false;
+			}
+			if (_blockingInputDepth && _panelCoalesceMouse &&
+					(event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
+					 event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
+					 event.type == Common::EVENT_RBUTTONUP)) {
+				_panelLastMouseEvent = event;
+				_panelSawMouse = true;
+				continue;
 			}
 			_panelDeferredInput.push_back(event);
 		}
@@ -2435,8 +2481,24 @@ void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
 	// The room is already composed, but the old command panel remains visible
 	// while the floppy VGA driver folds it into the new one.
 	_system->copyRectToScreen(newFrame.data(), 320, 0, 0, 320, 159);
-	_system->copyRectToScreen(newFrame.data() + 159 * 320, 320, 0, 159, 92, 41);
-	_system->copyRectToScreen(newFrame.data() + 159 * 320 + 228, 320, 228, 159, 92, 41);
+	// Floppy CCA3-CCE3 draws two side-hand steps with a ten-PIT-tick
+	// wait between them. The pending fold closes them first and opens them
+	// afterward (CCE4-CD02).
+	const auto showHands = [this](uint step) {
+		_panel.drawTransitionHands(_surface, step);
+		_system->copyRectToScreen(_surface.getBasePtr(0, 152), _surface.pitch, 0, 152, 92, 48);
+		_system->copyRectToScreen(_surface.getBasePtr(228, 152), _surface.pitch, 228, 152, 92, 48);
+		_system->updateScreen();
+	};
+	const auto waitHands = [this]() {
+		const uint32 due = _system->getMillis() + 50;
+		recordFrame(_system, 50);
+		const uint32 now = _system->getMillis();
+		waitPanelTransition((int32)(due - now) > 0 ? due - now : 0);
+	};
+	showHands(1);
+	waitHands();
+	showHands(2);
 	const uint32 start = _system->getMillis();
 	for (uint n = 0; n < 17 && !_quitRequested; ++n) {
 		floppyPanelFoldFrame(visible.data(), oldFrame.data(), newFrame.data(), 17 - n);
@@ -2447,11 +2509,23 @@ void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
 		const uint32 due = start + (n + 1) * 2000 / 70;
 		recordFrame(_system, (n + 1) * 2000 / 70 - n * 2000 / 70);
 		const uint32 now = _system->getMillis();
-		if ((int32)(due - now) > 0)
-			waitPanelTransition(due - now);
+		waitPanelTransition((int32)(due - now) > 0 ? due - now : 0);
 	}
 	finishFloppyPanelFold(visible.data(), newFrame.data());
 	_system->copyRectToScreen(visible.data() + 159 * 320 + 92, 320, 92, 159, 136, 41);
+	_system->updateScreen();
+	if (!_quitRequested) {
+		showHands(1);
+		waitHands();
+	}
+	// Restore the composed date, companion and compass contents, not only
+	// the open hand sprites (the second native hand step redraws them).
+	for (uint y = 152; y < 200; ++y) {
+		memcpy(_surface.getBasePtr(0, y), newFrame.data() + y * 320, 92);
+		memcpy(_surface.getBasePtr(228, y), newFrame.data() + y * 320 + 228, 92);
+	}
+	_system->copyRectToScreen(_surface.getBasePtr(0, 152), _surface.pitch, 0, 152, 92, 48);
+	_system->copyRectToScreen(_surface.getBasePtr(228, 152), _surface.pitch, 228, 152, 92, 48);
 	_system->updateScreen();
 	_log.line("Panel: floppy fold ends");
 }
@@ -5238,9 +5312,11 @@ void GameScreen::endConversation() {
 	showRoom(_world.room());
 	if (revealFold)
 		_holdPresent = false;
-	if (revealFold && _mode == kRoom && !_sceneActive && !_quitRequested)
+	if (revealFold && _mode == kRoom && !_sceneActive && !_quitRequested) {
+		beginBlockingInput();
 		playFloppyPanelFold(oldFrame);
-	else if (revealFold) {
+		endBlockingInput();
+	} else if (revealFold) {
 		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 		_system->updateScreen();
 	}
@@ -5841,6 +5917,11 @@ void GameScreen::drawBook() {
 }
 
 bool GameScreen::handleEvent(const Common::Event &event) {
+	if (duneDemoPlayback() && ConfMan.hasKey("dune_trace_demo_input") && ConfMan.getBool("dune_trace_demo_input") &&
+			(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP ||
+			 event.type == Common::EVENT_RBUTTONDOWN || event.type == Common::EVENT_RBUTTONUP))
+		_log.line(Common::String::format("DEM delivered mouse: type %u at %d,%d", (uint)event.type,
+				event.mouse.x, event.mouse.y));
 	if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
 		return true;
 	// Floppy d532/d26e-d287 also re-arms the room's idle timer on mouse

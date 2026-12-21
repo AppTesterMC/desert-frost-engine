@@ -39,6 +39,8 @@ void setDuneHarnessLog(StartupLog *log);
 
 /** Whether a real or explicitly scripted mouse button is held outside REC/DEM. */
 bool duneMouseButtonsHeld();
+/** Current explicitly held left/right bits, including while recording. */
+byte duneMouseButtonBits();
 
 /** True when named checkpoint capture is enabled for a desktop run. */
 bool isDuneHarnessRun();
@@ -64,7 +66,7 @@ uint takeDuneHarnessPeriods();
 uint32 duneInputDelay(uint32 now, uint32 maxDelay);
 
 /** Poll real input, or the next due command from dune_input. */
-bool pollDuneEvent(OSystem *system, Common::Event &event);
+bool pollDuneEvent(OSystem *system, Common::Event &event, bool recordMouse = true);
 
 } // namespace Dune
 

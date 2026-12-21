@@ -168,6 +168,14 @@ int Panel::textWidth(const char *text, bool small) const {
 	return width;
 }
 
+void Panel::drawTransitionHands(Graphics::ManagedSurface &surface, uint step) {
+	if (_icons.empty() || step > 2)
+		return;
+	Sprite icons(_system, _icons);
+	icons.drawFrame(step, surface.surfacePtr(), 0, kTop);
+	icons.drawFrame(3 + step, surface.surfacePtr(), 228, kTop);
+}
+
 void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pressedRow, int pressedArrow, uint day) {
 	surface.fillRect(Common::Rect(0, kTop, 320, 200), 0);
 	if (_icons.empty())

@@ -1577,12 +1577,25 @@ one English floppy route and emulator configuration.
 
 The engine now renders the floppy's blocking panel fold when a normal
 conversation returns to an ordinary room, and defers input received during
-that fold. Other fold callers, shipment and scripted transitions are not yet
-ported. Fourteen captured original frames match the fold renderer pixel for
+that fold. For the observed open-hand state, the two side sprites close in two
+steps before the fold and reopen afterward, with the original ten-tick wait
+between each pair of steps. Other starting hand states, fold callers, shipment
+and scripted transitions are not yet ported. Fourteen captured original frames match the fold renderer pixel for
 pixel in the panel region, and a chapter-17 replay matches several original
 fold steps after conversion to six-bit VGA colours. The replay confirms that
-a release received during the fold is delivered afterward; a separate test
-checks that a click received during the fold opens the map exactly once.
+a release received during the fold is delivered afterward. A subsequent
+original floppy test found that, when the same button was down at fold entry,
+a second click during the fold was not delivered, whether it ended during
+the fold or remained held until afterward. A fresh click after the fold opened
+the map. In a separate test starting with the button up, a new press begun
+during the fold and held afterward opened the map. The
+engine now compares the last sampled and current left/right button states
+across the blocking transition. This replaces the earlier FIFO replay of
+every mouse edge, which was incorrect for that observed case. New engine REC
+files store the sampled result, while existing DUNEREC1 playback retains its
+previous event interpretation. Long-held input still does not refresh the
+vision idle timer in REC/DEM as it does in ordinary floppy play; that separate
+compatibility gap remains open.
 `scripts/check_floppy_panel_fold_campaign.sh` reruns the chapter replay when
 given the retained original frames and the matching chapter-16 saves through
 `DUNE_ORIGINAL_PANEL_FRAMES` and `DUNE_CHAPTER16_SAVES`.

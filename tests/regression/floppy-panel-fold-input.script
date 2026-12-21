@@ -1,4 +1,4 @@
-# Close Leto's opening talk, then click the map while the fold is running.
+# Close Leto's opening talk, click the map during the fold, then click again.
 wait 500
 click left 160 171
 wait 800
@@ -14,5 +14,8 @@ button-down left 160 163
 wait 80
 button-up left 160 163
 wait 1200
-checkpoint panel-fold-queued-map
+checkpoint panel-fold-ignored-click
+click left 160 163
+wait 1000
+checkpoint panel-fold-fresh-click
 quit

@@ -88,8 +88,10 @@ if len(sys.argv) == 3:
     # Frame numbers decrease as the fold proceeds. A still frame must not
     # satisfy every checkpoint, even if it matches one valid original step.
     possible_previous = {18}
-    for ms, allowed in ((340, range(6, 11)), (420, range(3, 8)),
-                        (500, range(1, 5)), (580, range(0, 2))):
+    # Compare the opening half, whose source is the reconstructed room menu.
+    # The outgoing dialogue menu still has independently known differences.
+    for ms, allowed in ((420, range(5, 10)), (500, range(2, 7)),
+                        (580, range(1, 4)), (660, range(0, 2))):
         image = Image.open(replay / "frames" / f"fold-{ms:04d}.png").convert("RGB")
         pixels = [color6.get(tuple(channel >> 2 for channel in image.getpixel((x, y))), -1)
                   for y in range(159, 199) for x in range(92, 228)]

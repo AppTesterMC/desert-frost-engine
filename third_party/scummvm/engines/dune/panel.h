@@ -124,6 +124,8 @@ public:
 	void setCompassBlank(bool blank) { _navMode = blank ? kNavBlank : kNavRoom; }
 	void draw(Graphics::ManagedSurface &surface, const bool exits[4], int pressedRow = -1, int pressedArrow = -1,
 			  uint day = 1);
+	/** Draw the original's two side-panel hand sprites at step 0, 1 or 2. */
+	void drawTransitionHands(Graphics::ManagedSurface &surface, uint step);
 	/** The period of the day (0-15) for the sun and moon in the book's window (seg000:1a34). */
 	void setTimeOfDay(uint period) { _period = period & 15; }
 

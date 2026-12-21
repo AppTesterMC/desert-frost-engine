@@ -676,9 +676,16 @@ private:
 	uint32 roomSpiralMillis(uint steps, uint refreshRemainder = 0) const;
 	void dissolveSietchExit(uint32 clickTime);
 	bool waitPumping(uint32 millis, bool interruptible = false);
+	void beginBlockingInput();
+	void endBlockingInput();
 	bool waitPanelTransition(uint32 millis);
 	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
 	Common::Array<Common::Event> _panelDeferredInput;
+	Common::Event _panelLastMouseEvent;
+	uint _blockingInputDepth = 0;
+	byte _panelStartButtons = 0;
+	bool _panelSawMouse = false;
+	bool _panelCoalesceMouse = false;
 	uint _lastProbeStep = 0xffff; ///< the CD flight's probe, logged once a step
 	bool _waitingBlend = false; ///< the WAIT verbs blend even in a capture run
 	bool _holdPresent = false;  ///< drawRoom composes without showing

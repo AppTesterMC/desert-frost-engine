@@ -85,6 +85,7 @@ struct HarnessState {
 
 HarnessState g_harness;
 byte g_heldMouseButtons = 0;
+byte g_physicalMouseButtons = 0;
 
 bool checkpointing() {
 	if (g_harness.output.empty() && ConfMan.hasKey("dune_checkpoint_dir"))
@@ -312,12 +313,16 @@ void captureDuneCheckpoint(OSystem *system, const Common::String &name) {
 
 void setDuneHarnessLog(StartupLog *log) {
 	if (log && !g_harness.log) g_harness = HarnessState();
-	if (!log || !g_harness.log) g_heldMouseButtons = 0;
+	if (!log || !g_harness.log) g_heldMouseButtons = g_physicalMouseButtons = 0;
 	g_harness.log = log;
 }
 
 bool duneMouseButtonsHeld() {
 	return !duneDemoActive() && g_heldMouseButtons != 0;
+}
+
+byte duneMouseButtonBits() {
+	return g_physicalMouseButtons;
 }
 
 uint takeDuneHarnessPeriods() {
@@ -363,7 +368,7 @@ static bool pollInput(OSystem *system, Common::Event &event) {
 	return system->getEventManager()->pollEvent(event);
 }
 
-bool pollDuneEvent(OSystem *system, Common::Event &event) {
+bool pollDuneEvent(OSystem *system, Common::Event &event, bool recordMouse) {
 	if (duneDemoPlayback()) {
 		// Real input cannot disturb playback. Quit and Escape remain usable.
 		while (system->getEventManager()->pollEvent(event)) {
@@ -378,6 +383,16 @@ bool pollDuneEvent(OSystem *system, Common::Event &event) {
 	}
 	recordDuneDemo(Common::Event());
 	if (!pollInput(system, event)) return false;
+	if (!g_harness.legacyClick) {
+		switch (event.type) {
+		case Common::EVENT_LBUTTONDOWN: g_physicalMouseButtons |= 1; break;
+		case Common::EVENT_LBUTTONUP: g_physicalMouseButtons &= ~1; break;
+		case Common::EVENT_RBUTTONDOWN: g_physicalMouseButtons |= 2; break;
+		case Common::EVENT_RBUTTONUP: g_physicalMouseButtons &= ~2; break;
+		case Common::EVENT_INPUT_CHANGED: g_physicalMouseButtons = 0; break;
+		default: break;
+		}
+	}
 	// Legacy scripted clicks have always been single down events. Treat them
 	// as momentary so they cannot leave a button held indefinitely. Explicit
 	// edges and real input retain their state even when a transition consumes
@@ -397,7 +412,10 @@ bool pollDuneEvent(OSystem *system, Common::Event &event) {
 		recordDuneDemo(event);
 		return true;
 	}
-	recordDuneDemo(event);
+	if (recordMouse || (event.type != Common::EVENT_MOUSEMOVE && event.type != Common::EVENT_LBUTTONDOWN &&
+			event.type != Common::EVENT_LBUTTONUP && event.type != Common::EVENT_RBUTTONDOWN &&
+			event.type != Common::EVENT_RBUTTONUP))
+		recordDuneDemo(event);
 	return true;
 }
 
