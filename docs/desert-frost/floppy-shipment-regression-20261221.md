@@ -38,6 +38,14 @@ room. Other editions keep their existing gate.
   successful second physical re-entry or every load-to-COMM state. A search of
   454 retained native-labelled saves found no matching outside-COMM state
   with Duncan inside and the agreement still nonzero.
+- A separate constructed save copied the original's pre-shipment COMM
+  checkpoint into both hosts. After direct load and waiting, neither shipped;
+  room, stock, agreement, spent spice, illness date and game time matched in
+  the two menu saves. Their complete saved blocks differed in six bytes.
+  `scripts/check_floppy_comm_load_pair.py` checks this retained pair. The
+  input is constructed, host input timing and runtime RNG are not matched,
+  and native save freshness is inferred from the changed slot and completed
+  script, not a DOS file-write trace. This is one load state, not all loads.
 
 ## Reproducing the checks
 
