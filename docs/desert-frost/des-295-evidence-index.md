@@ -69,22 +69,88 @@ unverified. The previously listed full-ledger files and associated build and
 verification scripts were not found in this repository checkout and are not
 available as published evidence here.
 
+- [Floppy condition witness index](condition-witness-manifest.md) and
+  [witness manifest script](../../scripts/dune_condition_witness_manifest.py)
+  (commit 92c4d64) index retained historical DOS floppy selector, text and
+  scene-action evidence by trial. The script prints a JSON report without
+  modifying the parity ledger or any verification status. The evidence root,
+  game files, and generated report are local-only and not part of this
+  repository; supply `--evidence-root` with the local path. Constructed
+  witnesses, partial or normalised state comparisons, missing original resource
+  hashes, and missing full-state and RNG equivalence are explicit limits.
+  Matching case numbers and hashes do not prove a natural campaign reaches the
+  state or that all persistent state agrees. The self-contained regression
+  checks do not require private files:
+  `python3 tests/regression/test_dune_condition_witness_manifest.py`.
+- **Condition 427 (English DOS floppy, partial, local-only evidence):** after
+  a 1.5-times shipment, original and engine loaded identical copies of the
+  original post-shipment save. Both selected condition 427 at physical offset
+  3100. The native dialogue record encodes action 0; no separate native action
+  callback was traced. Screenshots visually show the same acknowledgment, but
+  the automated verifier does not compare the full displayed text. The
+  selected said-bit record, message records and checked shipment fields match.
+  Runner-recorded prelaunch and postrun manifests bind the retained reply
+  artifacts and support save freshness; they are not a DOS-level file-write
+  trace. The earlier dispatch lacks a retained prelaunch manifest. The original
+  saved pending room action `DS:0x23` as 6, the engine as 5, and their unpacked
+  DS portions differ at eight bytes. The engine binary source revision and
+  dirty state were not captured at copy time. The preceding dispatch runs
+  differed by one game period and 10 kg of stock; the reply comparison used
+  the shared original post-shipment save. This is one true outcome, not
+  full condition parity: other outcomes, editions, input and RNG timing,
+  resource continuity and full persistent-state equivalence remain unverified.
+- **Condition 426 (English DOS floppy, partial, local-only evidence):** after
+  a double-demand shipment, both programs loaded the same original
+  post-shipment save and selected condition 426 at offset 3096. The native
+  record encodes action 0 without a traced action callback, and screenshots
+  visually show the corresponding acknowledgment; displayed text was not
+  compared automatically. The same-input original continuation selected
+  condition 143 true and did not reach a successful save, while the engine
+  returned to the room and saved. A **separate** original replay with an extra
+  click selected condition 143 false and saved; it was not a dismissal of the
+  interruption or an identical-input comparison. Further separate attempts
+  also selected 143 false. Checked save fields and the selected said bit match
+  in the saved continuations, but those continuations use different inputs;
+  the original saved `DS:0x23` as 6 and the engine as 5, with eight differing
+  DS bytes. The reasons and full parity are unverified. Runner-recorded
+  manifests support freshness without a DOS file-write trace; source revision,
+  input and RNG timing, other outcomes and editions remain unverified. The
+  earlier dispatch runs also differed by one period and 10 kg of stock.
+
 ## Original comparisons and ecology
 
 - [Floppy on-foot desert view-click check](../../scripts/check_floppy_desert_viewport.sh)
   compares a focused engine replay with retained original observations; it
   requires the separately supplied original save and does not prove a full
-  shipment campaign.
+  shipment campaign. Original observation (commit dbcc5a9, English DOS floppy,
+  one on-foot scene after the eighth shipment): sampled view-panel clicks at
+  coordinates (159,69), (25,69), (285,69) and (175,100) left location fields
+  unchanged; compass UP then entered the palace. These are sampled points in
+  one scene only, not proof for every view position, landing, worm, or
+  edition. The original host generates physical press/release events; the
+  engine harness uses its legacy momentary click for this comparison.
 - [Floppy panel-fold comparison](../../scripts/check_floppy_panel_fold.py),
   [campaign comparison](../../scripts/check_floppy_panel_fold_campaign.sh),
   [input test](../../scripts/check_floppy_panel_input.sh), and
   [REC/DEM input test](../../scripts/check_floppy_panel_rec_dem.sh) provide
   focused checks. Some comparisons require separately supplied original-game
   captures and saves. They do not prove complete campaign parity.
-- [Vision RNG test](../../scripts/check_floppy_vision_rng.sh) and
+- [Vision glance check](../../scripts/check_floppy_vision_glance.sh),
+  [mosaic comparison](../../scripts/check_floppy_vision_mosaic.py),
+  [Vision RNG test](../../scripts/check_floppy_vision_rng.sh), and
   [idle input test](../../scripts/check_floppy_vision_input_idle.sh) cover
-  specific engine scenarios; see their inputs and logs before drawing broader
-  conclusions.
+  vision-related engine scenarios; see their inputs and logs before drawing
+  broader conclusions. Original observation (commit 9fc8192, English DOS
+  floppy, one chapter-17 scene): an absent vision sender caused repeated
+  raster-ordered 2-by-2 mosaic stamps before the dream; a later window used
+  2-by-2 and 4-by-4 stamps. Fifteen retained fine-mosaic screenshots agree
+  with the reconstructed stamp geometry outside the cursor region, with two
+  pixels uncertain in one capture taken while the original was writing a
+  block. The 4-by-4 geometry has synthetic coverage only, with no direct
+  native-frame match. The pacing figure (approximately 6.2/6.6 ms) reflects
+  one 12 MIPS DOSBox-X capture, not a constant. REC/DEM sessions retain their
+  prior timing; night-battle behavior and fully matched long-campaign timing
+  remain unverified.
 - [Ecology route check](../../scripts/check_ecology_route.sh) and
   [ecology ending check](../../scripts/check_ecology_win.sh) are engine test
   entry points. They do not establish naturally grown maximum planet coverage
@@ -98,5 +164,5 @@ private filesystem paths as portable repository links. Preserve existing source
 notes and distinguish measured results from proposed or unverified behavior.
 Coordinate updates with the engineering work in progress.
 
-Last reviewed: 2026-12-21. Coverage and evidence status may change as work
-continues.
+Last reviewed: 2026-12-21 (DES-296 follow-up). Coverage and evidence status
+may change as work continues.
