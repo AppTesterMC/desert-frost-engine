@@ -46,6 +46,7 @@
 #include "dune/intro.h"
 #include "dune/music.h"
 #include "dune/palace.h"
+#include "dune/panel_transition.h"
 #include "dune/resource.h"
 #include "dune/room.h"
 #include "dune/saves.h"
@@ -2394,6 +2395,65 @@ bool GameScreen::waitPumping(uint32 millis, bool interruptible) {
 		_system->delayMillis(MIN<uint32>(until - now, 5));
 	} while (true);
 	return false;
+}
+
+bool GameScreen::pollEvent(Common::Event &event) {
+	if (!_panelDeferredInput.empty()) {
+		event = _panelDeferredInput[0];
+		_panelDeferredInput.remove_at(0);
+		if (event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONUP)
+			_log.line("Panel: deferred mouse release delivered");
+		return true;
+	}
+	return pollDuneEvent(_system, event);
+}
+
+bool GameScreen::waitPanelTransition(uint32 millis) {
+	const uint32 until = _system->getMillis() + millis;
+	do {
+		Common::Event event;
+		while (pollDuneEvent(_system, event)) {
+			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER) {
+				_quitRequested = true;
+				return false;
+			}
+			_panelDeferredInput.push_back(event);
+		}
+		const uint32 now = _system->getMillis();
+		if ((int32)(until - now) <= 0)
+			break;
+		_system->delayMillis(MIN<uint32>(until - now, 5));
+	} while (true);
+	return true;
+}
+
+void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
+	_log.line("Panel: floppy fold begins");
+	Common::Array<byte> newFrame(320 * 200), visible(oldFrame);
+	for (uint y = 0; y < 200; ++y)
+		memcpy(newFrame.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	// The room is already composed, but the old command panel remains visible
+	// while the floppy VGA driver folds it into the new one.
+	_system->copyRectToScreen(newFrame.data(), 320, 0, 0, 320, 159);
+	_system->copyRectToScreen(newFrame.data() + 159 * 320, 320, 0, 159, 92, 41);
+	_system->copyRectToScreen(newFrame.data() + 159 * 320 + 228, 320, 228, 159, 92, 41);
+	const uint32 start = _system->getMillis();
+	for (uint n = 0; n < 17 && !_quitRequested; ++n) {
+		floppyPanelFoldFrame(visible.data(), oldFrame.data(), newFrame.data(), 17 - n);
+		_system->copyRectToScreen(visible.data() + 159 * 320 + 92, 320, 92, 159, 136, 41);
+		_system->updateScreen();
+		// Floppy effect 0x14 waits at least five PIT ticks and then the VGA
+		// retrace per step. The captured 70 Hz driver uses two retraces.
+		const uint32 due = start + (n + 1) * 2000 / 70;
+		recordFrame(_system, (n + 1) * 2000 / 70 - n * 2000 / 70);
+		const uint32 now = _system->getMillis();
+		if ((int32)(due - now) > 0)
+			waitPanelTransition(due - now);
+	}
+	finishFloppyPanelFold(visible.data(), newFrame.data());
+	_system->copyRectToScreen(visible.data() + 159 * 320 + 92, 320, 92, 159, 136, 41);
+	_system->updateScreen();
+	_log.line("Panel: floppy fold ends");
 }
 
 byte GameScreen::defaultVoiceMode() const {
@@ -5115,6 +5175,15 @@ void GameScreen::endConversation() {
 		return;
 	}
 	_wakeResume.valid = false;
+	const bool foldPanel = _mode == kTalk && _talkKind == kTalkNormal && !_desert && !_sceneActive &&
+			!_pendingEnding && !_holdPresent && _world.floppy() && !_world.amiga() && !_world.segaCd() &&
+			_state.b(GameState::kHeadIndex) >= Panel::kHeadFacing && !isFastCapture() && !isDumpRun();
+	Common::Array<byte> oldFrame;
+	if (foldPanel) {
+		oldFrame.resize(320 * 200);
+		for (uint y = 0; y < 200; ++y)
+			memcpy(oldFrame.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	}
 	if (_mode == kTalk && _talkKind == kTalkNormal && _conversation)
 		_world.talkEnded(MIN<uint>(_talkWho, World::kFremenChief)); // 2997 -> 97cf
 	delete _talkSheet;
@@ -5161,7 +5230,20 @@ void GameScreen::endConversation() {
 	// The room is drawn again, and init_room_persons stages a village's
 	// smugglers again: no offer, a new first item (seg000:3166, 2318).
 	stageVillageSmugglers();
+	// The shipment has its own blocking sequence and is not yet a tested
+	// caller of this fold. Preserve its existing presentation until compared.
+	const bool revealFold = foldPanel && !_world.shipmentReady();
+	if (revealFold)
+		_holdPresent = true;
 	showRoom(_world.room());
+	if (revealFold)
+		_holdPresent = false;
+	if (revealFold && _mode == kRoom && !_sceneActive && !_quitRequested)
+		playFloppyPanelFold(oldFrame);
+	else if (revealFold) {
+		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
+		_system->updateScreen();
+	}
 }
 int GameScreen::personAt(int x, int y) const {
 	const Common::Array<byte> &sheet = _panel.characterSheet();

@@ -1575,13 +1575,25 @@ loading, conversations, travel and troop orders. The panel effect is
 therefore not specific to this one dialogue. This trace is still limited to
 one English floppy route and emulator configuration.
 
-The engine currently presents the dream too early at this checkpoint, even
-after the mouse-edge and held-button idle fixes. It does not yet implement
-these idle-glance effects or the original's processing of input during them.
-Those effects and their interaction with the pending panel transition need
-separate original-versus-engine tests; neither a fixed delay nor this single
-trace proves full vision timing parity. The local observation and its limits
-are recorded in `notes/temp/des33-condition-parity/observed-routes/ch17-vision-dec11/transition-observation-20261221.md`.
+The engine now renders the floppy's blocking panel fold when a normal
+conversation returns to an ordinary room, and defers input received during
+that fold. Other fold callers, shipment and scripted transitions are not yet
+ported. Fourteen captured original frames match the fold renderer pixel for
+pixel in the panel region, and a chapter-17 replay matches several original
+fold steps after conversion to six-bit VGA colours. The replay confirms that
+a release received during the fold is delivered afterward; a separate test
+checks that a click received during the fold opens the map exactly once.
+`scripts/check_floppy_panel_fold_campaign.sh` reruns the chapter replay when
+given the retained original frames and the matching chapter-16 saves through
+`DUNE_ORIGINAL_PANEL_FRAMES` and `DUNE_CHAPTER16_SAVES`.
+
+The engine still presents the dream too early at this checkpoint. It does not
+yet implement the idle-glance effects or the original's processing of input
+during them. Those effects and their interaction with the pending panel
+transition need separate original-versus-engine tests; neither a fixed delay
+nor this single trace proves full vision timing parity. The local observation
+and its limits are recorded in
+`notes/temp/des33-condition-parity/observed-routes/ch17-vision-dec11/transition-observation-20261221.md`.
 
 | Step | CD seg000 (`present_vision_dream`, `2bd2`) | Floppy (`2eba`) |
 | --- | --- | --- |

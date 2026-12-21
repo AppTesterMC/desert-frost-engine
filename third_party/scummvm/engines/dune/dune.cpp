@@ -250,7 +250,7 @@ Common::Error DuneEngine::run() {
 	while (!shouldQuit() && !screen.quitRequested()) {
 		const Common::Point cursor = _eventMan->getMousePos();
 		debugSetCursor(cursor.x, cursor.y);
-		while (pollDuneEvent(_system, event)) {
+		while (screen.pollEvent(event)) {
 			if (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
 					event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
 					event.type == Common::EVENT_RBUTTONUP)

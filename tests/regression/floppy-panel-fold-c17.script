@@ -1,0 +1,125 @@
+# Real-time chapter-17 replay: requires the captured chapter-16 save in Log 1.
+# The 80 ms landing wait is measured from that original replay; it is not a
+# general-purpose flight-control rule. The explicit down/up edges exercise
+# input deferred through the floppy panel fold.
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch17-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch17-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint ch17-00-room
+# Chapter 17 (day 4): Gurney to the Fremen (phase 0x30: he stays to train an
+# army troop), with a short hop: troop 4 at Habbanya-Timin, south-east of the
+# palace, is hired for the army. From the COMM room: down 12 -> right 2 -> up 7 -> right 11 -> down 6, the armoury, where Gurney is.
+#
+# Comments after '#' on a command line say what a click hits and what a
+# wait lets finish (the host and the engine's harness both ignore them).
+click left 275 189      # compass, down arrow: the walkway (12)
+wait 3000               # the room draws
+click left 291 176      # compass, right arrow: the equipment room (2)
+wait 3000               # the room draws
+click left 275 164      # compass, up arrow: the corridor (7)
+wait 3000               # the room draws
+click left 291 176      # compass, right arrow: room 11
+wait 3000               # the room draws
+click left 275 189      # compass, down arrow: the armoury (6): Gurney
+wait 3500               # the room draws
+checkpoint c17-01-armoury
+click left 160 171      # row 2: Gurney HALLECK: talk
+wait 2500               # his line shows
+checkpoint c17-02-gurney
+click left 160 171      # row 2: " COME WITH ME "
+wait 2500               # his answer shows
+checkpoint c17-03-comes
+click left 160 179      # row 3: STOP TALKING
+wait 2500               # back to the armoury
+checkpoint c17-04-armoury
+click left 275 164      # compass, up arrow: room 11
+wait 3000               # the room draws
+click left 258 177      # compass, left arrow: the corridor (7)
+wait 3000               # the room draws
+click left 275 189      # compass, down arrow: the equipment room (2)
+wait 3000               # the room draws
+click left 275 189      # compass, down arrow: the palace front (1)
+wait 3500               # the front draws
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 3000               # the cockpit opens
+move 187 115            # the pointer over Habbanya-Timin (south-east of the palace; its troop 4 is not yet hired)
+wait 1000               # the name shows
+checkpoint c17-05-target
+click left 187 115      # cockpit map: Habbanya-Timin (place 22), a short hop (the long Ergsun-Tabr flight cost 8 slots: ch17-ergsun.script)
+wait 8000               # the take-off and 8 s of flight
+click left 160 163      # row 1: SKIP TO DESTINATION
+wait 80 # matched original precondition: waitds 0x114e w == 0x368 120000
+wait 4000               # the exterior draws
+checkpoint c17-06-habbanya-timin
+click left 275 164      # compass, up arrow: into the sietch
+wait 3500               # the room draws
+checkpoint c17-07-inside
+click left 160 171      # row 2: " RALLY ME ": the chief's answer (the troop works for Paul)
+wait 2500               # his answer shows
+checkpoint c17-08-rally
+click left 160 80       # view: next line (“...”)
+wait 2500               # the line shows
+checkpoint c17-09
+click left 160 171      # row 2: GIVE ORDERS TO TROOP: the troop popup over the map
+wait 3000               # the popup
+checkpoint c17-10-orders
+click left 160 171      # row 2: SELECT TROOP OCCUPATION
+wait 2500               # the specialities
+checkpoint c17-11
+click left 160 171      # row 2: SPECIALIZE IN ARMY: “Ahh! There is nothing like a good training...”
+wait 2500               # the answer
+click left 160 195      # row 5: NO MORE ORDERS: back to the chief's room
+wait 2500               # the room draws
+wait 2500               # the map menu
+checkpoint c17-13
+click left 160 179      # row 3: Gurney HALLECK: talk
+wait 2500               # his line shows
+checkpoint c17-14-gurney
+click left 160 171      # row 2: " STAY HERE ": “Good! I'm going to try to teach these Fremen the handling of arms” (phase 0x30)
+wait 2500               # his answer shows
+checkpoint c17-15-stays
+click left 160 80       # view: next line (the Krys lesson) or closes
+wait 2500               # the line shows
+checkpoint c17-16
+move 160 80
+wait 30
+button-down left 160 80
+wait 90
+button-up left 160 80
+wait 80
+checkpoint fold-0200
+wait 60
+checkpoint fold-0260
+wait 80
+checkpoint fold-0340
+wait 80
+checkpoint fold-0420
+wait 80
+checkpoint fold-0500
+wait 80
+checkpoint fold-0580
+wait 80
+checkpoint fold-0660
+wait 90
+checkpoint fold-0750
+wait 750
+checkpoint fold-1500
+wait 2000
+checkpoint fold-3500
+checkpoint c17-17
+click left 160 80       # view: next line or closes
+wait 2500               # the line shows
+checkpoint c17-18
+quit

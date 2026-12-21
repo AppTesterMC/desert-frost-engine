@@ -26,6 +26,7 @@
 #define ENGINES_DUNE_SCENE_H
 
 #include "common/array.h"
+#include "common/events.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -39,11 +40,6 @@
 #include "dune/world.h"
 
 class OSystem;
-
-namespace Common {
-struct Event;
-}
-
 namespace Dune {
 
 class Book;
@@ -209,6 +205,8 @@ public:
 
 	/** @return true when the engine should return to the launcher */
 	bool handleEvent(const Common::Event &event);
+	/** Deliver input held while an original-style blocking transition ran. */
+	bool pollEvent(Common::Event &event);
 
 	World &world() { return _world; }
 
@@ -678,6 +676,9 @@ private:
 	uint32 roomSpiralMillis(uint steps, uint refreshRemainder = 0) const;
 	void dissolveSietchExit(uint32 clickTime);
 	bool waitPumping(uint32 millis, bool interruptible = false);
+	bool waitPanelTransition(uint32 millis);
+	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
+	Common::Array<Common::Event> _panelDeferredInput;
 	uint _lastProbeStep = 0xffff; ///< the CD flight's probe, logged once a step
 	bool _waitingBlend = false; ///< the WAIT verbs blend even in a capture run
 	bool _holdPresent = false;  ///< drawRoom composes without showing
