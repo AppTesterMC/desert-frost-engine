@@ -5564,8 +5564,9 @@ void GameScreen::startTalkAnimation() {
 
 void GameScreen::update() {
 	// The clock runs in real time as the executable's does: a period per
-	// 12000 ticks of its 200.3 Hz timer (seg000:ef6a), stopped while a
-	// dialogue, the book or a menu holds the game (game_suspend_count).
+	// 12000 ticks of its 200.3 Hz timer (seg000:ef6a). The observed floppy
+	// normal room conversations keep their countdown running; do not infer the
+	// same for scripted scenes, visions, game menus or other editions.
 	// Never in dump or harness runs, whose pictures must not depend on time.
 	if (const uint periods = takeDuneHarnessPeriods()) {
 		_log.line(Common::String::format("Harness: %u periods pass", periods));
@@ -5597,10 +5598,22 @@ void GameScreen::update() {
 				_system->updateScreen();
 			}
 		}
-		if (!_clockStart || (_mode != kRoom && _mode != kMap))
+		// The original's Duncan stock offer also runs the timer with its
+		// ARGUE/ACCEPT/REFUSE menu open; other bargaining is unverified.
+		const bool floppyRoomTalk = _world.floppy() && !_world.amiga() && !_world.segaCd() &&
+				_mode == kTalk && _talkKind == kTalkNormal && (!_talkBargain || _talkWho == 3) && !_pendingWakeUp &&
+				!_cockpit && !_cabinView && !_sceneActive && !_visionDream && !_ending &&
+				_menu == kMenuNone && !duneDemoActive() &&
+				!(_talkWho >= World::kFremenChief && _troopFromMap);
+		if (!_clockStart || (_mode != kRoom && _mode != kMap && !floppyRoomTalk))
 			_clockStart = now;
-		else if (now - _clockStart >= World::kPeriodMillis)
+		else if (now - _clockStart >= World::kPeriodMillis) {
+			const Mode before = _mode;
+			const bool wasEnding = _ending, wasBattle = _battle;
 			passTime(1);
+			if (floppyRoomTalk && (_quitRequested || _mode != before || _ending != wasEnding || _battle != wasBattle))
+				return;
+		}
 		checkIdle(now);
 		now = _system->getMillis(); // the floppy glance can block for several ticks
 		updateCockpit(now);
