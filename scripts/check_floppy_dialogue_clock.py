@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 
 from PIL import Image
+from dune_clock_provenance import verify_observer
 
 SEED_SHA = '93fde865987e7d90fc6701d3cba6c716f7747970609830ce0c38e4eab32b86ef'
 SCRIPT_SHA = '93d0a4b8bde4f8635b2d84a91a715977c0b0bccc79d068898777eb0b8bfff068'
@@ -32,16 +33,21 @@ def main():
     ap.add_argument('--run', type=Path, required=True)
     ap.add_argument('--engine-probe', type=Path, required=True,
                     help='retained private observer binary used by the run')
+    ap.add_argument('--allow-missing-result', action='store_true',
+                    help='permit a historical baseline without a saved process result')
     ap.add_argument('--require-engine-state', action='store_true',
                     help='also compare the selected persistent state at both checkpoints')
     a = ap.parse_args()
     run = a.run.resolve(strict=True)
     probe = a.engine_probe.resolve(strict=True)
     meta = json.loads((run / 'prelaunch.json').read_text())
-    observer = json.loads((probe.parent / 'provenance.json').read_text())
-    if sha(probe) != meta['engine_probe_sha256'] or sha(probe) != observer['probe_sha256']:
-        ap.error('observer binary differs from run or build provenance')
+    try:
+        verify_observer(probe, meta['engine_probe_sha256'])
+    except ValueError as exc:
+        ap.error(str(exc))
     result_path = run / 'result.json'
+    if not result_path.exists() and not a.allow_missing_result:
+        ap.error('run has no recorded process result; use --allow-missing-result only for historical evidence')
     if result_path.exists():
         result = json.loads(result_path.read_text())
         if result.get('exit_code') != 0 or result.get('binary_sha256_after') != sha(probe):
