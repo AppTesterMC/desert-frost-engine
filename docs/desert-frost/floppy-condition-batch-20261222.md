@@ -27,6 +27,16 @@ The local evidence root is
 captured memory, trace and `prelaunch.json`/`result.json` hashes, plus the
 exploratory adapter output. Original game data, saves, memory snapshots and
 compiled binaries are not included in the repository.
+The [batch verifier](../../scripts/check_floppy_condition_batch.py) checks
+the retained manifests, trace, observer inputs and snapshot hashes:
+
+```sh
+python3 scripts/check_floppy_condition_batch.py --evidence-root "$DUNE_CONDITION_BATCH"
+```
+
+The process exit was recorded after the run; it is not an independently
+monitored prelaunch-to-exit manifest. A verifier pass confirms this retained
+original capture, not an engine comparison.
 
 ## Prepare the observer
 
