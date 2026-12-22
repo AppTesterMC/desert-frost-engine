@@ -115,6 +115,7 @@ byte World::battleForces(uint index, uint &h, uint &f) {
 	// seg000:33be: the strength of the live troops on each side, stored for
 	// the dialogue conditions (ds:94, ds:96, ds:9c).
 	h = f = 0;
+	uint16 bits10 = 0, bits12 = 0;
 	Common::Array<uint> ids;
 	troopsAt(index, ids);
 	for (uint i = 0; i < ids.size(); ++i) {
@@ -122,8 +123,16 @@ byte World::battleForces(uint index, uint &h, uint &f) {
 		if (!live(t))
 			continue;
 		(harkonnen(t) ? h : f) += troopStrength(ids[i]);
+		if (!harkonnen(t) && !amiga() && !segaCd()) {
+			bits10 |= READ_LE_UINT16(t + 0x10);
+			bits12 |= READ_LE_UINT16(t + 0x12);
+		}
 	}
 	const byte b = battleBalance(h, f);
+	if (!amiga() && !segaCd()) {
+		_state.setW(0x5c, bits10);
+		_state.setW(0x5e, bits12);
+	}
 	_state.setW(0x94, (uint16)h);
 	_state.setW(0x96, (uint16)f);
 	_state.setB(0x9c, b);

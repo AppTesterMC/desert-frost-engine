@@ -60,3 +60,43 @@ other editions, complete persistent state or visual presentation. Original
 `MASSIVE ATTACK` calls the force routine, but no paired natural battle has yet
 shown a later dialogue consuming the changed flag. Those remain separate
 evidence gates.
+
+## Staged floppy massive-attack caller
+
+The original floppy caller was also run from CS:807B to CS:80C6 using the
+four staged flag cases. A private engine fixture called `massiveAttack` on
+the corresponding staged state. The original, baseline engine and private
+candidate each report `speech`, prior `ds:5e`, resulting `ds:5c`, resulting
+`ds:5e`, Harkonnen strength and Fremen strength. The baseline disagrees in
+both crossed cases; the private DOS-guarded candidate matches the original
+on all four rows. The candidate guards the flag writes with
+`!amiga() && !segaCd()`.
+
+The tested candidate's `battle.cpp` is now the implementation in this
+repository. Its source SHA-256 is
+`2363bc3ad3038f09a4946dfa5bb2846bd58933e51e01e0b5f5a83b659c66df82`.
+The guard also applies to any DOS demo that might be registered in the future;
+no DOS demo is currently registered by the engine's detector and demo behavior
+has not been compared with an original.
+
+The compared state has no Harkonnen troop and a Fremen troop that is not
+attacking. It tests the caller's flag refresh, not an actual fighting round,
+dialogue selection, a full campaign or complete persistent state. The
+guarded candidate's CD caller, DOS demo, Amiga and Sega CD remain unverified.
+An initial private probe rebuilt a retained scene with current headers. A
+subsequent private A/B rebuilt both the baseline and candidate `battle.cpp`
+and the fixture-instrumented scene from the recorded integration revision,
+and reproduced the same four rows. Both links used an identical retained
+archive for all other members; those members were checked unchanged but were
+not independently rebuilt from that revision. This is not a clean full
+production build.
+
+The run, original checkpoint and local hash records are retained under
+`~/Cryogenic-local/.local/battle-condition-flags-k7__51or/`. The private
+`verify-massive-guard.py` checks the recorded binary, fixture, saved-state
+input, original code and output hashes and verifies the battle and scene
+objects within the recorded archive. These checks detect changes to the
+recorded files; a local manifest is not independent proof of their origin.
+The source-bound A/B has separate build and run manifests in its
+`source-bound/` directory, checked by `verify-source-bound.py` alongside the
+retained original checkpoint.
