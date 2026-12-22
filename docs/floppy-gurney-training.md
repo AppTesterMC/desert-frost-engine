@@ -51,6 +51,14 @@ do not establish which change caused the different route. The cause and a
 robust bot response remain under investigation. Neither result proves an
 uninterrupted or original-game campaign.
 
+A later isolated binary-level A/B used the same floppy resources, seed and
+configuration, and recorded pre- and post-run executable and resource hashes.
+The older `a03e1e26…` binary reached the scripted ending on day 102; the
+`e16e407d…` binary repeated the day-90 Emperor failure. The evidence is in
+`.local/gurney-route-ab-7m_qkp7i`. These binaries differ in more than the
+Gurney change, so the comparison confirms a reproducible build-to-build
+regression without identifying its cause.
+
 ## Reproduce the probe
 
 Supply a configured SDL build root, the local floppy game data, and the two
