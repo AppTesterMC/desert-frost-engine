@@ -14,14 +14,17 @@ first false branch per ID, with a total cap of 512 branches; it captures
 commit checkpoints only when no earlier selected line is still being
 observed. Absence of a checkpoint is not proof that a condition was not used.
 
-An exploratory adapter selected or rejected the same current record in all
-29 captured branch cases. A separate adapter comparison of already-said
-selected lines for 681, 686 and 691 matched the captured text and bounded
-commit state. The adapters' historical linked-object revisions were not
-independently attested; their scenes and runtime RNG were not synchronized
-with the original. For condition 1, the expected native text buffer was
-unavailable at this hook, so no text mismatch is asserted. None of these
-observations promotes a condition ledger row to verified.
+A private adapter compiled from the recorded `dialogue.cpp` and `text.cpp`
+sources at revision `84f9b91` selected or rejected the same current record in
+all 29 captured branch cases. For the already-said selected lines for 681,
+686 and 691, the captured text and bounded commit state also matched. The
+build manifest records the objects, adapter and common archive hashes; the
+common archive and included headers were not independently rebuilt from that
+revision. The adapter starts from an injected native selector state, so scene
+and runtime RNG were not synchronized. For condition 1, the expected native
+text buffer was unavailable and the bounded post-commit state differed by one
+byte; its cause and actual text remain unverified. None of these observations
+promotes a condition ledger row to verified.
 
 The local evidence root is
 `~/Cryogenic-local/.local/condition-batch-native-20261222/`. It contains the
@@ -38,6 +41,16 @@ python3 scripts/check_floppy_condition_batch.py --evidence-root "$DUNE_CONDITION
 The process exit was recorded after the run; it is not an independently
 monitored prelaunch-to-exit manifest. A verifier pass confirms this retained
 original capture, not an engine comparison.
+
+With the separately retained private adapter and its manifest, the focused
+engine comparison can be repeated. The optional common archive argument checks
+its file hash but does not establish its source revision:
+
+```sh
+python3 scripts/check_floppy_condition_batch_engine.py \
+  --evidence-root "$DUNE_CONDITION_BATCH" --driver-dir "$DUNE_BATCH_DRIVER" \
+  --common-archive "$DUNE_COMMON_ARCHIVE"
+```
 
 ## Prepare the observer
 
