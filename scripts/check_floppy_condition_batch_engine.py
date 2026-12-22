@@ -51,6 +51,10 @@ def main():
         source = subprocess.check_output(['git', 'show', manifest['git_head'] + ':' + relative], cwd=repo)
         if hashlib.sha256(source).hexdigest() != digest:
             parser.error('recorded source differs from the recorded revision: ' + name)
+    driver_source = subprocess.check_output(
+        ['git', 'show', manifest['git_head'] + ':tests/regression/floppy-condition686-commit-driver.cpp'], cwd=repo)
+    if hashlib.sha256(driver_source).hexdigest() != manifest['driver_source_sha256']:
+        parser.error('recorded driver source differs from the recorded revision')
     if args.common_archive and sha(args.common_archive) != manifest['common_archive_sha256']:
         parser.error('common archive differs from its manifest')
     log = (root / 'capture/autoplay.log').read_text()
