@@ -40,6 +40,17 @@ The local evidence directories were `.local/gurney-period-red-verified-000125`
 and `.local/gurney-period-green-000126`; these game-derived artifacts are not
 included in the repository.
 
+A subsequent full floppy seed-1 engine-bot regression did **not** finish:
+after 140 battle reloads it reached day 90, sent a short shipment, and ended
+with the Emperor's failure. The evidence parser classified it as interrupted.
+The recorded executable hash after the run was
+`e16e407dcba25105f235ea68fe9bf9f8e9009adc6c4cf3d662cf756d5fccd326`;
+that run did not independently record a prelaunch binary or source manifest.
+Earlier seed-1 assisted evidence reached the ending, but these captures alone
+do not establish which change caused the different route. The cause and a
+robust bot response remain under investigation. Neither result proves an
+uninterrupted or original-game campaign.
+
 ## Reproduce the probe
 
 Supply a configured SDL build root, the local floppy game data, and the two
