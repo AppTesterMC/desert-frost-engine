@@ -14,13 +14,14 @@ first false branch per ID, with a total cap of 512 branches; it captures
 commit checkpoints only when no earlier selected line is still being
 observed. Absence of a checkpoint is not proof that a condition was not used.
 
-An exploratory adapter comparison of already-said selected lines for 681,
-686 and 691 matched the captured text and bounded commit state. That adapter's
-historical linked-object revision was not independently attested; its scene
-and runtime RNG were not synchronized with the original. For condition 1,
-the expected native text buffer was unavailable at this hook, so no text
-mismatch is asserted. None of these observations promotes a condition ledger
-row to verified.
+An exploratory adapter selected or rejected the same current record in all
+29 captured branch cases. A separate adapter comparison of already-said
+selected lines for 681, 686 and 691 matched the captured text and bounded
+commit state. The adapters' historical linked-object revisions were not
+independently attested; their scenes and runtime RNG were not synchronized
+with the original. For condition 1, the expected native text buffer was
+unavailable at this hook, so no text mismatch is asserted. None of these
+observations promotes a condition ledger row to verified.
 
 The local evidence root is
 `~/Cryogenic-local/.local/condition-batch-native-20261222/`. It contains the
