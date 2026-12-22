@@ -809,6 +809,7 @@ void GameScreen::passTime(uint slots) {
 	skyPeriodChanged(!isFastCapture() || _waitingBlend);
 	if (_world.takeEmperorEnding()) {
 		_endingText = "As Paul Atreides failed";
+		_endingCode = 7; // pending_room_screen_request 7: the Emperor's patience (seg000:215f)
 		emperorEnding();
 		return;
 	}
@@ -829,6 +830,7 @@ bool GameScreen::battleCheck() {
 		const Common::String text = shot != 0xffff ? _panel.commandString(shot + 2) : Common::String();
 		_log.line(Common::String::format("Battle: Paul dies in the battle (\"%s\")", text.c_str()));
 		_endingText = text.size() > 12 ? text.substr(0, 12) : text;
+		_endingCode = 6; // ds:46d9 = 6: Paul killed in the battle
 		emperorEnding();
 		return true;
 	}
@@ -958,6 +960,7 @@ void GameScreen::travelToward(uint16 longitude, int16 latitude) {
 	}
 	if (arrived == kShotDown) {
 		_endingText = "Ah ah! One day";
+		_endingCode = 2; // ds:46d9 = 2: the ornithopter is shot down
 		emperorEnding();
 		return;
 	}
@@ -1004,6 +1007,7 @@ void GameScreen::travelTo(uint locationIndex) {
 	_headTravel = false; // the arrival clears ds:11C9
 	if (arrived == kShotDown) {
 		_endingText = "Ah ah! One day";
+		_endingCode = 2; // ds:46d9 = 2: the ornithopter is shot down
 		emperorEnding();
 		return;
 	}
@@ -3723,6 +3727,7 @@ bool GameScreen::arrivalIsFatal(uint place) {
 		return false;
 	_log.line(Common::String::format("Arrival: %u Harkonnen troop(s) at place %u, Paul is shot", harkonnen, place));
 	_endingText = "You know what?";
+	_endingCode = 4; // pending_room_screen_request 4: Paul is shot on arrival
 	emperorEnding();
 	return true;
 }
@@ -5225,8 +5230,10 @@ void GameScreen::storyEvent(void *context, byte event, bool wasSaid, uint speake
 		} else if (speaker == 5) {
 			// Stilgar: the Water of Life (seg000:2ccf, armed through ds:227e).
 			const uint drink = screen->_world.stilgarWaterOfLife();
-			if (drink == 2)
+			if (drink == 2) {
 				screen->_pendingEnding = "Paul Atreides died as he tried";
+				screen->_pendingEndingCode = 3; // pending_room_screen_request 3: the Water of Life
+			}
 			else if (drink == 1) {
 				// After the line: 2d1e, ds:23 = 0x11, the room scan. The floppy
 				// waits 600 ticks (0x258 at 200 Hz, 2fa8), the CD its voice.
@@ -5459,7 +5466,9 @@ void GameScreen::endConversation() {
 	if (_pendingEnding) {
 		// pending_room_screen_request 3: Paul died drinking the Water of Life.
 		_endingText = _pendingEnding;
+		_endingCode = _pendingEndingCode;
 		_pendingEnding = nullptr;
+		_pendingEndingCode = 0;
 		emperorEnding();
 		return;
 	}
@@ -5563,6 +5572,28 @@ void GameScreen::startTalkAnimation() {
 }
 
 void GameScreen::update() {
+	// The original's timer still advances the time word while its game-over
+	// menu blocks the main world task. Keep the plate stable and do not call
+	// passTime here: no harvest, battles, scene callbacks or redraws run.
+	// A retained 70-second original idle shows one tick; the initial timer
+	// phase and continuous RNG behavior are not yet matched.
+	if (floppyEndingMenu()) {
+		uint periods = takeDuneHarnessPeriods();
+		const uint32 now = _system->getMillis();
+		if (!_clockStart)
+			_clockStart = now;
+		else if (!isFastCapture() && now - _clockStart >= World::kPeriodMillis) {
+			const uint32 elapsed = (now - _clockStart) / World::kPeriodMillis;
+			periods += elapsed;
+			_clockStart += elapsed * World::kPeriodMillis;
+		}
+		if (periods) {
+			const uint16 time = (uint16)(_state.w(GameState::kGameTime) + periods);
+			_state.setW(GameState::kGameTime, time);
+			_log.line(Common::String::format("Ending: clock-only time %#x (+%u)", time, periods));
+		}
+		return;
+	}
 	// The clock runs in real time as the executable's does: a period per
 	// 12000 ticks of its 200.3 Hz timer (seg000:ef6a). The observed floppy
 	// normal room conversations keep their countdown running; do not infer the
@@ -5570,8 +5601,10 @@ void GameScreen::update() {
 	// Never in dump or harness runs, whose pictures must not depend on time.
 	if (const uint periods = takeDuneHarnessPeriods()) {
 		_log.line(Common::String::format("Harness: %u periods pass", periods));
-		for (uint n = 0; n < periods && !_quitRequested; ++n)
+		for (uint n = 0; n < periods && !_quitRequested && !floppyEndingMenu(); ++n)
 			passTime(1);
+		if (floppyEndingMenu())
+			return;
 		if (_mode == kRoom)
 			drawRoom();
 		else if (_mode == kMap)
@@ -5611,10 +5644,14 @@ void GameScreen::update() {
 			const Mode before = _mode;
 			const bool wasEnding = _ending, wasBattle = _battle;
 			passTime(1);
+			if (floppyEndingMenu())
+				return;
 			if (floppyRoomTalk && (_quitRequested || _mode != before || _ending != wasEnding || _battle != wasBattle))
 				return;
 		}
 		checkIdle(now);
+		if (floppyEndingMenu())
+			return;
 		now = _system->getMillis(); // the floppy glance can block for several ticks
 		updateCockpit(now);
 		if ((_mode == kMap || (_mode == kTroop && _troopFromMap)) && _map &&
@@ -6148,12 +6185,81 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		_idleStart = _system->getMillis();
 	if (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
 			event.type == Common::EVENT_RBUTTONDOWN) {
-		const int previousRow = _mode == kTalk ? highlightedTalkRow() : -1;
+		const int previousRow = _mode == kTalk && !floppyEndingMenu() ? highlightedTalkRow() : -1;
 		_talkPointer = event.mouse;
-		if (event.type == Common::EVENT_MOUSEMOVE && _mode == kTalk && previousRow != highlightedTalkRow())
+		if (event.type == Common::EVENT_MOUSEMOVE && _mode == kTalk && !floppyEndingMenu() && previousRow != highlightedTalkRow())
 			drawTalk();
 	}
 	if (_ending) {
+		if (floppyEndingMenu()) {
+			// The floppy game-over menu (DS:270c): only a tap on a row acts;
+			// a tap elsewhere leaves the plate up (the retained staged pair:
+			// a click at (160,80) keeps it displayed). The lit row follows
+			// the pointer, as the task menu redraws it (cecc).
+			const int hover = floppyEndingRowAt(_talkPointer.x, _talkPointer.y);
+			if (event.type == Common::EVENT_MOUSEMOVE) {
+				if (hover != _endingHoverRow) {
+					_endingHoverRow = hover;
+					drawEnding();
+				}
+				return false;
+			}
+			if (event.type == Common::EVENT_LBUTTONDOWN) {
+				const int row = floppyEndingRowAt(event.mouse.x, event.mouse.y);
+				if (row >= 0) {
+					_endingHoverRow = row;
+					switch (_rowActions[row]) {
+					case kRowRestart:
+						_log.line("Ending: RESTART GAME");
+						_ending = false;
+						_endingCode = 0;
+						_menu = kMenuNone;
+						startNewGame();
+						break;
+					case kRowLoadMenu:
+						_log.line("Ending: LOAD GAME");
+						_menu = kMenuLoad;
+						_menuStatus = 0xffff;
+						ensureSaves();
+						drawEnding();
+						break;
+					case kRowExitGame:
+						_log.line("Ending: EXIT GAME");
+						_menu = kMenuQuit;
+						drawEnding();
+						break;
+					case kRowLoadSlot:
+						_log.line(Common::String::format("Ending: load slot %u", (uint)_rowArguments[row]));
+						if (loadSlot((uint)_rowArguments[row])) {
+							_ending = false;
+							_endingCode = 0;
+							_menu = kMenuNone;
+							_clockStart = 0;
+						} else {
+							drawEnding();
+						}
+						break;
+					case kRowMenuBack:
+					case kRowCancelExit:
+						// cd2b pops back to the game-over menu (DS:270c).
+						_menu = kMenuNone;
+						drawEnding();
+						break;
+					case kRowConfirmExit:
+						_log.line("Ending: exit confirmed");
+						_quitRequested = true;
+						break;
+					default:
+						break;
+					}
+				} else if (hover != _endingHoverRow) {
+					_endingHoverRow = hover;
+					drawEnding();
+				}
+				return false;
+			}
+			return false;
+		}
 		// The Emperor's ending: a tap starts a new game.
 		if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN) {
 			_ending = false;

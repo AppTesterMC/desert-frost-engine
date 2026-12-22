@@ -408,6 +408,9 @@ private:
 	void checkIdle(uint32 now, bool pendingFoldCallback = false);
 	void presentVision(bool dream);
 	void emperorEnding();
+	/** The DOS floppy's game-over screen (seg000:10e7): portrait plate and RESTART/LOAD/EXIT menu. */
+	bool floppyEndingMenu() const;
+	int floppyEndingRowAt(int x, int y) const;
 	void endingCreditsSlideshow();
 	void floppyEndingCreditsSlideshow();
 	void waterOfLifeWakeUp();
@@ -584,7 +587,10 @@ private:
 	void drawPlaceInset(uint place);
 	bool _ending = false;           ///< an ending text is up
 	Common::String _endingText = "As Paul Atreides failed"; ///< the ending's COMMAND, found by its start
+	byte _endingCode = 0;         ///< pending_room_screen_request of the death ending (2, 3, 4, 6, 7)
+	int _endingHoverRow = -2;     ///< panel row lit on the game-over screen, or -1
 	const char *_pendingEnding = nullptr; ///< an ending waiting for the talk to close
+	byte _pendingEndingCode = 0;  ///< pending_room_screen_request behind _pendingEnding
 	bool _pendingWakeUp = false; ///< Paul drank the Water of Life: he comes to after Stilgar's line (seg000:2d1e)
 	uint32 _wakeUpAt = 0;        ///< when, in real play (the line's 600 ticks)
 	Conversation::Position _wakeResume; ///< the talk the wake-up line interrupted, to go on after it

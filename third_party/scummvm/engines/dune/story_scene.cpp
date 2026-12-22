@@ -263,6 +263,7 @@ void GameScreen::sceneStep() {
 			_sceneActive = false;
 			_finalPicture = 0;
 			_endingText.clear();
+			_endingCode = 0;
 			endingCreditsSlideshow();
 			return;
 		default:
@@ -749,19 +750,56 @@ void GameScreen::presentVision(bool dream) {
 
 // ---- The Emperor's ending -------------------------------------------------------------
 
+bool GameScreen::floppyEndingMenu() const {
+	// The floppy game-over routine (seg000:10e7) serves every pending death
+	// (2 shot down, 3 the Water of Life, 4 shot on arrival, 6 killed in
+	// battle, 7 the Emperor's patience) with COMMAND code + 0xae, the head
+	// at DS:28b5[code] and the RESTART/LOAD/EXIT menu at DS:270c.
+	if (!_ending || !_world.floppy() || _world.amiga() || _world.segaCd())
+		return false;
+	switch (_endingCode) {
+	case 2:
+	case 3:
+	case 4:
+	case 6:
+	case 7:
+		return true;
+	default:
+		return false;
+	}
+}
+
+int GameScreen::floppyEndingRowAt(int x, int y) const {
+	// Native accepted (228,162) while the normal panel's right edge is
+	// exclusive. Extend only the game-over menu; other edge coordinates
+	// and other rows at x=228 have not been independently measured.
+	if (x == 228)
+		x = 227;
+	int row = -1, arrow = -1;
+	return _panel.hitTest(x, y, row, arrow) == Panel::kActionCommand ? row : -1;
+}
+
 void GameScreen::emperorEnding() {
 	// pending_room_screen_request 7 (seg000:215f): COMMAND "As Paul Atreides
 	// failed to respond to my spice demands..." and the game is over.
 	_ending = true;
+	if (floppyEndingMenu()) {
+		_menu = kMenuNone;
+		_endingHoverRow = -2;
+	}
 	_log.line(Common::String::format("Story: the ending \"%s...\"", _endingText.c_str()));
 	// The CD's game over plays DEAD.HNM with the head going down as its
 	// first frame shows (0dc2 -> 0e66 -> 0e6c, bp = 181e); the floppy's has
 	// no such call.
 	if (!_world.floppy())
 		headDown("game over");
+	else if (floppyEndingMenu())
+		// seg000:110e: the game time becomes 0x16c5 (day 365 on the panel,
+		// sky record 17) before the plate is drawn.
+		_state.setW(GameState::kGameTime, 0x16c5);
 	drawEnding();
 	dumpScreen(_system, "emperor-ending");
-	if (_endingText.empty() && ConfMan.hasKey("dune_exit_after_ending")) {
+	if (_endingText.empty() && !floppyEndingMenu() && ConfMan.hasKey("dune_exit_after_ending")) {
 		const uint seconds = (uint)MAX(0, ConfMan.getInt("dune_exit_after_ending"));
 		const uint32 until = _system->getMillis() + seconds * 1000;
 		while (_system->getMillis() < until && !_quitRequested) {
@@ -780,7 +818,7 @@ void GameScreen::emperorEnding() {
 void GameScreen::drawEnding() {
 	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
 	_panel.applyPalette();
-	if (_endingText.empty()) {
+	if (_endingText.empty() && !floppyEndingMenu()) {
 		// The final credits (seg000:167c): the cast, COMMAND "Paul Atreides"
 		// on. (The original shows each over its own scene.)
 		// The cast runs from "Paul Atreides" to "Liet Kynes" (COMMAND
@@ -793,6 +831,155 @@ void GameScreen::drawEnding() {
 			_panel.drawText(_surface, name.c_str(), 160 - (int)_panel.textWidth(name.c_str(), false) / 2, y,
 					Panel::kLightColour, false);
 		}
+		debugOverlay(*_surface.surfacePtr());
+		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
+		_system->updateScreen();
+		return;
+	}
+	if (floppyEndingMenu()) {
+		// The floppy plate (seg000:10e7): the sky record of the ending clock
+		// under the dunes, the speaker's window (20,3)-(81,64) with
+		// its head frame, the COMMAND caption beside it in ink 240, and
+		// the panel menu (DS:270c, with DS:26f4/271c pushed over it).
+		drawSky(_system, _resources, *_surface.surfacePtr(), kSkyNarrow, 320, skyPalette(), true);
+		// DEATH1 frame 0 visually matches the original's dune landmarks at
+		// (0,44). The native asset open is not yet traced, and palette/pose
+		// details remain to be compared independently.
+		Common::Array<byte> deathData;
+		if (_resources.load("DEATH1.HSQ", deathData)) {
+			Sprite death(_system, deathData);
+			death.setPalette();
+			death.drawFrame(0, _surface.surfacePtr(), 0, 44);
+		}
+		_surface.frameRect(Common::Rect(20, 3, 81, 64), 253);
+		// In the observed Emperor failure frame, the window behind the
+		// portrait is flat sky-palette colour 242, not transparent to the
+		// sky and dunes. Other ending portraits are not yet compared.
+		if (_endingCode == 7)
+			_surface.fillRect(Common::Rect(21, 4, 80, 63), 242);
+		static const char *const kEndingSheets[] = {
+			nullptr, nullptr, "HARK.HSQ", "STIL.HSQ", "FEYD.HSQ", nullptr, "BARO.HSQ", "EMPR.HSQ"
+		};
+		const char *sheetName = kEndingSheets[_endingCode];
+		Common::Array<byte> headData;
+		if (sheetName && _resources.load(sheetName, headData)) {
+			Sprite head(_system, headData);
+			head.setPalette();
+			const byte black[3] = { 0, 0, 0 };
+			_system->getPaletteManager()->setPalette(black, 0, 1);
+			const uint frames = head.frameCount();
+			if (frames > 3)
+				head.drawFrame((uint16)(frames - 3), _surface.surfacePtr(), 21, 4);
+		}
+		// The sheets above wrote their own colours at 240-254; the plate's
+		// panel tail is the sky record's (240 is the caption ink), restored
+		// as set_sky_palette leaves it.
+		{
+			byte rgb6[256 * 3];
+			if (loadSkyRecord(skyPalette(), false, rgb6)) {
+				byte tail[15 * 3];
+				for (uint i = 0; i < 15 * 3; ++i) {
+					const byte v = rgb6[240 * 3 + i];
+					tail[i] = (byte)(v << 2 | v >> 4);
+				}
+				_system->getPaletteManager()->setPalette(tail, 240, 15);
+			}
+		}
+		// 112e passes code + 0xae to the native one-based COMMAND getter;
+		// Panel::commandString uses zero-based indexes. Selecting by code
+		// also works when the visible text is not English.
+		const uint16 captionId = (uint16)(_endingCode + 0xad);
+		if (!_panel.commandString(captionId).empty()) {
+			// The caption setter (seg000:9583/caf9) breaks at '\r', wraps at
+			// 200 px from x=88 (right edge 288), advances a space by the
+			// font width plus 2, and justifies every wrapped line but a
+			// paragraph's last: measured on the retained native frame.
+			const Common::String text = _panel.commandString(captionId);
+			int y = 13;
+			uint paraStart = 0;
+			for (uint at = 0; at <= text.size(); ++at) {
+				if (at != text.size() && text[at] != '\r')
+					continue;
+				const Common::String para = text.substr(paraStart, at - paraStart);
+				paraStart = at + 1;
+				Common::Array<Common::String> words;
+				for (uint w = 0; w < para.size();) {
+					while (w < para.size() && para[w] == ' ')
+						++w;
+					uint e = w;
+					while (e < para.size() && para[e] != ' ')
+						++e;
+					if (e > w)
+						words.push_back(para.substr(w, e - w));
+					w = e;
+				}
+				Common::Array<Common::Array<Common::String>> lines;
+				Common::Array<Common::String> line;
+				int lineWidth = 0;
+				for (uint w = 0; w < words.size(); ++w) {
+					const int wordWidth = _panel.textWidth(words[w].c_str(), false);
+					const int joined = line.empty() ? wordWidth : lineWidth + 6 + wordWidth;
+					if (!line.empty() && joined > 200) {
+						lines.push_back(line);
+						line.clear();
+						lineWidth = 0;
+					}
+					lineWidth = line.empty() ? wordWidth : lineWidth + 6 + wordWidth;
+					line.push_back(words[w]);
+				}
+				if (!line.empty())
+					lines.push_back(line);
+				for (uint l = 0; l < lines.size(); ++l, y += 10) {
+					int advance = 0;
+					for (uint w = 0; w < lines[l].size(); ++w)
+						advance += _panel.textWidth(lines[l][w].c_str(), false) + (w ? 6 : 0);
+					const bool justify = l + 1 < lines.size();
+					const int gaps = lines[l].size() > 1 ? (int)lines[l].size() - 1 : 0;
+					const int slack = justify && gaps > 0 ? 200 - advance : 0;
+					int x = 88;
+					for (uint w = 0; w < lines[l].size(); ++w) {
+						_panel.drawText(_surface, lines[l][w].c_str(), x, y, 240, false);
+						x += _panel.textWidth(lines[l][w].c_str(), false);
+						if (w + 1 < lines[l].size())
+							x += 6 + (gaps > 0 ? slack / gaps + ((int)w < slack % gaps ? 1 : 0) : 0);
+					}
+				}
+			}
+		}
+		RowAction actions[Panel::kCommandRows];
+		int arguments[Panel::kCommandRows] = { 0, 0, 0, 0, 0 };
+		uint16 commands[Panel::kCommandRows];
+		uint count = 0;
+		auto add = [&](RowAction action, const char *label) {
+			const uint16 rowId = _panel.findCommand(label);
+			if (rowId != 0xffff && count < Panel::kCommandRows) {
+				actions[count] = action;
+				commands[count++] = rowId;
+			}
+		};
+		if (_menu == kMenuLoad) {
+			setSaveMenuRows();
+		} else if (_menu == kMenuQuit) {
+			add(kRowConfirmExit, "YES I WANT TO EXIT GAME");
+			add(kRowCancelExit, _panel.findCommand("NO I WISH TO CONTINUE") != 0xffff ? "NO I WISH TO CONTINUE"
+					: "NO I DON'T WANT TO FINISH");
+			setRows(actions, arguments, commands, count);
+		} else {
+			add(kRowRestart, "RESTART GAME");
+			add(kRowLoadMenu, "LOAD GAME");
+			add(kRowExitGame, "EXIT GAME");
+			setRows(actions, arguments, commands, count);
+		}
+		const int hoverRow = floppyEndingRowAt(_talkPointer.x, _talkPointer.y);
+		_endingHoverRow = hoverRow;
+		_panel.setLeftPanel(Panel::kLeftBook);
+		_panel.setCompanions(_world.companion(0), _world.companion(1));
+		const bool exits[4] = { false, false, false, false };
+		_panel.setCompassBlank(true);
+		_panel.draw(_surface, exits, hoverRow, -1, day());
+		_panel.setCompassBlank(false);
+		const byte black[3] = { 0, 0, 0 };
+		_system->getPaletteManager()->setPalette(black, 0, 1);
 		debugOverlay(*_surface.surfacePtr());
 		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 		_system->updateScreen();
