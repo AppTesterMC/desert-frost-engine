@@ -46,7 +46,7 @@ enum {
 	kPopulation = 0x1a,
 	kFinalStage = 0xc2,      ///< final_attack_stage_ds_c2
 	kProspectorTroop = 3,    ///< the record at ds:08e0
-	kGurneyPlace = 0x101a,   ///< Gurney's record: its location + 1
+	kGurneyPlace = 0x101a,   ///< Gurney's location word
 	kHarkonnenPalace = 1,    ///< location 1 (ds:011c)
 	kStatusBattle = 0x02,
 	kStatusHeld = 0x08
@@ -585,7 +585,13 @@ void World::militaryTraining(uint id, uint index) {
 		}
 	}
 	mean = n ? mean / n : t[kArmy];
-	if (_state.vars[kGurneyPlace] == index + 1) {
+	// Floppy 79e0–79f4 derives the trainer's location from this word only
+	// when its low byte is 0x80; the high byte is the location plus one.
+	const uint16 gurney = _state.w(kGurneyPlace);
+	const bool gurneyHere = floppy() && !amiga() && !segaCd() ?
+			(gurney & 0xff) == 0x80 && (gurney >> 8) == index + 1 :
+			_state.vars[kGurneyPlace] == index + 1;
+	if (gurneyHere) {
 		mean = 160;
 		t[kBits + 1] |= 0x08;
 	}
