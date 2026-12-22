@@ -46,6 +46,17 @@ room. Other editions keep their existing gate.
   input is constructed, host input timing and runtime RNG are not matched,
   and native save freshness is inferred from the changed slot and completed
   script, not a DOS file-write trace. This is one load state, not all loads.
+- In that constructed load case, the original retained speaker mask 8 and
+  bargaining count 1 while the globe was open, then cleared both when exiting
+  the flat map to COMM. The engine used to retain both in its next menu save.
+  The original trace reached floppy CS:306e and CS:384f; the non-battle path
+  clears the speaker at 30bd and the bargaining count at 3858. The engine's
+  floppy non-battle EXIT MAPS path now clears both at that return. The focused
+  `scripts/check_floppy_comm_return_state.py` failed on the earlier engine and
+  passed after the change; the candidate produced no shipment on the redraw.
+  Four other saved-block bytes still differ, including unsynchronized RNG.
+  This is one constructed input and room, not proof for every map exit, load,
+  battle, other edition, or complete saved state.
 
 ## Reproducing the checks
 

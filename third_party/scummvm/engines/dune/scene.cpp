@@ -6235,6 +6235,14 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						drawMapScreen();
 						break;
 					}
+					if (_resources.dosFloppy() && !_battle) {
+						// The observed floppy EXIT MAPS room return runs CS:306e,
+						// clears the speaker at 30bd, then clears the bargaining
+						// count at 3858. In particular this is after a globe load,
+						// not during the load while the globe remains open.
+						_state.setW(GameState::kPersonsTalkingTo, 0);
+						_state.setB(World::kArguing, 0);
+					}
 					leaveMap();
 					break;
 				case kRowWormTravel:
