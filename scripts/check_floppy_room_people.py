@@ -46,6 +46,10 @@ NINE_CHIEFS_PATCH = ((0x371, (0x00,)), (0x3e1, (0x00,)), (0x419, (0x00,)), (0x64
 # that place's. With EIGHT_CHIEFS_PATCH it arrives as the ninth hired troop.
 ARRIVAL_PATCH = ((0x895, (0x00,)), (0xb50, (0x44, 0x54, 0x01, 0x38, 0x3e, 0xd0, 0xff)))
 ARRIVAL_SHA256 = '8bb3e235b6d5e69c5b2b360909908bfdaa7654ac4cfc16de43ec52d0ab9e0ad1'
+# A battle flag (ds:2b) with no attacker: the next period ends the battle.
+BATTLE_PATCH = ((0x2b, (0x01,)),)
+# Paul in room 3 (ds:4 and ds:0b) instead of the front.
+ROOM_3_PATCH = ((0x04, (0x03,)), (0x0b, (0x03,)))
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -264,6 +268,28 @@ CASES = {
             'Me and my men are so grateful to you for having freed us.',
         ),
         'summary': "the Fremen's topic goes on after their threat",
+    },
+    # The end of a battle builds the room's people again (floppy CS:1f55),
+    # which clears the captain's threat list, so a companion's threat counts
+    # again. A constructed state the original cannot make: in a battle Paul
+    # stands in room 1, where no captive stands. The original's routines
+    # were run by themselves (check_floppy_room_people_original.py).
+    'captain-battle-end': {
+        'script': 'floppy-room-commands-captain-battle-end.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH + ROOM_3_PATCH + BATTLE_PATCH,
+        'patched_sha256': '370df0668cc9c99eccdfc0e3a51320ab8ca194667d42760edc3da2c3f1d7cb5b',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command JESSICA',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            'Harness: 1 periods pass',
+            'Battle: the battle at place 3 is over',
+            'command JESSICA',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+        ),
+        'summary': "the end of a battle clears the captain's threat list",
     },
     # Eight chiefs in room 2, the prospectors' the fifth: the labels of the
     # original's people builder run on this data (rows for troops 1, 15, 14,

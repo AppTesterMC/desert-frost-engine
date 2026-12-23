@@ -232,15 +232,17 @@ public:
 	 * DOS floppy: classify the current room's troops and keep the result, as
 	 * the original keeps its tables (ds:42b2, 42b4, 42c4, 42c6, 42c7) from
 	 * one build of the room's people to the next. Call it where the original
-	 * builds them: the room is drawn (CS:3181), a talk closes (CS:a323), a
-	 * troop is rallied (CS:a0e3).
+	 * builds them: the room is drawn (CS:3181, also after an arrival and at
+	 * the end of a battle), a talk closes (CS:a323), a troop is rallied
+	 * (CS:a0e3).
 	 */
 	void buildRoomTroops();
 	/**
 	 * The troops standing in the current room (classifyRoomTroops), as of the
 	 * last build. They are classified anew where nothing was built for Paul's
-	 * room, and in a battle (ds:2b: the original draws the room again after
-	 * every period, CS:1f55).
+	 * room, and in a battle (ds:2b), as before the build was kept. The
+	 * original keeps its tables through a battle too: a period that leaves it
+	 * running flags no redraw (CS:1f49-1f4e). That is not modelled.
 	 */
 	void roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint *prospectorSlot = nullptr) const;
 	/**

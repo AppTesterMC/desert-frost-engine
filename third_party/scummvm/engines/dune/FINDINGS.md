@@ -3686,10 +3686,20 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   draws the room again, which it does only where `ds:4297` is set
   (`CS:1eee-1f12`, to `3065` and `315a`): a hired troop arriving in Paul's
   place while the room's menu (`ds:2598`) is up and he stands in room 2, or
-  room 1 in a battle (`CS:90c5-90f3`); every period of a battle and its end
-  (`CS:1f2f-1f55`); a raid that moves Paul (`CS:2321`); and a change of the
-  place under him (`CS:7b49`). A troop that leaves or is merged away sets
-  nothing, so his chief stays listed.
+  room 1 in a battle (`CS:90c5-90f3`); the end of a battle (`CS:1f55`); a
+  raid that moves Paul (`CS:2321`); and a change of the place under him
+  (`CS:7b49`). A troop that leaves or is merged away sets nothing, so his
+  chief stays listed.
+- **A battle's periods keep the tables too.** `CS:1f2f` recounts the battle
+  (`5dfb`) and flags a redraw only when that leaves `ds:2b` clear
+  (`1f49-1f4e`).
+- **The end of a battle and the captain.** The build flagged there is the
+  whole builder, the captain's state included (`CS:346d-348e`: `ds:ee`
+  cleared, `ds:ed` and his record's flag set from his troop). It finds a
+  captain only in his own room. In a battle Paul stands in room 1 (a raid
+  moves him there; the compass box is blank, `CS:329f`, and the handlers of
+  its elements at `ds:23b0` only return), while a captive stands in room 2 or
+  3 (`CS:3417-3423`). So the game's battles end with `ds:ee` as it was.
 - **An arrival during a talk builds nothing.** The talk menu (`ds:2608`) is
   up, so `CS:90db-90de` flags no redraw. The talk's close builds the people
   again where it did so before (`CS:a278`, above), and a ninth chief then
@@ -3703,7 +3713,10 @@ themselves on the eight-chief data segment with troop 26 due at the fortress:
 the builder, the lookup `768f-7698` (troop 1), the arrival routine `CS:9053`,
 which links troop 26 at the end of the chain (the lookup still gives troop 1;
 `ds:4297` is set under the room's menu and not under the talk's), and the
-builder again (one chief, troop 26).
+builder again (one chief, troop 26). It also runs `CS:1f2f` on the captain's
+data with the battle flag set: a battle that goes on leaves `ds:4297` clear,
+one that ends sets it, and the builder after it clears `ds:ee` with Paul put
+in room 3 and leaves it with Paul in room 1.
 
 The engine worked the slots out anew at every use. The arrival during the
 first chief's talk then gave troop 26 slot 0, and `GIVE ORDERS` opened its
@@ -3711,17 +3724,25 @@ orders instead of troop 1's. On the DOS floppy the engine now keeps the last
 classification and reads it for the rows, the figures, the portrait and the
 verbs. It builds it where the room is drawn (entry, load, leaving the map, a
 talk that closes and builds the room again), after a rally, after a period in
-which a hired troop arrives while room 2 shows, and at the end of a battle.
-In a battle, and in a room nothing was built for, it classifies at each use.
-The CD, the Amiga and the Sega CD are unchanged.
+which a hired troop arrives while room 2 shows, and at the end of a battle,
+the captain's state with it. In a battle, and in a room nothing was built
+for, it classifies at each use: a troop lost or arriving during a battle can
+change the engine's slots where the original's stay. The CD, the Amiga and
+the Sega CD are unchanged.
 `check_floppy_room_people.py chiefs-period`, `chiefs-arrival`,
 `chiefs-arrival-closed` and `chiefs-arrival-room` walk the constructed states;
 `chiefs-arrival` fails on the engine as it was.
 
+The engine had built the room's people at a battle's end without the
+captain's state. `check_floppy_room_people.py captain-battle-end` covers it
+on a state the original cannot make (Paul in room 3 with a battle to end).
+The engine can still reach that room in a battle, because its blank compass
+takes clicks (seen on the same save with Paul at the front).
+
 Not established: the game itself was not run for any of this; that a departed
 troop's chief stays listed rests on the code and has no check; a change of
-the place under Paul (`CS:7b49`) and what a battle's redraw does to an open
-talk were not run. By a reading of its code, the engine's talk with a
+the place under Paul (`CS:7b49`) and what the redraw at a battle's end does
+to an open talk were not run. By a reading of its code, the engine's talk with a
 contacted troop on the map still takes its troop from the room's chiefs
 where there are any, not from the slot the original writes (`CS:87c3`).
 

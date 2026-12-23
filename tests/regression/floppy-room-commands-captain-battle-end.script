@@ -1,0 +1,42 @@
+# The staged captain save with ds:2b set and Paul in room 3: a battle that
+# nothing is left to fight, so the next period ends it. The original cannot
+# make this state (in a battle Paul stands in room 1 and the compass is
+# blank); it isolates what the battle's end builds again. Jessica threatens
+# the captain, the period passes, she threatens him again: the end of the
+# battle cleared ds:ee (floppy CS:1f55 -> 315a -> 347f), so it counts again.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 300               # room 3 draws, in the night of the battle
+checkpoint cb-01-room3
+click left 160 195      # row 5: Others...: the companions
+wait 150
+click left 160 163      # row 1: JESSICA: talk
+wait 150               # her line shows
+click left 160 171      # row 2: " OVERPOWER THE PRISONER ": she needs help
+wait 150               # her answer shows
+checkpoint cb-02-alone
+click left 160 80       # view: the talk closes
+wait 150
+periods 1               # one period ends: the battle is over
+wait 300               # the room is built again, on its first page
+checkpoint cb-03-over
+click left 160 195      # row 5: Others...: the companions
+wait 150
+click left 160 163      # row 1: JESSICA again
+wait 150
+click left 160 171      # row 2: her threat counts again and is enough
+wait 150               # her answer shows
+checkpoint cb-04-again
+quit

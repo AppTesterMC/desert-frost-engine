@@ -884,7 +884,12 @@ bool GameScreen::battleCheck() {
 	if (_battle && !_world.placeInBattle(_world.currentLocation())) {
 		_battle = false;
 		_state.setB(0x2b, 0);
-		_world.buildRoomTroops(); // floppy CS:1f49-1f55: the room is drawn again
+		// Floppy CS:1f49-1f55: the room is drawn again, which builds its
+		// people, a captive captain's state with them (CS:346d-348e).
+		if (_world.dosFloppy()) {
+			_world.buildRoomTroops();
+			_world.captainEnters();
+		}
 		_log.line(Common::String::format("Battle: the battle at place %u is over", _world.currentLocation()));
 	}
 	return false;

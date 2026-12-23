@@ -13,11 +13,18 @@ The arrival cases go on in the same emulator: the lookup GIVE ORDERS uses
 again and the lookup once more. ds:2840 names the menu that is up, the talk's
 or the room's, which the arrival reads before it flags a redraw (ds:4297).
 
-These are the original's routines run on a data segment, not the game: three
-callees of the builder that only draw, stage the village's smugglers or stage
-the place for the conditions return at once, and no click, talk, redraw or
-clock is exercised. The code segment, the saves and the emulator are supplied
-by the user and are not part of the repository.
+The battle cases run what a period does at the end of a battle (CS:1f2f, with
+its recount CS:5dfb) on states with the battle flag (ds:2b) set: one with no
+attacker, so that the battle ends and a redraw is flagged, one with the
+place still marked as in battle, so that it goes on and none is. Then the
+builder runs, with Paul in the captain's room and in room 1, where he stands
+in a battle.
+
+These are the original's routines run on a data segment, not the game: callees
+that only draw, stage the village's smugglers, stage the place for the
+conditions or set the battle gauge return at once, and no click, talk, redraw
+or clock is exercised. The code segment, the saves and the emulator are
+supplied by the user and are not part of the repository.
 """
 import argparse
 import hashlib
@@ -96,8 +103,9 @@ def main():
         cpu.mem_map(0, 0x100000)
         cpu.mem_write(CODE_SEGMENT << 4, code)
         cpu.mem_write(DATA_SEGMENT << 4, data)
-        # Drawing reset, smuggler staging and place staging: return at once.
-        for callee in (0xa37a, 0x2630, 0x35ca):
+        # Drawing reset, smuggler staging, place staging, the drawing at a
+        # battle's end and its gauge: return at once.
+        for callee in (0xa37a, 0x2630, 0x35ca, 0x0ca5, 0x6ee4):
             cpu.mem_write((CODE_SEGMENT << 4) + callee, b'\xc3')
 
         def write(offset, values):
@@ -201,6 +209,36 @@ def main():
         else:
             failed += 1
             print(f'FAIL {name}: {got}, expected {expected}', file=sys.stderr)
+
+    # A period in a battle (CS:1f2f). The captain's threat list holds one
+    # speaker (ds:ee 2, ds:ed 0x1d, as after Jessica); his troop's motivation
+    # is 0x46. Each result: ds:2b and ds:4297 after the period, the captain in
+    # the tables, ds:ee and ds:ed.
+    over = room_checks.CAPTAIN_PATCH + room_checks.BATTLE_PATCH
+    # The fortress's status (ds:015e, 0x18) with bit 1 as well: its battle
+    # goes on (CS:5e05).
+    goes_on = over + ((0x15e, (0x1a,)),)
+    for name, patch, room, expected in (
+            ("battle over, the captain's room", over, 3, (0, 1, 31, 0, 0x46)),
+            ('battle over, room 1', over, 1, (0, 1, 0, 2, 0x1d)),
+            ('battle goes on', goes_on, 3, (1, 0, 31, 2, 0x1d))):
+        _, build, _, call, read, write = machine('fort', patch, FORT_PLACE, room)
+        captain = build()[3]
+        write(0xed, (0x1d,))
+        write(0xee, struct.pack('<H', 2))
+        write(0x4297, (0,))
+        call(0x1f2f)
+        battle, redraw = read(0x2b, 1)[0], read(0x4297, 1)[0]
+        if redraw:
+            captain = build()[3]  # the flagged redraw builds the room's people
+        got = (battle, redraw, captain, struct.unpack('<H', read(0xee, 2))[0], read(0xed, 1)[0])
+        if got == expected:
+            print(f'PASS {name}: ds:2b {got[0]}, ds:4297 {got[1]}, captain {got[2]}, ds:ee {got[3]:#x}, '
+                  f'ds:ed {got[4]:#x}')
+        else:
+            failed += 1
+            print(f'FAIL {name}: ds:2b, ds:4297, captain, ds:ee, ds:ed {got}, expected {expected}',
+                  file=sys.stderr)
     return 1 if failed else 0
 
 
