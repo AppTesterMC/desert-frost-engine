@@ -505,6 +505,8 @@ void GameScreen::startNewGame() {
 	_menu = kMenuNone;
 	_clockStart = 0;
 	_hireTroop = 0;
+	_roomRowSkip = 0; // a new game starts on the first page of room rows
+	_keepRowSkip = _talkRowSkipKept = _talkFromRow = false;
 	_world.setPosition(_world.currentLocation(), kPalaceFirstRoom);
 	headFold("the room view"); // ui_enter_room_view (CD 1860, floppy 1bb4)
 	showRoom(kPalaceFirstRoom);
@@ -1802,11 +1804,11 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			openMap(MapScreen::kFlat, false);
 			return;
 		case kRowTalk:
-			// The floppy returns from this talk to the page of rows it was
-			// opened from (replayed: the companions' page in a held fort).
-			_talkRowSkipKept = _world.dosFloppy();
-			_talkRowSkip = _roomRowSkip;
+			// openTalk notes the page of rows this talk is opened from;
+			// endConversation decides whether the room returns to it.
+			_talkFromRow = true;
 			startConversation((uint)_rowArguments[row]);
+			_talkFromRow = false;
 			return;
 		case kRowMirror:
 			openMirror();
@@ -4723,6 +4725,8 @@ bool GameScreen::loadSlot(uint slot) {
 	if (_conversation)
 		_conversation->stop();
 	_battle = _state.b(0x2b) != 0; // Paul in a battle (ds:2b) is saved with the data segment
+	_roomRowSkip = 0; // a loaded game starts on the first page of room rows
+	_keepRowSkip = _talkRowSkipKept = _talkFromRow = false;
 	_mode = kRoom;
 	leaveMap();
 	if (fromGlobe) {
@@ -4830,6 +4834,9 @@ void GameScreen::workForMe() {
 		return;
 	}
 	_world.rallyTroop(troop);
+	// Floppy CS:a0dd-a0e3 builds the room records again at once (31a2): the
+	// room is on its first page of rows when this talk closes.
+	_talkRowSkipKept = false;
 	if (interrupted.valid)
 		_companionResume = interrupted;
 	if (resumeGreeting) {
@@ -4956,6 +4963,13 @@ void GameScreen::openTalk(uint character) {
 	_mode = kTalk;
 	_talkWho = character;
 	_talkCompanionWasFollowing = character < 16 && (_state.w(GameState::kPersonsWith) & (1 << character));
+	// Only a talk opened from a room row can return to its page of rows; a
+	// click on someone in the view, a greeting or a scene's line never does.
+	_talkRowSkipKept = _talkFromRow && _world.dosFloppy();
+	_talkFromRow = false;
+	_talkRowSkip = _roomRowSkip;
+	_talkRowPlace = _world.currentLocation();
+	_talkRowRoom = _world.room();
 	_talkEnded = false;
 	_talkRecruit = 0;
 	_talkLines.clear();
@@ -5520,9 +5534,20 @@ void GameScreen::endConversation() {
 	_mode = kRoom;
 	_log.line("Conversation: over");
 	if (_talkRowSkipKept) {
+		// Floppy CS:a278, the talk menu's close callback. After a talk with
+		// someone standing in the room (the view was zoomed on the speaker,
+		// ds:42fb bit 7) and after a companion who no longer follows, the
+		// room records are built again from their first page (a319 -> 31a2
+		// clears the skip ds:2599). They are left as they were after a
+		// companion who still follows (a2c5 -> a130) and during a battle
+		// (ds:2b: the view does not zoom there and a2d1 skips a319).
 		_talkRowSkipKept = false;
-		_roomRowSkip = _talkRowSkip;
-		_keepRowSkip = true;
+		const bool follows = _talkWho < 16 && (_state.w(GameState::kPersonsWith) & (1 << _talkWho));
+		if ((_state.b(0x2b) || (_talkCompanionWasFollowing && follows)) &&
+				_talkRowPlace == _world.currentLocation() && _talkRowRoom == _world.room()) {
+			_roomRowSkip = _talkRowSkip;
+			_keepRowSkip = true;
+		}
 	}
 	if (_illnessNamesStaged) {
 		_illnessNamesStaged = false;
@@ -6996,6 +7021,9 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				for (uint i = 0; i < ids.size(); ++i) {
 					const Troop t = _world.troop(ids[i]);
 					if (!t.harkonnen() && t.hired() && k-- == 0) {
+						// The talk is left for the map; leaving the map builds
+						// the room records again (floppy CS:5e64 -> 315a -> 31a2).
+						_talkRowSkipKept = false;
 						delete _talkSheet;
 						_talkSheet = nullptr;
 						_recruiting = false;

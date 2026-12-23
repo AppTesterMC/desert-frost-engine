@@ -3671,23 +3671,51 @@ used by `scripts/check_raids.sh` now brings Gurney along on the DOS floppy.
 A chief or a Fremen as the speaker, and a natural arrival at a beaten
 captain, were not replayed.
 
-### The page of room rows survives a talk
+### Which page of room rows returns after a talk
 
-In the same original replay the companions stood on the second page of
-room rows (`JESSICA / CHANI / Others...`). After Jessica's talk closed, by
-a click on the view, the second page was still shown, and a click on its
-second row opened Chani. The engine went back to the first page after
-every talk, so the same click landed on `Harkonnen Captain`. On the DOS
-floppy the engine now keeps the page from which the talk was opened.
+The page of the room menu is its skip byte `ds:2599`. It is cleared only
+when the room records are built again (`CS:31a2`). Every talk closes
+through the talk menu's close callback, `CS:a278`:
 
-Chani's answer was "This Harkonnen is really mad."; her threat brought
-`ds:ed` to `0xf4`, `ds:ee` to `0x0082`, `ds:10a7` to `0x30` and the troop's
-occupation to `0xb0`, and she said "We were enough to handcuff him... he's
-yours now: you can question him." `Others...` then led back to the first
-page. Two differences remain. The original leaves `" OVERPOWER THE
-PRISONER "` in Chani's open menu until it closes, where the engine redraws
-the menu with her own verb. Only a close by a click on the view was
-replayed, not STOP TALKING, and no other release.
+- The view was zoomed on a speaker who stands in the room (`ds:42fb` bit 7,
+  set at `CS:3d97`, never during a battle): `a2e9 -> a319` builds the
+  records again and the room is on its first page.
+- Not zoomed, and the speaker still follows Paul (record flag `0x40`,
+  `a2c5`): `jmp a130`. Nothing is rebuilt and the page stays.
+- Not zoomed, and the speaker does not follow: `a2ce`, then `a319`, unless
+  Paul is in a battle (`ds:2b`), where the page also stays.
+
+An accepted recruitment builds the records at once (`CS:a0dd-a0e3`), and so
+does leaving the troop map after GIVE ORDERS TO TROOP (`CS:5e64 -> 315a`).
+
+Replays of the original show both outcomes. In the staged fortress replay
+the companions stood on the second page (`JESSICA / CHANI / Others...`).
+After Jessica's talk closed, by a click on the view, the second page was
+still shown (`ds:42fb` 0, `ds:2599` still `0x10`) and a click on its second
+row opened Chani. In the retained captures `palace-route/ch18` (Harah,
+opened from the second page of the COMM room) and `smugglers/duncan-argue`
+(Duncan, in a patched save) the speaker stands in the room (`ds:42fb`
+`0x80`) and `ds:2599` is 0 after the talk: the first page.
+
+The engine went back to the first page after every talk. On the DOS floppy
+it now notes the page when a talk is opened from a room row and returns to
+it by the rule above; a talk opened in any other way never does.
+`scripts/check_floppy_room_people.py page` replays the Duncan save: the
+second page returns after Chani's talk and the first after Duncan's. Three
+branches rest on the code only: the page kept during a battle, an accepted
+STAY HERE, and a talk closed while no line is showing (`CS:9f1b`). One
+difference is known and not from this rule: a game period that passes while
+a later page shows sends the engine back to the first page (its periodic
+redraw); the original was not replayed for that.
+
+In the fortress replay Chani's answer was "This Harkonnen is really mad.";
+her threat brought `ds:ed` to `0xf4`, `ds:ee` to `0x0082`, `ds:10a7` to
+`0x30` and the troop's occupation to `0xb0`, and she said "We were enough
+to handcuff him... he's yours now: you can question him." `Others...` then
+led back to the first page. One difference remains there: the original
+leaves `" OVERPOWER THE PRISONER "` in Chani's open menu until it closes,
+where the engine redraws the menu with her own verb. No other release was
+replayed.
 
 ### The beaten captain names his fort and its direction
 

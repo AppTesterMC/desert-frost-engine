@@ -5,7 +5,8 @@ Each case loads a hash-checked original floppy save supplied by the user and
 walks there with ordinary clicks in the fast-capture harness. The captain
 case first stages a beaten Harkonnen troop in a copy of that save. The expected
 rows were read from the original executable replayed from the same save
-(see FINDINGS "Floppy room people: chiefs, forts and the captain").
+(see FINDINGS "Floppy room people: chiefs, forts and the captain"); a case
+whose expectation rests on the original's code alone says so in its comment.
 This does not establish real-time pacing or whole-campaign parity.
 """
 import argparse
@@ -104,6 +105,28 @@ CASES = {
         # Row 2 of each companion's menu must be the threat, never her own verb.
         'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
         'summary': 'each companion threatens the captain once; two overpower him and he tells of the fort',
+    },
+    # The save of the retained original capture smugglers/duncan-argue (a
+    # patched original save: Duncan moved to the palace COMM room). In that
+    # capture the room is on its first page after Duncan's talk, opened from
+    # the second (ds:2599 0x10 -> 0). That the page stays after a talk with a
+    # companion who still follows was replayed in the staged fortress (the
+    # captain case); for Chani in this save it rests on the code (CS:a278).
+    'page': {
+        'script': 'floppy-room-commands-page.script',
+        'sha256': '68c3df04e813a9764c09b2bf8fe8c269fb715f45f4fdd060793e246ba25f38f7',
+        'expected': (
+            'Room rows: [SEE DUNE MAP] [VIEW NEW MESSAGES greyed] [Messages already seen] [Thufir HAWAT] [  Others...]',
+            'command   Others...',
+            'Room rows: [Duncan IDAHO] [STILGAR, Fremen leader] [CHANI] [  Others...]',
+            'command CHANI',
+            'Talk command: STOP TALKING',
+            'command Duncan IDAHO',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [VIEW NEW MESSAGES greyed] [Messages already seen] [Thufir HAWAT] [  Others...]',
+            'command SEE DUNE MAP',
+        ),
+        'summary': "the second page of rows returns after a companion's talk, the first after a talk with someone in the room",
     },
 }
 
