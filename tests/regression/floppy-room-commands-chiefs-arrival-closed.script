@@ -1,0 +1,35 @@
+# As floppy-room-commands-chiefs-arrival.script, but the talk is closed after
+# the period: the close builds the room's people again (floppy CS:a319-a323)
+# and the ninth hired troop takes the first chief slot (CS:344e), so one
+# Fremen Chief is listed and GIVE ORDERS TO TROOP opens troop 26.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+click left 160 171      # row 2: Fremen Chief: talk
+wait 300               # his line shows
+periods 1               # troop 26 arrives during his talk
+wait 300               # the period's events have run
+click left 160 179      # row 3: STOP TALKING
+wait 300               # the room draws
+checkpoint cc-01-room2
+click left 160 171      # row 2: Fremen Chief: talk
+wait 300               # his line shows
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 400
+checkpoint cc-02-orders
+quit

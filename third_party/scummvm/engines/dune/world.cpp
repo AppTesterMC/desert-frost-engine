@@ -674,7 +674,30 @@ void World::stageSmugglers(uint index) {
 	}
 }
 
+void World::buildRoomTroops() {
+	if (!dosFloppy())
+		return;
+	classifyRoomTroops(_builtChiefs, _builtFremen, _builtCaptain, _builtProspectorSlot);
+	_builtRoom = (int)roomKey();
+}
+
 void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint *prospectorSlot) const {
+	// The original reads its tables, it does not classify again: GIVE ORDERS
+	// takes ds:42b4[ds:42c8] (CS:768f-7698) whatever arrived meanwhile.
+	uint prospector = 0;
+	if (_state.b(0x2b) || _builtRoom != (int)roomKey()) {
+		classifyRoomTroops(chiefs, fremen, captain, prospector);
+	} else {
+		chiefs = _builtChiefs;
+		fremen = _builtFremen;
+		captain = _builtCaptain;
+		prospector = _builtProspectorSlot;
+	}
+	if (prospectorSlot)
+		*prospectorSlot = prospector;
+}
+
+void World::classifyRoomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint &prospectorSlot) const {
 	// Floppy CS:3412, called for each troop of the place (CS:33f5): a troop
 	// with occupation bit 0x20 (beaten or held) stands in room 2, or in room
 	// 3 where the place type is 0x28 or more (a fortress); any other
@@ -721,8 +744,7 @@ void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain,
 	}
 	for (uint k = 0; k < count; ++k)
 		chiefs.push_back(slots[k]);
-	if (prospectorSlot)
-		*prospectorSlot = prospector;
+	prospectorSlot = prospector;
 }
 
 uint World::captainTroop(uint index, bool anyRoom) const {

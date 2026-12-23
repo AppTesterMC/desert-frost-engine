@@ -811,7 +811,36 @@ void GameScreen::dissolveSietchExit(uint32 clickTime) {
 }
 
 void GameScreen::passTime(uint slots) {
+	// Floppy CS:90d5-90f3: a hired troop arriving in Paul's place while the
+	// room's rows are up and he stands in room 2 has the room drawn again at
+	// the end of the period (CS:1eee -> 3065 -> 315a), which builds its people.
+	// Nothing else a period does to a troop builds them again, and nothing at
+	// all while a talk or the map is up.
+	auto hiredHere = [&](Common::Array<uint> &hired) {
+		Common::Array<uint> ids;
+		_world.troopsAt(_world.currentLocation(), ids);
+		for (uint i = 0; i < ids.size(); ++i) {
+			const Troop t = _world.troop(ids[i]);
+			if (!t.harkonnen() && t.hired())
+				hired.push_back(ids[i]);
+		}
+	};
+	const bool rowsUp = _world.dosFloppy() && _mode == kRoom && !_desert && !_sceneActive && !_palacePlan &&
+			_commList < 0 && _world.room() == 2;
+	Common::Array<uint> before;
+	if (rowsUp)
+		hiredHere(before);
 	_world.advanceTime(slots);
+	if (rowsUp) {
+		Common::Array<uint> after;
+		hiredHere(after);
+		for (uint i = 0; i < after.size(); ++i)
+			if (Common::find(before.begin(), before.end(), after[i]) == before.end()) {
+				_world.buildRoomTroops();
+				_world.captainEnters();
+				break;
+			}
+	}
 	_clockStart = _system->getMillis();
 	// The periods' sky refresh (CD 38e1 from 1b43): a blend in play, at once
 	// in capture runs, whose pictures must not depend on time (the WAIT
@@ -855,6 +884,7 @@ bool GameScreen::battleCheck() {
 	if (_battle && !_world.placeInBattle(_world.currentLocation())) {
 		_battle = false;
 		_state.setB(0x2b, 0);
+		_world.buildRoomTroops(); // floppy CS:1f49-1f55: the room is drawn again
 		_log.line(Common::String::format("Battle: the battle at place %u is over", _world.currentLocation()));
 	}
 	return false;
@@ -907,8 +937,10 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipm
 	// Floppy CS:a278: the close of a talk with a companion who still follows,
 	// and of any talk during a battle, does not build the room's people
 	// again, so the captain keeps the list of who threatened him (ds:ee).
-	if (!_roomPeopleKept)
+	if (!_roomPeopleKept) {
+		_world.buildRoomTroops(); // floppy CS:3181, or a323 as a talk closes
 		_world.captainEnters(); // 31c9
+	}
 	_roomPeopleKept = false;
 	refreshRooms();
 	updateRoomVars();
@@ -4850,8 +4882,13 @@ void GameScreen::workForMe() {
 		return;
 	}
 	_world.rallyTroop(troop);
-	// Floppy CS:a0dd-a0e3 builds the room records again at once (31a2): the
-	// room is on its first page of rows when this talk closes.
+	// Floppy CS:a0dd-a0e3 builds the room records again at once (31a2, 3337):
+	// the new chief takes a slot, and the room is on its first page of rows
+	// when this talk closes.
+	if (_world.dosFloppy()) {
+		_world.buildRoomTroops();
+		_world.captainEnters();
+	}
 	_talkRowSkipKept = false;
 	if (interrupted.valid)
 		_companionResume = interrupted;
@@ -7047,30 +7084,22 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				advanceConversation();
 				break;
 			case kRowGiveOrders: {
-				// seg000:5a03: the map opens on the troop behind this chief.
-				Common::Array<uint> ids;
-				_world.troopsAt(_world.currentLocation(), ids);
-				uint k = _talkWho - World::kFremenChief;
-				// On the DOS floppy a chief's number counts the chiefs of
-				// this room (World::roomTroops, the slots ds:42b4), not
-				// the hired troops of the whole place.
-				const uint roomTroop = _world.dosFloppy() ? _world.troopForPerson(_talkWho) : 0;
-				for (uint i = 0; i < ids.size(); ++i) {
-					const Troop t = _world.troop(ids[i]);
-					if (roomTroop ? ids[i] == roomTroop : (!t.harkonnen() && t.hired() && k-- == 0)) {
-						// The talk is left for the map; leaving the map builds
-						// the room records again (floppy CS:5e64 -> 315a -> 31a2).
-						_talkRowSkipKept = false;
-						delete _talkSheet;
-						_talkSheet = nullptr;
-						_recruiting = false;
-						openMap(MapScreen::kFlat, false);
-						// The detour bumps map_view_reentry_count: no DUNE MAP popup (seg000:5a03).
-						_map->setCaption(false);
-						_troopFromRoom = true; // before the menu is drawn: its fifth row
-						openTroop(ids[i], true);
-						break;
-					}
+				// seg000:5a03: the map opens on the troop behind this chief. On
+				// the DOS floppy that is the troop in his slot of the last
+				// build (CS:768f-7698, ds:42b4[ds:42c8]), not the k-th hired
+				// troop of the place as it stands now.
+				if (const uint troop = _world.troopForPerson(_talkWho)) {
+					// The talk is left for the map; leaving the map builds
+					// the room records again (floppy CS:5e64 -> 315a -> 31a2).
+					_talkRowSkipKept = false;
+					delete _talkSheet;
+					_talkSheet = nullptr;
+					_recruiting = false;
+					openMap(MapScreen::kFlat, false);
+					// The detour bumps map_view_reentry_count: no DUNE MAP popup (seg000:5a03).
+					_map->setCaption(false);
+					_troopFromRoom = true; // before the menu is drawn: its fifth row
+					openTroop(troop, true);
 				}
 				break;
 			}

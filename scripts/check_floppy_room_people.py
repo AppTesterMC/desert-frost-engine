@@ -41,6 +41,11 @@ NINE_CHIEFS_PATCH = ((0x371, (0x00,)), (0x3e1, (0x00,)), (0x419, (0x00,)), (0x64
                      (0x9d4, (0x09, 0x08, 0x04, 0x54, 0x01)), (0xa0b, (0x04, 0x04, 0x54, 0x01)), (0xa25, (0x0e,)),
                      (0xa40, (0x0c, 0x07, 0x04, 0x54, 0x01)), (0xa5b, (0x03, 0x05, 0x04, 0x54, 0x01)),
                      (0xb4e, (0x1e, 0x0a, 0x04, 0x54, 0x01)), (0xbbb, (0x0b,)))
+# Troop 26 on its way to the fortress and due in the next period: unlinked
+# from place 69, its march bit set, its destination place 3 and its position
+# that place's. With EIGHT_CHIEFS_PATCH it arrives as the ninth hired troop.
+ARRIVAL_PATCH = ((0x895, (0x00,)), (0xb50, (0x44, 0x54, 0x01, 0x38, 0x3e, 0xd0, 0xff)))
+ARRIVAL_SHA256 = '8bb3e235b6d5e69c5b2b360909908bfdaa7654ac4cfc16de43ec52d0ab9e0ad1'
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -298,6 +303,76 @@ CASES = {
         ),
         'unexpected': ('2nd Fremen Chief',),
         'summary': 'a ninth chief takes the first slot again: one chief is listed, the ninth troop',
+    },
+    # A period ends while the first chief talks. The original fills its slots
+    # when it classifies the room and GIVE ORDERS reads them (floppy
+    # CS:768f-7698), so the chief on the screen keeps his troop, with a ninth
+    # hired troop arriving in that period or without one. Its own routines
+    # were run by themselves on this data (check_floppy_room_people_original.py);
+    # the game was not.
+    'chiefs-period': {
+        'script': 'floppy-room-commands-chiefs-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH,
+        'patched_sha256': '09c1fe654a0de3aded44bad08d9ad08260aed05fbfec06e35adfd97ed660896d',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'command Fremen Chief',
+            'Harness: 1 periods pass',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('arrives at place 3',),
+        'summary': "the first chief's orders are his troop's after a period during his talk",
+    },
+    'chiefs-arrival': {
+        'script': 'floppy-room-commands-chiefs-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'patched_sha256': ARRIVAL_SHA256,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'command Fremen Chief',
+            'Harness: 1 periods pass',
+            'Troops: troop 26 arrives at place 3',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('Troops: orders for troop 26\n',),
+        'summary': "a ninth troop arriving during the talk does not take the chief's orders",
+    },
+    # The same arrival, the talk closed: the room's people are built again and
+    # the ninth troop takes the first slot (chiefs-nine).
+    'chiefs-arrival-closed': {
+        'script': 'floppy-room-commands-chiefs-arrival-closed.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'patched_sha256': ARRIVAL_SHA256,
+        'expected': (
+            'command Fremen Chief',
+            'Troops: troop 26 arrives at place 3',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [JESSICA] [CHANI]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'the ninth troop takes the first slot when the talk has closed',
+    },
+    # The same arrival with no talk open: the original draws the room again
+    # (floppy CS:90d5-90f3), so the ninth troop is there at once.
+    'chiefs-arrival-room': {
+        'script': 'floppy-room-commands-chiefs-arrival-room.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'patched_sha256': ARRIVAL_SHA256,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Troops: troop 26 arrives at place 3',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [JESSICA] [CHANI]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'a troop arriving while the room shows is listed at once',
     },
     # After RALLY ME the menu is the new chief's (floppy CS:a0f6-a106 keeps
     # the rallied troop's slot); his orders are that troop's. The original's

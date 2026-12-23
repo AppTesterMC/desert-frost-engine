@@ -229,13 +229,18 @@ public:
 	/** The DOS floppy release, not the floppy-like Amiga or the Sega CD. */
 	bool dosFloppy() const { return _floppy && !_amiga && !segaCd(); }
 	/**
-	 * Floppy CS:3412: the troops of the current place standing in the
-	 * current room: the hired ones (chiefs, by slot), the last one not hired
-	 * yet (the Fremen) and a beaten Harkonnen troop (the captain); 0 for
-	 * none. The original has eight chief slots and takes its counter modulo
-	 * 8 (CS:344e), so a ninth chief takes the first slot again and the count
-	 * starts over. prospectorSlot receives the slot of the prospectors'
-	 * troop plus one, as noted when that troop was placed (ds:42c7), else 0.
+	 * DOS floppy: classify the current room's troops and keep the result, as
+	 * the original keeps its tables (ds:42b2, 42b4, 42c4, 42c6, 42c7) from
+	 * one build of the room's people to the next. Call it where the original
+	 * builds them: the room is drawn (CS:3181), a talk closes (CS:a323), a
+	 * troop is rallied (CS:a0e3).
+	 */
+	void buildRoomTroops();
+	/**
+	 * The troops standing in the current room (classifyRoomTroops), as of the
+	 * last build. They are classified anew where nothing was built for Paul's
+	 * room, and in a battle (ds:2b: the original draws the room again after
+	 * every period, CS:1f55).
 	 */
 	void roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint *prospectorSlot = nullptr) const;
 	/**
@@ -791,6 +796,22 @@ private:
 	bool loadAmigaInitialData();
 	const Common::Array<byte> *_segaCdProgram = nullptr;
 	bool loadSegaCdData();  ///< segacd_world.cpp
+	/**
+	 * Floppy CS:3412: the troops of the current place standing in the
+	 * current room: the hired ones (chiefs, by slot), the last one not hired
+	 * yet (the Fremen) and a beaten Harkonnen troop (the captain); 0 for
+	 * none. The original has eight chief slots and takes its counter modulo
+	 * 8 (CS:344e), so a ninth chief takes the first slot again and the count
+	 * starts over. prospectorSlot receives the slot of the prospectors'
+	 * troop plus one, as noted when that troop was placed (ds:42c7), else 0.
+	 */
+	void classifyRoomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint &prospectorSlot) const;
+	uint roomKey() const { return (currentLocation() << 8) | room(); }
+
+	// The last build (buildRoomTroops); not part of a save, as in the original.
+	Common::Array<uint> _builtChiefs;
+	uint _builtFremen = 0, _builtCaptain = 0, _builtProspectorSlot = 0;
+	int _builtRoom = -1; ///< roomKey() of that build
 	bool _fixLetoLoop = false;
 	bool _fixCelimynTuek = false;
 	Common::Array<byte> _tablat;

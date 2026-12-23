@@ -22,9 +22,11 @@ releases.
   fortress save was written by the original from an engine-assisted setup; the
   captain is staged in a copy of it, so that state is constructed.
 - **Original routine run by itself:** the people builder `CS:3334`, with its
-  classifier `CS:33cb-3499`, executed in a CPU emulator on the data segment
-  kept in a save. Three callees that only draw or stage return at once. This
-  is not the game: no input, talk menu or clock is involved.
+  classifier `CS:33cb-3499`, and for the chiefs' slots also the lookup
+  `CS:768f-7698` and the arrival of a troop `CS:9053`, executed in a CPU
+  emulator on the data segment kept in a save. Three callees of the builder
+  that only draw or stage return at once. This is not the game: no input,
+  talk or clock is involved.
 - **Original code reading:** a disassembly read without running it.
 - **Engine check:** `scripts/check_floppy_room_people.py`, which loads a
   hash-checked save, applies the case's staging patch and walks there with
@@ -37,6 +39,7 @@ releases.
 | The first page of room rows returns after a talk with someone standing in the room; a later page stays only after a companion who still follows, and during a battle | Replay captures: the skip byte `ds:2599` is `0x10` during Harah's and Duncan's talks and 0 after them; code `CS:a278` | `page` |
 | A chief's orders go to the troop of his own slot | Memory of the fortress replay: slots of room 2 hold troops 1 and 15, room 3 troop 2, and troop 30 after the rally; code `CS:67b1`, `7685`. The click was not replayed | `held-fort-orders`, `held-fort-rally-orders` |
 | A captain's or smuggler's record kept in a save lists him once | Routine run by itself on an unmodified village save and on the staged captain state with his record in place; code `CS:33d5-33e1` | `village`, `captain-record` |
+| The chiefs' slots last until the room's people are built again: a troop arriving during a talk does not take the chief's orders | Routine run by itself: builder, lookup `768f-7698`, arrival `9053`, builder again, under the talk's and the room's menu; code `CS:315a`, `a323`, `a0e3`, `90c5-90f3`, `1eee-1f12`; clock during a talk: the captain replay's memory. The game was not run for the arrival | `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`, `chiefs-arrival-room` |
 | Nine chiefs: the slot counter wraps | Routine run by itself with eight and nine hired troops in one room; code `CS:344e` | `chiefs-eight`, `chiefs-nine` |
 | Each speaker's threat counts once | Memory of the captain replay: `ds:ee` still `0x0002` after Jessica's talk closed; code `CS:a054`, `a2c5`. The second request was not replayed | `captain-twice` |
 | The menu's verb is chosen when the talk opens | Picture of the captain replay after the second helper's success; code `CS:9bb6` called from `9ee7` and `a10c` only. The second click was not replayed | `captain-twice` |
@@ -46,6 +49,9 @@ releases.
 
 Each engine check fails on the earlier state of the changes and passes after
 the correction. `village` also passes on the engine as it was before DES-250.
+Of the four chief-slot checks only `chiefs-arrival` fails on the earlier
+state; the other three guard the control without an arrival and the two
+places where the room is built again.
 
 ## The original's routine on states of the engine
 
@@ -84,7 +90,8 @@ python3 scripts/check_floppy_room_people_original.py \
 `CASE` is one of `prospector`, `held-fort`, `held-fort-rally`,
 `held-fort-orders`, `held-fort-rally-orders`, `captain`, `captain-record`,
 `captain-twice`, `captain-period`, `captain-fremen`, `chiefs-eight`,
-`chiefs-nine`, `page` and `village`. The fortress save has SHA-256
+`chiefs-nine`, `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`,
+`chiefs-arrival-room`, `page` and `village`. The fortress save has SHA-256
 `a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447`, the
 village save `5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004`
 and the code segment
@@ -100,8 +107,10 @@ and the code segment
   Leto option again.
 - A natural beaten captain, a sietch or palace holding troops under the
   classifier, and nine hired troops brought into one room by play.
-- Troops that arrive or leave while Paul stays in a room: the original keeps
-  the classification of its last build, the engine computes it at each use.
+- The arrival of a troop during a talk or in an open room was not played in
+  the original. A troop that leaves while Paul stays in a room keeps its
+  chief listed by the code of both, with no check. In a battle the engine
+  classifies at each use.
 - A period of the clock that ends while a later page of room rows shows: the
   engine returns to the first page; the original was not replayed for it.
 - The room entry scan stages a troop for every chief where the floppy stages

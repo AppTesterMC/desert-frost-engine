@@ -3663,6 +3663,68 @@ held-fort-orders` covers room 2 and `held-fort-rally-orders` the troop just
 rallied in room 3 (the original's memory after that rally holds its slot,
 `CS:a0f6-a106`); the click on the verb was not replayed in the original.
 
+### The slots last until the room's people are built again
+
+The original fills the chief slots, the Fremen (`ds:42b2`) and the captain
+(`ds:42c4`) only when it classifies the room, and reads them afterwards:
+`GIVE ORDERS` takes `ds:42b4[ds:42c8]` (`CS:768f-7698`), the chief's head is
+read the same way (`CS:9c45-9c4c`). The builder runs when the room is drawn
+(`CS:315a`, `3181`), when a talk closes and builds it again (`CS:a319-a323`)
+and after a rally (`CS:a0e0-a0e3`). The other writers are a contact on the
+map, which puts the contacted troop in slot 0 (`CS:87c3-87c7`), and the
+writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
+
+- **The clock goes on while a talk is open.** The timer interrupt
+  (`CS:e919-e930`) steps `ds:2` unless `ds:2c74` is set. That byte is raised
+  by `CS:b19e` (called from `1273`, `1b13`, `2f22`, `ae82` and `b18f`) and
+  set by the pause loop (`CS:d862`); none of these opens or runs a talk (read
+  from the code). In the retained captain replay `ds:2` goes from 616 to 617
+  between two snapshots with the talk menu up and `ds:2c74` 0, and the slots
+  stay as they were.
+- **A period moves the troops, not the tables.** The rows, the slots and the
+  standing figures stay those of the last build unless the period handler
+  draws the room again, which it does only where `ds:4297` is set
+  (`CS:1eee-1f12`, to `3065` and `315a`): a hired troop arriving in Paul's
+  place while the room's menu (`ds:2598`) is up and he stands in room 2, or
+  room 1 in a battle (`CS:90c5-90f3`); every period of a battle and its end
+  (`CS:1f2f-1f55`); a raid that moves Paul (`CS:2321`); and a change of the
+  place under him (`CS:7b49`). A troop that leaves or is merged away sets
+  nothing, so his chief stays listed.
+- **An arrival during a talk builds nothing.** The talk menu (`ds:2608`) is
+  up, so `CS:90db-90de` flags no redraw. The talk's close builds the people
+  again where it did so before (`CS:a278`, above), and a ninth chief then
+  takes the first slot.
+
+`CS:2c89-2cbd`, which also leads to `315a`, closes a message screen with its
+talk; the period handler does not come through it.
+
+`scripts/check_floppy_room_people_original.py` runs these routines by
+themselves on the eight-chief data segment with troop 26 due at the fortress:
+the builder, the lookup `768f-7698` (troop 1), the arrival routine `CS:9053`,
+which links troop 26 at the end of the chain (the lookup still gives troop 1;
+`ds:4297` is set under the room's menu and not under the talk's), and the
+builder again (one chief, troop 26).
+
+The engine worked the slots out anew at every use. The arrival during the
+first chief's talk then gave troop 26 slot 0, and `GIVE ORDERS` opened its
+orders instead of troop 1's. On the DOS floppy the engine now keeps the last
+classification and reads it for the rows, the figures, the portrait and the
+verbs. It builds it where the room is drawn (entry, load, leaving the map, a
+talk that closes and builds the room again), after a rally, after a period in
+which a hired troop arrives while room 2 shows, and at the end of a battle.
+In a battle, and in a room nothing was built for, it classifies at each use.
+The CD, the Amiga and the Sega CD are unchanged.
+`check_floppy_room_people.py chiefs-period`, `chiefs-arrival`,
+`chiefs-arrival-closed` and `chiefs-arrival-room` walk the constructed states;
+`chiefs-arrival` fails on the engine as it was.
+
+Not established: the game itself was not run for any of this; that a departed
+troop's chief stays listed rests on the code and has no check; a change of
+the place under Paul (`CS:7b49`) and what a battle's redraw does to an open
+talk were not run. By a reading of its code, the engine's talk with a
+contacted troop on the map still takes its troop from the room's chiefs
+where there are any, not from the slot the original writes (`CS:87c3`).
+
 ### After the freed slaves rally
 
 In the same held fortress the original was asked `" RALLY ME "` in room 3.
@@ -3717,7 +3779,7 @@ captain, were not replayed.
 
 Each speaker's threat counts once: `CS:a054` tests the speaker's bit in
 `ds:ee` before anything is taken. The list is cleared only where the room's
-people are built (`CS:347f`), which the close of a talk with a companion
+people are built (`CS:347f`, a rally's build included), which the close of a talk with a companion
 who still follows does not do (see the next section); in the replay `ds:ee`
 was still `0x0002` after Jessica's talk had closed. The engine cleared it
 after every talk, so one companion asked twice overpowered the captain
@@ -3764,7 +3826,9 @@ branches rest on the code only: the page kept during a battle, an accepted
 STAY HERE, and a talk closed while no line is showing (`CS:9f1b`). One
 difference is known and not from this rule: a game period that passes while
 a later page shows sends the engine back to the first page (its periodic
-redraw); the original was not replayed for that.
+redraw). By its code the original does not draw the room again then, save in
+the cases under "The slots last until the room's people are built again";
+it was not replayed for that.
 
 In the fortress replay Chani's answer was "This Harkonnen is really mad.";
 her threat brought `ds:ed` to `0xf4`, `ds:ee` to `0x0082`, `ds:10a7` to
