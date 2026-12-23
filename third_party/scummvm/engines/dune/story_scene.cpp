@@ -141,7 +141,7 @@ enum {
 void GameScreen::presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind) {
 	if (!loadDialogue())
 		return;
-	openTalk(speaker);
+	openTalk(speaker, stagesScannedFigures(speaker));
 	_talkKind = kind;
 	stageIllnessNames(speaker);
 	_conversation->start(character, list, mask, true, true);
@@ -408,7 +408,8 @@ bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
 		const uint who = people[i];
 		const uint group = MIN<uint>(who, World::kFremenChief);
 		if (const uint troop = _world.troopForPerson(who))
-			stageTroopForConditions(troop); // the Fremen's lines read their troop
+			if (stagesScannedFigures(who))
+				stageTroopForConditions(troop); // the Fremen's lines read their troop
 		if (_conversation->hasLine(group, 4, mask)) {
 			_log.line(Common::String::format("Room: character %u speaks on entry", who));
 			presentLine(who, group, 4, mask, kTalkNormal);

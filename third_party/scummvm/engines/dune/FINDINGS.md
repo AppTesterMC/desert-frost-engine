@@ -748,7 +748,9 @@ entry, per period and with each troop (`World::stageLocationForConditions`).
 A room move marks the place visited (status bit 4, ds:25, ds:26) and, with
 pending_room_action 5, the first person with a topic-4 line says it
 (`roomEntryScan`, seg000:35b4); travel arrivals scan too. The scan before
-leaving a room (ds:23 = 1, seg000:36d3) is not built yet.
+leaving a room (ds:23 = 1, seg000:36d3) is described under "The room-leave
+scan"; which troop's figures a scan stages is under "Whose figures a scan
+stages".
 
 ## The ecology route and the end
 
@@ -2352,6 +2354,32 @@ Queue leftovers.
     room!") let the move go on. The engine then closes their talk.
 - **Capture runs** skip the scan, as they skip the entry scan, unless
   `dune_room_scans` is set. Check `scripts/check_room_leave.sh`.
+
+### Whose figures a scan stages
+
+- **The rule** (floppy `a1a5-a1b0` and `a215-a220`, CD `96f1-96fc` and
+  `9761-976c`). The entry and leave scans and the scripted lines stage a
+  troop's figures (floppy `349a`, CD `31f6`: ds:2c-4b and the name words)
+  only for character 0x0e, the Fremen (ds:42b2, CD 4756). A chief's lines
+  are tested and spoken there with the figures staged last. TALK TO stages
+  the troop first: the captain's (floppy `9e18`, CD `932e`), the Fremen's
+  (`9e5d`, CD `9373`) or the chosen chief's (`9e81-9e8c`, CD `9397-93a5`).
+  The other callers of `349a` are the troop popup's draw (`891b`, every
+  time), its reaction line (`88d5`), the move order with the destination as
+  the troop's place (`8feb`) and a box over a troop on the map (`861a`).
+- **The engine** had staged every chief's own figures in both scans, and the
+  popup opened from a room staged nothing. The DOS releases now follow the
+  rule above, the popup stages on every draw and TALK TO the captain stages
+  his troop. The box over a troop on the map is not built, so hovering there
+  stages nothing. The Amiga and the Sega CD are unchanged.
+- **No line changes with the game's own dialogue.** At room entry (ds:23 = 5
+  or 6) the only topic-4 line of a chief tests b[0xe7], in the floppy's and
+  the CD's DIALOGUE.HSQ, and no character but the Fremen and the chiefs
+  tests ds:2c-4b at all (read with `scripts/dune_dialogue_dump.py`). The
+  difference is in the figures that stay staged, and are saved.
+- **Run.** `check_floppy_room_people.py held-fort-figures` walks past the
+  chiefs of the held fortress and saves: ds:2c-4b are as loaded; in room 3
+  they are the Fremen's. The original's code was read, not run.
 
 ### The characters on a landing and a new day
 

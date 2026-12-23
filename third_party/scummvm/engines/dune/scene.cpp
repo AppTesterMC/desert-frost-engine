@@ -2195,7 +2195,8 @@ bool GameScreen::roomLeaveScan(uint room) {
 		const uint who = people[i];
 		const uint group = MIN<uint>(who, World::kFremenChief);
 		if (const uint troop = _world.troopForPerson(who))
-			stageTroopForConditions(troop);
+			if (stagesScannedFigures(who))
+				stageTroopForConditions(troop);
 		if (!_conversation->hasLine(group, 4, 0x80))
 			continue;
 		_log.line(Common::String::format("Room: character %u speaks as Paul leaves for room %u", who, room));
@@ -2203,7 +2204,7 @@ bool GameScreen::roomLeaveScan(uint room) {
 		// The line is picked before the speaker counts as met (35a6 marks
 		// him afterwards): Leto's line tests "not met yet" (w[0e] bit 0).
 		const uint16 met = _state.w(GameState::kPersonsMet);
-		openTalk(who);
+		openTalk(who, stagesScannedFigures(who));
 		_talkKind = kTalkNormal;
 		_conversation->start(group, 4, 0x80, true, true);
 		_state.setW(GameState::kPersonsMet, met);
@@ -4366,6 +4367,10 @@ bool GameScreen::nextTroopLine() {
 	return true;
 }
 void GameScreen::drawTroop() {
+	// Every draw of the DOS popup stages its troop's figures (floppy
+	// 8918-891b), so they are the ones staged last when it closes.
+	if (_world.dos())
+		stageTroopForConditions(_troopId);
 	const Troop t = _world.troop(_troopId);
 	RowAction actions[Panel::kCommandRows];
 	int arguments[Panel::kCommandRows];
@@ -5138,6 +5143,15 @@ void GameScreen::startConversation(uint character) {
 		_state.setB(0xc2, 5);
 		_log.line("Story: enough men round the palace, final attack stage 5");
 	}
+	if (character == World::kCaptain && _world.dos()) {
+		// TALK TO the captain stages his troop (ds:42c4) first (floppy
+		// 9e18-9e1c, CD 932e-9332), then names the fort he will give away.
+		Common::Array<uint> chiefs;
+		uint fremen = 0, captain = 0;
+		_world.roomTroops(chiefs, fremen, captain);
+		if (captain)
+			stageTroopForConditions(captain);
+	}
 	if (character == World::kCaptain)
 		_world.prepareCaptain();
 	if (character >= World::kFremenChief)
@@ -5152,7 +5166,15 @@ void GameScreen::startConversation(uint character) {
 	advanceConversation();
 }
 
-void GameScreen::openTalk(uint character) {
+bool GameScreen::stagesScannedFigures(uint character) const {
+	// The DOS scans (floppy a1a5-a1b0 and a215-a220, CD seg000:96f1-96fc and
+	// 9761-976c) stage a troop's figures for the Fremen only, character
+	// 0x0e. A chief's lines are tested and spoken there with the figures
+	// staged last. The Amiga and the Sega CD keep staging every speaker's.
+	return !_world.dos() || MIN<uint>(character, World::kFremenChief) != World::kFremenChief;
+}
+
+void GameScreen::openTalk(uint character, bool stageFigures) {
 	_seatCompanionOnClose = false;
 	_companionResume.valid = false;
 	delete _talkSheet;
@@ -5167,7 +5189,7 @@ void GameScreen::openTalk(uint character) {
 	const char *sheetName = troop ? kFremenHeads[World::fremenHead(troop)] :
 							group < Dialogue::kCharacters ? kCharacterSheets[group] : nullptr;
 	_talkIdle = troop ? World::fremenExpression(troop) : 0;
-	if (troop)
+	if (troop && (stageFigures || _visionDream))
 		stageTroopForConditions(troop); // the Fremen's lines read their troop's figures
 	Common::Array<byte> sheet;
 	if (sheetName && _resources.load(sheetName, sheet))

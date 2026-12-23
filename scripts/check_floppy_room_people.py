@@ -705,6 +705,21 @@ CASES = {
         'unexpected': ('Troops: orders for troop 14\n',),
         'summary': "the chief's orders stay his troop's when a raid begins during his talk",
     },
+    # The room scans stage a troop's figures for the Fremen only (floppy
+    # CS:a1a8-a1b0): walking past the two chiefs of room 2 and away again
+    # leaves ds:2c-4b and the name words as the save had them. The Fremen of
+    # room 3 (troop 30) are staged. Read in the original's code, not replayed.
+    'held-fort-figures': {
+        'script': 'floppy-room-commands-held-fort-figures.script',
+        'sha256': FORT,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief]',
+            'Room 3 of place 3 (type 0x2b',
+        ),
+        'figures': {'DUNE21S2.SAV': None, 'DUNE21S1.SAV': 30},
+        'summary': "the chiefs' figures are not staged on entry, the Fremen's are",
+    },
     # After RALLY ME the menu is the new chief's (floppy CS:a0f6-a106 keeps
     # the rallied troop's slot); his orders are that troop's. The original's
     # memory after the rally holds slot 1 = troop 30; the click on GIVE
@@ -1079,9 +1094,25 @@ def main():
     unexpected = [part for part in case.get('unexpected', ()) if part in log]
     miscounted = [f'{part!r} {log.count(part)} times, not {times}'
                   for part, times in case.get('count', {}).items() if log.count(part) != times]
-    if result.returncode or missing or unexpected or miscounted:
+    # Saves made on the way: ds:2c-4b as loaded (None), or staged for a troop
+    # (ds:2e is its number).
+    figures = []
+    for name, troop in case.get('figures', {}).items():
+        saved = out / 'saves' / name
+        if not saved.is_file():
+            figures.append(f'{name} missing')
+            continue
+        body = dune_save_patch.unpack(saved.read_bytes())
+        found = bytes(body[len(body) - 4718 + 0x2c:len(body) - 4718 + 0x4c])
+        first = dune_save_patch.unpack(seed.read_bytes())
+        loaded = bytes(first[len(first) - 4718 + 0x2c:len(first) - 4718 + 0x4c])
+        if troop is None and found != loaded:
+            figures.append(f'{name}: figures of troop {found[2]}, not the loaded ones (troop {loaded[2]})')
+        elif troop is not None and found[2] != troop:
+            figures.append(f'{name}: figures of troop {found[2]}, not troop {troop}')
+    if result.returncode or missing or unexpected or miscounted or figures:
         print(f'FAIL {args.case}: engine exit {result.returncode}; missing or out of order {missing}; '
-              f'unexpected {unexpected}; miscounted {miscounted}; artifacts: {out}', file=sys.stderr)
+              f'unexpected {unexpected}; miscounted {miscounted}; figures {figures}; artifacts: {out}', file=sys.stderr)
         return 1
     print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
     return 0

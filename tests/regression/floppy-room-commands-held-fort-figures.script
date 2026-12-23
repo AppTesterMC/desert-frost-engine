@@ -1,0 +1,44 @@
+# Fast-capture walk from the retained original save made in the held
+# Arrakeen-Timin fortress, for check_floppy_room_people.py held-fort-figures:
+# past the two chiefs of room 2 and back, save into Log 2; then to the freed
+# slaves of room 3, save into Log 1.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # row 4: LOAD GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS: back to the room of the save
+wait 150
+click left 275 164      # compass, up arrow: room 2
+wait 150
+click left 160 163      # row 1: SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 179      # row 3: SAVE GAME
+wait 150
+click left 160 171      # row 2: Log 2
+wait 200
+checkpoint figures-saved-2
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS: room 2
+wait 150
+click left 258 177      # compass, left arrow: room 3
+wait 150
+click left 160 163      # row 1: SEE DUNE MAP
+wait 150
+click left 35 176
+wait 150
+click left 160 179      # row 3: SAVE GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the run's copy)
+wait 200
+checkpoint figures-saved-1
+quit

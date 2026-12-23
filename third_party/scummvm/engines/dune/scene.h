@@ -328,7 +328,9 @@ private:
 		kTalkComm,   ///< a COMM message: " Viewed" / WHAT ?
 		kTalkVision  ///< a vision message (the sender speaks, or the dream)
 	};
-	void openTalk(uint character);
+	void openTalk(uint character, bool stageFigures = true);
+	/** Whether a scan or script stages @p character's troop (seg000:96f1). */
+	bool stagesScannedFigures(uint character) const;
 	/** Present @p character's list @p list, one line, with @p speaker's portrait. */
 	void presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind);
 	/** Start the script at @p cdOffset; @p holdLine keeps its triggering line until Continue. */
