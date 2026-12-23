@@ -557,26 +557,20 @@ void World::peopleInRoom(Common::Array<byte> &people) const {
 	// sal_read_position_markers: persons_in_room ^ persons_travelling_with -
 	// the companions (ds:10) stand wherever Paul is.
 	const uint16 with = _state.w(GameState::kPersonsWith);
-	// The DOS floppy clears the places of the captain's and the smuggler's
-	// records before every build (CS:33d5-33e1) and sets them again from
-	// the troops and the place, so a place kept in a save lists neither.
-	const bool rebuilt = dosFloppy();
+	// The DOS releases clear the places of the captain's and the smuggler's
+	// records before every build (floppy CS:33d5-33e1, CD 3131-313d) and set
+	// them again from the troops and the place, so a place kept in a save
+	// lists neither.
+	const bool rebuilt = dos();
 	for (uint c = 0; c < kCharacters; ++c)
 		if (c != kFremen && c != kFremenChief &&
 				((!(rebuilt && (c == kCaptain || c == kSmuggler)) && characterInRoom(c)) || ((with >> c) & 1)))
 			people.push_back((byte)c);
-	// sub_13127 (classify, CD 316e-31ed): each Fremen troop of the place
-	// stands in room 2, or in room 1 while Paul is in a battle there (ds:2b,
-	// 3187, at any kind of place: the endless-play capture's four chiefs at
-	// the Harkonnen palace): a troop not hired yet through character 14's
-	// record, a hired one's chief through 15's. Outside a battle the engine
-	// keeps it to the sietches (the original's other places are not
-	// checked).
-	const bool battle = _state.b(0x2b) != 0;
-	if (dosFloppy()) {
-		// The DOS floppy's classifier, as replayed in a held fortress (see
-		// roomTroops). Its rows follow the record order: the captain (12)
-		// before the Fremen (14) and the chiefs (15).
+	if (dos()) {
+		// The classifier (floppy CS:3412, CD seg000:316e), as the floppy was
+		// replayed in a held fortress (see roomTroops). Its rows follow the
+		// record order: the captain (12) before the Fremen (14) and the
+		// chiefs (15).
 		Common::Array<uint> chiefs;
 		uint fremen = 0, captain = 0;
 		roomTroops(chiefs, fremen, captain);
@@ -595,6 +589,12 @@ void World::peopleInRoom(Common::Array<byte> &people) const {
 			people.push_back((byte)(kFremenChief + k));
 		return;
 	}
+	// The Amiga and the Sega CD keep the engine's earlier placement until
+	// their own code is read: each Fremen troop of the place stands in room
+	// 2, or in room 1 while Paul is in a battle there (ds:2b, at any kind of
+	// place): a troop not hired yet through character 14's record, a hired
+	// one's chief through 15's. Outside a battle it is kept to the sietches.
+	const bool battle = _state.b(0x2b) != 0;
 	if ((battle && room() == 1) || (!battle && placeType() <= Location::kSietchMax && room() == 2)) {
 		Common::Array<uint> ids;
 		troopsAt(currentLocation(), ids);
@@ -675,7 +675,7 @@ void World::stageSmugglers(uint index) {
 }
 
 void World::buildRoomTroops() {
-	if (!dosFloppy())
+	if (!dos())
 		return;
 	classifyRoomTroops(_builtChiefs, _builtFremen, _builtCaptain, _builtProspectorSlot);
 	_builtRoom = (int)roomKey();
@@ -683,7 +683,8 @@ void World::buildRoomTroops() {
 
 void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint *prospectorSlot) const {
 	// The original reads its tables, it does not classify again: GIVE ORDERS
-	// takes ds:42b4[ds:42c8] (CS:768f-7698) whatever arrived meanwhile.
+	// takes ds:42b4[ds:42c8] (CS:768f-7698; CD ds:4758[ds:476c], 68f5-68fe)
+	// whatever arrived meanwhile.
 	uint prospector = 0;
 	if (_builtRoom != (int)roomKey()) {
 		classifyRoomTroops(chiefs, fremen, captain, prospector);
@@ -698,14 +699,14 @@ void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain,
 }
 
 void World::classifyRoomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint &prospectorSlot) const {
-	// Floppy CS:3412, called for each troop of the place (CS:33f5): a troop
-	// with occupation bit 0x20 (beaten or held) stands in room 2, or in room
+	// Floppy CS:3412, CD seg000:316e, called for each troop of the place
+	// (CS:33f5, CD 3154): a troop with occupation bit 0x20 (beaten or held) stands in room 2, or in room
 	// 3 where the place type is 0x28 or more (a fortress); any other
 	// Harkonnen troop is skipped; the others stand in room 2, or in room 1
 	// while Paul is in a battle (ds:2b). In the current room a Harkonnen
-	// troop is the captain (ds:42c4), a troop not hired yet the Fremen
-	// (ds:42b2, the last one found) and a hired one a chief (ds:42b4, eight
-	// slots).
+	// troop is the captain (ds:42c4, CD 4768), a troop not hired yet the
+	// Fremen (ds:42b2, CD 4756, the last one found) and a hired one a chief
+	// (ds:42b4, CD 4758, eight slots).
 	chiefs.clear();
 	fremen = captain = 0;
 	uint slots[8];
@@ -733,13 +734,14 @@ void World::classifyRoomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &
 		else if (!t.hired())
 			fremen = ids[i];
 		else {
-			// CS:344e-3456: the slot is the counter modulo 8, so a ninth
-			// chief takes slot 0 again and the count starts over at 1.
+			// CS:344e-3456, CD 31aa-31b2: the slot is the counter modulo 8,
+			// so a ninth chief takes slot 0 again and the count starts over
+			// at 1.
 			const uint slot = count & 7;
 			slots[slot] = ids[i];
 			count = slot + 1;
 			if (ids[i] == kProspectorTroop)
-				prospector = slot + 1; // ds:42c7 (CS:345c), kept across a wrap
+				prospector = slot + 1; // ds:42c7 (CS:345c, CD 31b8), kept across a wrap
 		}
 	}
 	for (uint k = 0; k < count; ++k)
@@ -748,7 +750,7 @@ void World::classifyRoomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &
 }
 
 uint World::captainTroop(uint index, bool anyRoom) const {
-	if (dosFloppy() && !anyRoom && index == currentLocation()) {
+	if (dos() && !anyRoom && index == currentLocation()) {
 		Common::Array<uint> chiefs;
 		uint fremen = 0, captain = 0;
 		roomTroops(chiefs, fremen, captain);
@@ -783,19 +785,20 @@ void World::prepareCaptain() {
 	}
 	if (known >= Location::kTableOffset)
 		stageLocationForConditions((known - Location::kTableOffset) / Location::kRecordSize);
-	if (floppy() && known >= Location::kTableOffset) {
-		// Floppy CS:9e40-9e51: his sentence "There is a fortress not very far
-		// \x89, called \x81-\x82." reads the fort's two names (CS:3144) and
-		// name word 9 (ds:120a): COMMAND1 0xce "northwards" plus the eighth
-		// of the compass the fort lies in, seen from this place (CS:60d4).
-		// The Amiga does the same (0ccd2-0ccf2, COMMAND2 0xce). The CD's code
-		// uses 0xda (seg000:9356-9367) and is not replayed here, so the CD
-		// keeps the old rule.
+	if (!segaCd() && known >= Location::kTableOffset) {
+		// Floppy CS:9e40-9e51, CD seg000:9356-9367: his sentence "There is a
+		// fortress not very far \x89, called \x81-\x82." reads the fort's two
+		// names (CS:3144, CD 2e98) and name word 9 (ds:120a, CD 11fd): the
+		// word "northwards" plus the eighth of the compass the fort lies in,
+		// seen from this place (CS:60d4, CD 5323). "northwards" is 0xce in
+		// the floppy's COMMAND1 and 0xda in the CD's. The Amiga does the
+		// same as the floppy (0ccd2-0ccf2, COMMAND2 0xce). The Sega CD is
+		// not read and keeps the old rule.
 		const Location fort = location((known - Location::kTableOffset) / Location::kRecordSize);
 		const Location here = location(currentLocation());
 		byte angle = 0;
 		compassAngle(here.longitude, here.latitude, fort.longitude, fort.latitude, angle);
-		_state.setW(nameTableOffset() + 18, (uint16)(0xce + (((byte)(angle + 0x10)) >> 5)));
+		_state.setW(nameTableOffset() + 18, (uint16)((floppy() ? 0xce : 0xda) + (((byte)(angle + 0x10)) >> 5)));
 		_state.setW(nameTableOffset() + 2, fort.firstName);
 		_state.setW(nameTableOffset() + 4, (uint16)(12 + fort.lastName));
 	}
@@ -811,8 +814,8 @@ void World::captainEnters() {
 	const uint id = captainTroop(currentLocation());
 	if (!id)
 		return;
-	// The floppy's classifier already placed him (roomTroops).
-	if (!dosFloppy() && (placeType() < Location::kFortressMin || placeType() > Location::kFortressMax || room() != 3))
+	// The DOS classifier already placed him (roomTroops).
+	if (!dos() && (placeType() < Location::kFortressMin || placeType() > Location::kFortressMax || room() != 3))
 		return;
 	byte &flags = _state.vars[kCharacterTable + kCaptain * kCharacterSize + 0x0f];
 	const byte occ = troopByte(id, 3) & 0x10;
@@ -828,8 +831,9 @@ bool World::overpowerCaptain(uint speaker) {
 	// occupation bit 4, his record's flag 0x10 (ds:10a7), which the lines
 	// read as ds:18 bit 4.
 	const uint id = captainTroop(currentLocation());
-	// Every chief speaks through record 15 (floppy CS:a048 reads ds:42f9).
-	if (dosFloppy() && speaker > kFremenChief)
+	// Every chief speaks through record 15 (floppy CS:a048 reads ds:42f9, CD
+	// 9584 ds:47a2).
+	if (dos() && speaker > kFremenChief)
 		speaker = kFremenChief;
 	if (!id || speaker >= 16)
 		return false;
@@ -1165,8 +1169,8 @@ void World::troopsAt(uint locationIndex, Common::Array<uint> &ids) const {
 uint World::troopForPerson(uint group) const {
 	if (group < kFremen)
 		return 0;
-	if (dosFloppy()) {
-		// The floppy's people are the troops of this room. Callers that ask
+	if (dos()) {
+		// The DOS releases' people are the troops of this room. Callers that ask
 		// about a person not standing here (a map contact's portrait) keep
 		// the place-wide answer below.
 		Common::Array<uint> chiefs;

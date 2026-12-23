@@ -484,7 +484,7 @@ private:
 	/** seg000:1bec after time passed: the battle may be over, or Paul dead. */
 	bool battleCheck();
 	/**
-	 * DOS floppy: the original draws the room again (a fortress turns sietch,
+	 * DOS: the original draws the room again (a fortress turns sietch,
 	 * a battle begins or ends, a troop arrives), which builds its people.
 	 * With a talk open the build waits for the talk to close.
 	 */
@@ -722,11 +722,11 @@ private:
 	uint _roomRowSkip = 0;      ///< the room menu's skip (records), paged by " Others..."
 	bool _keepRowSkip = false;  ///< the next drawRoom keeps the page
 	bool _talkFromRow = false;  ///< set around a room row's startConversation, for openTalk
-	bool _roomPeopleKept = false; ///< DOS floppy: the room shown next keeps its people as built (talk close, CS:a278)
-	bool _buildAtTalkClose = false; ///< DOS floppy: the original drew the room again under this talk; its close builds the people
-	bool _talkOverpower = false; ///< DOS floppy: this talk's verb is " OVERPOWER THE PRISONER " (set when the menu is built)
-	bool floppyOverpowerVerb() const;
-	bool _talkRowSkipKept = false; ///< DOS floppy: this talk was opened from a room row (see endConversation)
+	bool _roomPeopleKept = false; ///< DOS: the room shown next keeps its people as built (talk close, CS:a278, CD 97cf)
+	bool _buildAtTalkClose = false; ///< DOS: the original drew the room again under this talk; its close builds the people
+	bool _talkOverpower = false; ///< DOS: this talk's verb is " OVERPOWER THE PRISONER " (set when the menu is built)
+	bool overpowerVerb() const;
+	bool _talkRowSkipKept = false; ///< DOS: this talk was opened from a room row (see endConversation)
 	uint _talkRowSkip = 0;      ///< the page of room rows that talk was opened from,
 	uint _talkRowPlace = 0;     ///< the place and
 	uint _talkRowRoom = 0;      ///< the room it was opened in

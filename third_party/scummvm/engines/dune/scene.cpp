@@ -811,12 +811,12 @@ void GameScreen::dissolveSietchExit(uint32 clickTime) {
 }
 
 void GameScreen::passTime(uint slots) {
-	// Floppy CS:90d5-90f3: a hired troop arriving in Paul's place while the
-	// room's rows are up and he stands in room 2, or in room 1 while ds:2b is
-	// set (90e4-90f1), has the room drawn again at the end of the period
-	// (CS:1eee -> 3065 -> 315a), which builds its people. Nothing else a
-	// period does to a troop builds them again, and no arrival does while a
-	// talk or the map is up.
+	// Floppy CS:90d5-90f3, CD seg000:83d9-83f7: a hired troop arriving in
+	// Paul's place while the room's rows are up and he stands in room 2, or in
+	// room 1 while ds:2b is set (90e4-90f1, CD 83e8-83f5), has the room drawn
+	// again at the end of the period (CS:1eee -> 3065 -> 315a, CD 1ba9 -> 2db1
+	// -> 2eb2), which builds its people. Nothing else a period does to a troop
+	// builds them again, and no arrival does while a talk or the map is up.
 	auto hiredHere = [&](Common::Array<uint> &hired) {
 		Common::Array<uint> ids;
 		_world.troopsAt(_world.currentLocation(), ids);
@@ -826,7 +826,7 @@ void GameScreen::passTime(uint slots) {
 				hired.push_back(ids[i]);
 		}
 	};
-	const bool rowsUp = _world.dosFloppy() && _mode == kRoom && !_desert && !_sceneActive && !_palacePlan &&
+	const bool rowsUp = _world.dos() && _mode == kRoom && !_desert && !_sceneActive && !_palacePlan &&
 			_commList < 0 && _world.room() == (_state.b(0x2b) ? 1u : 2u);
 	Common::Array<uint> before;
 	if (rowsUp)
@@ -869,7 +869,7 @@ void GameScreen::passTime(uint slots) {
 }
 
 void GameScreen::buildPeopleOnRedraw() {
-	if (!_world.dosFloppy())
+	if (!_world.dos())
 		return;
 	// The original's redraw closes an open talk (CS:3065 -> 315a -> cd7a, and
 	// cd06 for a fortress turned sietch: the talk menu's close is CS:a278).
@@ -926,8 +926,9 @@ bool GameScreen::battleCheck() {
 	if (_battle && !_world.placeInBattle(_world.currentLocation())) {
 		_battle = false;
 		_state.setB(0x2b, 0);
-		// Floppy CS:1f49-1f55: the room is drawn again, which builds its
-		// people, a captive captain's state with them (CS:346d-348e).
+		// Floppy CS:1f49-1f55, CD seg000:1c06-1c12: the room is drawn again,
+		// which builds its people, a captive captain's state with them
+		// (CS:346d-348e, CD 31c9-31ea).
 		buildPeopleOnRedraw();
 		_log.line(Common::String::format("Battle: the battle at place %u is over", _world.currentLocation()));
 	}
@@ -978,11 +979,12 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipm
 	_commList = -1;
 	_world.setPosition(_world.currentLocation(), number);
 	_room = number;
-	// Floppy CS:a278: the close of a talk with a companion who still follows,
-	// and of any talk during a battle, does not build the room's people
-	// again, so the captain keeps the list of who threatened him (ds:ee).
+	// Floppy CS:a278, CD seg000:97cf: the close of a talk with a companion who
+	// still follows, and of any talk during a battle, does not build the
+	// room's people again, so the captain keeps the list of who threatened
+	// him (ds:ee).
 	if (!_roomPeopleKept) {
-		_world.buildRoomTroops(); // floppy CS:3181, or a323 as a talk closes
+		_world.buildRoomTroops(); // floppy CS:3181, or a323 as a talk closes (CD 2eda, 9883)
 		_world.captainEnters(); // 31c9
 	}
 	_roomPeopleKept = false;
@@ -1591,18 +1593,21 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 	// build_persons_in_room_records: the people present.
 	Common::Array<byte> people;
 	peopleAtCurrentPosition(people);
-	// Floppy CS:334D/3353 scans residents first, then companions. Their
-	// travelling bits are the engine's source for the original flag 0x40.
+	// Floppy CS:334D/3353 (CD 30a9-30b2) scans residents first, then
+	// companions. Their travelling bits are the engine's source for the
+	// original flag 0x40.
 	const uint16 with = _state.w(GameState::kPersonsWith);
-	// Floppy CS:3386-33c2 names the chiefs after the first "2nd Fremen
-	// Chief" to "8th Fremen Chief" (characterName) and, from phase 5,
-	// replaces the label of the chief of troop record ds:08e0 with 0x85,
-	// "Prospector Chief". Only the DOS floppy is compared with its original.
-	const bool dosFloppy = _world.floppy() && !_world.amiga() && !_world.segaCd();
+	// Floppy CS:3386-33c2, CD seg000:30e2-311e, name the chiefs after the
+	// first "2nd Fremen Chief" to "8th Fremen Chief" (characterName; COMMAND
+	// ids floppy 0x7e-0x84, CD 0x88-0x8e) and, from phase 5, replace the label
+	// of the chief of troop record ds:08e0 with "Prospector Chief" (floppy
+	// 0x85, CD 0x8f). The Amiga and the Sega CD are not read.
+	const bool dos = _world.dos();
 	// The label goes to the slot noted when the prospectors were placed
-	// (ds:42c7, CS:33a9-33be), whichever troop holds it after a wrap.
+	// (ds:42c7, CS:33a9-33be; CD 476b, 30fe-311a), whichever troop holds it
+	// after a wrap.
 	uint prospectorSlot = 0;
-	if (dosFloppy) {
+	if (dos) {
 		Common::Array<uint> chiefs;
 		uint fremen = 0, captain = 0;
 		_world.roomTroops(chiefs, fremen, captain, &prospectorSlot);
@@ -1613,7 +1618,7 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 			if (companion != (pass != 0))
 				continue;
 			const char *name = characterName(people[i]);
-			if (dosFloppy && phase >= 5 && people[i] >= World::kFremenChief &&
+			if (dos && phase >= 5 && people[i] >= World::kFremenChief &&
 					people[i] - World::kFremenChief + 1u == prospectorSlot)
 				name = "Prospector Chief";
 			add(kRowTalk, people[i], name);
@@ -4918,41 +4923,46 @@ bool GameScreen::loadDialogue() {
 void GameScreen::workForMe() {
 	// seg000:95c1: the charisma check decides; the Fremen answer with their
 	// topic-5 line, and a pass rallies the troop.
-	// The floppy rallies the troop behind the Fremen of this room (ds:42b2).
-	const uint troop = _world.dosFloppy() ? _world.troopForPerson(World::kFremen) : _world.localTroop(false);
+	// The DOS releases rally the troop behind the Fremen of this room (ds:42b2,
+	// CD 4756).
+	const uint troop = _world.dos() ? _world.troopForPerson(World::kFremen) : _world.localTroop(false);
 	if (!troop)
 		return;
-	const bool resumeGreeting = _world.floppy() && !_world.amiga() && _conversation->endedRoomGreeting();
+	const bool resumeGreeting = _world.dos() && _conversation->endedRoomGreeting();
 	_talkRecruitOk = _world.troopAgreesToFollow(troop);
 	_state.setB(0x23, _talkRecruitOk ? 0 : 2); // pending_room_action: the check's outcome for the conditions
 	_talkRecruit = troop;
 	_log.line(Common::String::format("Troops: WORK FOR ME to troop %u: %s", troop, _talkRecruitOk ? "yes" : "no"));
-	// Like the companion verbs, the floppy's recruitment answer leaves the
-	// Fremen's normal topic cursor where it was: the next click goes on
-	// with it (in a held fortress the freed slaves then say "Me and my men
-	// are so grateful to you for having freed us.").
+	// Like the companion verbs, the DOS recruitment answer leaves the Fremen's
+	// normal topic cursor where it was (floppy ds:4311, CD ds:47ba: CS:a07e-
+	// a10f and seg000:95c1-9652 do not write it): the next click goes on with
+	// it (in a held fortress the freed slaves then say "Me and my men are so
+	// grateful to you for having freed us.").
 	Conversation::Position interrupted;
-	if (_world.dosFloppy() && _talkKind == kTalkNormal && !resumeGreeting && !_companionResume.valid)
+	if (_world.dos() && _talkKind == kTalkNormal && !resumeGreeting && !_companionResume.valid)
 		interrupted = _conversation->interruptedTopic();
 	presentVerb(5);
 	// Floppy CS:A0A8 presents the answer, A0B4 checks its gate, and A0DD
 	// rallies the troop before returning to input. A10C installs the chief's
-	// verbs while the same speaker and acceptance balloon remain visible.
+	// verbs while the same speaker and acceptance balloon remain visible (CD
+	// 95eb, 95f7, 9620, 964f).
 	_talkRecruit = 0;
 	if (!_conversation->gateHeld()) {
 		_log.line(Common::String::format("Troops: troop %u refused", troop));
-		// A refusal only returns (floppy CS:a0b7): the topic is where it was.
+		// A refusal only returns (floppy CS:a0b7, CD 95fa): the topic is where
+		// it was.
 		if (interrupted.valid)
 			_companionResume = interrupted;
 		return;
 	}
-	// The rally first (floppy CS:a0dd), then the room records (a0e0), then the
-	// prospectors' bonus (a0e7-a0f1); the slot of the rallied troop comes last.
+	// The rally first (floppy CS:a0dd, CD 9620), then the room records (a0e0,
+	// CD 9623), then the prospectors' bonus (a0e7-a0f1, CD 962a-9634); the
+	// slot of the rallied troop comes last (a0f6-a106, CD 9639-9649).
 	const bool rallied = _world.rallyTroop(troop);
-	// Floppy CS:a0dd-a0e3 builds the room records again at once (31a2, 3337):
-	// the new chief takes a slot, and the room is on its first page of rows
-	// when this talk closes.
-	if (_world.dosFloppy()) {
+	// Floppy CS:a0dd-a0e3, CD 9620-9626, build the room records again at once
+	// (31a2 and 3337, CD 2efb and 3093): the new chief takes a slot, and the
+	// room is on its first page of rows when this talk closes.
+	if (_world.dos()) {
 		_world.buildRoomTroops();
 		_world.captainEnters();
 	}
@@ -4981,7 +4991,7 @@ void GameScreen::workForMe() {
 			continue;
 		_talkWho = who; // menu identity; keep the current portrait and answer
 		updateRoomVars();
-		_talkOverpower = floppyOverpowerVerb(); // floppy CS:a10c builds the verbs again
+		_talkOverpower = overpowerVerb(); // floppy CS:a10c, CD 964f, build the verbs again
 		drawTalk();
 		break;
 	}
@@ -5062,9 +5072,9 @@ void GameScreen::startConversation(uint character) {
 	if (character >= World::kFremenChief)
 		_world.curedTroopMet(_world.troopForPerson(character)); // CD 93a2 -> 1ebe
 	stageIllnessNames(character);
-	// The floppy captain's fort was named for his sentence; the place
-	// Paul stands in is named again when the talk closes.
-	if (character == World::kCaptain && _world.dosFloppy())
+	// The captain's fort was named for his sentence; the place Paul stands in
+	// is named again when the talk closes.
+	if (character == World::kCaptain && _world.dos())
 		_illnessNamesStaged = true;
 	openTalk(character);
 	_conversation->start(MIN<uint>(character, World::kFremenChief));
@@ -5094,10 +5104,10 @@ void GameScreen::openTalk(uint character) {
 	_mode = kTalk;
 	_talkWho = character;
 	_talkCompanionWasFollowing = character < 16 && (_state.w(GameState::kPersonsWith) & (1 << character));
-	_talkOverpower = floppyOverpowerVerb(); // the verbs are chosen once, when the menu is built (floppy CS:9ee7)
+	_talkOverpower = overpowerVerb(); // the verbs are chosen once, when the menu is built (floppy CS:9ee7, CD 9409)
 	// Only a talk opened from a room row can return to its page of rows; a
 	// click on someone in the view, a greeting or a scene's line never does.
-	_talkRowSkipKept = _talkFromRow && _world.dosFloppy();
+	_talkRowSkipKept = _talkFromRow && _world.dos();
 	_talkFromRow = false;
 	_talkRowSkip = _roomRowSkip;
 	_talkRowPlace = _world.currentLocation();
@@ -5687,15 +5697,17 @@ void GameScreen::endConversation() {
 	_state.setW(GameState::kPersonsTalkingTo, 0);
 	_mode = kRoom;
 	_log.line("Conversation: over");
-	// Floppy CS:a278, the talk menu's close callback. After a talk with
-	// someone standing in the room (the view was zoomed on the speaker,
-	// ds:42fb bit 7) and after a companion who no longer follows, the room's
-	// people and records are built again from the first page (a319 -> 31a2
-	// clears the skip ds:2599, 3334 runs the classifier). They are left as
-	// they were after a companion who still follows (a2c5 -> a130) and
-	// during a battle (ds:2b: the view does not zoom there, a2d1 skips a319).
+	// Floppy CS:a278, CD seg000:97cf, the talk menu's close callback. After a
+	// talk with someone standing in the room (the view was zoomed on the
+	// speaker, ds:42fb bit 7, CD 47a4) and after a companion who no longer
+	// follows, the room's people and records are built again from the first
+	// page (a319 -> 31a2 clears the skip ds:2599, 3334 runs the classifier;
+	// CD 9879 -> 2efb, 1f0f, 3090). They are left as they were after a
+	// companion who still follows (a2c5 -> a130, CD 9825 -> 9673) and during
+	// a battle (ds:2b: the view does not zoom there, a2d1 skips a319; CD
+	// 9831).
 	const bool follows = _talkWho < 16 && (_state.w(GameState::kPersonsWith) & (1 << _talkWho));
-	const bool peopleKept = _world.dosFloppy() && !_buildAtTalkClose &&
+	const bool peopleKept = _world.dos() && !_buildAtTalkClose &&
 			(_state.b(0x2b) || (_talkCompanionWasFollowing && follows));
 	if (_talkRowSkipKept) {
 		_talkRowSkipKept = false;
@@ -6317,12 +6329,13 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 	}
 }
 
-bool GameScreen::floppyOverpowerVerb() const {
-	// Floppy CS:9bb6-9bd0, read when the talk's menu is built (called from
-	// 9ee7 as the talk opens and from a10c after an accepted recruitment,
-	// nowhere else): the speaker is not the captain, the captain stands in
-	// the room (ds:12 bit 12) and is not overpowered (ds:10a7 bit 4).
-	return _world.dosFloppy() && _talkWho != World::kCaptain && !_world.captainOverpowered() &&
+bool GameScreen::overpowerVerb() const {
+	// Floppy CS:9bb6-9bd0, CD seg000:90bd-90d7, read when the talk's menu is
+	// built (floppy from 9ee7 as the talk opens and from a10c after an
+	// accepted recruitment, nowhere else; CD from 9409 and 964f): the speaker
+	// is not the captain, the captain stands in the room (ds:12 bit 12) and
+	// is not overpowered (ds:10a7 bit 4).
+	return _world.dos() && _talkWho != World::kCaptain && !_world.captainOverpowered() &&
 			(_state.w(GameState::kPersonsInRoom) & (1 << World::kCaptain));
 }
 
@@ -6370,13 +6383,15 @@ void GameScreen::setTalkRows() {
 		return;
 	}
 	add(kRowTalkMore, "\" TALK TO ME \"");
-	// Floppy CS:9bb6-9bd0: while the Harkonnen captain stands in the room
-	// and is not overpowered, every other speaker's verb is " OVERPOWER THE
-	// PRISONER " (COMMAND1 0x92, callback a048); the captain himself keeps
-	// the companion verb. The original builds this menu when the talk opens,
-	// so the verb stays after the threat has succeeded (floppyOverpowerVerb).
-	const bool dosFloppy = _world.dosFloppy();
-	if (dosFloppy && _talkOverpower) {
+	// Floppy CS:9bb6-9bd0, CD seg000:90bd-90d7: while the Harkonnen captain
+	// stands in the room and is not overpowered, every other speaker's verb is
+	// " OVERPOWER THE PRISONER " (COMMAND id floppy 0x92, callback a048; CD
+	// 0x9c, 9584); the captain himself keeps the companion verb. The original
+	// builds this menu when the talk opens, so the verb stays after the threat
+	// has succeeded (overpowerVerb). The Amiga and the Sega CD are not read
+	// and keep the verb in the captain's own menu.
+	const bool dos = _world.dos();
+	if (dos && _talkOverpower) {
 		add(kRowOverpower, "\" OVERPOWER THE PRISONER \"");
 	} else if (_talkWho == World::kFremen) {
 		// Floppy CS:9be0-9bed selects the next COMMAND1 entry when Paul's
@@ -6386,9 +6401,9 @@ void GameScreen::setTalkRows() {
 		add(kRowWorkForMe, ralliedVerb ? "\" RALLY ME \"" : "\" WORK FOR ME \"");
 	} else if (_talkWho >= World::kFremenChief)
 		add(kRowGiveOrders, "GIVE ORDERS TO TROOP");
-	else if (!dosFloppy && _talkWho == World::kCaptain && !_world.captainOverpowered() &&
+	else if (!dos && _talkWho == World::kCaptain && !_world.captainOverpowered() &&
 			_world.captainTroop(_world.currentLocation()))
-		add(kRowOverpower, "\" OVERPOWER THE PRISONER \""); // setup_npc_dialogue_menu 90c0
+		add(kRowOverpower, "\" OVERPOWER THE PRISONER \"");
 	else if (_talkWho < World::kFremen && _talkWho != 0) { // not the Duke in the palace
 		const bool staying = _world.floppy() ? _talkCompanionWasFollowing :
 				(_state.w(GameState::kPersonsWith) & (1 << _talkWho)) != 0;
@@ -7215,10 +7230,12 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				// list 5, the auto mask 0x20): "We were enough to handcuff
 				// him..." (ds:ed above 0x80) or "I can't overpower him alone.
 				// I am going to need some help."
-				// Like the other verbs' answers, the floppy's (CS:a078 ->
-				// a1bf -> a79b) leaves the speaker's topic where it was; the
-				// next click goes on with it.
-				if (_world.dosFloppy() && _talkKind == kTalkNormal && !_companionResume.valid)
+				// Like the other verbs' answers, the DOS releases' (floppy
+				// CS:a078 -> a1bf -> a79b, CD 95b4 -> 970b -> 9f8b) leaves the
+				// speaker's topic where it was; the next click goes on with
+				// it. The CD also counts ds:47dc for this line, which numbers
+				// its voice (a6f1); the engine plays no voices.
+				if (_world.dos() && _talkKind == kTalkNormal && !_companionResume.valid)
 					_companionResume = _conversation->interruptedTopic();
 				_world.overpowerCaptain(_talkWho);
 				_conversation->start(16, 5, 0x20, true, true);
@@ -7227,12 +7244,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				break;
 			case kRowGiveOrders: {
 				// seg000:5a03: the map opens on the troop behind this chief. On
-				// the DOS floppy that is the troop in his slot of the last
-				// build (CS:768f-7698, ds:42b4[ds:42c8]), not the k-th hired
-				// troop of the place as it stands now.
+				// the DOS releases that is the troop in his slot of the last
+				// build (CS:768f-7698, ds:42b4[ds:42c8]; CD 68f5-68fe), not the
+				// k-th hired troop of the place as it stands now.
 				if (const uint troop = _world.troopForPerson(_talkWho)) {
 					// The talk is left for the map; leaving the map builds
-					// the room records again (floppy CS:5e64 -> 315a -> 31a2).
+					// the room records again (floppy CS:5e64 -> 315a -> 31a2,
+					// CD 2eb2 -> 2efb).
 					_talkRowSkipKept = false;
 					delete _talkSheet;
 					_talkSheet = nullptr;

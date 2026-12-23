@@ -1155,8 +1155,8 @@ void GameScreen::speedrunTalkHere(Common::Array<uint> &newTroops) {
 		if (who == World::kFremen && _speedrunRecruited && _state.b(GameState::kPhase) < 3) {
 			continue; // one new troop a round early on: Leto's stillsuit line wants exactly two
 		} else if (who == World::kFremen) {
-			// The floppy's Fremen is the last troop not hired in this room.
-			const uint troop = _world.dosFloppy() ? _world.troopForPerson(World::kFremen) : _world.localTroop(false);
+			// The DOS releases' Fremen is the last troop not hired in this room.
+			const uint troop = _world.dos() ? _world.troopForPerson(World::kFremen) : _world.localTroop(false);
 			speedrunStartConversation(World::kFremen);
 			speedrunConverse();
 			if (troop && !_world.troop(troop).hired()) {
@@ -1704,8 +1704,8 @@ bool GameScreen::speedrunOpenOrders(uint id) {
 			else
 				++k;
 		}
-		if (_world.dosFloppy()) {
-			// The floppy's chiefs are numbered by their slot in this room.
+		if (_world.dos()) {
+			// The DOS releases' chiefs are numbered by their slot in this room.
 			Common::Array<uint> chiefs;
 			uint fremen = 0, captain = 0;
 			_world.roomTroops(chiefs, fremen, captain);
