@@ -734,8 +734,23 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 					group.push_back(army[k]);
 					sum += _world.troopStrength(army[k], true);
 				}
-				if (sum * 10 < bestH * (noRewinds ? 25u : 7u)) {
+				// No soldier free is too weak even for an empty fort.
+				if (group.empty() || sum * 10 < bestH * (noRewinds ? 25u : 7u)) {
 					speedrunLog(Common::String::format("weakest fort %d too strong for now (Harkonnen %u, army %u)", target, bestH, sum));
+					// A troop freed after its capture stands apologizing
+					// (occupation 0x22, 75af) and stays so until it gets a new
+					// job. Such troops are no part of the army above, so a
+					// short army calls them back, as a player does in the
+					// troop's popup.
+					for (uint id = 1; id <= World::kTroops && speedrunAlive() && !_battle; ++id) {
+						const Troop t = _world.troop(id);
+						const int at = _world.troopPlace(id);
+						if (!t.id || t.harkonnen() || !t.hired() || id == World::kProspectorTroop || t.occupation != 0x22 ||
+								at < 0 || !_world.friendlyPlace((uint)at) || _world.placeInBattle((uint)at))
+							continue;
+						speedrunLog(Common::String::format("troop %u, freed after its capture at place %d, back to army training", id, at));
+						speedrunOrders(id, kJobTraining, false, -2);
+					}
 					target = -1;
 					group.clear();
 				} else {

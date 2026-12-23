@@ -1287,6 +1287,14 @@ The Dune wiki says tribes from both hemispheres in one sietch "quarrel and refus
   - The demand grows by about 1500 kg each time; by demand 7 it is 13730 kg. The 8 miners' output falls as their fields thin, from about 90 kg a period to about 25.
   - Only 2 harvesters (×4 output, `seg000:708a`) were found lying free all game. Buying from the smugglers is built (see "The smugglers' trade"); the bot does not buy.
 
+**How robust it is.** The check's default is seed 1. The bot's path changes
+with any change to the rules, and it does not win every seed. With the bot's
+change for freed troops (see "The nearest fort across the longitude seam"), the
+full game on seeds 1-6 (floppy and CD) wins 9 of 12 runs: CD seeds 3, 5 and 6
+stop on a lost battle. The same runs won 6 of 12 before that change, and 4 of
+12 on the engine from before the longitude change, where CD seed 1 also failed.
+A failure on another seed is therefore not by itself an engine fault.
+
 ## Harkonnen saboteurs and harvester worms (2026-09-29)
 
 The wiki says saboteurs stop production and the troop takes no orders "for a few days". The original has one daily event roll for every harvester, with saboteurs and worms, and the damage lasts one day. The CD and floppy code is the same; the floppy is the CD address + 0xd69 here.
@@ -4169,6 +4177,24 @@ from the held-fortress save (SHA-256 checked) with the same bytes as the
 state above and walks to the captain. Not established: the CD and the Amiga
 searches were not replayed; the staged state is constructed, not one that the
 original reached in play.
+
+The same staging feeds the raids: `World::raidSource` and `pickRaidTarget`
+read the nearest forts (`ds:dc/de`, `ds:e2/e4`), so a fort across the seam can
+now be the one that raids a sietch, and the campaign bot, which asks
+`raidSource` where its soldiers and miners are safe, takes other paths.
+
+**The campaign bot after this change.** `scripts/check_speedrun.sh campaign`
+then failed on the CD with seed 1 (5 forts left on day 118). A build with only
+this line put back gave the bot log of the engine from before the change, line
+for line. The raids are the original's rule; the bot was at fault. It never
+gave a new job to a troop freed after its capture (occupation `0x22`, `75af`),
+so its army ran short and, after a lost defence, stayed empty. When no free
+army is strong enough for the weakest fort, it now gives those troops SPECIALIZE
+IN ARMY in their popup. Measured with seeds 1-12 on the floppy and the CD (24
+runs): a `BLOCKED` line in 5 runs on the engine from before this line's change,
+7 with it and the old bot, 1 with the new bot (CD seed 2, which still ends the
+campaign after a reload). The full game, seeds 1-6 (12 runs), stays fragile:
+see the note under "The speedrun check".
 
 ## The compass in a battle (2026-12-23)
 
