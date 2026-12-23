@@ -489,15 +489,16 @@ void GameScreen::startNewGame() {
 	_panel.setHeadIndex(_state.b(GameState::kHeadIndex));
 	_world.prepareNewGame();
 	_world.applyCelimynTuekFix(); // dune_fix_celimyn_tuek (off = as the original)
-	if (_resources.dosFloppy()) {
+	if (_world.dos()) {
 		if (_dialogue)
 			_dialogue->load(_resources, _log);
 		_state.setB(0xfc, 1);
 	}
 	// The executable runs the phase triggers twice at startup (seg000:00b9, 00bc).
+	// Their lines stay said: the DOS dialogue is loaded before them.
 	runPhaseTriggers();
 	runPhaseTriggers();
-	if (!_resources.dosFloppy()) {
+	if (!_world.dos()) {
 		// Keep the other editions' existing startup ordering.
 		_state.setB(0xfc, 1);
 		if (_dialogue)
@@ -1016,9 +1017,9 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipm
 		_state.setB(GameState::kPhase, 0xc8);
 		_pendingScene = 0x128f;
 	}
-	// Floppy 384f skips the entry scan on a redraw. Only normal movement
+	// The DOS entry scan is skipped on a redraw (floppy 384f, CD 35ad). Only normal movement
 	// supplies an entry here; direct-load and other entry paths remain unverified.
-	const bool shipment = (!_resources.dosFloppy() || shipmentEntry) && _world.shipmentReady();
+	const bool shipment = (!_world.dos() || shipmentEntry) && _world.shipmentReady();
 	if (shipment)
 		_world.shipSpice(_state.w(World::kAgreed));
 	debugSetRoom((int)number);
@@ -5075,13 +5076,17 @@ void GameScreen::companionVerb() {
 	// COME WITH ME / STAY HERE (seg000:95e2, 9533): the speaker's topic
 	// 5 or 6 line, then the travelling bit (ds:10).
 	const uint16 bit = (uint16)(1 << _talkWho);
-	const bool with = _world.floppy() ? _talkCompanionWasFollowing : (_state.w(GameState::kPersonsWith) & bit) != 0;
-	// The verb leaves the speaker's topic where it was (floppy ds:4311, CD
-	// ds:47ba: seg000:9533-956c and 95c1-961a do not write it).
-	if ((_world.floppy() || _world.dos()) && _talkKind == kTalkNormal && !_companionResume.valid)
+	// Both DOS releases and the Amiga act on the verb the menu was built with
+	// and go on with the topic afterwards (CD 90f7-910e); the verb leaves the
+	// speaker's topic where it was (floppy ds:4311, CD ds:47ba: seg000:9533-
+	// 956c and 95e2-961a do not write it). The Sega CD keeps the engine's
+	// earlier rule.
+	const bool menuVerb = _world.floppy() || _world.dos();
+	const bool with = menuVerb ? _talkCompanionWasFollowing : (_state.w(GameState::kPersonsWith) & bit) != 0;
+	if (menuVerb && _talkKind == kTalkNormal && !_companionResume.valid)
 		_companionResume = _conversation->interruptedTopic();
 	presentVerb(with ? 6 : 5);
-	if (_world.floppy())
+	if (menuVerb)
 		_state.setB(0x1b, (byte)(_state.b(0x1b) + 1));
 	// The move happens unless the answer carried the refusal (event 2).
 	if (_conversation->gateHeld()) {
@@ -5094,8 +5099,9 @@ void GameScreen::companionVerb() {
 			_world.chaniStaysHere(_talkWho); // CD 9548, floppy a00c: the epidemic's cure
 		} else {
 			_world.setTravelling(_talkWho, true);
-			// Floppy A0C5 marks the traveller now; A278/A2CB seats them on close.
-			if (_world.floppy() && !_world.amiga() && !_world.segaCd() && _talkKind == kTalkNormal) {
+			// Floppy A0C5 (CD 9608) marks the traveller now; the close of the
+			// talk seats them (floppy A278/A2CB, CD 97cf/9825).
+			if (_world.dos() && _talkKind == kTalkNormal) {
 				_seatCompanionOnClose = true;
 				return;
 			}
@@ -6555,7 +6561,7 @@ void GameScreen::setTalkRows() {
 			_world.captainTroop(_world.currentLocation()))
 		add(kRowOverpower, "\" OVERPOWER THE PRISONER \"");
 	else if (_talkWho < World::kFremen && _talkWho != 0) { // not the Duke in the palace
-		const bool staying = _world.floppy() ? _talkCompanionWasFollowing :
+		const bool staying = _world.floppy() || _world.dos() ? _talkCompanionWasFollowing :
 				(_state.w(GameState::kPersonsWith) & (1 << _talkWho)) != 0;
 		add(kRowCompanion, staying ? "\" STAY HERE \"" : "\" COME WITH ME \"");
 	} else if (_talkWho == 0)
@@ -6822,10 +6828,10 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						drawMapScreen();
 						break;
 					}
-					if (_resources.dosFloppy() && !_battle) {
+					if (_world.dos() && !_battle) {
 						// The observed floppy EXIT MAPS room return runs CS:306e,
 						// clears the speaker at 30bd, then clears the bargaining
-						// count at 3858. In particular this is after a globe load,
+						// count at 3858 (CD 2db1, 2e07, 35b6). In particular this is after a globe load,
 						// not during the load while the globe remains open.
 						_state.setW(GameState::kPersonsTalkingTo, 0);
 						_state.setB(World::kArguing, 0);

@@ -2858,6 +2858,8 @@ void GameScreen::epidemicSetup() {
 	auto verb = [&](uint who) {
 		_talkWho = who;
 		_mode = kTalk;
+		// The verb follows the state the menu was built with.
+		_talkCompanionWasFollowing = (_state.w(GameState::kPersonsWith) >> who) & 1;
 		companionVerb();
 		for (uint guard = 0; talking() && guard < 40; ++guard)
 			advanceConversation();
@@ -3035,9 +3037,9 @@ void GameScreen::chaniSetup(bool gurney) {
 		applyStory();
 	};
 	auto verb = [&](uint who) {
-		// Floppy companion verbs use the following state captured on opening
+		// DOS companion verbs use the following state captured on opening
 		// the talk; exercise the same initialization as the normal menu.
-		if (_resources.dosFloppy())
+		if (_world.dos())
 			startConversation(who);
 		else {
 			_talkWho = who;

@@ -4572,9 +4572,33 @@ latter's state, a battle with Paul in room 3, is one the game does not make.
 **Only read:** the close of a talk during a battle or while travelling. No CD
 picture of any of these rooms was compared with the original.
 
-**Not switched on the CD**, although the code reads the same: the zoom drawn
-once a talk (`3af9`; its captures show another picture, see "The floppy zooms
-once a talk" above, where the people kept behind a follower are now switched).
+**The floppy's other talk rules** are on the CD too (2026-12-24), where the CD
+code reads the same. Besides `" RALLY ME "` and the topic after COME WITH ME
+and STAY HERE (above), with which both count `ds:1b`:
+
+| Rule | Floppy `CS` | CD `seg000` |
+|---|---|---|
+| A new follower is seated when the talk closes | `a0c5`, `a278` | `9608`, `97cf`, `9825` |
+| No zoom and the people kept for a speaker without a marker (ordinary speakers only) | `3d68-3d97` | `3af9-3b28` |
+| No spice shipment on a redraw | `384f` | `35ad` |
+| Bargaining count and listener cleared on the return to the room | `3065-30bd` | `2db1-2e07` |
+| Lines of the start-up phase triggers stay said | | original CD new-game save |
+
+**Not switched on the CD**: the zoom drawn once a talk (`3af9`, `3b03`,
+ds:47a4; see "The floppy zooms once a talk" above, where the captures of the
+CD's day one show another picture). The rule is still floppy only.
+
+One difference stays: the shipment's test of the agreed amount also takes
+ds:1158 on the CD (`35cf-35d6`; floppy `3871-3876` tests ds:c0 alone).
+`scripts/check_cd_talk_rules.py` runs the engine on the original CD program's
+new-game save: `startup` compares the said bits of the two book lines (the
+engine had loaded the dialogue again after the triggers and cleared them);
+`verbs` patches the save into a sietch and reads `" RALLY ME "`, the topic
+after COME WITH ME and the room behind the follower. The verbs' expectations
+rest on the code, which was read; no CD talk was replayed in the original.
+The floppy balloons' line count and the engine's recovery of its own old
+notebooks stay floppy only. The `dosFloppy()` tests in `story.cpp` (the
+shipments' random draws and replies) were not reviewed.
 
 ## The compass in a battle (2026-12-23)
 

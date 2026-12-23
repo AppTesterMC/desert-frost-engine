@@ -1,0 +1,34 @@
+# Fast-capture run for scripts/check_cd_talk_rules.py verbs: load the staged CD
+# save (Log 1), rally the Fremen, ask Gurney to come along, go on talking and
+# talk to him once more as a follower.
+wait 150
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 179      # LOAD GAME
+wait 150
+click left 160 163      # Log 1
+wait 150
+click left 160 163      # EXIT GLOBE
+wait 150
+click left 160 163      # EXIT MAPS
+wait 200
+click left 160 195      # row 5: Fremen
+wait 200
+click left 160 171      # row 2: " RALLY ME "
+wait 300
+click left 160 187      # STOP TALKING
+wait 200
+click left 160 187      # row 4: Gurney HALLECK
+wait 200
+click left 160 171      # " COME WITH ME " before the topic is over
+wait 200
+click left 160 163      # " TALK TO ME ": the topic goes on
+wait 200
+click left 160 187      # STOP TALKING
+wait 200
+click left 160 195      # row 5: Gurney, now a follower
+wait 300
+checkpoint follower-talk
+quit
