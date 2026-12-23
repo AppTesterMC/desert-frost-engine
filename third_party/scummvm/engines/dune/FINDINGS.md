@@ -3620,3 +3620,18 @@ troop rows only. Palaces, villages, sietches holding a beaten Harkonnen troop
 and a place with more than one unhired troop were not replayed. The DOS CD
 classifier (`CS:316e`) was not compared, and the CD, Amiga and Sega CD keep
 their earlier placement.
+
+### After the freed slaves rally
+
+In the same held fortress the original was asked `" RALLY ME "` in room 3.
+The Fremen answered "These Harkonnens have despised us and treated us badly
+for too long...", troop 30's occupation went from `0xa0` to `0x22` and the
+menu became the chief's. The next click on the view went on with the Fremen's
+interrupted topic: "Me and my men are so grateful to you for having freed us."
+After STOP TALKING the room listed `Fremen Chief` and `2nd Fremen Chief`.
+The recruitment callback (`CS:a07e-a10f`) never touches the dialogue cursor,
+as with COME WITH ME. The engine had closed the conversation on that click
+unless it had begun as a room greeting; it now keeps the interrupted topic
+for an accepted recruitment. `scripts/check_floppy_room_people.py
+held-fort-rally` replays the sequence. A refused recruitment and an ordinary
+sietch were not replayed in the original for this.

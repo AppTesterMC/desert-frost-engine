@@ -4809,6 +4809,13 @@ void GameScreen::workForMe() {
 	_state.setB(0x23, _talkRecruitOk ? 0 : 2); // pending_room_action: the check's outcome for the conditions
 	_talkRecruit = troop;
 	_log.line(Common::String::format("Troops: WORK FOR ME to troop %u: %s", troop, _talkRecruitOk ? "yes" : "no"));
+	// Like the companion verbs, the floppy's recruitment answer leaves the
+	// Fremen's normal topic cursor where it was: the next click goes on
+	// with it (in a held fortress the freed slaves then say "Me and my men
+	// are so grateful to you for having freed us.").
+	Conversation::Position interrupted;
+	if (_world.dosFloppy() && _talkKind == kTalkNormal && !resumeGreeting && !_companionResume.valid)
+		interrupted = _conversation->interruptedTopic();
 	presentVerb(5);
 	// Floppy CS:A0A8 presents the answer, A0B4 checks its gate, and A0DD
 	// rallies the troop before returning to input. A10C installs the chief's
@@ -4819,6 +4826,8 @@ void GameScreen::workForMe() {
 		return;
 	}
 	_world.rallyTroop(troop);
+	if (interrupted.valid)
+		_companionResume = interrupted;
 	if (resumeGreeting) {
 		// Resume the Fremen's normal topic after the recruitment answer;
 		// the menu already addresses the chief of the newly rallied troop.

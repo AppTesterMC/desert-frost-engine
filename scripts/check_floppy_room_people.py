@@ -46,6 +46,23 @@ CASES = {
         ),
         'summary': 'the chiefs wait in room 2, the freed slaves and the held troop in room 3',
     },
+    'held-fort-rally': {
+        'script': 'floppy-room-commands-held-fort-rally.script',
+        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'Talk command: " RALLY ME "',
+            'These Harkonnens have despised us',
+            'Troops: troop 30 rallied',
+            'Tap: conversation page',
+            'Me and my men are so grateful to you for having freed us.',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief]',
+        ),
+        'summary': 'the freed slaves rally, go on with their topic and stand as the second chief',
+    },
 }
 
 
