@@ -607,6 +607,8 @@ private:
 	/** The next rallied Fremen troop id after @p after, cycling (0 none). */
 	Common::String _lastTroopRows; ///< logged when they change
 	Common::String _lastZoom;      ///< the talk zoom, logged when it changes
+	/** DOS floppy: the speaker's anchor this talk zoomed on first (ds:42fb bit 7); (-1, -1) before that. */
+	Common::Point _talkZoom = Common::Point(-1, -1);
 	Common::String _lastRoomRows;  ///< the room menu, logged when it changes
 	bool troopInView(uint id) const; ///< the troop's icon would be in the flat map's view
 	uint nextRalliedTroop(uint after) const;

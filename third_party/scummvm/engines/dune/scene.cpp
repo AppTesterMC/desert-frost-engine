@@ -5037,6 +5037,7 @@ void GameScreen::openTalk(uint character) {
 	_talkLine = 0;
 	_talkBargain = false;
 	_talkKind = kTalkNormal;
+	_talkZoom = Common::Point(-1, -1); // floppy a308 clears ds:42fb bit 7
 	_insetPlace = -1;
 	debugSetScene(Common::String::format("talk/%u", character));
 }
@@ -5912,6 +5913,15 @@ void GameScreen::drawTalk() {
 				const uint16 position = kCommFacePositions[_talkWho];
 				p = Common::Point(position & 0xff, position >> 8);
 			}
+		}
+		// Floppy 3d68 zooms once a talk (3d72: bit 7 of ds:42fb, set at 3d97,
+		// cleared as the menu closes), so the picture stays when an accepted
+		// recruitment turns the menu to the new chief (a0f6-a10c).
+		if (_world.dosFloppy()) {
+			if (_talkZoom.x >= 0)
+				p = _talkZoom;
+			else if (p.x >= 0 && p.y >= 0)
+				_talkZoom = p;
 		}
 		if (!_visionDream && !_cabinView && _world.amiga()) {
 		// The Amiga's zoom is not traced (no capture): the engine's earlier

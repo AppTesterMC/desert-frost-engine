@@ -25,6 +25,12 @@ import dune_save_patch
 # The original's own save of the speedrun's second day
 # (captures/chapters/day-route-v2/ch02/saves/DUNE21S1.SAV).
 DAY2 = '287b3fd5cf8cb3a3abb5a67c963a15addeb684835a7c1ab041e697ddd4672add'
+# The save made in the held Arrakeen-Timin fortress, as for the room checks.
+FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
+# The part of the zoomed room to the right of the Fremen's portrait and below
+# the balloon, the same in the original before and after the rally.
+BEHIND_FREMAN = (230, 112, 320, 150)
+FORT_ZOOM = '822b84e088bb41444179b0abbb07fa0bf93f62bfbbde92f80face7a3b0c5779f'
 
 CASES = {
     # The green Fremen chief (PERS figure 16) has head and hands in the second
@@ -36,6 +42,20 @@ CASES = {
             ('room', (0, 0, 320, 152), 'e603d0acd3422c17a5f13063a34df1a2d477121ae045b199a2bd6c4a50fbf78d'),
         ),
         'summary': 'a standing person is drawn with both of his PERS frames',
+    },
+    # RALLY ME turns the menu to the new chief; the original zoomed when the
+    # talk opened and does not again. Original: fr-11-fremen, fr-12-rally and
+    # fr-13-next of the fortress replay.
+    'recruit-zoom': {
+        'script': 'floppy-room-commands-held-fort-rally.script',
+        'sha256': FORT,
+        'expected': ('command Fremen', 'Talk command: " RALLY ME "', 'Troops: troop 30 rallied'),
+        'pictures': (
+            ('fr-11-fremen', BEHIND_FREMAN, FORT_ZOOM),
+            ('fr-12-rally', BEHIND_FREMAN, FORT_ZOOM),
+            ('fr-13-next', BEHIND_FREMAN, FORT_ZOOM),
+        ),
+        'summary': 'the zoomed room stays put when the recruitment is accepted',
     },
 }
 

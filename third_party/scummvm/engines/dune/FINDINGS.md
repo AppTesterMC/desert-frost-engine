@@ -1902,7 +1902,8 @@ Queue items F1b and F1d.
   top-left of an 80x38 window that vga_zoom scales 4x (bp = 6) over the
   view. With no anchor there is no zoom (3b21). The engine had a 2x zoom
   round a guessed centre. The floppy's Leto window (186, 53) now equals the
-  capture's (explore-16).
+  capture's (explore-16). The window is chosen once a talk, see "The floppy
+  zooms once a talk" below.
 - **The CD's text mode** (voice_subtitle_mode 0, subtitle_setup_layout 8d62)
   has no balloon. The line sits in the strip ds:223c at the foot of the view
   (it ends at y 0x92, loc_09025), with 16-pixel side pads, in colour 15 with
@@ -3786,6 +3787,21 @@ Two replays of the original show it: a refused RALLY ME in the same room
 (`ds:4311` stays `0xdd0b`, then the next line follows), and at Tuono-Tabr in
 phase 3 a refused WORK FOR ME (`0xdcef`), after which the interrupted line
 starts again from its first balloon.
+
+### The floppy zooms once a talk
+
+`CS:3d68` draws the talk's background. It returns at once while bit 7 of
+`ds:42fb` is set (`3d72`); otherwise it takes the speaker's recorded anchor,
+sets the bit (`3d97`) and zooms. The bit is cleared as the talk menu closes
+(`a308`). So the zoomed room is drawn once and stays, also when an accepted
+recruitment turns the menu to the chief of the new troop (`a0f6-a10c`). In
+the fortress replay the pixels in x 230-319, y 112-149 were the same before
+RALLY ME, after it and on the next line (`fr-11` to `fr-13`), and at
+Habbanya-Timin before and after (`palace-route/ch17`, `c17-07` and `c17-08`).
+The engine chose the window anew for every picture and moved it to the new
+chief's anchor. On the DOS floppy it now keeps the first one it zoomed on
+until the next talk opens (`check_floppy_people_drawing.py recruit-zoom`).
+The CD, Amiga and Sega CD are unchanged: the CD was not replayed.
 
 ### The captain's threat is a companion's verb
 
