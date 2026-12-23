@@ -857,6 +857,8 @@ private:
 	byte *troopRecord(uint id);
 	void unlinkTroop(uint id);
 	uint linkTroop(uint id, uint index);
+	/** An arriving DOS Fremen troop at a full place (seg000:85cc). */
+	void makeRoomForArrival(uint id, uint index);
 	void registerEquipment(uint id, uint index, int sign, byte mask = 0xff);
 	void removeFromPlay(uint id);
 	void applyJob(uint id, byte job);

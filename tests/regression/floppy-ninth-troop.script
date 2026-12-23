@@ -1,0 +1,18 @@
+# Fast-capture run for scripts/check_floppy_ninth_troop.py: load the staged
+# save (Log 1), let two periods pass on the globe, save it into Log 2.
+wait 150
+click left 160 163
+wait 150
+click left 35 176
+wait 150
+click left 160 187
+wait 150
+click left 160 163
+wait 150
+periods 2
+wait 300
+click left 160 179
+wait 150
+click left 160 171
+wait 200
+quit

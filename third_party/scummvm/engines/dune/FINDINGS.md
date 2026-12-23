@@ -2207,6 +2207,34 @@ releases unless stated.
   fortress (74b6), its characters held in room 3. Every landing clears ds:2b
   and ds:fd first (503c).
 
+### A ninth friendly troop at a place
+
+- **The rule** (floppy `92c8-92ff`, CD `85cc-8603`), called by an arrival only
+  (floppy `90bf`, CD `83c3`). A troop without the Harkonnen bit (+0x10 bit 7)
+  that the link gave a slot above 8 is unlinked. The first troop of the
+  place's list without that bit and with occupation bit 0x20 (held or freed
+  people who do not work for Paul yet) leaves the game (floppy `744b`, CD
+  `66b1`: unlinked, place word 0xfbc, occupation 0xa0, population 0, the
+  equipment byte kept). The arriving troop is linked again and takes the free
+  slot. The other links (after a battle, `75f9`) do not do this.
+- **The engine** had removed the first troop with the Harkonnen bit instead,
+  in every link, and left the arriving troop in slot 9. The DOS releases now
+  follow the original (`World::makeRoomForArrival`); a removed troop gets
+  0xfbc and keeps its equipment byte. The Amiga and the Sega CD are
+  unchanged.
+- **The place word.** 0xfbc is past the places (inside the last troop's
+  record) and only `66b1` writes it. The engine had written 0, which would
+  make the original read the start of its data segment as a place. The loops
+  over the troop table that were read (floppy `2059`, `73d9`, `79fd`, `7cbf`,
+  `7d37`, `bf50`) pass over a removed troop before they use its place word,
+  so no effect of 0 is known; this was not tried in the original, and the
+  code that reaches a troop by its number was not all read. Saves the engine
+  wrote earlier keep their 0.
+- **Run.** `scripts/check_floppy_ninth_troop.py` runs `921b` and `92c8` in the
+  emulator on a constructed state and compares the chain, slots, place words
+  and the removed troop with the save the engine writes after the arrival.
+  The CD code was read, not run.
+
 ### The troop walk
 
 - **The merge.** A troop under 20 (× 10 men) is merged before its handler
