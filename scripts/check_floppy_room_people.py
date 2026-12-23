@@ -28,6 +28,24 @@ CASES = {
         ),
         'summary': 'the prospectors\' chief is listed as Prospector Chief',
     },
+    # Original save made at the front of the held Arrakeen-Timin fortress.
+    'held-fort': {
+        'script': 'floppy-room-commands-held-fort.script',
+        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief]',
+            'command Fremen Chief',
+            "We've won the battle, Muad'Dib.",
+            'Room 3 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen] [Fremen Chief]',
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'command Fremen Chief',
+            'These Harkonnens... they caught us.',
+        ),
+        'summary': 'the chiefs wait in room 2, the freed slaves and the held troop in room 3',
+    },
 }
 
 
@@ -61,11 +79,16 @@ def main():
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
                       'dune_input=' + str(script) + '\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
-    with (out / 'stdout.log').open('w') as stream:
-        result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
-                                 '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
-                                cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
     log_path = out / 'saves' / 'dune-ios.log'
+    # A headless start sometimes fails before the game is picked while other
+    # ScummVM processes are starting; such a run leaves no engine log.
+    for attempt in range(5):
+        with (out / 'stdout.log').open('w') as stream:
+            result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
+                                     '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
+                                    cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+        if result.returncode == 0 or log_path.is_file():
+            break
     log = log_path.read_text(errors='replace') if log_path.is_file() else ''
     position = 0
     missing = []

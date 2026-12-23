@@ -3589,3 +3589,34 @@ has the same code at `CS:30e2-311a` (labels `0x87-0x8f`) but was not replayed,
 so the CD, Amiga and Sega CD rows are unchanged. A place with five or more
 hired troops was not replayed in the original; those four names rest on the
 code and the command table only.
+
+### Where the troops of a place stand
+
+`CS:3412` is called for every troop in the place's chain (`CS:33f5`), at any
+kind of place. A troop with occupation bit `0x20` (beaten, held or freed)
+stands in room 2, or in room 3 where the place type is `0x28` or more (a
+fortress). Any other Harkonnen troop is skipped. The remaining troops stand in
+room 2, or in room 1 while Paul is in a battle (`ds:2b`). In the current room a
+Harkonnen troop is the captain (character 12, `ds:42c4`), a troop not hired yet
+is the Fremen (character 14, `ds:42b2`, the last one found) and a hired troop
+takes a chief slot. `CS:398c` then lists the sixteen character records in
+order, so the captain's row precedes the Fremen's and the chiefs'.
+
+The engine had listed troops only in a sietch's room 2 or in a battle's room
+1, so nobody stood in a fortress Paul had just taken. The original was
+replayed from a retained original save made at the front of the held
+Arrakeen-Timin fortress (type `0x2b`, day 38). Room 2 listed `Fremen Chief`
+and `2nd Fremen Chief` (troops 1 and 15; "We've won the battle, Muad'Dib.").
+Room 3 listed `Fremen` (troop 30, occupation `0xa0`: "We've been compelled to
+work for the Harkonnens for so many years...", with `" RALLY ME "`) and
+`Fremen Chief` (troop 2, occupation `0x22`: "These Harkonnens... they caught
+us."). `scripts/check_floppy_room_people.py held-fort` walks the same save
+with ordinary clicks.
+
+That save's setup was engine-assisted: Jessica's and Chani's records do not
+stand with Paul, so the original does not list them while the engine, which
+reads the travelling bits (`ds:10`), does. The check therefore compares the
+troop rows only. Palaces, villages, sietches holding a beaten Harkonnen troop
+and a place with more than one unhired troop were not replayed. The DOS CD
+classifier (`CS:316e`) was not compared, and the CD, Amiga and Sega CD keep
+their earlier placement.

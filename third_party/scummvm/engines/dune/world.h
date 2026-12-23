@@ -226,6 +226,15 @@ public:
 	enum { kCaptain = 12, kSmuggler = 13 }; ///< records ds:1098 and ds:10a8
 	/** seg000:2318: the village's smugglers become the current ones (ds:10b4, 1c-20). */
 	void stageSmugglers(uint index);
+	/** The DOS floppy release, not the floppy-like Amiga or the Sega CD. */
+	bool dosFloppy() const { return _floppy && !_amiga && !segaCd(); }
+	/**
+	 * Floppy CS:3412: the troops of the current place standing in the
+	 * current room: the hired ones (chiefs, at most eight, in chain order),
+	 * the last one not hired yet (the Fremen) and a beaten Harkonnen troop
+	 * (the captain); 0 for none.
+	 */
+	void roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain) const;
 	/** A defeated Harkonnen troop at the place (the captain, seg000:316e), 0 none. */
 	uint captainTroop(uint index) const;
 	/** seg000:932e: before the captain speaks, stage the fort he knows of. */

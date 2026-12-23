@@ -4800,7 +4800,8 @@ bool GameScreen::loadDialogue() {
 void GameScreen::workForMe() {
 	// seg000:95c1: the charisma check decides; the Fremen answer with their
 	// topic-5 line, and a pass rallies the troop.
-	const uint troop = _world.localTroop(false);
+	// The floppy rallies the troop behind the Fremen of this room (ds:42b2).
+	const uint troop = _world.dosFloppy() ? _world.troopForPerson(World::kFremen) : _world.localTroop(false);
 	if (!troop)
 		return;
 	const bool resumeGreeting = _world.floppy() && !_world.amiga() && _conversation->endedRoomGreeting();
