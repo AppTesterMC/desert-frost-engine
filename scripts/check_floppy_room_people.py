@@ -2,7 +2,8 @@
 """Check who the DOS floppy engine lists in a room against the original.
 
 Each case loads a hash-checked original floppy save supplied by the user and
-walks there with ordinary clicks in the fast-capture harness. The expected
+walks there with ordinary clicks in the fast-capture harness. The captain
+case first stages a beaten Harkonnen troop in a copy of that save. The expected
 rows were read from the original executable replayed from the same save
 (see FINDINGS "Floppy room people: chiefs, forts and the captain").
 This does not establish real-time pacing or whole-campaign parity.
@@ -14,6 +15,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+
+import dune_save_patch
 
 CASES = {
     # Chapter-16 Log 1: the hired prospector troop stands at Carthag-Timin.
@@ -63,6 +66,33 @@ CASES = {
         ),
         'summary': 'the freed slaves rally, go on with their topic and stand as the second chief',
     },
+    # The same save with a beaten Harkonnen troop staged in the fortress: a
+    # constructed state, replayed in the original with the same patch.
+    'captain': {
+        'script': 'floppy-room-commands-captain.script',
+        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        # ds offset, bytes: troop 30 -> next troop 31; troop 31 at place 3
+        # (record ds:0154); Jessica's and Chani's records stand with Paul.
+        'patch': ((0xbba, (0x1f,)), (0xbd5, (0x00,)), (0xbd8, (0x54, 0x01)),
+                  (0xfe8, (0x01, 0x2b, 0x80, 0x04)), (0x1048, (0x01, 0x2b, 0x80, 0x04))),
+        'patched_sha256': '18262f27eb002d3be63fe1f4176fef7fda5a139fac40fe6f2111c2fbb291ba39',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
+            'Room: character 12 speaks on entry',
+            'Come closer, you miserable rat',
+            'Talk command: STOP TALKING',
+            'command   Others...',
+            'Room rows: [JESSICA] [CHANI] [  Others...]',
+            'command JESSICA',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            "I can't overpower him alone. I need help.",
+        ),
+        # Row 2 of each companion's menu must be the threat, never her own verb.
+        'unexpected': ('Talk command: " STAY HERE "',),
+        'summary': 'a companion threatens the captain, who keeps his own verb',
+    },
 }
 
 
@@ -88,6 +118,16 @@ def main():
     (out / 'saves').mkdir()
     (out / 'frames').mkdir()
     shutil.copyfile(seed, out / 'saves' / seed.name)
+    if 'patch' in case:
+        copied = out / 'saves' / seed.name
+        packed = copied.read_bytes()
+        body = dune_save_patch.unpack(packed)
+        base = len(body) - 4718
+        for offset, values in case['patch']:
+            body[base + offset:base + offset + len(values)] = bytes(values)
+        copied.write_bytes(dune_save_patch.pack(body, packed))
+        if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
+            parser.error('the staged save differs from the one replayed in the original')
     script = root / 'tests/regression' / case['script']
     config = out / 'game.ini'
     config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\n'
@@ -115,9 +155,10 @@ def main():
             missing.append(part)
             break
         position = found + len(part)
-    if result.returncode or missing:
-        print(f'FAIL {args.case}: engine exit {result.returncode}; missing or out of order {missing}; artifacts: {out}',
-              file=sys.stderr)
+    unexpected = [part for part in case.get('unexpected', ()) if part in log]
+    if result.returncode or missing or unexpected:
+        print(f'FAIL {args.case}: engine exit {result.returncode}; missing or out of order {missing}; '
+              f'unexpected {unexpected}; artifacts: {out}', file=sys.stderr)
         return 1
     print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
     return 0

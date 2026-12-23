@@ -2027,7 +2027,9 @@ releases unless stated.
   troop's occupation bit 4. ds:ee is cleared. ds:ed is 0xff when he is
   overpowered, else his troop's motivation.
 - **His talk menu** (90c0) offers " OVERPOWER THE PRISONER " while he is not
-  overpowered.
+  overpowered. This reading was wrong for the DOS floppy and is corrected
+  there: see "The captain's threat is a companion's verb" below. The CD
+  code has the same shape and still follows the earlier reading.
 - **The verb** (9584) acts once per speaker (the ds:ee bit): 0x29 comes off
   his motivation and off ds:ed. Below 0 he is overpowered: occupation bit 4
   and ds:10a7 bit 4, which his lines read as ds:18 bit 4.
@@ -3635,3 +3637,36 @@ unless it had begun as a room greeting; it now keeps the interrupted topic
 for an accepted recruitment. `scripts/check_floppy_room_people.py
 held-fort-rally` replays the sequence. A refused recruitment and an ordinary
 sietch were not replayed in the original for this.
+
+### The captain's threat is a companion's verb
+
+The floppy talk menu is set up at `CS:9bb6`. For any speaker other than the
+captain (record byte `0x0e` not 12), while the captain stands in the room
+(`ds:12` bit 12) and is not overpowered (`ds:10a7` bit 4), the middle verb is
+COMMAND1 `0x92`, `" OVERPOWER THE PRISONER "`, with callback `CS:a048`. This
+test comes before the chief's GIVE ORDERS TO TROOP and the Fremen's
+recruitment verb. The captain's own menu falls through to `" COME WITH ME "`.
+The callback sets the speaker's bit in `ds:ee` (every chief speaks through
+record 15) and, the first time, takes `0x29` from the troop's motivation and
+from `ds:ed`; a negative result sets occupation bit `0x10` and `ds:10a7` bit
+4. The DOS CD has the same code at `CS:90bd-90d7`.
+
+The engine had put the verb in the captain's own menu, where only one
+threat was ever possible, so a captain with motivation `0x29` or more could
+not be overpowered at all.
+
+No retained original save holds a captain, so one was staged: in a copy of
+the held-fortress save, Harkonnen troop 31 (occupation `0xa0`, motivation
+`0x46`) was linked into the place's chain and Jessica's and Chani's records
+were put with Paul. This is a constructed state. The original executable,
+replayed from it, greeted Paul in room 3 ("Come closer, you miserable rat,
+and I'm going to chop you.") with the captain's menu reading `" TALK TO ME
+" / " COME WITH ME " / STOP TALKING`. The room listed `Harkonnen Captain /
+Fremen / Fremen Chief / Others...`, then `JESSICA / CHANI / Others...`.
+Jessica's menu offered `" OVERPOWER THE PRISONER "`; she answered "I can't
+overpower him alone. I need help." (`ds:ed` `0x1d`, `ds:ee` `0x0002`).
+`scripts/check_floppy_room_people.py captain` applies the same patch to the
+hash-checked save and repeats the clicks. The staged `captain` story setup
+used by `scripts/check_raids.sh` now brings Gurney along on the DOS floppy.
+A chief or a Fremen as the speaker, and a natural arrival at a beaten
+captain, were not replayed.

@@ -6132,7 +6132,15 @@ void GameScreen::setTalkRows() {
 		return;
 	}
 	add(kRowTalkMore, "\" TALK TO ME \"");
-	if (_talkWho == World::kFremen) {
+	// Floppy CS:9bb6-9bd0: while the Harkonnen captain stands in the room
+	// (ds:12 bit 12) and is not overpowered (ds:10a7 bit 4), every other
+	// speaker's verb is " OVERPOWER THE PRISONER " (COMMAND1 0x92, callback
+	// a048); the captain himself keeps the companion verb.
+	const bool dosFloppy = _world.dosFloppy();
+	if (dosFloppy && _talkWho != World::kCaptain && !_world.captainOverpowered() &&
+			(_state.w(GameState::kPersonsInRoom) & (1 << World::kCaptain))) {
+		add(kRowOverpower, "\" OVERPOWER THE PRISONER \"");
+	} else if (_talkWho == World::kFremen) {
 		// Floppy CS:9be0-9bed selects the next COMMAND1 entry when Paul's
 		// met-Stilgar flag is set; both commands use the same callback.
 		const bool ralliedVerb = _world.floppy() && !_world.amiga() &&
@@ -6140,7 +6148,8 @@ void GameScreen::setTalkRows() {
 		add(kRowWorkForMe, ralliedVerb ? "\" RALLY ME \"" : "\" WORK FOR ME \"");
 	} else if (_talkWho >= World::kFremenChief)
 		add(kRowGiveOrders, "GIVE ORDERS TO TROOP");
-	else if (_talkWho == World::kCaptain && !_world.captainOverpowered() && _world.captainTroop(_world.currentLocation()))
+	else if (!dosFloppy && _talkWho == World::kCaptain && !_world.captainOverpowered() &&
+			_world.captainTroop(_world.currentLocation()))
 		add(kRowOverpower, "\" OVERPOWER THE PRISONER \""); // setup_npc_dialogue_menu 90c0
 	else if (_talkWho < World::kFremen && _talkWho != 0) { // not the Duke in the palace
 		const bool staying = _world.floppy() ? _talkCompanionWasFollowing :

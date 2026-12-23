@@ -767,6 +767,9 @@ bool World::overpowerCaptain(uint speaker) {
 	// occupation bit 4, his record's flag 0x10 (ds:10a7), which the lines
 	// read as ds:18 bit 4.
 	const uint id = captainTroop(currentLocation());
+	// Every chief speaks through record 15 (floppy CS:a048 reads ds:42f9).
+	if (dosFloppy() && speaker > kFremenChief)
+		speaker = kFremenChief;
 	if (!id || speaker >= 16)
 		return false;
 	const uint16 bit = (uint16)(1u << (_state.vars[kCharacterTable + speaker * kCharacterSize + 0x0e] & 15));
