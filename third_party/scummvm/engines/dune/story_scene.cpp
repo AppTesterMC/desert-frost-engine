@@ -2987,7 +2987,7 @@ void GameScreen::chaniSetup(bool gurney) {
 	// phase stays; Chani met in room 3: "Oh Paul! I was so scared!"
 	// (condition 360, action 12: phase 0x68), COME WITH ME, Stilgar's line.
 	// chani-gurney: Gurney's STAY HERE at a sietch with an army troop
-	// (condition 288, action 12, once) ends the kidnapping without her; and
+	// (floppy condition 287, CD 288, action 12, once) ends the kidnapping without her; and
 	// a sietch lost with Stilgar in it (74b6) holds him in room 3.
 	enum { Thufir = 2, Gurney = 4, Stilgar = 5, Chani = 7 };
 	const byte *cr = _state.vars + World::kCharacterTable + Chani * World::kCharacterSize;
@@ -3012,8 +3012,14 @@ void GameScreen::chaniSetup(bool gurney) {
 		applyStory();
 	};
 	auto verb = [&](uint who) {
-		_talkWho = who;
-		_mode = kTalk;
+		// Floppy companion verbs use the following state captured on opening
+		// the talk; exercise the same initialization as the normal menu.
+		if (_resources.dosFloppy())
+			startConversation(who);
+		else {
+			_talkWho = who;
+			_mode = kTalk;
+		}
 		companionVerb();
 		for (uint guard = 0; talking() && guard < 40; ++guard)
 			advanceConversation();
@@ -3097,7 +3103,7 @@ void GameScreen::chaniSetup(bool gurney) {
 
 	if (gurney) {
 		// 3g. Gurney told to stay at a sietch with an army troop (condition
-		// 288, ds:66 > 0, action 12 once): the next chapter, 0x68, while
+		// 287 on floppy, 288 on CD, ds:66 > 0, action 12 once): the next chapter, 0x68, while
 		// Chani is still held.
 		const uint p = (uint)_world.troopPlace(c);
 		_world.placeTroopForTest(c, p, Troop::kMilitaryTraining, 0);

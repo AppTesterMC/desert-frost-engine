@@ -15,7 +15,7 @@
 # counts in full; COME WITH ME: "Yes Paul, I want to follow you, now and
 # always."; Stilgar: "Good to see you with Chani again...".
 # chani-gurney: Gurney's STAY HERE at a sietch with an army troop
-# (condition 288, action 12, once) also brings 0x68 while she is held, and
+# (floppy condition 287, CD condition 288, action 12, once) also brings 0x68 while she is held, and
 # her line then brings 0x6c; a sietch lost with Stilgar in it (74b6) holds
 # him in room 3 of the new fortress.
 # Silent and headless, about a minute per run.
@@ -101,8 +101,11 @@ for release in floppy cd; do
 	grep -q "after Gurney's STAY HERE: phase 0x68, charisma [0-9]*; troop [0-9]* motivation 80 modifier 80" "$log" 2>/dev/null ||
 		missing="$missing [the motivation back without her]"
 	grep "sietch [0-9]* lost:" "$log" 2>/dev/null | grep -q "Stilgar's record 03 2" || missing="$missing [Stilgar in room 3 of the lost sietch]"
+	condition=287
+	[ "$release" != cd ] || condition=288
+	grep "Dialogue: entry .*condition $condition," "$log" 2>/dev/null | grep -q 'teach these Fremen' || missing="$missing [STAY HERE condition $condition]"
 	if [ -z "$missing" ]; then
-		echo "PASS chani-gurney $release: Gurney's STAY HERE (condition 288) brings phase 0x68 while Chani is held, her line then 0x6c; a sietch lost holds Stilgar in room 3"
+		echo "PASS chani-gurney $release: Gurney's STAY HERE (condition $condition) brings phase 0x68 while Chani is held, her line then 0x6c; a sietch lost holds Stilgar in room 3"
 	else
 		echo "FAIL chani-gurney $release: missing$missing (see $log)"
 		status=1
