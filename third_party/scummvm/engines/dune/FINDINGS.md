@@ -605,12 +605,18 @@ once per character because it is not repeatable in the data.
 
 - **How many lines a balloon takes** (floppy `CS:9947-99ab`). The three
   descriptors at ds:2884 are tried in order; a page fits a balloon when its
-  lines times 10 plus the margins (16 and 16 at the start of the game) is less
-  than the balloon's height. A random bit (`998d`) may promote a fitting page
-  to the next balloon. When no balloon holds the page, the tallest (97 rows)
-  is used with its vertical margins cleared (`997b-9980`). The first draw
-  (`96ea-970e`) then lays out and draws every line of the page; its vertical
-  centring (`9758-9776`) takes the spare height and clamps it at zero. So on
+  lines times 10 plus the top and bottom margins (ds:42df, ds:42e1) is less
+  than the balloon's height. The talk setup stores the margins before the
+  text is drawn (`a77a-a78c`, reached through `a750`, which a talk click
+  calls at `9f3f`): 40 left, 16 right, 16 top and 16 bottom, so the test is
+  the engine's lines times 10 plus 32. A random bit (`998d`) may promote a
+  fitting page to the next balloon. When no balloon holds the page, the
+  tallest (97 rows) is used with its vertical margins cleared (`997b-9980`),
+  until the next setup stores 16 again. The paths for ds:4247, ds:431b = -1,
+  ds:c6 and ds:28d5 (`98bb-992d`) take a descriptor of their own and skip
+  this test. The first draw (`96ea-970e`) then lays out and draws every line
+  of the page; its vertical centring (`9758-9776`) takes the spare height and
+  clamps it at zero. So on
   the DOS floppy a page is not split for its height, and the engine's
   `bubbleLines` returns the page's own line count there (eight lines stay for
   the other releases, which share the function).
@@ -621,10 +627,18 @@ once per character because it is not repeatable in the data.
   rows of the engine's first balloon have the same rows and right edges as
   the capture (`scripts/check_floppy_balloon_text.py nine-lines`). The
   synthetic nine-line page of `scripts/check_floppy_dialogue_paging.py`
-  shows its first and last lines on the first click.
-- **Not established.** The original's continuation path (`CS:9701` and
-  `9875`, taken when ds:42f5 is set on a second entry) can split a page; it
-  was not traced for this change. The DOS floppy dream (its own 85-row box,
+  shows its first and last lines on the first click. The original's memory
+  beside that capture (c2-17-f3.ds.bin) holds top and bottom margins of 0;
+  beside the other balloons of the same talk (c2-17-f1, f2, f4 to f6) it
+  holds 16 and 16, and the six-line page of c2-17-f5 is in the tallest
+  balloon. The original's own `a750` and `96e3`, run in the emulator on the
+  pages of the plain English phrases of PHRASE11 (eight random seeds each),
+  put every six-line page in the tallest balloon with margins of 16.
+- **A balloon still open** (ds:42f5 set on entry) does not split a page
+  either. Each drawn line takes 10 from ds:42e4 (`984d`), which is therefore
+  0 after a whole page, so `9701-9705` never keeps the old balloon: `9875`
+  closes it and `96e3` starts again with the whole text.
+- **Not established.** The DOS floppy dream (its own 85-row box,
   `layoutTalkPage` with `_visionDream`) still shows at most eight lines: it
   is not a balloon in the same code path and was not checked. The German
   ten-line page is laid out whole, but no capture of it was made.
