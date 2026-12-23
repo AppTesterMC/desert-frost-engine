@@ -106,6 +106,25 @@ CASES = {
         'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
         'summary': 'each companion threatens the captain once; two overpower him and he tells of the fort',
     },
+    # The same fortress save. Each chief's verb opens the orders of his own
+    # troop: the slot of the chief spoken to (floppy CS:67b1 -> 7685 reads
+    # ds:42b4[ds:42c8]). The original was not replayed for this.
+    'held-fort-orders': {
+        'script': 'floppy-room-commands-held-fort-orders.script',
+        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'command Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1',
+            'command 2nd Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15',
+        ),
+        # Troop 2 is the held troop of room 3.
+        'unexpected': ('Troops: orders for troop 2',),
+        'summary': 'each chief of room 2 gives orders to his own troop',
+    },
     # The save of the retained original capture smugglers/duncan-argue (a
     # patched original save: Duncan moved to the palace COMM room). In that
     # capture the room is on its first page after Duncan's talk, opened from

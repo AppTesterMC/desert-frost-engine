@@ -3623,6 +3623,15 @@ and a place with more than one unhired troop were not replayed. The DOS CD
 classifier (`CS:316e`) was not compared, and the CD, Amiga and Sega CD keep
 their earlier placement.
 
+A chief's GIVE ORDERS TO TROOP (`CS:67b1`) opens the orders of the troop in
+the slot of the chief spoken to (`CS:7685` reads `ds:42b4[ds:42c8]`). In
+the held fortress the two chiefs of room 2 therefore command troops 1 and
+15, and the chief of room 3 troop 2. The engine counted the hired troops of
+the whole place, which no longer agreed with the chiefs of one room: the
+first chief of room 2 opened troop 2's orders. It now takes the troop of
+the chief's own slot on the DOS floppy. `scripts/check_floppy_room_people.py
+held-fort-orders` covers room 2; the original was not replayed for it.
+
 ### After the freed slaves rally
 
 In the same held fortress the original was asked `" RALLY ME "` in room 3.

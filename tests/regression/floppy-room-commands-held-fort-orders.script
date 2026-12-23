@@ -1,0 +1,39 @@
+# Fast-capture walk from the retained original save made in the held
+# Arrakeen-Timin fortress (type 0x2b, day 38). This reads whose orders each
+# chief of room 2 opens, not original real-time pacing.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+# The save was made at the fortress front the day after the battle was won:
+# troops 1 and 15 (hired) wait in room 2; troop 2 (hired, held: occupation
+# bit 0x20) and troop 30 (the freed slaves, not hired) stand in room 3.
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+checkpoint fo-01-room2
+click left 160 171      # row 2: Fremen Chief (troop 1): talk
+wait 150                # his line shows
+click left 160 171      # row 2: GIVE ORDERS TO TROOP: the map and his troop
+wait 400                # the map and the troop's orders draw
+checkpoint or-01-first
+click left 160 195      # row 5: NO MORE ORDERS: back to room 2
+wait 400                # the room draws
+checkpoint or-02-room2
+click left 160 179      # row 3: 2nd Fremen Chief (troop 15): talk
+wait 150                # his line shows
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 400                # the map and the troop's orders draw
+checkpoint or-03-second
+quit

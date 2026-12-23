@@ -7018,9 +7018,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				Common::Array<uint> ids;
 				_world.troopsAt(_world.currentLocation(), ids);
 				uint k = _talkWho - World::kFremenChief;
+				// On the DOS floppy a chief's number counts the chiefs of
+				// this room (World::roomTroops, the slots ds:42b4), not
+				// the hired troops of the whole place.
+				const uint roomTroop = _world.dosFloppy() ? _world.troopForPerson(_talkWho) : 0;
 				for (uint i = 0; i < ids.size(); ++i) {
 					const Troop t = _world.troop(ids[i]);
-					if (!t.harkonnen() && t.hired() && k-- == 0) {
+					if (roomTroop ? ids[i] == roomTroop : (!t.harkonnen() && t.hired() && k-- == 0)) {
 						// The talk is left for the map; leaving the map builds
 						// the room records again (floppy CS:5e64 -> 315a -> 31a2).
 						_talkRowSkipKept = false;
