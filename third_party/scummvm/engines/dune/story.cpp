@@ -960,7 +960,8 @@ void World::stageLocationForConditions(uint index) {
 	// sietch the story lets be found (d6/d8), held fortress (dc/de) and
 	// hidden fortress (e2/e4), by max(|dlng| >> 8, |dlat|); then each one's
 	// compass octant in the byte after its pointer, and ds:11fd the
-	// compass-point phrase (0xda + octant) of the findable sietch.
+	// compass-point phrase (0xda + octant; the floppies 0xce) of the
+	// findable sietch.
 	static const uint kSlots[5] = { 0xca, 0xd0, 0xd6, 0xdc, 0xe2 };
 	for (uint k = 0; k < 5; ++k) {
 		_state.setW(kSlots[k], 0xffff);
@@ -1003,10 +1004,11 @@ void World::stageLocationForConditions(uint index) {
 		const byte h = heading(lng0, lat0, READ_LE_UINT16(o + 2), (int16)READ_LE_UINT16(o + 4));
 		const byte octant = (byte)((((byte)(h + 0x10)) >> 5) & 7);
 		_state.setB(kSlots[k] + 4, octant);
-		// The floppy's COMMAND1 has "northwards" at 0xce (CS:60bf-60c2);
-		// 0xda there is a book topic, and the phrase came out as "an orni".
+		// "northwards" is 0xce in the DOS floppy's COMMAND1 (CS:60bf-60c2)
+		// and the Amiga's COMMAND2 (079ce-079d2), 0xda in the CD's; 0xda
+		// there is a book topic, and the phrase came out as "an orni".
 		if (kSlots[k] == 0xd6)
-			setWord(0x11fd, (uint16)((dosFloppy() ? 0xce : 0xda) + octant));
+			setWord(0x11fd, (uint16)((floppy() ? 0xce : 0xda) + octant));
 	}
 }
 

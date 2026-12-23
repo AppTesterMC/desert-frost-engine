@@ -4089,7 +4089,7 @@ the place Paul stood in. It also built name word 9 from `0xda`, the CD's
 "northwards"; on the floppy `0xda` is a book topic and `0xdd` is "an orni".
 The same wrong base was used for the nearest findable sietch (`CS:60bf`),
 which the chiefs' sentence 345 reads. Both now use `0xce` on the DOS
-floppy. Before, the staged replay printed "not very far an orni, called
+floppy and on the Amiga (see the last paragraph of this section). Before, the staged replay printed "not very far an orni, called
 Arrakeen-Ti..."; now it prints "not very far westwards, called
 Arrakeen-Tabr."
 
@@ -4115,6 +4115,21 @@ talk on the map and during the captain's. `check_floppy_room_people.py
 captain-period` lets one period pass after his talk opens and reads the
 three lines of the original's pictures. The CD was not run for this, and
 sentence 345 itself was not replayed in either program.
+
+The Amiga program has the same staging: `addi.w #$ce,d0` at 0cce0 in its
+captain routine (0ccba-0ccf2) and `addi.w #$ce,d0` at 079ce in its
+nearest-place pass, with COMMAND2 "northwards" at 0xce. The engine now takes
+the captain's name block of `World::prepareCaptain` and the `0xce` base on
+the Amiga too, so a staged Amiga captain says "There is a fortress not very
+far westwards, called ..." where it said "an orni" before. The code was read
+and the word the code computes was checked; the Amiga's pictures were not
+compared with the original. The CD keeps `0xda` (its staging at
+seg000:9356-9367 uses it); the CD's direction in the captain's sentence was
+already right and its captain was not replayed. The place-name rule that
+re-names the place on the talk's close (`scene.cpp`) stays DOS floppy only,
+since its Amiga code was not read. `scripts/check_dos_recruit_and_range_rules.py
+captain-amiga-direction` runs the staged Amiga save (SHA-256 checked) through
+the captain's clicks.
 
 ### The nearest fort across the longitude seam
 
