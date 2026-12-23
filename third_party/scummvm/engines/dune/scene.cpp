@@ -1309,7 +1309,7 @@ void GameScreen::composeView(bool includeOccupants) {
 					continue;
 				// A follower who says he will stay has no marker while the
 				// talk is open: the room is built again as it closes (a319).
-				if (_mode == kTalk && _world.dosFloppy() && _talkCompanionWasFollowing && people[i] == _talkWho)
+				if (_mode == kTalk && _world.dos() && _talkCompanionWasFollowing && people[i] == _talkWho)
 					continue;
 				uint slot = (people[i] + rotation) % markers;
 				if (slots[slot] != 0xff) {
@@ -6100,12 +6100,13 @@ void GameScreen::drawTalk() {
 		const bool emptyBackdrop = !_talkEnded &&
 				((_talkKind == kTalkNormal && !_world.amiga()) || (_talkKind == kTalkScene && !_world.floppy()));
 		composeView(!emptyBackdrop);
-		// Floppy 3d68 takes the people out only to zoom, and returns at 3d90
-		// for a speaker without a marker (a follower): the room stays as it
-		// is behind the portrait. In a battle it jumps at once to c335, which
-		// only shows the view (3d6d-3d6f). The engine's battle and desert
-		// views are the same with or without people, so they are not redrawn.
-		if (emptyBackdrop && _world.dosFloppy() && !_battle && !_desert && _talkZoom.x < 0 &&
+		// Floppy 3d68, CD 3af9, takes the people out only to zoom, and returns
+		// at 3d90 (3b21) for a speaker without a marker (a follower): the room
+		// stays as it is behind the portrait. In a battle it jumps at once to
+		// c335 (c43e), which only shows the view (3d6d-3d6f). The engine's
+		// battle and desert views are the same with or without people, so they
+		// are not redrawn. The CD's scripted speeches keep the empty room.
+		if (emptyBackdrop && _world.dos() && _talkKind == kTalkNormal && !_battle && !_desert && _talkZoom.x < 0 &&
 				(_talkWho >= ARRAYSIZE(_personPos) || _personPos[_talkWho].x < 0))
 			composeView(true);
 	}
@@ -6133,7 +6134,9 @@ void GameScreen::drawTalk() {
 		}
 		// Floppy 3d68 zooms once a talk (3d72: bit 7 of ds:42fb, set at 3d97,
 		// cleared as the menu closes), so the picture stays when an accepted
-		// recruitment turns the menu to the new chief (a0f6-a10c).
+		// recruitment turns the menu to the new chief (a0f6-a10c). The CD's
+		// code reads the same (3b03, ds:47a4), but its captures of day one
+		// show the view enlarged again on the new chief.
 		if (_world.dosFloppy()) {
 			if (_talkZoom.x >= 0)
 				p = _talkZoom;

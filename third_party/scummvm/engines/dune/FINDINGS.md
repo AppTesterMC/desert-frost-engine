@@ -2031,8 +2031,8 @@ Queue items F1b and F1d.
   top-left of an 80x38 window that vga_zoom scales 4x (bp = 6) over the
   view. With no anchor there is no zoom (3b21). The engine had a 2x zoom
   round a guessed centre. The floppy's Leto window (186, 53) now equals the
-  capture's (explore-16). The window is chosen once a talk, see "The floppy
-  zooms once a talk" below.
+  capture's (explore-16). On the floppy the window is chosen once a talk; see
+  "The floppy zooms once a talk" below, also for what the CD's captures show.
 - **The CD's text mode** (voice_subtitle_mode 0, subtitle_setup_layout 8d62)
   has no balloon. The line sits in the strip ds:223c at the foot of the view
   (it ends at y 0x92, loc_09025), with 16-pixel side pads, in colour 15 with
@@ -4035,8 +4035,16 @@ chief's anchor. On the DOS floppy it now keeps the first one it zoomed on
 (`check_floppy_people_drawing.py recruit-zoom`). It forgets it as the next
 talk opens rather than at the close, which is the same to the player, as
 nothing else reads it.
-The CD's routine (`seg000:3af9`) reads the same, but the zoom was left as it
-was on the CD, the Amiga and the Sega CD: no CD capture of it was compared.
+The CD's routine (`seg000:3af9`) reads the same instruction by instruction,
+and so do the recruitment (`95c1-9652`) and the talk menu's close callback
+(`97cf`, bit `ds:47a4`). Its captures do not show the same picture. In
+`sp-07-tuek-troop-works` and `sp-11-harg-troop-works` of the CD's day one,
+after `" WORK FOR ME "` is accepted the view is enlarged on the new chief's
+anchor, not the old one: with the floppy's rule the engine differed from them
+in 27 % and 57 % of the view, without it only in the moving mouth. So the CD
+keeps choosing the window anew. What draws the room again there was not
+found: nothing that `95c1` calls directly reaches `2db1`. The Amiga and the
+Sega CD were left as they were.
 
 The same routine decides who is seen behind the portrait. It draws the empty
 room only on its way to that zoom. In a battle (`ds:2b`) it jumps at once to
@@ -4057,9 +4065,15 @@ Gurney or Harah talks, also after `" STAY HERE "`, when the speaker still
 has no marker (`chapters/ch05`, `c5-20` to `c5-24`). The engine drew the
 empty room behind every ordinary speaker. On the DOS floppy it now empties
 it only when it zooms, and a follower who says he will stay is not drawn
-until the talk closes (`check_floppy_people_drawing.py follower-talk`). The
-CD's routine (`3af9`) has the same marker test but no capture of it was
-compared, so the other releases are unchanged.
+until the talk closes (`check_floppy_people_drawing.py follower-talk`).
+
+The DOS CD does the same, because `3af9` returns at `3b21` for a speaker
+without a marker before it draws anything (read, floppy and CD compared
+instruction by instruction). No CD capture shows a follower talking; the
+pictures of the CD's day one and flight that have a talk are unchanged by
+this. `check_cd_follower_talk.py` walks to Gurney at Carthag-Tuek and checks
+that the Fremen chief stays beside him. The CD's scripted speeches keep the
+empty room, and the Amiga and the Sega CD are unchanged.
 
 One difference remains: the original leaves the parked ornithopters out of a
 zoomed room (`3cb9`), which the engine does not; no capture of a talk that
@@ -4445,7 +4459,8 @@ latter's state, a battle with Paul in room 3, is one the game does not make.
 picture of any of these rooms was compared with the original.
 
 **Not switched on the CD**, although the code reads the same: the zoom drawn
-once a talk and the people kept behind a follower (`3af9`).
+once a talk (`3af9`; its captures show another picture, see "The floppy zooms
+once a talk" above, where the people kept behind a follower are now switched).
 
 ## The compass in a battle (2026-12-23)
 
