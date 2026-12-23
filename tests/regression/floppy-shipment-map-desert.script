@@ -1,0 +1,26 @@
+# Same staged save: walk into the desert and select worm travel on the map.
+wait 6000
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+click left 160 163
+wait 3000
+click left 160 163
+wait 3000
+click left 275 189
+wait 3000
+checkpoint desert
+click left 160 163
+wait 3000
+click left 236 79
+wait 1500
+checkpoint selected
+click left 160 171
+wait 3000
+checkpoint worm-attempt
+quit

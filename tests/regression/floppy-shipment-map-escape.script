@@ -1,0 +1,42 @@
+# Staged original-save seed: first shipment and attempted indoor worm escape.
+wait 6000
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 187
+wait 2000
+click left 160 163
+wait 5000
+click left 160 163
+wait 3000
+click left 160 163
+wait 3000
+click left 275 163
+wait 2500
+click left 259 176
+wait 2500
+click left 275 163
+wait 25000
+checkpoint first-shipment
+click left 275 189
+wait 3000
+checkpoint blocked-exit
+click left 160 179
+wait 2500
+click left 160 163
+wait 3000
+click left 236 79
+wait 1500
+checkpoint selected-place
+click left 160 171
+wait 2500
+checkpoint attempted-worm
+click left 35 176
+wait 3000
+click left 160 179
+wait 2000
+click left 160 171
+wait 4000
+checkpoint saved-after-attempt
+quit

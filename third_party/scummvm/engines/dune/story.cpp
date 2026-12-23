@@ -428,10 +428,11 @@ void World::shipSpice(uint16 amount) {
 		removeCompanion(duncan);
 	}
 	const uint16 stock = _state.w(kSpiceStock);
-	// The floppy's 2836 debits the agreed word directly, with 16-bit wrap.
-	// Keep other editions' existing behavior until they are compared.
-	if (!_resources.dosFloppy())
-		amount = MIN(amount, stock);
+	// Original floppy 2836 wraps if called with an agreement above stock.
+	// Guard imported saves and unexpected re-entry against corrupting stock.
+	if (amount > stock)
+		_log.line(Common::String::format("Shipments: agreed amount %u exceeds stock %u; limited to available stock", amount, stock));
+	amount = MIN(amount, stock);
 	_state.setW(kSpiceStock, (uint16)(stock - amount));
 	setWord(kSpentToday, (uint16)(word(kSpentToday) + amount));
 	const uint16 demand = MAX<uint16>(_state.w(kDemand), 1);

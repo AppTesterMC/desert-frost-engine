@@ -62,13 +62,15 @@ room. Other editions keep their existing gate.
 
 In a staged floppy comparison, the original's `CS:2836` subtracts the agreed
 16-bit quantity from stock and adds the same quantity to today's expenditure,
-even when the quantity exceeds stock. The previous engine clamped the amount
-to the available stock before computing expenditure and fulfilment. The DOS
-floppy implementation now retains the original wraparound arithmetic; other
-editions keep their previous behavior pending their own native comparisons.
+even when the quantity exceeds stock. Commit `5653e56` reproduced that
+arithmetic in the engine. A later staged replay found an engine path that could
+invoke it a second time and wrap stock. The current engine deliberately clamps
+the shipped amount to available stock and logs the mismatch, including for
+old or externally modified saves. This is a protective divergence for
+short-stock calls; native behavior in that state remains as measured below.
 
 With an agreed amount of 54, demand of 435 and prior expenditure of 7, the
-original and updated floppy engine agree on the following values. Quantities in
+original and the `5653e56` floppy engine gave the following values. Quantities in
 this table are raw game units, each representing 10 kg.
 
 | Starting stock | Ending stock | Today's expenditure | Fulfilment byte |
@@ -87,13 +89,84 @@ same outputs before and after the change; it used the floppy memory snapshot
 and is not a comparison with the original CD.
 
 The original can retain a nonzero agreement after a completed shipment, but
-the retained re-entry attempt was blocked by dialogue. Whether a player can
-naturally reduce stock between agreeing and entering COMM remains unverified.
+the retained re-entry attempt was blocked by dialogue. Whether an original
+player can naturally reduce stock between agreeing and entering COMM remains
+unverified. Do not treat the engine's protective clamp as native parity.
 The comparison covers only stock, expenditure and fulfilment; it does not prove
 the rest of the shipment, RNG, dialogue or an uninterrupted campaign. Probe
 build manifests bind the available fixture and binary hashes, but the output
 files were not independently attested at launch. No condition ledger row is
 promoted by these controls.
+
+## Indoor worm escape and stock safeguard
+
+An independent staged floppy save and normal engine clicks reproduced a
+second shipment after an unintended worm journey from the COMM map. On the
+affected build both shipments were 10,780 kg and the resulting saved stock was
+raw `0xfbe8` (64,488); an earlier clamping build shipped the 300 kg remaining
+and saved zero. The initial save was patched, and the original game was not run
+through this complete route.
+
+In the original DOS floppy code at `CS:6d5c` and DOS CD code at `CS:5fbc`,
+the map destination branch compares `DS:08` with `0xff`; the worm choice
+branch is reached for the desert and then tests the earlier worm-riding flag
+at `DS:0a`. The examined floppy code-segment SHA-256 is
+`bd5bdadace138a735cea8a2735d710d6f4cd17c516390af13f76a771e113cbba`;
+the CD executable SHA-256 is
+`5f30aeb84d67cf2e053a83c09c2890f010f2e25ee877ebec58ea15c5b30cfff9`.
+An isolated native-instruction check exercised desert with and without the
+worm flag and two indoor states in both releases; the unrelated parked
+ornithopter query was stubbed. This is not an original end-to-end route test.
+The DOS engine's normal destination popup now requires that desert state;
+ongoing worm-ride destination selection is separate. Amiga and Sega CD retain
+their earlier popup behavior pending native checks. The independent stock
+guard applies when a shipment exceeds available stock, including imported
+saves; it does not by itself prove every route that could repeat a shipment
+has been blocked.
+
+The regression runner takes the privately retained staged save and copies it
+into a new directory; it checks the first shipment, the blocked COMM exit and
+the attempted indoor worm selection, then saves and checks that one shipment
+left zero stock. The separate desert control offered and started worm travel.
+The focused indoor control failed on the prior build and passed on the fixed
+build. The corrected save replay, desert replay and normal staged COMM
+re-entry evidence are retained respectively under
+`.local/shipment-map-save-green-final-20261223/`,
+`.local/shipment-desert-green-final-20261223/`, and
+`.local/shipment-reentry-guard-20261223/`. These are engine runs from staged
+inputs, not native end-to-end comparisons.
+
+```sh
+python3 scripts/check_floppy_shipment_map_escape.py \
+  --engine PATH_TO_ENGINE --game-data PATH_TO_FLOPPY_DATA \
+  --seed PATH_TO_STAGED_SAVE --out NEW_OUTPUT_DIRECTORY
+
+python3 scripts/check_floppy_shipment_map_escape.py \
+  --engine PATH_TO_ENGINE --game-data PATH_TO_FLOPPY_DATA \
+  --seed PATH_TO_STAGED_SAVE --scenario desert --out NEW_OUTPUT_DIRECTORY
+
+python3 scripts/check_dos_worm_popup_original.py \
+  --floppy-code PATH_TO_FLOPPY_CODE_SEGMENT --cd-exe PATH_TO_DOS_CD_EXE \
+  --unicorn-dir PATH_TO_UNICORN_PACKAGE
+
+python3 scripts/check_floppy_shipment_guard.py \
+  --floppy-output PATH_TO_FLOPPY_PROBE_OUTPUT --floppy-log PATH_TO_FLOPPY_PROBE_LOG \
+  --cd-baseline PATH_TO_BASELINE_CD_OUTPUT --cd-output PATH_TO_CANDIDATE_CD_OUTPUT
+```
+
+The `scripts/check_floppy_shipment_guard.py` verifier checks probe output for
+four staged stock levels and a synthetic CD control. Build the probe using
+`scripts/build_shipment_world_probe.py` with fixture
+`tests/regression/floppy-shipment-shortage-probe.inc`; its original checkpoint
+and game data are local-only. The floppy cases produced ending stock 0, 0, 0,
+and 71 for starting stocks 0, 20, 54, and 125 respectively, with agreement 54;
+the guard logged both short cases. The synthetic CD output matched the earlier
+engine output. The private evidence is retained under
+`.local/shipment-guard-probe-20261223/`. The older
+`check_floppy_shipment_shortage.py` documents the historical `5653e56`
+comparison and intentionally expects the now-removed underflow behavior; use
+that revision to reproduce that historical test. These checks do not establish a complete natural
+campaign, full save-state parity, or original CD shipment arithmetic.
 
 The private outputs and builds are retained under
 `.local/shortage-world-baseline-v2-20261223/` and

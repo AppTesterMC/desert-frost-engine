@@ -2134,8 +2134,10 @@ void GameScreen::drawMapScreen() {
 				add(kRowWormTravel, _map->destination(), "GO THERE RIDING A WORM");
 			else
 				add(kRowFly, _map->destination(), "GO THERE FLYING AN ORNI");
-		} else if (!_map->selecting() && _map->destination() >= 0 && (_state.b(World::kPaulEvents) & 0x40)) {
-			// seg000:5ff9: once a worm was ridden the place's popup offers it.
+		} else if (!_map->selecting() && _map->destination() >= 0 && (_state.b(World::kPaulEvents) & 0x40) &&
+				((_resources.amiga() || _resources.segaCd()) || _state.b(World::kCurrentScene) == 0xff)) {
+			// DOS floppy 6d5c and CD 5fbc require ds:08 == 0xff (desert)
+			// before the worm-riding flag exposes this destination command.
 			add(kRowWormTravel, _map->destination(), "GO THERE RIDING A WORM");
 		}
 		if (_world.contactRange() < 2)
