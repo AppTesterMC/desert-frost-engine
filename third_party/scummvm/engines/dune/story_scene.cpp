@@ -1749,10 +1749,10 @@ void GameScreen::storySetup(const Common::String &what) {
 			_log.line("Story setup: no such row");
 			return false;
 		};
-		auto contact = [&](uint id, const char *when) {
+		auto contact = [&](uint id, const char *when, uint maxLines) {
 			openTroop(id, true);
 			_log.line(Common::String::format("Story setup: %s, troop %u says \"%s\"", when, id, _troopLine.c_str()));
-			for (uint g = 0; g < 5 && nextTroopLine(); ++g)
+			for (uint g = 0; g < maxLines && nextTroopLine(); ++g)
 				_log.line(Common::String::format("Story setup: %s, troop %u says \"%s\"", when, id, _troopLine.c_str()));
 		};
 		auto bits = [&](uint id) {
@@ -1788,7 +1788,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		// 3. Over the map: the troop's lines, then an order it refuses and the greyed MODIFY EQUIPMENT.
 		loadDialogue();
 		openMap(MapScreen::kFlat, false);
-		contact(miner, "sabotaged");
+		contact(miner, "sabotaged", 5);
 		clickRow(kRowEquipment);
 		clickRow(kRowTroopOccupation);
 		clickRow(kRowSetOccupation);
@@ -1802,7 +1802,8 @@ void GameScreen::storySetup(const Common::String &what) {
 			_world.advanceTime(1);
 		_log.line(Common::String::format("Story setup: repaired after %u period(s): troop %u occupation %#x bits %#x, stock %u -> %u",
 				periods, miner, _world.troop(miner).occupation, bits(miner), stock * 10u, _state.w(World::kSpiceStock) * 10u));
-		contact(miner, "repaired");
+		// Floppy can have more introductory lines than CD before the repair news.
+		contact(miner, "repaired", _resources.dosFloppy() ? 7 : 5);
 		_mode = kMap;
 		// 5. An army troop at the place hunts the saboteurs down.
 		uint hunter = 0;
@@ -1824,7 +1825,7 @@ void GameScreen::storySetup(const Common::String &what) {
 			_world.advanceTime(1);
 		_log.line(Common::String::format("Story setup: saboteurs found after %u period(s): place status %#x, troop %u speech %#x, troop %u speech %#x",
 				periods, _world.location(place).status, hunter, speech(hunter), miner, speech(miner)));
-		contact(hunter, "the hunt");
+		contact(hunter, "the hunt", 5);
 		_mode = kMap;
 		// 6. Rid of them: no more sabotage for 20 days.
 		uint struck = 0;
@@ -1846,6 +1847,13 @@ void GameScreen::storySetup(const Common::String &what) {
 		_state.vars[World::kTroopTable + (miner - 1) * World::kTroopSize + 0x19] &= 0x80; // the orni stays behind
 		_world.placeTroopForTest(miner, field, Troop::kSpiceMining, 0x80);
 		_world.placeTroopForTest(hunter, field, Troop::kSpiceMining, 0xc0);
+		// This staged event probe runs for up to 40 days; keep both test
+		// miners working long enough to exercise the worm outcomes.
+		if (_resources.dosFloppy()) {
+			_world.setTroopByteForTest(miner, 0x15, 100);
+			_world.setTroopByteForTest(hunter, 0x15, 100);
+			_log.line("Story setup: floppy worm-event miners staged with motivation 100");
+		}
 		_log.line(Common::String::format("Story setup: worms at place %u (region %u, chance %#x a day)", field,
 				_world.location(field).firstName, _world.wormChance(field)));
 		uint outcomes[5] = { 0, 0, 0, 0, 0 };
@@ -1869,7 +1877,7 @@ void GameScreen::storySetup(const Common::String &what) {
 			if (outcomes[3] && outcomes[2] && outcomes[1] && outcomes[0])
 				break;
 			// The next day's worm is a new one; the harvester comes back.
-			contact(miner, "after the worm");
+			contact(miner, "after the worm", 5);
 			_mode = kMap;
 			WRITE_LE_UINT16(_state.vars + World::kTroopTable + (miner - 1) * World::kTroopSize + 0x10, bits(miner) & 0x0fff);
 			WRITE_LE_UINT16(_state.vars + World::kTroopTable + (hunter - 1) * World::kTroopSize + 0x10, bits(hunter) & 0x0fff);

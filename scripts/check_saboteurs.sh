@@ -63,6 +63,10 @@ for release in floppy cd; do
 	grep "Story setup: repaired after" "$log" 2>/dev/null | grep -q "occupation 0 " || missing="$missing [working after the repair]"
 	# The refused order is taken back: still a spice miner.
 	grep "Story setup: after the order" "$log" 2>/dev/null | grep -q "occupation 0x10," || missing="$missing [the order taken back]"
+	# Require each worm outcome in the staged worm phase itself, rather than
+	# accepting an event that happened incidentally during earlier setup.
+	grep -Eq 'Story setup: worms: [1-9][0-9]* passed by, [1-9][0-9]* took men, [1-9][0-9]* damaged the harvester, [1-9][0-9]* swallowed it; [1-9][0-9]* seen by the orni troop' "$log" 2>/dev/null ||
+		missing="$missing [all staged worm outcomes]"
 	if [ -z "$missing" ]; then
 		echo "PASS saboteurs $release: sabotage, the chief's message, the lines, greyed MODIFY EQUIPMENT, refused order, repair next day, the hunt; worms: orni, damage, men, swallowed"
 	else
