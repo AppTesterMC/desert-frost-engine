@@ -3803,23 +3803,36 @@ starts again from its first balloon.
 
 ### The floppy zooms once a talk
 
-`CS:3d68` draws the talk's background. It returns at once while bit 7 of
-`ds:42fb` is set (`3d72`); otherwise it takes the speaker's recorded anchor,
-sets the bit (`3d97`) and zooms. The bit is cleared as the talk menu closes
-(`a308`). So the zoomed room is drawn once and stays, also when an accepted
-recruitment turns the menu to the chief of the new troop (`a0f6-a10c`). In
-the fortress replay the pixels in x 230-319, y 112-149 were the same before
+`CS:3d68` draws the talk's background. Outside a battle it returns at once
+while bit 7 of `ds:42fb` is set (`3d72`); otherwise it takes the speaker's
+recorded anchor, sets the bit (`3d97`) and zooms. The talk menu's close
+callback clears the bit (`CS:a278`: `a2b8 -> a2e9 -> a308`), also for a
+speaker who has just agreed to follow. While `ds:11d6` is nonzero (travel)
+the callback leaves by another way (`a292-a2a9`) and keeps the bit; no zoomed
+talk was looked for there. So the zoomed room is drawn once and stays, also
+when an accepted recruitment turns the menu to the chief of the new troop
+(`a0f6-a10c`). In the fortress replay the pixels in x 230-319, y 112-149 were the same before
 RALLY ME, after it and on the next line (`fr-11` to `fr-13`), and at
 Habbanya-Timin before and after (`palace-route/ch17`, `c17-07` and `c17-08`).
 The engine chose the window anew for every picture and moved it to the new
 chief's anchor. On the DOS floppy it now keeps the first one it zoomed on
-until the next talk opens (`check_floppy_people_drawing.py recruit-zoom`).
+(`check_floppy_people_drawing.py recruit-zoom`). It forgets it as the next
+talk opens rather than at the close, which is the same to the player, as
+nothing else reads it.
 The CD, Amiga and Sega CD are unchanged: the CD was not replayed.
 
-The same routine decides who is seen behind the portrait. It reaches the
-empty room only through that zoom: it returns first in a battle (`3d68`,
-`ds:2b`) and for a speaker without a marker (`3d8e-3d90`), as a follower is,
-and the room then stays on screen as it was, its people and ornithopters
+The same routine decides who is seen behind the portrait. It draws the empty
+room only on its way to that zoom. In a battle (`ds:2b`) it jumps at once to
+`CS:c335` (`3d68-3d6f`). That is also the last step of the zoom (`3dc4`): it
+copies the view's rectangle (`ds:147d`) from the buffer at `ds:fe11` to the
+one at `ds:fe09`. So in a battle nothing is redrawn without people and
+nothing is zoomed. No battle talk was replayed in the original; the engine
+shows its night view unzoomed behind the portrait.
+`check_floppy_talk_backdrop_original.py` runs `3d68` and the close callback
+by themselves and shows these paths.
+
+For a speaker without a marker (`3d8e-3d90`), as a follower is, `3d68`
+returns, and the room stays on screen as it was, its people and ornithopters
 drawn. The captured originals show it: the chief and the captain stand
 beside Jessica's and Chani's portraits (`cp-13`, `cp-14`, `cp-17` of the
 staged captain replay), and at the palace front the room is not zoomed while

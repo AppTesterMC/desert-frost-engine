@@ -5041,7 +5041,10 @@ void GameScreen::openTalk(uint character) {
 	_talkLine = 0;
 	_talkBargain = false;
 	_talkKind = kTalkNormal;
-	_talkZoom = Common::Point(-1, -1); // floppy a308 clears ds:42fb bit 7
+	// The floppy forgets its zoom as the talk menu closes (a308 clears ds:42fb
+	// bit 7). Only a talk reads _talkZoom and each begins here, so forgetting
+	// it now does the same, however the last one was left.
+	_talkZoom = Common::Point(-1, -1);
 	_insetPlace = -1;
 	debugSetScene(Common::String::format("talk/%u", character));
 }
@@ -5905,7 +5908,9 @@ void GameScreen::drawTalk() {
 		composeView(!emptyBackdrop);
 		// Floppy 3d68 takes the people out only to zoom, and returns at 3d90
 		// for a speaker without a marker (a follower): the room stays as it
-		// is behind the portrait.
+		// is behind the portrait. In a battle it jumps at once to c335, which
+		// only shows the view (3d6d-3d6f). The engine's battle and desert
+		// views are the same with or without people, so they are not redrawn.
 		if (emptyBackdrop && _world.dosFloppy() && !_battle && !_desert && _talkZoom.x < 0 &&
 				(_talkWho >= ARRAYSIZE(_personPos) || _personPos[_talkWho].x < 0))
 			composeView(true);
