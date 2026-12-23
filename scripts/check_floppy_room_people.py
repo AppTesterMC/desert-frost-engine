@@ -299,6 +299,23 @@ CASES = {
         'unexpected': ('2nd Fremen Chief',),
         'summary': 'a ninth chief takes the first slot again: one chief is listed, the ninth troop',
     },
+    # After RALLY ME the menu is the new chief's (floppy CS:a0f6-a106 keeps
+    # the rallied troop's slot); his orders are that troop's. The original's
+    # memory after the rally holds slot 1 = troop 30; the click on GIVE
+    # ORDERS was not replayed in the original.
+    'held-fort-rally-orders': {
+        'script': 'floppy-room-commands-held-fort-rally-orders.script',
+        'sha256': FORT,
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command Fremen',
+            'Talk command: " RALLY ME "',
+            'Troops: troop 30 rallied',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 30\n',
+        ),
+        'summary': 'the chief of the troop just rallied gives orders to that troop',
+    },
     # An unmodified original save made in a smugglers' village: the original
     # lists the smuggler once (its people builder on this data: Smuggler,
     # HARAH).
