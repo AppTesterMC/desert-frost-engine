@@ -24,7 +24,7 @@ revision. The adapter starts from an injected native selector state, so scene
 and runtime RNG were not synchronized. In that historical adapter, condition 1
 had no usable native text buffer and the bounded post-commit state differed
 by one byte. A later check of the journal cursor fix resolves that bounded
-state difference, as described below; the original text remains unverified.
+state difference, as described below; later Book text remains unverified.
 None of these observations promotes a condition ledger row to verified.
 
 The local evidence root is
@@ -64,16 +64,27 @@ dialogue flag byte before and after the said-bit change, and matched all
 `0x1500` compared data-segment bytes at the captured pre- and post-commit
 boundaries. The older adapter fails the same check at `DS:11ca`.
 
-The original captured no usable text buffer for this selected line, and its
-notebook contents, full scene and unsaved runtime state were not compared.
-The native observation occurred during the scripted startup prelude; it is not
-a complete gameplay or save/load comparison. Condition 1 therefore remains
-partial rather than verified.
+The original captured no usable text buffer for this selected line. At the
+native text boundary the buffer contained zeros, `DS:4313` pointed to its start,
+and `DS:c6` was `0x80`. An isolated execution of the original instructions
+`CS:a801`–`a865` from the captured selector state confirmed that this flag
+branches around the text-construction call at `CS:9583`. A counterfactual
+with the flag cleared reached that call, which the check stubbed. In engine
+source, `runPhaseTriggers` discards the page returned by its conversation;
+the standalone adapter does construct a page, and the full production scene
+was not compared. The original notebook contents, later Book text, full scene
+and unsaved runtime state were not compared. The native observation occurred
+during the scripted startup prelude; it is not a complete gameplay or
+save/load comparison. Condition 1 therefore remains partial rather than verified.
 
 ```sh
 python3 scripts/check_floppy_condition1_cursor.py \
   --evidence-root "$DUNE_CONDITION_BATCH" --driver-dir "$DUNE_CURRENT_DRIVER" \
   --common-archive "$DUNE_COMMON_ARCHIVE" --out "$NEW_OUTPUT_DIRECTORY"
+
+python3 scripts/check_floppy_condition1_silent.py \
+  --evidence-root "$DUNE_CONDITION_BATCH" --native-code "$DUNE_FLOPPY_CODE" \
+  --unicorn-dir "$DUNE_UNICORN_DIR" --out "$ANOTHER_NEW_OUTPUT_DIRECTORY"
 ```
 
 The local red and green results are retained under
@@ -88,6 +99,12 @@ independently attest how the binary was linked. The verifier checks the
 retained batch, source revision, objects, archive, inputs and selected bounded
 snapshots; it does not compare the unavailable native text or the rest of the
 dialogue record.
+
+The isolated native suppression result is
+`.local/condition1-silent-branch-final-20261223/result.json`. It validates the
+captured flag and buffer, the original code hash and the two exercised paths;
+the flag-cleared case is constructed, and no text output from the stubbed
+constructor was compared.
 
 ## Prepare the observer
 
