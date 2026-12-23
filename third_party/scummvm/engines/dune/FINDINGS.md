@@ -582,15 +582,26 @@ once per character because it is not repeatable in the data.
   ended the first two at 247. Leto's greeting in a new game (the floppy
   capture explore-16-leto-1.png, `check_floppy_balloon_text.py greeting`):
   the original's first line ends at x 278; before the fix the engine ended it
-  at 266. The original's own routine (`99d3`, `99ad`, run by itself in the
-  emulator at the three balloon widths) was compared with
-  `layoutSubtitleLines`, compiled from `scene.cpp`, on the plain phrases of
-  English, French and German: the words of each line and their gaps are the
-  same in 3306 of 3308 page and width states. The two states that differ are
-  the page PHRASE11 phrase 14 (its original layout has an empty line, zero words,
-  after the first line; the original's memory dump of that page,
-  c13-06-jcome.ds.bin, shows the same) and PHRASE22 phrase 221. The engine
-  has no empty lines here; the cause is not established.
+  at 266.
+- **A line break with no word before it makes an empty line** (floppy
+  `99f6 -> 9a5b -> 9a84-9a86`; CD `8e39 -> 8e9e -> 8eca-8ecc`). The record has
+  no words, takes a row and is counted in dh, so it also counts for the box's
+  height. The engine had dropped it. The troop's report on the map (PHRASE12,
+  22 and 32, phrases 259 to 265) is laid out with such lines. Duke Leto's
+  "Gurney Halleck has disappeared!" page has one (the floppy capture
+  c13-06-jcome, `check_floppy_balloon_text.py empty-line`): replayed from the
+  day route's save, the engine's view differs from the capture only at Leto's
+  mouth.
+- **Run.** `scripts/check_floppy_balloon_layout.py` runs the original's
+  `99d3` and `99ad` in the emulator and `layoutSubtitleLines`, compiled from
+  `scene.cpp`, on the pages of PHRASE11 to PHRASE32 at the widths 136, 144,
+  152 (balloons) and 148 (troop popup): words per line and gaps are the same
+  in all 10888 page and width states, 101 of them with an empty line. Before
+  the empty lines were kept, those 101 differed. This includes the two pages
+  once listed here as unexplained (PHRASE11 phrase 14, PHRASE22 phrase 221).
+  Codes that expand to names and numbers were given made-up words. The 51
+  pages with a 0x06 are left out: the original draws what follows in its
+  small font (the thoughts in brackets, c2-17-f6), and the engine does not.
 - **Built.** `layoutSubtitleLines` takes `dosRules`: the DOS floppy balloons
   and the DOS CD strip apply the rule above before the test. The Sega CD
   keeps the old order (not checked). `drawTalk` gives the CD strip the page

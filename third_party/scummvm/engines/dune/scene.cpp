@@ -5400,7 +5400,10 @@ static void layoutSubtitleLines(const Panel &panel, const Common::String &text, 
 			}
 			word.clear();
 		}
-		if (c == '\r' && !words.empty()) {
+		// DOS: a carriage return commits its line even with no word on it
+		// (floppy 99f6 -> 9a5b -> 9a84-9a86; CD 8e39 -> 8e9e -> 8eca-8ecc).
+		// The empty line takes its row and counts in the box's height.
+		if (c == '\r' && (dosRules || !words.empty())) {
 			commit(remaining);
 			if (dosRules)
 				plainGaps();

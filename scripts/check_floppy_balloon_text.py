@@ -12,6 +12,9 @@ greeting in a new game keeps its first line justified.
 short-last-line (RP-10): the captain's greeting keeps its justified lines;
 only its last line is short.
 nine-lines (RP-6): the Fremen's nine-line stillsuit page is one balloon.
+empty-line: Duke Leto's "Gurney Halleck has disappeared!" page has a line
+break with no word before it, which takes a row (CS:9a84-9a86). The whole box
+right of the portrait is compared with the original's capture c13-06-jcome.
 german-letters: with the German text the letters below the space (0x15-0x1f,
 drawn by CS:97e0) stay in a sentence. The engine's log shows such a byte as a
 space: a word with a u umlaut reads "W ste", not "Wste".
@@ -49,6 +52,12 @@ GREETING_ROWS = ((49, 56, 136, 278), (59, 67, 136, 192))
 GREETING_EDGE = ((100, 16, 124, 102), 'fdfc4c3d67920e40033266c11a914482f021fa846179ac610bce6f1763ed6a93')
 CAPTAIN_EDGE = ((84, 16, 108, 102), 'ee6b0b1c2edc79fb6c6a8edd18c00f8d303cbbdaf9a78189fa169bcc9ad071c5')
 STILLSUIT_EDGE = ((100, 8, 118, 105), 'fc46967b5188408b85279c329dc2763f0dd09aea257a03148fecb401ef087ac0')
+# The day route's save at the start of chapter 7 (day-route-v2/ch06/saves).
+CHAPTER7_SAVE_SHA256 = 'd8f88cf2010b78723589dc66c601a98861828898ab04fbdc60ba143ec908ada8'
+# From the original's capture c13-06-jcome.png. The engine before the fix had no
+# empty line: it drew three rows and one empty row less.
+EMPTY_LINE_ROWS = ((31, 39, 136, 285), (51, 59, 136, 286), (61, 69, 136, 286), (71, 77, 136, 205))
+EMPTY_LINE_BOX = ((100, 16, 300, 102), 'c234e4d804512b205d22741aba435c756e61a4555d714b5643c6a0f26b850133')
 # The chapters run's save at the start of chapter 8 (ch07/saves/DUNE21S1.SAV).
 CHAPTER8_SAVE_SHA256 = '5469b02acea5c5adf9dd87e08c9828bec513b44cc5073a2eeb0ed5fe3761fe2a'
 # DUNE21S1.SAV, the fortress save the captain's case stages (see
@@ -104,6 +113,19 @@ CASES = {
         'rows': STILLSUIT_ROWS,
         'edge': STILLSUIT_EDGE,
         'summary': 'the nine-line stillsuit page is one balloon, as the original shows it',
+    },
+    'empty-line': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': CHAPTER7_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-talk-empty-line.script',
+        'frame': 'c13-06-jcome',
+        'ink': (40, 20, 0),
+        'window': (118, 296, 8, 104),
+        'rows': EMPTY_LINE_ROWS,
+        'edge': EMPTY_LINE_BOX,
+        'summary': 'a line break with no word before it takes a row, as the original shows it',
     },
     'german-letters': {
         'save': 'DUNE21S1.SAV',
@@ -209,7 +231,7 @@ def main():
     strip = Image.open(frame).convert('RGB').crop(box).point(lambda value: value >> 2)
     edge = hashlib.sha256(strip.tobytes()).hexdigest()
     if edge != expected:
-        print(f'FAIL {args.case}: the balloon\'s left edge {box} is not the original\'s; artifacts: {out}',
+        print(f'FAIL {args.case}: the pixels in {box} are not the original\'s; artifacts: {out}',
               file=sys.stderr)
         return 1
     if result.returncode or rows != case['rows']:
