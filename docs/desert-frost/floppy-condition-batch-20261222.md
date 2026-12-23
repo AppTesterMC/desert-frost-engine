@@ -72,7 +72,10 @@ branches around the text-construction call at `CS:9583`. A counterfactual
 with the flag cleared reached that call, which the check stubbed. In engine
 source, `runPhaseTriggers` discards the page returned by its conversation;
 the standalone adapter does construct a page, and the full production scene
-was not compared. The original notebook contents, later Book text, full scene
+was not compared. Re-executing the original notebook-write instructions from
+the captured data-segment state writes the same first notebook word, `33870`,
+as the engine adapter. The original code-segment notebook write was replayed,
+not directly captured. The complete notebook contents, later Book text, full scene
 and unsaved runtime state were not compared. The native observation occurred
 during the scripted startup prelude; it is not a complete gameplay or
 save/load comparison. Condition 1 therefore remains partial rather than verified.
@@ -85,6 +88,11 @@ python3 scripts/check_floppy_condition1_cursor.py \
 python3 scripts/check_floppy_condition1_silent.py \
   --evidence-root "$DUNE_CONDITION_BATCH" --native-code "$DUNE_FLOPPY_CODE" \
   --unicorn-dir "$DUNE_UNICORN_DIR" --out "$ANOTHER_NEW_OUTPUT_DIRECTORY"
+
+python3 scripts/check_floppy_condition1_journal_word.py \
+  --evidence-root "$DUNE_CONDITION_BATCH" --native-code "$DUNE_FLOPPY_CODE" \
+  --driver-dir "$DUNE_CURRENT_DRIVER" --common-archive "$DUNE_COMMON_ARCHIVE" \
+  --unicorn-dir "$DUNE_UNICORN_DIR" --out "$THIRD_NEW_OUTPUT_DIRECTORY"
 ```
 
 The local red and green results are retained under
@@ -105,6 +113,12 @@ The isolated native suppression result is
 captured flag and buffer, the original code hash and the two exercised paths;
 the flag-cleared case is constructed, and no text output from the stubbed
 constructor was compared.
+
+The notebook instruction replay and adapter comparison are recorded in
+`.local/condition1-journal-word-check-20261223/result.json`. The replay checks
+the captured registers, state and original code hash, then verifies its bounded
+post-state against the original capture. The single matching word does not
+establish full notebook, production-scene or save/load equivalence.
 
 ## Prepare the observer
 
