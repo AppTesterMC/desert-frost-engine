@@ -224,6 +224,23 @@ CASES = {
         'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
         'summary': "a companion's second threat does not count, and her verb stays the threat after it succeeds",
     },
+    # One period of the clock ends while the captain talks, as in the
+    # original's replay of this save: its pictures read these three lines.
+    'captain-period': {
+        'script': 'floppy-room-commands-captain-period.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
+            'command Harkonnen Captain',
+            'Aaarrg!',
+            'There is a fortress not very far south-eastwards, called Arr',
+            'There are 3 troops there.',
+            "It's a heavily defended fortress.",
+        ),
+        'unexpected': ('There are 0 troops there.',),
+        'summary': 'the captain still tells of the fort after a period of the clock ends during his talk',
+    },
     # Eight chiefs in room 2, the prospectors' the fifth: the labels of the
     # original's people builder run on this data (rows for troops 1, 15, 14,
     # 17, 3, 16, 12, 9), and each chief's orders go to his own troop.

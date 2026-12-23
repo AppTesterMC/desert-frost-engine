@@ -1515,6 +1515,13 @@ void World::runPeriod() {
 	}
 	if (troopEvents)
 		chaniCurePeriod();
+	// seg000:1b68-1b6c (floppy CS:1eab-1eaf): the events below stage other
+	// places for the conditions. The place that was staged before them is
+	// kept and staged again afterwards (see the end of the events): the
+	// place Paul is in, or the one a talk staged, a troop's on the map or
+	// the fortress the Harkonnen captain tells of. The original keeps name
+	// word 6 with it; none of the events here writes that word.
+	const uint16 stagedBefore = word(0x11ce);
 	for (uint id = 1; troopEvents && id < kTroops; ++id) {
 		const Troop t = troop(id);
 		if (!t.id)
@@ -1603,10 +1610,18 @@ void World::runPeriod() {
 	}
 	if (troopEvents && newDay)
 		ecologyNewDay(); // seg000:63f0, on the new day
-	// seg000:1b86: the current place is staged again for the conditions
-	// (skipped with the rest from stage 7 on, seg000:1b5e).
-	if (troopEvents)
-		stageLocationForConditions(currentLocation());
+	// seg000:1b85-1b86 (floppy CS:1ec8-1ec9): the place staged before the
+	// events is staged again for the conditions (skipped with the rest from
+	// stage 7 on, seg000:1b5e). Both DOS releases read so; the Amiga and the
+	// Sega CD keep the place Paul is in until their own code is read.
+	if (troopEvents) {
+		uint staged = currentLocation();
+		if (!amiga() && !segaCd() && stagedBefore >= Location::kTableOffset &&
+				!((stagedBefore - Location::kTableOffset) % Location::kRecordSize) &&
+				(stagedBefore - Location::kTableOffset) / Location::kRecordSize < locationCount())
+			staged = (stagedBefore - Location::kTableOffset) / Location::kRecordSize;
+		stageLocationForConditions(staged);
+	}
 	if (newDay) {
 		// The new-day hook (CD seg000:1c62, floppy 1fa5) runs before the
 		// stage-7 gate: contact_distance_related ds:d5 grows by one a day
