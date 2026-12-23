@@ -21,10 +21,11 @@ all 29 captured branch cases. For the already-said selected lines for 681,
 build manifest records the objects, adapter and common archive hashes; the
 common archive and included headers were not independently rebuilt from that
 revision. The adapter starts from an injected native selector state, so scene
-and runtime RNG were not synchronized. For condition 1, the expected native
-text buffer was unavailable and the bounded post-commit state differed by one
-byte; its cause and actual text remain unverified. None of these observations
-promotes a condition ledger row to verified.
+and runtime RNG were not synchronized. In that historical adapter, condition 1
+had no usable native text buffer and the bounded post-commit state differed
+by one byte. A later check of the journal cursor fix resolves that bounded
+state difference, as described below; the original text remains unverified.
+None of these observations promotes a condition ledger row to verified.
 
 The local evidence root is
 `~/Cryogenic-local/.local/condition-batch-native-20261222/`. It contains the
@@ -42,15 +43,51 @@ The process exit was recorded after the run; it is not an independently
 monitored prelaunch-to-exit manifest. A verifier pass confirms this retained
 original capture, not an engine comparison.
 
-With the separately retained private adapter and its manifest, the focused
-engine comparison can be repeated. The optional common archive argument checks
-its file hash but does not establish its source revision:
+With the separately retained historical adapter and its manifest, the focused
+engine comparison can be repeated at the recorded revision. It deliberately
+reports the historical condition-1 discrepancy. The optional common archive
+argument checks its file hash but does not establish its source revision:
 
 ```sh
 python3 scripts/check_floppy_condition_batch_engine.py \
   --evidence-root "$DUNE_CONDITION_BATCH" --driver-dir "$DUNE_BATCH_DRIVER" \
   --common-archive "$DUNE_COMMON_ARCHIVE"
 ```
+
+## Condition 1 journal-cursor follow-up
+
+The one differing byte was the low byte of `DS:11ca`: at the captured
+post-commit boundary the original cursor was `0x00b1`, while the historical
+engine adapter left it at `0x00af`. A new adapter built from the committed
+journal-cursor change selected the same action-zero record, matched its first
+dialogue flag byte before and after the said-bit change, and matched all
+`0x1500` compared data-segment bytes at the captured pre- and post-commit
+boundaries. The older adapter fails the same check at `DS:11ca`.
+
+The original captured no usable text buffer for this selected line, and its
+notebook contents, full scene and unsaved runtime state were not compared.
+The native observation occurred during the scripted startup prelude; it is not
+a complete gameplay or save/load comparison. Condition 1 therefore remains
+partial rather than verified.
+
+```sh
+python3 scripts/check_floppy_condition1_cursor.py \
+  --evidence-root "$DUNE_CONDITION_BATCH" --driver-dir "$DUNE_CURRENT_DRIVER" \
+  --common-archive "$DUNE_COMMON_ARCHIVE" --out "$NEW_OUTPUT_DIRECTORY"
+```
+
+The local red and green results are retained under
+`.local/condition1-cursor-red-final2-20261223/` and
+`.local/condition1-cursor-green-final2-20261223/`. The green adapter records
+revision `c4c1bf59719613c67e1a02df3e9596f730df30e5`, source and object hashes,
+and binary SHA-256
+`36df309a52c646b3e14b45c0ad7f4911f219d71e0d584bd43e89048d905e1f9d`.
+The common archive and included headers were reused rather than independently
+rebuilt, so the manifest is not a clean-build attestation and does not
+independently attest how the binary was linked. The verifier checks the
+retained batch, source revision, objects, archive, inputs and selected bounded
+snapshots; it does not compare the unavailable native text or the rest of the
+dialogue record.
 
 ## Prepare the observer
 
