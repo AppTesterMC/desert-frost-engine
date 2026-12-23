@@ -79,6 +79,42 @@ The guard also applies to any DOS demo that might be registered in the future;
 no DOS demo is currently registered by the engine's detector and demo behavior
 has not been compared with an original.
 
+## Floppy condition-296 selector after the force refresh
+
+On the retained English floppy data, condition 296 occurs in a Stilgar line
+about diseases and a Chani line about working. The original force routine was
+run on the four constructed troop-flag and stale-flag combinations described
+above. From its resulting memory, the original dialogue-selector instructions
+were then executed through the branch for each of those two records. A private
+engine dialogue adapter given the same refreshed state selected or rejected the
+target record in all eight cases. In a negative control the adapter was given
+the stale flag instead: the four crossed cases disagreed with the original
+branch, as expected. The selected engine records had the expected sentence and
+action identifiers; original text construction and action execution were not
+compared.
+
+The reproducible check is
+[`check_floppy_condition296_selector.py`](../../scripts/check_floppy_condition296_selector.py).
+It requires the separately retained original code and memory snapshot, decoded
+floppy resources, the pinned private engine adapter, and Unicorn:
+
+```sh
+python3 scripts/check_floppy_condition296_selector.py \
+  --floppy-code "$DUNE_FLOPPY_CODE" --native-ram "$DUNE_BATTLE_FLAG_DS" \
+  --driver "$DUNE_CONDITION_DRIVER" --resources "$DUNE_DECODED_RESOURCES" \
+  --unicorn-dir "$DUNE_UNICORN_DIR" --out "$NEW_OUTPUT_DIRECTORY"
+```
+
+Results are retained locally under
+`~/Cryogenic-local/.local/condition296-selector-golden-20261223/`. The adapter
+was compiled from revision `c4c1bf59719613c67e1a02df3e9596f730df30e5`, whose
+dialogue and text sources match the integration revision used for this check;
+its common archive and headers were not independently rebuilt. The engine
+selector consumes the original force routine's output, not a separately run
+engine battle. These are constructed states, not proof that the relevant
+dialogue follows a natural battle, nor a comparison of the original text,
+action callback, saved state or other editions. Condition 296 remains partial.
+
 The compared state has no Harkonnen troop and a Fremen troop that is not
 attacking. It tests the caller's flag refresh, not an actual fighting round,
 dialogue selection, a full campaign or complete persistent state. The

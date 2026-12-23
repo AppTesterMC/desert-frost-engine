@@ -170,6 +170,15 @@ original and engine have both been tested, identify each result separately.
   assets, memory snapshots, and compiled binaries are not in the repository.
   See `docs/desert-frost/battle-force-flags-evidence.md` (commit 5baabc1,
   engineering branch) and `tests/regression/battle-force-flags-probe.inc`.
+- **Floppy condition 296 after force refresh (constructed, partial):** The
+  original floppy force routine and selector instructions were run for four
+  troop/stale flag combinations at each of the Stilgar and Chani records.
+  An engine dialogue adapter selected or rejected the same target record in
+  all eight cases from the original's resulting state. Stale-flag negative
+  controls disagree in the four crossed cases. The adapter does not execute
+  an engine battle, and native text, action and saved state were not compared.
+  See [battle-force evidence](battle-force-flags-evidence.md) and
+  [selector check](../../scripts/check_floppy_condition296_selector.py).
 
 ## Conditions and outcome fidelity
 
