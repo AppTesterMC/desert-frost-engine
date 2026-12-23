@@ -2507,6 +2507,41 @@ void GameScreen::speedrunFinalAttack() {
 		}
 		planFetchers();
 		for (uint index = 2; index <= 4; ++index) {
+			// If all atomics are already held, free-stock planning cannot
+			// improve the final-attack count. At a safe palace sietch, give
+			// a smaller training troop's atomics to a larger training troop
+			// present there. Keep reserved fetchers and travelling or captured
+			// troops out of the exchange, and use the normal equipment methods.
+			if (_world.friendlyPlace(index) && !_world.placeInBattle(index)) {
+				Common::Array<uint> local;
+				_world.troopsAt(index, local);
+				for (uint attempt = 0; attempt < local.size() && !_world.finalAttackReady(); ++attempt) {
+					uint small = 0, large = 0;
+					for (uint i = 0; i < local.size(); ++i) {
+						const uint id = local[i];
+						const Troop t = _world.troop(id);
+						if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x60) ||
+								(t.occupation & 0x0f) != kJobTraining || fetch[id] >= 0)
+							continue;
+						if (t.equipment & 0x04) {
+							if (!small || t.population < _world.troop(small).population)
+								small = id;
+						} else if (!large || t.population > _world.troop(large).population) {
+							large = id;
+						}
+					}
+					if (!small || !large || _world.troop(large).population <= _world.troop(small).population)
+						break;
+					if (!_world.giveEquipment(small, kAtomics))
+						break;
+					if (!_world.takeEquipment(large, kAtomics)) {
+						if (!_world.takeEquipment(small, kAtomics))
+							speedrunLog(Common::String::format("could not restore troop %u's atomics at place %u", small, index));
+						break;
+					}
+					speedrunLog(Common::String::format("atomics transferred at place %u from troop %u to larger troop %u", index, small, large));
+				}
+			}
 			uint reserved = 0;
 			for (uint id = 1; id <= World::kTroops; ++id)
 				if (fetch[id] == (int)index)
