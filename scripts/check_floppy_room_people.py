@@ -10,6 +10,15 @@ were read from the original executable replayed from the same save (see
 FINDINGS "Floppy room people: chiefs, forts and the captain"); a case whose
 expectation rests on the original's code alone, or on its people builder run
 by itself (check_floppy_room_people_original.py), says so in its comment.
+The cd-* cases (DOS CD, tests/regression/cd-room-people-*.script) run the
+CD engine on constructed CD saves: the engine's own CD start-of-game save
+(--cd-start, a DUNE37S1.SAV the CD engine wrote at a game's start), with the
+bytes below ds:1158 from the floppy save of the case (the same variables on
+both programs, World::ds) and the case's patch on top (cd_save). These states
+are constructed, not made by the original. The CD's walks skip its story
+(dune_skip_cd_story). check_floppy_room_people_original.py --release cd runs
+the original CD routines on the same states.
+
 This does not establish real-time pacing or whole-campaign parity.
 """
 import argparse
@@ -23,6 +32,33 @@ import sys
 import dune_save_patch
 
 FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
+# Data segments: the floppy's is 4718 bytes, the CD's 4705. Below ds:1158 the
+# two programs keep the same variables at the same offsets (World::ds maps
+# the floppy's from 0x1158 on), so a CD state takes that part from a floppy
+# save and the rest from the CD save the engine wrote at a game's start.
+FLOPPY_SEGMENT, CD_SEGMENT, CD_SHARED = 4718, 4705, 0x1158
+
+
+def cd_save(cd_start, floppy_packed, patch):
+    """A CD save, packed, built from the engine's CD start save (cd_start: its bytes) and a floppy save.
+
+    This is a constructed state, not one the original made: the CD start save
+    gives the header, the game's time and the bytes from ds:1158 on; the
+    floppy save gives the bytes below ds:1158 (the fortress, its troops and
+    its companions); the patch is then applied on top (floppy offsets, which
+    are the CD's below ds:1158).
+    """
+    body = bytearray(dune_save_patch.unpack(cd_start))
+    base = len(body) - CD_SEGMENT
+    floppy = dune_save_patch.unpack(floppy_packed)
+    floppy_base = len(floppy) - FLOPPY_SEGMENT
+    body[base:base + CD_SHARED] = floppy[floppy_base:floppy_base + CD_SHARED]
+    for offset, values in patch:
+        if offset + len(values) > CD_SHARED:
+            raise ValueError('a CD patch above ds:1158 needs the CD offsets')
+        body[base + offset:base + offset + len(values)] = bytes(values)
+    return dune_save_patch.pack(bytes(body), cd_start)
+
 # ds offset, bytes: troop 30 -> next troop 31; troop 31 at place 3 (record
 # ds:0154); Jessica's and Chani's records stand with Paul.
 CAPTAIN_PATCH = ((0xbba, (0x1f,)), (0xbd5, (0x00,)), (0xbd8, (0x54, 0x01)),
@@ -656,6 +692,144 @@ CASES = {
         'unexpected': ('[Smuggler] [Smuggler]',),
         'summary': "a smuggler's record kept in the save does not list him twice",
     },
+
+    # The DOS CD, from constructed CD states (cd_save: the engine's own CD start
+    # save, the held fortress's bytes below ds:1158, the case's patch on top).
+    # No original CD program replayed these walks, so the expectations are the
+    # CD's texts as the engine speaks them, read from the original's builder
+    # and routines in check_floppy_room_people_original.py --release cd (the
+    # rows, the chiefs and the troops). The CD's room menu has " Mixer Panel"
+    # as row 2 and the people follow it; the CD's dialogue texts are its own.
+    # Eight chiefs in room 2 (the seven hired troops of EIGHT_CHIEFS_PATCH and
+    # the prospectors' troop 3): the second page holds the third chief first,
+    # and the prospectors' chief gives orders to troop 3.
+    'cd-chiefs-eight': {
+        'release': 'cd',
+        'script': 'cd-room-people-chiefs-eight.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+            'command   Others...',
+            'Room rows: [3rd Fremen Chief] [4th Fremen Chief] [Prospector Chief] [6th Fremen Chief] [  Others...]',
+            'command Prospector Chief',
+            'Troops: orders for troop 3\n',
+            'Troop command: NO MORE ORDERS',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+        ),
+        'summary': 'the CD lists eight chiefs by slot (the prospectors\' chief as Prospector Chief) and his orders go to troop 3',
+    },
+    # The held fortress's rooms 2 and 3 (the save of the floppy cases, with the CD
+    # start save): the chiefs of room 2 talk, then the held troop and the freed
+    # slaves of room 3, with the held chief last.
+    'cd-held-fort': {
+        'release': 'cd',
+        'script': 'cd-room-people-held-fort.script',
+        'sha256': FORT,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            "We've won the battle, Paul Atreides.",
+            'Room 3 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen] [Fremen Chief] [  Others...]',
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'command Fremen Chief',
+            'We were captured by the Harkonnen troops here.',
+        ),
+        'summary': 'on the CD the chiefs wait in room 2, the freed slaves and the held troop in room 3',
+    },
+    # The captain, beaten by two companions (CAPTAIN_PATCH). Each companion's
+    # threat takes 0x29 from him once (Jessica's 0x1d, Chani's 0xf4); the page
+    # of rows stays on the second page after Jessica's talk, Chani is on it,
+    # and the captain, reached on the first page, tells of the fort, which lies
+    # westwards of place 3 (the compass octant, as on the floppy).
+    'cd-captain': {
+        'release': 'cd',
+        'script': 'cd-room-people-captain.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Harkonnen Captain] [Fremen] [  Others...]',
+            'Room: character 12 speaks on entry',
+            "Come closer you miserable rat and I'm going to chop you!",
+            'Talk command: STOP TALKING',
+            'command   Others...',
+            'Room rows: [Fremen Chief] [JESSICA] [CHANI] [  Others...]',
+            'command JESSICA',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            'I can\'t overpower him alone. I am going to need some help.',
+            'command CHANI',
+            'This Harkonnen is really mad.',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+            'command Harkonnen Captain',
+            'Story: the Harkonnen captain (troop 31) knows of place 2',
+            'Aaarrg!',
+            'There is a fortress not very far westwards.',
+            'There are 3 troops there.',
+            "It's a heavily defended fortress.",
+        ),
+        'count': {'Story: OVERPOWER THE PRISONER, ds:ed': 2},
+        'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
+        'summary': "on the CD each companion threatens the captain once; two overpower him and he tells of the fort westwards",
+    },
+    # A ninth hired troop (26) arrives during the first chief's talk (CD 8357):
+    # the chief's orders still go to his own troop 1, not to the arrival.
+    'cd-chiefs-arrival': {
+        'release': 'cd',
+        'script': 'cd-room-people-chiefs-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'command Fremen Chief',
+            'Harness: 1 periods pass',
+            'Troops: troop 26 arrives at place 3',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('Troops: orders for troop 26\n',),
+        'summary': 'on the CD a ninth troop arriving during the talk does not take the chief\'s orders',
+    },
+    # The talk's page of rows: the second page (the third chief first) is shown,
+    # and the chief, who stands in the room, is spoken to there; when the talk
+    # closes the room is back on its first page.
+    'cd-page': {
+        'release': 'cd',
+        'script': 'cd-room-people-page.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+            'command   Others...',
+            'Room rows: [3rd Fremen Chief] [4th Fremen Chief] [Prospector Chief] [6th Fremen Chief] [  Others...]',
+            'command 3rd Fremen Chief',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+        ),
+        'summary': 'on the CD a talk with a chief who stands in the room returns the room to its first page',
+    },
+    # Guard: an unmodified floppy village save's bytes below ds:1158 in the CD
+    # start save. The smuggler is listed once, as on the floppy; the engine
+    # before the change passes this too (it had no chiefs or companions here).
+    'cd-village': {
+        'release': 'cd',
+        'script': 'cd-room-people-village.script',
+        'sha256': '5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004',
+        'expected': (
+            'Room 1 of place 20 (type 0x21',
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [Mixer Panel] [Smuggler] [HARAH]',
+        ),
+        'unexpected': ('[Smuggler] [Smuggler]',),
+        'summary': "a smuggler's record kept in a CD save does not list him twice (guard)",
+    },
 }
 
 
@@ -666,6 +840,8 @@ def main():
     parser.add_argument('--game-data', type=Path, required=True)
     parser.add_argument('--saves', type=Path, required=True, help='folder holding the original DUNE21S1.SAV')
     parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
+    parser.add_argument('--cd-start', type=Path,
+                        help='a DUNE37S1.SAV the CD engine wrote at the start of a game (CD cases)')
     args = parser.parse_args()
     case = CASES[args.case]
     root = Path(__file__).resolve().parents[1]
@@ -680,32 +856,45 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     (out / 'saves').mkdir()
     (out / 'frames').mkdir()
-    shutil.copyfile(seed, out / 'saves' / seed.name)
-    if 'patch' in case:
-        copied = out / 'saves' / seed.name
-        packed = copied.read_bytes()
-        body = dune_save_patch.unpack(packed)
-        base = len(body) - 4718
-        for offset, values in case['patch']:
-            body[base + offset:base + offset + len(values)] = bytes(values)
-        copied.write_bytes(dune_save_patch.pack(body, packed))
-        if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
-            parser.error('the staged save differs from the one replayed in the original')
+    cd = case.get('release') == 'cd'
+    if cd:
+        # A constructed CD state (cd_save): the engine's start save, the seed's
+        # bytes below ds:1158, the case's patch. Nothing is copied from the seed.
+        if not args.cd_start:
+            parser.error('a CD case needs --cd-start (a DUNE37S1.SAV the CD engine wrote at a game start)')
+        if not (data / 'DNCDPRG.EXE').is_file():
+            parser.error('--game-data must be the CD folder (DNCDPRG.EXE) for a CD case')
+        (out / 'saves' / 'DUNE37S1.SAV').write_bytes(
+            cd_save(args.cd_start.resolve(strict=True).read_bytes(), seed.read_bytes(), case.get('patch', ())))
+    else:
+        shutil.copyfile(seed, out / 'saves' / seed.name)
+        if 'patch' in case:
+            copied = out / 'saves' / seed.name
+            packed = copied.read_bytes()
+            body = dune_save_patch.unpack(packed)
+            base = len(body) - 4718
+            for offset, values in case['patch']:
+                body[base + offset:base + offset + len(values)] = bytes(values)
+            copied.write_bytes(dune_save_patch.pack(body, packed))
+            if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
+                parser.error('the staged save differs from the one replayed in the original')
     script = root / 'tests/regression' / case['script']
     config = out / 'game.ini'
     config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\n'
                       'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
                       'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
-                      'dune_input=' + str(script) + '\n' + case.get('config', ''))
+                      'dune_input=' + str(script) + '\n' + case.get('config', '')
+                      + ('dune_skip_cd_story=1\n' if cd else ''))
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log_path = out / 'saves' / 'dune-ios.log'
+    target = 'dune' if cd else 'dune:dune'
     # A headless start sometimes fails before the game is picked while other
     # ScummVM processes are starting; such a run leaves no engine log.
     for attempt in range(5):
         with (out / 'stdout.log').open('w') as stream:
             result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
-                                     '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
+                                     '--no-fullscreen', '--path=' + str(data), target],
                                     cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
         if result.returncode == 0 or log_path.is_file():
             break
