@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Check who the DOS floppy engine lists in a room against the original.
 
-Each case loads a hash-checked original floppy save supplied by the user and
-walks there with ordinary clicks in the fast-capture harness. The captain
-case first stages a beaten Harkonnen troop in a copy of that save. The expected
-rows were read from the original executable replayed from the same save
-(see FINDINGS "Floppy room people: chiefs, forts and the captain"); a case
-whose expectation rests on the original's code alone says so in its comment.
+Each case loads a hash-checked floppy save supplied by the user and walks
+there with ordinary clicks in the fast-capture harness. The saves were
+written by the original executable; the fortress save's setup was
+engine-assisted (see FINDINGS), and the captain and chiefs cases first stage
+troops in a copy of it, so those are constructed states. The expected rows
+were read from the original executable replayed from the same save (see
+FINDINGS "Floppy room people: chiefs, forts and the captain"); a case whose
+expectation rests on the original's code alone, or on its people builder run
+by itself (check_floppy_room_people_original.py), says so in its comment.
 This does not establish real-time pacing or whole-campaign parity.
 """
 import argparse
@@ -18,6 +21,20 @@ import subprocess
 import sys
 
 import dune_save_patch
+
+FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
+# ds offset, bytes: troop 30 -> next troop 31; troop 31 at place 3 (record
+# ds:0154); Jessica's and Chani's records stand with Paul.
+CAPTAIN_PATCH = ((0xbba, (0x1f,)), (0xbd5, (0x00,)), (0xbd8, (0x54, 0x01)),
+                 (0xfe8, (0x01, 0x2b, 0x80, 0x04)), (0x1048, (0x01, 0x2b, 0x80, 0x04)))
+CAPTAIN_SHA256 = '18262f27eb002d3be63fe1f4176fef7fda5a139fac40fe6f2111c2fbb291ba39'
+CAPTAIN_ROWS = (
+    'Room 3 of place 3 (type 0x2b',
+    'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
+    'Room: character 12 speaks on entry',
+    'Come closer, you miserable rat',
+    'Talk command: STOP TALKING',
+)
 
 CASES = {
     # Chapter-16 Log 1: the hired prospector troop stands at Carthag-Timin.
@@ -35,7 +52,7 @@ CASES = {
     # Original save made at the front of the held Arrakeen-Timin fortress.
     'held-fort': {
         'script': 'floppy-room-commands-held-fort.script',
-        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        'sha256': FORT,
         'expected': (
             'Room 2 of place 3 (type 0x2b',
             'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief]',
@@ -72,17 +89,9 @@ CASES = {
     'captain': {
         'script': 'floppy-room-commands-captain.script',
         'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
-        # ds offset, bytes: troop 30 -> next troop 31; troop 31 at place 3
-        # (record ds:0154); Jessica's and Chani's records stand with Paul.
-        'patch': ((0xbba, (0x1f,)), (0xbd5, (0x00,)), (0xbd8, (0x54, 0x01)),
-                  (0xfe8, (0x01, 0x2b, 0x80, 0x04)), (0x1048, (0x01, 0x2b, 0x80, 0x04))),
-        'patched_sha256': '18262f27eb002d3be63fe1f4176fef7fda5a139fac40fe6f2111c2fbb291ba39',
-        'expected': (
-            'Room 3 of place 3 (type 0x2b',
-            'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
-            'Room: character 12 speaks on entry',
-            'Come closer, you miserable rat',
-            'Talk command: STOP TALKING',
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
             'command   Others...',
             'Room rows: [JESSICA] [CHANI] [  Others...]',
             'command JESSICA',
@@ -95,6 +104,9 @@ CASES = {
             'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
             'We were enough to handcuff him',
             'command Harkonnen Captain',
+            # Place 2 is Arrakeen-Tabr, the fort whose two names his sentence
+            # reads; the log keeps only the sentence's first 60 characters.
+            'Story: the Harkonnen captain (troop 31) knows of place 2',
             'Aaarrg!',
             # The original's name word 9 right after the captain is staged
             # (ds:120a = 0xd4); a clock tick during the talk restages it.
@@ -116,13 +128,14 @@ CASES = {
             'Room 2 of place 3 (type 0x2b',
             'command Fremen Chief',
             'Talk command: GIVE ORDERS TO TROOP',
-            'Troops: orders for troop 1',
+            'Troops: orders for troop 1\n',
             'command 2nd Fremen Chief',
             'Talk command: GIVE ORDERS TO TROOP',
-            'Troops: orders for troop 15',
+            'Troops: orders for troop 15\n',
         ),
-        # Troop 2 is the held troop of room 3.
-        'unexpected': ('Troops: orders for troop 2',),
+        # Troop 2 is the held troop of room 3. (The line's end is part of each
+        # expectation, so that troop 1 does not match troop 15.)
+        'unexpected': ('Troops: orders for troop 2\n',),
         'summary': 'each chief of room 2 gives orders to his own troop',
     },
     # The save of the retained original capture smugglers/duncan-argue (a
@@ -210,9 +223,11 @@ def main():
             break
         position = found + len(part)
     unexpected = [part for part in case.get('unexpected', ()) if part in log]
-    if result.returncode or missing or unexpected:
+    miscounted = [f'{part!r} {log.count(part)} times, not {times}'
+                  for part, times in case.get('count', {}).items() if log.count(part) != times]
+    if result.returncode or missing or unexpected or miscounted:
         print(f'FAIL {args.case}: engine exit {result.returncode}; missing or out of order {missing}; '
-              f'unexpected {unexpected}; artifacts: {out}', file=sys.stderr)
+              f'unexpected {unexpected}; miscounted {miscounted}; artifacts: {out}', file=sys.stderr)
         return 1
     print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
     return 0
