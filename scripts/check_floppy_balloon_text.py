@@ -12,6 +12,9 @@ greeting in a new game keeps its first line justified.
 short-last-line (RP-10): the captain's greeting keeps its justified lines;
 only its last line is short.
 nine-lines (RP-6): the Fremen's nine-line stillsuit page is one balloon.
+german-letters: with the German text the letters below the space (0x15-0x1f,
+drawn by CS:97e0) stay in a sentence. The engine's log shows such a byte as a
+space: a word with a u umlaut reads "W ste", not "Wste".
 
 Each case also compares a strip at the balloon's left edge with the same strip
 of the original's capture, in the six bits a colour channel the DOS game has:
@@ -46,6 +49,8 @@ GREETING_ROWS = ((49, 56, 136, 278), (59, 67, 136, 192))
 GREETING_EDGE = ((100, 16, 124, 102), 'fdfc4c3d67920e40033266c11a914482f021fa846179ac610bce6f1763ed6a93')
 CAPTAIN_EDGE = ((84, 16, 108, 102), 'ee6b0b1c2edc79fb6c6a8edd18c00f8d303cbbdaf9a78189fa169bcc9ad071c5')
 STILLSUIT_EDGE = ((100, 8, 118, 105), 'fc46967b5188408b85279c329dc2763f0dd09aea257a03148fecb401ef087ac0')
+# The chapters run's save at the start of chapter 8 (ch07/saves/DUNE21S1.SAV).
+CHAPTER8_SAVE_SHA256 = '5469b02acea5c5adf9dd87e08c9828bec513b44cc5073a2eeb0ed5fe3761fe2a'
 # DUNE21S1.SAV, the fortress save the captain's case stages (see
 # check_floppy_room_people.py). Its captain greets Paul in room 3.
 # The original's balloon for the greeting: 44-52, 54-62 and 66-72 are its
@@ -99,6 +104,17 @@ CASES = {
         'rows': STILLSUIT_ROWS,
         'edge': STILLSUIT_EDGE,
         'summary': 'the nine-line stillsuit page is one balloon, as the original shows it',
+    },
+    'german-letters': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': CHAPTER8_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'config': 'dune_language=3\n',
+        'script': 'floppy-troop-report.script',
+        'frame': 'c8-10-ask2',
+        'log': 'von W ste bedeckt',
+        'summary': 'the German sentences keep their letters below the space',
     },
 }
 
@@ -163,7 +179,7 @@ def main():
                       'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
                       'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
-                      'dune_input=' + str(script) + '\n')
+                      'dune_input=' + str(script) + '\n' + case.get('config', ''))
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log_path = out / 'saves' / 'dune-ios.log'
     # A headless start sometimes fails before the game is picked while other
@@ -180,6 +196,13 @@ def main():
         print(f'FAIL {args.case}: engine exit {result.returncode}; no frame {case["frame"]}; artifacts: {out}',
               file=sys.stderr)
         return 1
+    if 'log' in case:
+        if result.returncode or case['log'].encode() not in log_path.read_bytes():
+            print(f'FAIL {args.case}: engine exit {result.returncode}; the log has no "{case["log"]}"; artifacts: {out}',
+                  file=sys.stderr)
+            return 1
+        print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
+        return 0
     left, right, top, bottom = case['window']
     rows = ink_rows(frame, case['ink'], left, right, top, bottom)
     box, expected = case['edge']

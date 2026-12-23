@@ -1,0 +1,60 @@
+# Fast-capture walk from the original's save at the start of chapter 8 (the
+# chapters run's ch07/saves/DUNE21S1.SAV, Log 1) to the map's contact with
+# troop 4 and its report. The waits and clicks are those of the original's
+# chapter 8 replay, so the frames answer its captures c8-07-ask1 to c8-10-ask2.
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch08-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch08-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint ch08-00-room
+click left 160 187      # row 4: Thufir HAWAT: talk
+wait 1200               # his line shows
+checkpoint c8-01-thufir
+click left 160 171      # row 2: " STAY HERE ": “As you wish, Paul… I'm staying here.”
+wait 1200               # his answer shows
+checkpoint c8-02-stays
+click left 160 179      # row 3: STOP TALKING (a view click would replay his lines)
+wait 1200               # back to room 11
+checkpoint c8-03-room11
+click left 160 163      # row 1: SEE DUNE MAP: the flat map, centred on the palace
+wait 1500               # the map and its DUNE MAP popup draw
+click left 160 80       # view: dismisses the DUNE MAP popup
+wait 1000               # the popup goes
+checkpoint c8-04-map
+click left 275 189      # the map's compass, down arrow: the map scrolls south (about 52 px)
+wait 1200               # the map scrolls
+click left 291 176      # the map's compass, right arrow: the map scrolls east
+wait 1200               # the map scrolls
+click left 275 189      # the map's compass, down arrow: south again: Habbanya-Timin's sietch and troop in view
+wait 1200               # the map scrolls
+checkpoint c8-05-scrolled
+click left 178 104      # map: troop 4's figure under Habbanya-Timin's sietch: contact
+wait 1500               # the chief's popup
+checkpoint c8-06-contact
+click left 160 163      # row 1: ASK FOR MORE INFORMATION: “My troop is settled in Habbanya-Timin, awaiting your orders.”
+wait 1200               # the line shows
+checkpoint c8-07-ask1
+click left 160 171      # row 2: SELECT TROOP OCCUPATION: the specialities
+wait 1200               # the choices show
+checkpoint c8-08-occ
+click left 160 163      # row 1: SPECIALIZE IN SPICE: troop 4 mines (it only waited since chapter 5)
+wait 1200               # his answer shows
+checkpoint c8-09-spice
+click left 160 163      # row 1: ASK FOR MORE INFORMATION: “…We've been asked to do Spice Mining but can't start it right now.”
+wait 1200               # the line shows
+checkpoint c8-10-ask1
+click left 160 163      # row 1: ASK FOR MORE INFORMATION: “2430 men. Motivation 43%. On trial in spice. Equipment: none”
+wait 1200               # the line shows
+checkpoint c8-10-ask2
+quit

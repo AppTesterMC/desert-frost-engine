@@ -619,6 +619,15 @@ once per character because it is not repeatable in the data.
   `scripts/check_floppy_balloon_text.py` compares a strip at each box's left
   edge with the original's. The CD's voice-off balloon was not touched.
 
+- **Letters below the space** (floppy `9a99-9a9d` for the width, `97e0-97e2`
+  for the drawing; CD `8ee3-8eeb`). The DOS renderer counts and draws every
+  byte from 0x15 as a glyph (the CD from 9). The German text keeps its letters
+  with umlauts and its sharp s there (0x15, 0x16, 0x19 to 0x1b, 0x1e and 0x1f
+  in PHRASE31 and PHRASE32 of both releases; the English and French phrases
+  have none). The engine had dropped them ("Wste" for "Wueste" with its
+  umlaut). Run: `check_floppy_balloon_text.py german-letters` and a German
+  replay of the troop's report on the floppy; no German capture of the
+  original was made, and the CD was read, not run.
 - **How many lines a balloon takes** (floppy `CS:9947-99ab`). The three
   descriptors at ds:2884 are tried in order; a page fits a balloon when its
   lines times 10 plus the top and bottom margins (ds:42df, ds:42e1) is less
