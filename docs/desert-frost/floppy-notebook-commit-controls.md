@@ -1,6 +1,6 @@
 # Staged floppy notebook commit controls
 
-An instrumented, synthetic DOS floppy comparison examined the notebook portion
+Before the cursor fix, an instrumented, synthetic DOS floppy comparison examined the notebook portion
 of one dialogue commit. It used the captured condition-1 selector state and a
 private engine dialogue adapter; it did not replay a complete conversation or
 save and reload a game. The original code segment was checked against SHA-256
@@ -129,12 +129,50 @@ python3 scripts/check_floppy_legacy_journal.py \
   --out NEW_OUTPUT_DIRECTORY
 ```
 
-These are staged checks rather than complete original-game round trips. The
-in-memory raw pointer discrepancy during dialogue remains; it is updated in the
-serialized save, but neither a native full-state continuation nor every
-potential consumer of that pointer has been compared. Amiga and Sega CD,
+These are staged checks rather than complete original-game round trips. Neither
+a native full-state continuation nor every potential consumer of the journal
+pointer has been compared. Amiga and Sega CD,
 duplicate recovery aliases, restart-after-load, original overflow behavior,
 and the final release gates remain unverified.
+
+## In-memory cursor and topic-bit follow-up
+
+The floppy dialogue commit now tests bits `0x1c` and advances the in-memory
+journal cursor by two bytes on each newly recorded entry. When explicitly
+recovering a legacy empty journal, the engine also adjusts the cursor to match
+the reconstructed entries. Other editions retain their existing topic mask.
+
+A repeat of the six constructed controls above matched the native routine's
+selected cursor, entry count and entry word in each case. The `0x20` input is
+synthetic: the earlier English floppy corpus scan found no record with that as
+its only topic bit. An engine-only fresh-game fixture produced two journal
+entries and cursor `0x00b3`. A synthetic CD-mode before/after comparison using
+floppy-derived data was unchanged; it does not establish original CD parity.
+The native adapter stubs other behavior and these checks do not establish
+natural gameplay reachability, complete state parity or original Book rendering.
+No condition ledger rows are promoted by these tests.
+
+The reusable comparison requires the locally supplied original code segment,
+snapshot, decoded resources, a compatible engine dialogue adapter and Unicorn:
+
+```sh
+python3 scripts/check_floppy_notebook_commit.py \
+  --native-code PATH_TO_FLOPPY_CODE_SEGMENT \
+  --snapshot PATH_TO_CAPTURED_STATE --resource-dir PATH_TO_DECODED_RESOURCES \
+  --driver PATH_TO_ENGINE_ADAPTER --out NEW_OUTPUT_DIRECTORY \
+  --unicorn-dir PATH_TO_UNICORN_PACKAGE
+```
+
+The retained result is `.local/notebook-commit-tracked-v2-20261223/result.json`.
+The adapter records source provenance but reuses common build objects; it is
+not a clean independent build, and the adapter itself is currently local-only.
+The newer engine build, SHA-256
+`155ba0640f5df15baec27ae74060eb92166d2988a3acb1d277d0d96a6dfb827c`,
+also passed the seven staged save/load and invalid-cursor controls and the
+default-versus-opt-in legacy recovery check described above. Results and
+outputs are retained locally under `.local/journal-save-controls-cursor-20261223/`
+and `.local/journal-legacy-cursor-20261223/`. A native full-state continuation
+and comparisons of other editions remain necessary.
 
 ## Older engine saves
 

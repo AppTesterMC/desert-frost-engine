@@ -399,10 +399,13 @@ void Conversation::finishEntry() {
 	applyAction(_current, wasSaid);
 	_state.setB(0x19, 0xff); // Floppy CS:A8B3: suppress first-line-only fallbacks.
 	_dialogue.markSaid(_current.offset);
-	// sub_1A03F records lines flagged with a topic (bits 2-5 of the third
-	// byte) for the book, once.
-	if (((_current.flags2 >> 2) & 0x0f) && !wasSaid) {
+	// Floppy CS:A885 accepts bits 2-4 and advances its saved journal cursor;
+	// retain the other editions' existing mask until they are compared.
+	const bool floppy = _sentences.dosFloppy();
+	if ((_current.flags2 & (floppy ? 0x1c : 0x3c)) && !wasSaid) {
 		_state.notebook.push_back((uint16)((_character << 11) | (_current.offset / 4)));
+		if (floppy)
+			_state.setW(0x11ca, (uint16)(_state.w(0x11ca) + 2));
 		_log.line(Common::String::format("Dialogue: line recorded in the book (topic %u)", (_current.flags2 >> 2) & 0x0f));
 	}
 }

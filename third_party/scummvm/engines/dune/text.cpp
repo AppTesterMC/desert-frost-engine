@@ -35,6 +35,10 @@ namespace Dune {
 SentenceBank::SentenceBank(Resource &resources, StartupLog &log) : _resources(resources), _log(log) {
 }
 
+bool SentenceBank::dosFloppy() const {
+	return _resources.dosFloppy();
+}
+
 bool SentenceBank::load(uint language) {
 	bool ok = _resources.load(Common::String::format("COMMAND%u.HSQ", language), _commands);
 	ok = _resources.load(Common::String::format("PHRASE%u1.HSQ", language), _phrases[0]) && ok;

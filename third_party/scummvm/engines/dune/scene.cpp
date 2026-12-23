@@ -4695,6 +4695,8 @@ bool GameScreen::loadSlot(uint slot) {
 					offset += 4;
 				}
 			}
+		if (recoverLegacy)
+			_state.setW(0x11ca, (uint16)(0xaf + 2 * _state.notebook.size()));
 	}
 	if (_conversation)
 		_conversation->stop();
