@@ -48,3 +48,42 @@ byte-identical result JSON in `notebook-controls-v4-independent`; it is a rerun
 of the same harness, not an independent implementation. A useful next test is
 a native and engine same-input save/load pair that opens the Book and compares
 the recorded entries and persistent state.
+
+## Save block and retained engine baseline
+
+The original floppy save sequence at `CS:B34F` copies the complete `0xa2`-byte
+block at `CS:00AF`; the load sequence at `CS:B39B` copies the same number of
+bytes back. The isolated native-instruction check below exercised synthetic
+cursor values corresponding to 0, 15, 80 and 81 words. Each copy preserved
+all 162 bytes, including nonzero tail bytes. The two isolated sequences do not
+inspect the cursor; these controls do not establish the journal's reachable
+capacity or behavior after overflowing it. A modified code-segment input was
+rejected by the SHA-256 check.
+
+```sh
+python3 scripts/check_floppy_journal_native_copy.py \
+  --code PATH_TO_ORIGINAL_FLOPPY_CODE_SEGMENT \
+  --unicorn-dir PATH_TO_UNICORN_PACKAGE
+```
+
+A separate engine-only menu-driven baseline on 2026-12-23 wrote a fresh floppy
+save and loaded and rewrote an original floppy save and an older engine save.
+The fresh and older-engine saves contained no journal words and cursor
+`0x00af`. A retained early original save contains four words and cursor
+`0x00b7`; the original and engine samples have different game times and were
+not generated from identical states or inputs. The 15-word original save's
+journal bytes and cursor survived the engine load/save cycle, but this alone
+does not establish the Book's contents or order in the engine. The baseline
+used the retained engine binary with SHA-256
+`e30ffa26ae0c7866e5be87d4686f5f7f79de884c061602b13898e9e3b668d1dd`;
+its hash was recorded after the run. The private runner and results are under
+`notes/temp/des33-condition-parity/floppy-callers/` as
+`save-replay-baseline-audit.py` and `save-replay-baseline20261223.json`.
+The output saves and original inputs are local-only. These checks do not bind
+all source files to a clean build or establish full save-state parity.
+
+An earlier candidate recorded original journal words and reached 130 matching
+topic outcomes in a constructed Book probe. Its previously reported save/load
+result names a binary whose present hash differs from the report; a fresh,
+source-bound build is needed. Its loader also needs validation for original
+versus legacy saves and must not overwrite the opaque tail of a full journal.
