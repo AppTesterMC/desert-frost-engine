@@ -195,6 +195,35 @@ CASES = {
         'unexpected': ('[Harkonnen Captain] [Harkonnen Captain]',),
         'summary': "a captain's record kept in the save does not list him twice",
     },
+    # Each speaker's threat counts once (floppy CS:a054; ds:ee kept 0x0002
+    # in the original's memory after Jessica's talk had closed), and the
+    # menu's verb is chosen when the talk opens (CS:9bb6 from 9ee7): the
+    # original's picture after Chani's success still shows the threat. The
+    # second request and the second click were not replayed in the original.
+    'captain-twice': {
+        'script': 'floppy-room-commands-captain-twice.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
+            'command JESSICA',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            "I can't overpower him alone. I need help.",
+            'command JESSICA',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            "I can't overpower him alone. I need help.",
+            'command CHANI',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'We were enough to handcuff him',
+        ),
+        'count': {'Story: OVERPOWER THE PRISONER, ds:ed': 2},
+        'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
+        'summary': "a companion's second threat does not count, and her verb stays the threat after it succeeds",
+    },
     # Eight chiefs in room 2, the prospectors' the fifth: the labels of the
     # original's people builder run on this data (rows for troops 1, 15, 14,
     # 17, 3, 16, 12, 9), and each chief's orders go to his own troop.

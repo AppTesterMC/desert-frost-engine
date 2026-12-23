@@ -904,7 +904,12 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipm
 	_commList = -1;
 	_world.setPosition(_world.currentLocation(), number);
 	_room = number;
-	_world.captainEnters(); // 31c9
+	// Floppy CS:a278: the close of a talk with a companion who still follows,
+	// and of any talk during a battle, does not build the room's people
+	// again, so the captain keeps the list of who threatened him (ds:ee).
+	if (!_roomPeopleKept)
+		_world.captainEnters(); // 31c9
+	_roomPeopleKept = false;
 	refreshRooms();
 	updateRoomVars();
 	if (_world.placeType() == Location::kHarkonnenPalace && number == 2 && !skipsRules() &&
@@ -4859,6 +4864,7 @@ void GameScreen::workForMe() {
 			continue;
 		_talkWho = who; // menu identity; keep the current portrait and answer
 		updateRoomVars();
+		_talkOverpower = floppyOverpowerVerb(); // floppy CS:a10c builds the verbs again
 		drawTalk();
 		break;
 	}
@@ -4971,6 +4977,7 @@ void GameScreen::openTalk(uint character) {
 	_mode = kTalk;
 	_talkWho = character;
 	_talkCompanionWasFollowing = character < 16 && (_state.w(GameState::kPersonsWith) & (1 << character));
+	_talkOverpower = floppyOverpowerVerb(); // the verbs are chosen once, when the menu is built (floppy CS:9ee7)
 	// Only a talk opened from a room row can return to its page of rows; a
 	// click on someone in the view, a greeting or a scene's line never does.
 	_talkRowSkipKept = _talkFromRow && _world.dosFloppy();
@@ -5541,18 +5548,18 @@ void GameScreen::endConversation() {
 	_state.setW(GameState::kPersonsTalkingTo, 0);
 	_mode = kRoom;
 	_log.line("Conversation: over");
+	// Floppy CS:a278, the talk menu's close callback. After a talk with
+	// someone standing in the room (the view was zoomed on the speaker,
+	// ds:42fb bit 7) and after a companion who no longer follows, the room's
+	// people and records are built again from the first page (a319 -> 31a2
+	// clears the skip ds:2599, 3334 runs the classifier). They are left as
+	// they were after a companion who still follows (a2c5 -> a130) and
+	// during a battle (ds:2b: the view does not zoom there, a2d1 skips a319).
+	const bool follows = _talkWho < 16 && (_state.w(GameState::kPersonsWith) & (1 << _talkWho));
+	const bool peopleKept = _world.dosFloppy() && (_state.b(0x2b) || (_talkCompanionWasFollowing && follows));
 	if (_talkRowSkipKept) {
-		// Floppy CS:a278, the talk menu's close callback. After a talk with
-		// someone standing in the room (the view was zoomed on the speaker,
-		// ds:42fb bit 7) and after a companion who no longer follows, the
-		// room records are built again from their first page (a319 -> 31a2
-		// clears the skip ds:2599). They are left as they were after a
-		// companion who still follows (a2c5 -> a130) and during a battle
-		// (ds:2b: the view does not zoom there and a2d1 skips a319).
 		_talkRowSkipKept = false;
-		const bool follows = _talkWho < 16 && (_state.w(GameState::kPersonsWith) & (1 << _talkWho));
-		if ((_state.b(0x2b) || (_talkCompanionWasFollowing && follows)) &&
-				_talkRowPlace == _world.currentLocation() && _talkRowRoom == _world.room()) {
+		if (peopleKept && _talkRowPlace == _world.currentLocation() && _talkRowRoom == _world.room()) {
 			_roomRowSkip = _talkRowSkip;
 			_keepRowSkip = true;
 		}
@@ -5594,6 +5601,7 @@ void GameScreen::endConversation() {
 	const bool revealFold = foldPanel && !_world.shipmentReady();
 	if (revealFold)
 		_holdPresent = true;
+	_roomPeopleKept = peopleKept;
 	showRoom(_world.room());
 	if (scanCommRoom && _mode == kRoom && !_sceneActive && !_state.b(0x11d6)) {
 		// Floppy 384f/3866 redraws and scans present characters after a
@@ -6134,6 +6142,15 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 	}
 }
 
+bool GameScreen::floppyOverpowerVerb() const {
+	// Floppy CS:9bb6-9bd0, read when the talk's menu is built (called from
+	// 9ee7 as the talk opens and from a10c after an accepted recruitment,
+	// nowhere else): the speaker is not the captain, the captain stands in
+	// the room (ds:12 bit 12) and is not overpowered (ds:10a7 bit 4).
+	return _world.dosFloppy() && _talkWho != World::kCaptain && !_world.captainOverpowered() &&
+			(_state.w(GameState::kPersonsInRoom) & (1 << World::kCaptain));
+}
+
 void GameScreen::setTalkRows() {
 	// setup_npc_dialogue_menu: " TALK TO ME ", the speaker's verb, STOP TALKING.
 	RowAction actions[Panel::kCommandRows];
@@ -6179,12 +6196,12 @@ void GameScreen::setTalkRows() {
 	}
 	add(kRowTalkMore, "\" TALK TO ME \"");
 	// Floppy CS:9bb6-9bd0: while the Harkonnen captain stands in the room
-	// (ds:12 bit 12) and is not overpowered (ds:10a7 bit 4), every other
-	// speaker's verb is " OVERPOWER THE PRISONER " (COMMAND1 0x92, callback
-	// a048); the captain himself keeps the companion verb.
+	// and is not overpowered, every other speaker's verb is " OVERPOWER THE
+	// PRISONER " (COMMAND1 0x92, callback a048); the captain himself keeps
+	// the companion verb. The original builds this menu when the talk opens,
+	// so the verb stays after the threat has succeeded (floppyOverpowerVerb).
 	const bool dosFloppy = _world.dosFloppy();
-	if (dosFloppy && _talkWho != World::kCaptain && !_world.captainOverpowered() &&
-			(_state.w(GameState::kPersonsInRoom) & (1 << World::kCaptain))) {
+	if (dosFloppy && _talkOverpower) {
 		add(kRowOverpower, "\" OVERPOWER THE PRISONER \"");
 	} else if (_talkWho == World::kFremen) {
 		// Floppy CS:9be0-9bed selects the next COMMAND1 entry when Paul's

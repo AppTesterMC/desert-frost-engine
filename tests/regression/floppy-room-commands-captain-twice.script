@@ -1,0 +1,59 @@
+# Fast-capture walk from the staged fortress save of the captain case (see
+# floppy-room-commands-captain.script). The original counts each speaker's
+# threat once (floppy CS:a054 tests the speaker's bit in ds:ee, which the
+# close of a companion's talk does not clear), and it builds the talk's
+# verbs once, when the talk opens (CS:9bb6 from 9ee7): the verb is still the
+# threat after it has succeeded. The second request and the second click on
+# the verb were not replayed in the original.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+click left 258 177      # compass, left arrow: room 3: the captain greets Paul
+wait 150               # his line shows
+click left 160 179      # row 3: STOP TALKING
+wait 150               # room 3
+checkpoint ct-11-room3
+click left 160 195      # row 5: Others...: the companions
+wait 150
+click left 160 163      # row 1: JESSICA: talk
+wait 150               # her line shows
+click left 160 171      # row 2: " OVERPOWER THE PRISONER ": she needs help
+wait 150               # her answer shows
+checkpoint ct-14-alone
+click left 160 80       # view: the talk closes
+wait 150
+checkpoint ct-15-view
+click left 160 163      # row 1: JESSICA again (the page of the companions is kept)
+wait 150
+click left 160 171      # row 2: her threat again: it does not count twice
+wait 150               # the same answer
+checkpoint ct-17-second
+click left 160 80       # view: the talk closes
+wait 150
+click left 160 171      # row 2: CHANI: talk
+wait 150               # her line shows
+click left 160 171      # row 2: " OVERPOWER THE PRISONER ": two were enough
+wait 150               # her answer shows
+checkpoint ct-20-handcuffed
+click left 160 171      # row 2 once more: still the threat, not her own verb
+wait 150               # the same answer
+checkpoint ct-21-again
+click left 160 80       # view: the talk closes
+wait 150
+checkpoint ct-22-view
+quit

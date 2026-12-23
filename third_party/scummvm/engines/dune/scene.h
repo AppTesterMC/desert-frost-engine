@@ -706,6 +706,9 @@ private:
 	uint _roomRowSkip = 0;      ///< the room menu's skip (records), paged by " Others..."
 	bool _keepRowSkip = false;  ///< the next drawRoom keeps the page
 	bool _talkFromRow = false;  ///< set around a room row's startConversation, for openTalk
+	bool _roomPeopleKept = false; ///< DOS floppy: the room shown next keeps its people as built (talk close, CS:a278)
+	bool _talkOverpower = false; ///< DOS floppy: this talk's verb is " OVERPOWER THE PRISONER " (set when the menu is built)
+	bool floppyOverpowerVerb() const;
 	bool _talkRowSkipKept = false; ///< DOS floppy: this talk was opened from a room row (see endConversation)
 	uint _talkRowSkip = 0;      ///< the page of room rows that talk was opened from,
 	uint _talkRowPlace = 0;     ///< the place and
