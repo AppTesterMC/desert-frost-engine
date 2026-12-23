@@ -579,11 +579,15 @@ once per character because it is not repeatable in the data.
 - **Evidence.** The captain's greeting (the floppy capture cp-10-greeting,
   `scripts/check_floppy_balloon_text.py short-last-line`): the original's
   first two lines end at x 262 and the last at 136; before the fix the engine
-  ended the first two at 247. The original's own routine (`99d3`, `99ad`,
-  run by itself in the emulator at the three balloon widths) keeps the
-  plain phrases of English, French and German justified in 3306 of 3308
-  page and width states. The two states that differ are the page
-  PHRASE11 phrase 14 (its original layout has an empty line, zero words,
+  ended the first two at 247. Leto's greeting in a new game (the floppy
+  capture explore-16-leto-1.png, `check_floppy_balloon_text.py greeting`):
+  the original's first line ends at x 278; before the fix the engine ended it
+  at 266. The original's own routine (`99d3`, `99ad`, run by itself in the
+  emulator at the three balloon widths) was compared with
+  `layoutSubtitleLines`, compiled from `scene.cpp`, on the plain phrases of
+  English, French and German: the words of each line and their gaps are the
+  same in 3306 of 3308 page and width states. The two states that differ are
+  the page PHRASE11 phrase 14 (its original layout has an empty line, zero words,
   after the first line; the original's memory dump of that page,
   c13-06-jcome.ds.bin, shows the same) and PHRASE22 phrase 221. The engine
   has no empty lines here; the cause is not established.
@@ -595,10 +599,7 @@ once per character because it is not repeatable in the data.
   `dune_regress.py verify` (floppy-leto-1, floppy-leto-3, the CD's
   scene-jessica and stillsuit-chief-2) have their first lines justified
   again; no other picture changes.
-- **Not established.** The floppy capture sp-01-leto-done.png shows the
-  greeting "I'm the Duke Leto Atreides, your father." unjustified, while the
-  original's routine gives a justified first line at 136, 144 and 152 pixels.
-  This is not reconciled. The Amiga is not touched (it lays out without this
+- **Not established.** The Amiga is not touched (it lays out without this
   function). The CD's justification is read from its code and has no CD
   capture of a short last line here.
 

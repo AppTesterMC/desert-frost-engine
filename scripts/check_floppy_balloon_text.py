@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Check the text of the DOS floppy's talk balloons against the original.
 
-Each case loads a hash-checked floppy save supplied by the user, walks to the
-talk with ordinary clicks in the fast-capture harness and reads the text of
-one balloon in the frame. A text row is (first y, last y, left x, right x) of
+Each case walks to a talk with ordinary clicks in the fast-capture harness, from
+a new game or from a hash-checked floppy save supplied by the user, and reads
+the text of one balloon in the frame. A text row is (first y, last y, left x, right x) of
 the balloon's ink in the window; the rows must equal the rows of the original's
 capture of the same page, which were measured the same way.
 
-short-last-line (FINDINGS "The words in a floppy balloon", RP-10): the
-captain's greeting keeps its justified lines; only its last line is short.
+greeting (FINDINGS "The words in a floppy balloon", RP-10): Duke Leto's
+greeting in a new game keeps its first line justified.
+short-last-line (RP-10): the captain's greeting keeps its justified lines;
+only its last line is short.
 nine-lines (RP-6): the Fremen's nine-line stillsuit page is one balloon.
 
 This does not establish real-time pacing. The saves are not in the
-repository: --saves names the folder that holds the save for the case, and its
-SHA-256 is checked first.
+repository: for a case that loads one, --saves names the folder that holds it,
+and its SHA-256 is checked first.
 """
 import argparse
 import hashlib
@@ -28,6 +30,10 @@ from PIL import Image
 import check_floppy_room_people as room_checks
 import dune_save_patch
 
+# Leto's greeting in a new game, from the original's capture explore-16-leto-1.png:
+# the first line is justified to x 278. The engine before the fix (RP-10) gave
+# 266.
+GREETING_ROWS = ((49, 56, 136, 278), (59, 67, 136, 192))
 # DUNE21S1.SAV, the fortress save the captain's case stages (see
 # check_floppy_room_people.py). Its captain greets Paul in room 3.
 # The original's balloon for the greeting: 44-52, 54-62 and 66-72 are its
@@ -45,6 +51,16 @@ STILLSUIT_ROWS = ((11, 19, 130, 280), (21, 29, 130, 280), (31, 39, 130, 280), (4
                   (91, 99, 130, 192))
 
 CASES = {
+    'greeting': {
+        'save': None,
+        'patch': (),
+        'script': 'floppy-talk-leto.script',
+        'frame': 'lt-01-greeting',
+        'ink': (40, 20, 0),
+        'window': (118, 296, 8, 104),
+        'rows': GREETING_ROWS,
+        'summary': "Leto's greeting keeps its first line justified",
+    },
     'short-last-line': {
         'save': 'DUNE21S1.SAV',
         'sha256': room_checks.FORT,
@@ -95,33 +111,37 @@ def main():
     parser.add_argument('case', choices=sorted(CASES))
     parser.add_argument('--engine', type=Path, required=True)
     parser.add_argument('--game-data', type=Path, required=True)
-    parser.add_argument('--saves', type=Path, required=True, help='folder holding the case\'s save (see the case)')
+    parser.add_argument('--saves', type=Path, help='folder holding the case\'s save, if it loads one (see the case)')
     parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
     args = parser.parse_args()
     case = CASES[args.case]
     root = Path(__file__).resolve().parents[1]
     engine, data = args.engine.resolve(strict=True), args.game_data.resolve(strict=True)
-    saves = args.saves.resolve(strict=True)
-    seed = saves / case['save']
-    if not seed.is_file():
-        parser.error(f'saves needs {case["save"]}')
-    if hashlib.sha256(seed.read_bytes()).hexdigest() != case['sha256']:
-        parser.error(f'{case["save"]} does not match the retained original save for this case')
+    seed = None
+    if case['save']:
+        if not args.saves:
+            parser.error(f'{args.case} needs --saves')
+        seed = args.saves.resolve(strict=True) / case['save']
+        if not seed.is_file():
+            parser.error(f'saves needs {case["save"]}')
+        if hashlib.sha256(seed.read_bytes()).hexdigest() != case['sha256']:
+            parser.error(f'{case["save"]} does not match the retained original save for this case')
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     (out / 'saves').mkdir()
     (out / 'frames').mkdir()
-    copied = out / 'saves' / case['save']
-    shutil.copyfile(seed, copied)
-    if case['patch']:
-        packed = copied.read_bytes()
-        body = dune_save_patch.unpack(packed)
-        base = len(body) - 4718
-        for offset, values in case['patch']:
-            body[base + offset:base + offset + len(values)] = bytes(values)
-        copied.write_bytes(dune_save_patch.pack(body, packed))
-        if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
-            parser.error('the staged save differs from the one replayed in the original')
+    if seed:
+        copied = out / 'saves' / case['save']
+        shutil.copyfile(seed, copied)
+        if case['patch']:
+            packed = copied.read_bytes()
+            body = dune_save_patch.unpack(packed)
+            base = len(body) - 4718
+            for offset, values in case['patch']:
+                body[base + offset:base + offset + len(values)] = bytes(values)
+            copied.write_bytes(dune_save_patch.pack(body, packed))
+            if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
+                parser.error('the staged save differs from the one replayed in the original')
     script = root / 'tests/regression' / case['script']
     config = out / 'game.ini'
     config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\n'
