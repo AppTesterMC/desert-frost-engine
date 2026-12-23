@@ -160,6 +160,41 @@ CASES = {
         ),
         'summary': "the second page of rows returns after a companion's talk, the first after a talk with someone in the room",
     },
+    # The staged captain save with the captain's own record at Paul's place
+    # in room 3, as the original leaves it after building that room (floppy
+    # CS:3491-3496; the original's memory there reads 03 2b 80 04). A save
+    # made in his room carries it. The original clears the record before
+    # every build (CS:33d5-33e1); its people builder run on this data lists
+    # one captain. The whole captain walk must read the same.
+    'captain-record': {
+        'script': 'floppy-room-commands-captain.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH + ((0x1098, (0x03, 0x2b, 0x80, 0x04)),),
+        'patched_sha256': 'a685da6610a75dc0f893c93f386c41e0bae6727ed248b5202cd2834fef2ccced',
+        'expected': CAPTAIN_ROWS + (
+            'command   Others...',
+            'Room rows: [JESSICA] [CHANI] [  Others...]',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'command Harkonnen Captain',
+            'There are 3 troops there.',
+        ),
+        'unexpected': ('[Harkonnen Captain] [Harkonnen Captain]',),
+        'summary': "a captain's record kept in the save does not list him twice",
+    },
+    # An unmodified original save made in a smugglers' village: the original
+    # lists the smuggler once (its people builder on this data: Smuggler,
+    # HARAH).
+    'village': {
+        'script': 'floppy-room-commands-village-load.script',
+        'sha256': '5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004',
+        'expected': (
+            'Room 1 of place 20 (type 0x21',
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [Smuggler] [HARAH]',
+        ),
+        'unexpected': ('[Smuggler] [Smuggler]',),
+        'summary': "a smuggler's record kept in the save does not list him twice",
+    },
 }
 
 

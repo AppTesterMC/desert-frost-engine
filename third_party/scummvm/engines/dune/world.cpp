@@ -557,8 +557,13 @@ void World::peopleInRoom(Common::Array<byte> &people) const {
 	// sal_read_position_markers: persons_in_room ^ persons_travelling_with -
 	// the companions (ds:10) stand wherever Paul is.
 	const uint16 with = _state.w(GameState::kPersonsWith);
+	// The DOS floppy clears the places of the captain's and the smuggler's
+	// records before every build (CS:33d5-33e1) and sets them again from
+	// the troops and the place, so a place kept in a save lists neither.
+	const bool rebuilt = dosFloppy();
 	for (uint c = 0; c < kCharacters; ++c)
-		if (c != kFremen && c != kFremenChief && (characterInRoom(c) || ((with >> c) & 1)))
+		if (c != kFremen && c != kFremenChief &&
+				((!(rebuilt && (c == kCaptain || c == kSmuggler)) && characterInRoom(c)) || ((with >> c) & 1)))
 			people.push_back((byte)c);
 	// sub_13127 (classify, CD 316e-31ed): each Fremen troop of the place
 	// stands in room 2, or in room 1 while Paul is in a battle there (ds:2b,
@@ -575,9 +580,14 @@ void World::peopleInRoom(Common::Array<byte> &people) const {
 		Common::Array<uint> chiefs;
 		uint fremen = 0, captain = 0;
 		roomTroops(chiefs, fremen, captain);
-		if (captain)
+		bool hasCaptain = false, hasSmuggler = false; // listed above only if they follow Paul
+		for (uint i = 0; i < people.size(); ++i) {
+			hasCaptain |= people[i] == kCaptain;
+			hasSmuggler |= people[i] == kSmuggler;
+		}
+		if (captain && !hasCaptain)
 			people.push_back(kCaptain);
-		if (placeType() == Location::kVillageMin)
+		if (placeType() == Location::kVillageMin && !hasSmuggler)
 			people.push_back(kSmuggler);
 		if (fremen)
 			people.push_back(kFremen);
