@@ -4353,6 +4353,8 @@ every talk, and ended the talk after a threat or a recruitment.
   fold campaign (they need retained original saves and frames), the IPA
   preflight and `check_map_troops.sh` (no fixture save; it skips itself).
 
+The checks for this section on the CD are the `cd-*` cases of `scripts/check_floppy_room_people.py` (six walks of the CD engine on constructed CD saves, with the CD's own scripts in `tests/regression/cd-room-people-*.script`) and `scripts/check_floppy_room_people_original.py --release cd` (the original CD routines on the same states).
+
 **Only read:** the arrival of a troop and the end of a battle on the CD, the
 close of a talk during a battle or while travelling, and the captain's state at
 a battle's end. No CD picture of any of these rooms was compared with the
