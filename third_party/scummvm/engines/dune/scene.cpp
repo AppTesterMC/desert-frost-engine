@@ -1248,6 +1248,10 @@ void GameScreen::composeView(bool includeOccupants) {
 				// room's standing sprites; they occupy the companion slots.
 				if (people[i] < 16 && (_state.w(GameState::kPersonsWith) & (1 << people[i])))
 					continue;
+				// A follower who says he will stay has no marker while the
+				// talk is open: the room is built again as it closes (a319).
+				if (_mode == kTalk && _world.dosFloppy() && _talkCompanionWasFollowing && people[i] == _talkWho)
+					continue;
 				uint slot = (people[i] + rotation) % markers;
 				if (slots[slot] != 0xff) {
 					for (slot = 0; slot < markers && slots[slot] != 0xff; ++slot) {
@@ -5891,6 +5895,12 @@ void GameScreen::drawTalk() {
 		const bool emptyBackdrop = !_talkEnded &&
 				((_talkKind == kTalkNormal && !_world.amiga()) || (_talkKind == kTalkScene && !_world.floppy()));
 		composeView(!emptyBackdrop);
+		// Floppy 3d68 takes the people out only to zoom, and returns at 3d90
+		// for a speaker without a marker (a follower): the room stays as it
+		// is behind the portrait.
+		if (emptyBackdrop && _world.dosFloppy() && !_battle && !_desert && _talkZoom.x < 0 &&
+				(_talkWho >= ARRAYSIZE(_personPos) || _personPos[_talkWho].x < 0))
+			composeView(true);
 	}
 	if (!_talkEnded) {
 		// While a line is spoken the view zooms twice onto the speaker (the

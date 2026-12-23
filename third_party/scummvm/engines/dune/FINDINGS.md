@@ -3803,6 +3803,27 @@ chief's anchor. On the DOS floppy it now keeps the first one it zoomed on
 until the next talk opens (`check_floppy_people_drawing.py recruit-zoom`).
 The CD, Amiga and Sega CD are unchanged: the CD was not replayed.
 
+The same routine decides who is seen behind the portrait. It reaches the
+empty room only through that zoom: it returns first in a battle (`3d68`,
+`ds:2b`) and for a speaker without a marker (`3d8e-3d90`), as a follower is,
+and the room then stays on screen as it was, its people and ornithopters
+drawn. The captured originals show it: the chief and the captain stand
+beside Jessica's and Chani's portraits (`cp-13`, `cp-14`, `cp-17` of the
+staged captain replay), and at the palace front the room is not zoomed while
+Gurney or Harah talks, also after `" STAY HERE "`, when the speaker still
+has no marker (`chapters/ch05`, `c5-20` to `c5-24`). The engine drew the
+empty room behind every ordinary speaker. On the DOS floppy it now empties
+it only when it zooms, and a follower who says he will stay is not drawn
+until the talk closes (`check_floppy_people_drawing.py follower-talk`). The
+CD's routine (`3af9`) has the same marker test but no capture of it was
+compared, so the other releases are unchanged.
+
+Two differences remain. After a follower's talk closes the original leaves
+the portrait on screen over the room (`cp-15-view`, `cp-18-view`: `a2c5 ->
+a130` draws nothing again); the engine redraws the room without it. And the
+original leaves the parked ornithopters out of a zoomed room (`3cb9`), which
+the engine does not; no capture of a talk that shows this was compared.
+
 ### The captain's threat is a companion's verb
 
 The floppy talk menu is set up at `CS:9bb6`. For any speaker other than the

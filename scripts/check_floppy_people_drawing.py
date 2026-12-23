@@ -20,6 +20,7 @@ import sys
 
 from PIL import Image
 
+from check_floppy_room_people import CAPTAIN_PATCH, CAPTAIN_SHA256
 import dune_save_patch
 
 # The original's own save of the speedrun's second day
@@ -31,6 +32,10 @@ FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
 # the balloon, the same in the original before and after the rally.
 BEHIND_FREMAN = (230, 112, 320, 150)
 FORT_ZOOM = '822b84e088bb41444179b0abbb07fa0bf93f62bfbbde92f80face7a3b0c5779f'
+# The staged captain room, as for the room checks (a constructed state): the
+# part right of a follower's portrait and below the balloon, where the chief
+# and the captain stand.
+BESIDE_FOLLOWER = (140, 106, 320, 150)
 
 CASES = {
     # The green Fremen chief (PERS figure 16) has head and hands in the second
@@ -56,6 +61,20 @@ CASES = {
             ('fr-13-next', BEHIND_FREMAN, FORT_ZOOM),
         ),
         'summary': 'the zoomed room stays put when the recruitment is accepted',
+    },
+    # Jessica and Chani follow Paul and have no marker: the room stays as it
+    # is behind them. Original: cp-13 and cp-16 of the staged captain replay.
+    'follower-talk': {
+        'script': 'floppy-room-commands-captain.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': ('command JESSICA', 'command CHANI'),
+        'pictures': (
+            ('cp-13-jessica', BESIDE_FOLLOWER, '18d97c6cb4706087118320e987e26acf95e7c66c55a68ec8fee2ad4e225c5c13'),
+            ('cp-16-chani', BESIDE_FOLLOWER, 'b9bfa70ad5a0f46be4add09cd0eadfe66484278231f731b6dc4affe97989b959'),
+        ),
+        'summary': 'the people of the room stay drawn behind a follower who talks',
     },
 }
 
