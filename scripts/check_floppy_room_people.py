@@ -28,6 +28,19 @@ FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
 CAPTAIN_PATCH = ((0xbba, (0x1f,)), (0xbd5, (0x00,)), (0xbd8, (0x54, 0x01)),
                  (0xfe8, (0x01, 0x2b, 0x80, 0x04)), (0x1048, (0x01, 0x2b, 0x80, 0x04)))
 CAPTAIN_SHA256 = '18262f27eb002d3be63fe1f4176fef7fda5a139fac40fe6f2111c2fbb291ba39'
+# Hired troops 14, 17, 3 (the prospectors), 16, 12 and 9 unlinked from their
+# places and linked into the fortress chain after troops 2, 1 and 15: each
+# record's next troop, slot and place word (ds:0154).
+EIGHT_CHIEFS_PATCH = ((0x371, (0x00,)), (0x3e1, (0x00,)), (0x419, (0x00,)), (0x649, (0x00,)),
+                      (0x8e1, (0x10, 0x06, 0x11, 0x54, 0x01)), (0x983, (0x1e, 0x09, 0x00, 0x54, 0x01)),
+                      (0x9d4, (0x09, 0x08, 0x04, 0x54, 0x01)), (0xa0b, (0x04, 0x04, 0x54, 0x01)), (0xa25, (0x0e,)),
+                      (0xa40, (0x0c, 0x07, 0x04, 0x54, 0x01)), (0xa5b, (0x03, 0x05, 0x04, 0x54, 0x01)), (0xbbb, (0x0a,)))
+# The same with troop 26 as the ninth hired troop of room 2.
+NINE_CHIEFS_PATCH = ((0x371, (0x00,)), (0x3e1, (0x00,)), (0x419, (0x00,)), (0x649, (0x00,)), (0x895, (0x00,)),
+                     (0x8e1, (0x10, 0x06, 0x11, 0x54, 0x01)), (0x983, (0x1a, 0x09, 0x00, 0x54, 0x01)),
+                     (0x9d4, (0x09, 0x08, 0x04, 0x54, 0x01)), (0xa0b, (0x04, 0x04, 0x54, 0x01)), (0xa25, (0x0e,)),
+                     (0xa40, (0x0c, 0x07, 0x04, 0x54, 0x01)), (0xa5b, (0x03, 0x05, 0x04, 0x54, 0x01)),
+                     (0xb4e, (0x1e, 0x0a, 0x04, 0x54, 0x01)), (0xbbb, (0x0b,)))
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -181,6 +194,45 @@ CASES = {
         ),
         'unexpected': ('[Harkonnen Captain] [Harkonnen Captain]',),
         'summary': "a captain's record kept in the save does not list him twice",
+    },
+    # Eight chiefs in room 2, the prospectors' the fifth: the labels of the
+    # original's people builder run on this data (rows for troops 1, 15, 14,
+    # 17, 3, 16, 12, 9), and each chief's orders go to his own troop.
+    'chiefs-eight': {
+        'script': 'floppy-room-commands-chiefs-eight.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH,
+        'patched_sha256': '09c1fe654a0de3aded44bad08d9ad08260aed05fbfec06e35adfd97ed660896d',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+            'command   Others...',
+            'Room rows: [4th Fremen Chief] [Prospector Chief] [6th Fremen Chief] [7th Fremen Chief] [  Others...]',
+            'command Prospector Chief',
+            'Troops: orders for troop 3\n',
+            'command   Others...',
+            'command   Others...',
+            'Room rows: [8th Fremen Chief] [JESSICA] [CHANI] [  Others...]',
+        ),
+        'summary': 'eight chiefs are listed by slot, the prospectors as Prospector Chief',
+    },
+    # Nine hired troops in room 2: the original's counter wraps (floppy
+    # CS:344e), its people builder lists one chief, the ninth troop (26).
+    'chiefs-nine': {
+        'script': 'floppy-room-commands-chiefs-nine.script',
+        'sha256': FORT,
+        'patch': NINE_CHIEFS_PATCH,
+        'patched_sha256': '838f8dac690851f93b46e0cc13243a43e2b4de771949507e826e6aee7e413681',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [JESSICA] [CHANI]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'unexpected': ('2nd Fremen Chief',),
+        'summary': 'a ninth chief takes the first slot again: one chief is listed, the ninth troop',
     },
     # An unmodified original save made in a smugglers' village: the original
     # lists the smuggler once (its people builder on this data: Smuggler,

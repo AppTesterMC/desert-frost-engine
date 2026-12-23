@@ -230,11 +230,14 @@ public:
 	bool dosFloppy() const { return _floppy && !_amiga && !segaCd(); }
 	/**
 	 * Floppy CS:3412: the troops of the current place standing in the
-	 * current room: the hired ones (chiefs, at most eight, in chain order),
-	 * the last one not hired yet (the Fremen) and a beaten Harkonnen troop
-	 * (the captain); 0 for none.
+	 * current room: the hired ones (chiefs, by slot), the last one not hired
+	 * yet (the Fremen) and a beaten Harkonnen troop (the captain); 0 for
+	 * none. The original has eight chief slots and takes its counter modulo
+	 * 8 (CS:344e), so a ninth chief takes the first slot again and the count
+	 * starts over. prospectorSlot receives the slot of the prospectors'
+	 * troop plus one, as noted when that troop was placed (ds:42c7), else 0.
 	 */
-	void roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain) const;
+	void roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint *prospectorSlot = nullptr) const;
 	/**
 	 * A defeated Harkonnen troop at the place (the captain, seg000:316e), 0
 	 * none. On the DOS floppy the answer for the current place is the captain

@@ -1512,6 +1512,14 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 	const bool dosFloppy = _world.floppy() && !_world.amiga() && !_world.segaCd();
 	static const char *const kLaterChiefs[] = { "5th Fremen Chief", "6th Fremen Chief", "7th Fremen Chief",
 			"8th Fremen Chief" };
+	// The label goes to the slot noted when the prospectors were placed
+	// (ds:42c7, CS:33a9-33be), whichever troop holds it after a wrap.
+	uint prospectorSlot = 0;
+	if (dosFloppy) {
+		Common::Array<uint> chiefs;
+		uint fremen = 0, captain = 0;
+		_world.roomTroops(chiefs, fremen, captain, &prospectorSlot);
+	}
 	for (uint pass = 0; pass < 2; ++pass)
 		for (uint i = 0; i < people.size(); ++i) {
 			const bool companion = people[i] < 16 && (with & (1 << people[i]));
@@ -1522,7 +1530,7 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 				const uint chief = people[i] - World::kFremenChief;
 				if (chief >= 4 && chief < 4 + ARRAYSIZE(kLaterChiefs))
 					name = kLaterChiefs[chief - 4];
-				if (phase >= 5 && _world.troopForPerson(people[i]) == World::kProspectorTroop)
+				if (phase >= 5 && chief + 1 == prospectorSlot)
 					name = "Prospector Chief";
 			}
 			add(kRowTalk, people[i], name);

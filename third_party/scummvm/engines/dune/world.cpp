@@ -674,7 +674,7 @@ void World::stageSmugglers(uint index) {
 	}
 }
 
-void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain) const {
+void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint *prospectorSlot) const {
 	// Floppy CS:3412, called for each troop of the place (CS:33f5): a troop
 	// with occupation bit 0x20 (beaten or held) stands in room 2, or in room
 	// 3 where the place type is 0x28 or more (a fortress); any other
@@ -685,6 +685,8 @@ void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain)
 	// slots).
 	chiefs.clear();
 	fremen = captain = 0;
+	uint slots[8];
+	uint count = 0, prospector = 0;
 	const bool battle = _state.b(0x2b) != 0;
 	const uint here = room();
 	const byte type = placeType();
@@ -707,9 +709,20 @@ void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain)
 			captain = ids[i];
 		else if (!t.hired())
 			fremen = ids[i];
-		else if (chiefs.size() < 8)
-			chiefs.push_back(ids[i]);
+		else {
+			// CS:344e-3456: the slot is the counter modulo 8, so a ninth
+			// chief takes slot 0 again and the count starts over at 1.
+			const uint slot = count & 7;
+			slots[slot] = ids[i];
+			count = slot + 1;
+			if (ids[i] == kProspectorTroop)
+				prospector = slot + 1; // ds:42c7 (CS:345c), kept across a wrap
+		}
 	}
+	for (uint k = 0; k < count; ++k)
+		chiefs.push_back(slots[k]);
+	if (prospectorSlot)
+		*prospectorSlot = prospector;
 }
 
 uint World::captainTroop(uint index, bool anyRoom) const {
