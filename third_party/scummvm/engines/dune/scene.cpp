@@ -1503,11 +1503,27 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 	// Floppy CS:334D/3353 scans residents first, then companions. Their
 	// travelling bits are the engine's source for the original flag 0x40.
 	const uint16 with = _state.w(GameState::kPersonsWith);
+	// Floppy CS:3386-33c2 names the chiefs after the first "2nd Fremen
+	// Chief" to "8th Fremen Chief" (COMMAND1 0x7e-0x84) and, from phase 5,
+	// replaces the label of the chief of troop record ds:08e0 with 0x85,
+	// "Prospector Chief". Only the DOS floppy is compared with its original.
+	const bool dosFloppy = _world.floppy() && !_world.amiga() && !_world.segaCd();
+	static const char *const kLaterChiefs[] = { "5th Fremen Chief", "6th Fremen Chief", "7th Fremen Chief",
+			"8th Fremen Chief" };
 	for (uint pass = 0; pass < 2; ++pass)
 		for (uint i = 0; i < people.size(); ++i) {
 			const bool companion = people[i] < 16 && (with & (1 << people[i]));
-			if (companion == (pass != 0))
-				add(kRowTalk, people[i], characterName(people[i]));
+			if (companion != (pass != 0))
+				continue;
+			const char *name = characterName(people[i]);
+			if (dosFloppy && people[i] >= World::kFremenChief) {
+				const uint chief = people[i] - World::kFremenChief;
+				if (chief >= 4 && chief < 4 + ARRAYSIZE(kLaterChiefs))
+					name = kLaterChiefs[chief - 4];
+				if (phase >= 5 && _world.troopForPerson(people[i]) == World::kProspectorTroop)
+					name = "Prospector Chief";
+			}
+			add(kRowTalk, people[i], name);
 		}
 }
 

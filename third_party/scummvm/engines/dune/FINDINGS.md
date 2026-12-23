@@ -3566,3 +3566,26 @@ sampled pictures and timing still differed. Cursor visibility in the native
 dream, precise input sampling, other scenes and editions, and a complete
 natural campaign remain unverified. These observations do not establish
 endgame or condition-table parity.
+
+## Floppy room people: chiefs, forts and the captain
+
+The DOS floppy builds the people rows of a room at `CS:3334`. Its troop
+classifier at `CS:3412` gives each hired troop of the place a chief slot
+(`ds:42b4`, at most eight, counter `ds:42c6`). `CS:3386-33a1` names the first
+`Fremen Chief` (COMMAND1 `0x7d`) and the following ones `2nd Fremen Chief` to
+`8th Fremen Chief` (`0x7e-0x84`). `CS:33a2-33c2` then replaces the label of the
+chief whose troop record is `ds:08e0` (troop 3, the prospectors; its slot is
+remembered in `ds:42c7`) with `0x85`, `Prospector Chief`, once the story phase
+is at least 5.
+
+The original was replayed on Spice86 from the retained chapter-16 Log 1
+(phase `0x2e`, Stilgar and Harah following): after a flight to Carthag-Timin
+and one step inside, the panel read `SEE DUNE MAP / Prospector Chief /
+STILGAR, Fremen leader / HARAH`, and the chief answered "We are the spice
+prospecters." The engine listed him as `Fremen Chief`, and dropped the rows of
+a fifth and later chief. `scripts/check_floppy_room_people.py prospector`
+replays the same save with ordinary clicks in the fast harness. The DOS CD
+has the same code at `CS:30e2-311a` (labels `0x87-0x8f`) but was not replayed,
+so the CD, Amiga and Sega CD rows are unchanged. A place with five or more
+hired troops was not replayed in the original; those four names rest on the
+code and the command table only.
