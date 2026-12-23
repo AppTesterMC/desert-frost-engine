@@ -11,9 +11,10 @@ rules themselves are described in
 section "Floppy room people: chiefs, forts and the captain".
 
 No statement here covers real-time pacing, a natural campaign, complete
-save-state parity or another release. The DOS CD, Amiga and Sega CD keep
-their earlier behaviour except for the time step, which changes on both DOS
-releases.
+save-state parity or another release. The corrections were made for the DOS
+floppy. The DOS CD has the same code for these rules and was given them
+afterwards; see "The DOS CD" below. The Amiga and Sega CD keep their earlier
+behaviour.
 
 ## Evidence classes used
 
@@ -82,6 +83,15 @@ build is not part of the branch.
 The states come from the engine. This tests which people a state lists, not
 whether play in the original would reach that state.
 
+## The DOS CD
+
+The CD's addresses, the three numbers that differ, what was run and what was
+only read are in the engine findings, "The DOS CD has the same room rules".
+None of it was replayed in the CD program. The original's CD builder
+(`seg000:3090`), run on 11,481 CD states of an engine that classifies anew at
+every draw, lists the same rows as the engine on all of them; before the
+change it listed other people in 165 of 5,782.
+
 ## Reproduce
 
 The saves, the original's code segment and the emulator package stay local.
@@ -113,12 +123,8 @@ and the code segment
 
 ## Not established
 
-- The DOS CD has the same classifier (`seg000:316e`), chief labels and threat
-  code. Nothing of it was changed except the time step. Its builder
-  (`seg000:3090`), run in the same way on 5,782 CD states of the engine, lists
-  other people in 165 of them: in battles, in fortresses, at the Harkonnen
-  palace and in sietches with more than four chiefs. One of the 165 is the
-  Leto option again.
+- Any CD behaviour as a replay of the CD program. The CD rules rest on its
+  code, on its builder run by itself and on engine runs.
 - A natural beaten captain, a sietch or palace holding troops under the
   classifier, and nine hired troops brought into one room by play.
 - The arrival of a troop during a talk or in an open room was not played in
