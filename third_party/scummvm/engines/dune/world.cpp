@@ -738,6 +738,19 @@ void World::prepareCaptain() {
 	}
 	if (known >= Location::kTableOffset)
 		stageLocationForConditions((known - Location::kTableOffset) / Location::kRecordSize);
+	if (dosFloppy() && known >= Location::kTableOffset) {
+		// Floppy CS:9e40-9e51: his sentence "There is a fortress not very far
+		// \x89, called \x81-\x82." reads the fort's two names (CS:3144) and
+		// name word 9 (ds:120a): COMMAND1 0xce "northwards" plus the eighth
+		// of the compass the fort lies in, seen from this place (CS:60d4).
+		const Location fort = location((known - Location::kTableOffset) / Location::kRecordSize);
+		const Location here = location(currentLocation());
+		byte angle = 0;
+		compassAngle(here.longitude, here.latitude, fort.longitude, fort.latitude, angle);
+		_state.setW(nameTableOffset() + 18, (uint16)(0xce + (((byte)(angle + 0x10)) >> 5)));
+		_state.setW(nameTableOffset() + 2, fort.firstName);
+		_state.setW(nameTableOffset() + 4, (uint16)(12 + fort.lastName));
+	}
 	_log.line(Common::String::format("Story: the Harkonnen captain (troop %u) knows of place %u", id,
 			(known - Location::kTableOffset) / Location::kRecordSize));
 }

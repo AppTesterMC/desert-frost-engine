@@ -3688,3 +3688,31 @@ page. Two differences remain. The original leaves `" OVERPOWER THE
 PRISONER "` in Chani's open menu until it closes, where the engine redraws
 the menu with her own verb. Only a close by a click on the view was
 replayed, not STOP TALKING, and no other release.
+
+### The beaten captain names his fort and its direction
+
+The captain's sentence 146 is "There is a fortress not very far `\x89`,
+called `\x81`-`\x82`." When the talk with him opens, floppy `CS:9e18-9e51`
+finds the nearest hidden fortress (`ds:e2`, `ds:e4`), or the one his troop
+remembers (troop word `0x0c`), computes its compass eighth from Paul's
+place (`CS:60d4`), stages that place for the conditions (`CS:35ca`), writes
+its two names to name words 1 and 2 (`CS:3144`) and writes COMMAND1 `0xce`
+("northwards") plus the eighth to name word 9, `ds:120a`.
+
+The engine staged only the conditions, so the sentence kept the names of
+the place Paul stood in. It also built name word 9 from `0xda`, the CD's
+"northwards"; on the floppy `0xda` is a book topic and `0xdd` is "an orni".
+The same wrong base was used for the nearest findable sietch (`CS:60bf`),
+which the chiefs' sentence 345 reads. Both now use `0xce` on the DOS
+floppy. Before, the staged replay printed "not very far an orni, called
+Arrakeen-Ti..."; now it prints "not very far westwards, called
+Arrakeen-Tabr."
+
+One difference from the capture remains and is not a coding slip. In the
+original replay the word was `0xd4` (westwards) when his talk opened, and
+`0xd1` (south-eastwards, the eighth of the nearest findable sietch) one
+game-time step later, because the periodic `CS:60ac` wrote name word 9
+again before the sentence was reached. The picture therefore reads
+"south-eastwards". The engine keeps the fort's direction. Which of the two
+a player sees in the original depends on when the clock steps. Sentence
+345 itself was not replayed in either program.

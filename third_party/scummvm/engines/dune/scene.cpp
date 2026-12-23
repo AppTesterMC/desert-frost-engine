@@ -4924,6 +4924,10 @@ void GameScreen::startConversation(uint character) {
 	if (character >= World::kFremenChief)
 		_world.curedTroopMet(_world.troopForPerson(character)); // CD 93a2 -> 1ebe
 	stageIllnessNames(character);
+	// The floppy captain's fort was named for his sentence; the place
+	// Paul stands in is named again when the talk closes.
+	if (character == World::kCaptain && _world.dosFloppy())
+		_illnessNamesStaged = true;
 	openTalk(character);
 	_conversation->start(MIN<uint>(character, World::kFremenChief));
 	advanceConversation();

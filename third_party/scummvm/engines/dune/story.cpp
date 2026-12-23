@@ -1001,8 +1001,10 @@ void World::stageLocationForConditions(uint index) {
 		const byte h = heading(lng0, lat0, READ_LE_UINT16(o + 2), (int16)READ_LE_UINT16(o + 4));
 		const byte octant = (byte)((((byte)(h + 0x10)) >> 5) & 7);
 		_state.setB(kSlots[k] + 4, octant);
+		// The floppy's COMMAND1 has "northwards" at 0xce (CS:60bf-60c2);
+		// 0xda there is a book topic, and the phrase came out as "an orni".
 		if (kSlots[k] == 0xd6)
-			setWord(0x11fd, (uint16)(0xda + octant));
+			setWord(0x11fd, (uint16)((dosFloppy() ? 0xce : 0xda) + octant));
 	}
 }
 

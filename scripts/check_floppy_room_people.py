@@ -95,10 +95,15 @@ CASES = {
             'We were enough to handcuff him',
             'command Harkonnen Captain',
             'Aaarrg!',
+            # The original's name word 9 right after the captain is staged
+            # (ds:120a = 0xd4); a clock tick during the talk restages it.
+            'There is a fortress not very far westwards, called Arrakeen-',
+            'There are 3 troops there.',
+            "It's a heavily defended fortress.",
         ),
         # Row 2 of each companion's menu must be the threat, never her own verb.
         'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
-        'summary': 'each companion threatens the captain once from her page of rows; two overpower him',
+        'summary': 'each companion threatens the captain once; two overpower him and he tells of the fort',
     },
 }
 
