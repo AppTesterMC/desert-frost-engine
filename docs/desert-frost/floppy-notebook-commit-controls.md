@@ -84,6 +84,69 @@ all source files to a clean build or establish full save-state parity.
 
 An earlier candidate recorded original journal words and reached 130 matching
 topic outcomes in a constructed Book probe. Its previously reported save/load
-result names a binary whose present hash differs from the report; a fresh,
-source-bound build is needed. Its loader also needs validation for original
-versus legacy saves and must not overwrite the opaque tail of a full journal.
+result names a binary whose present hash differs from that report, so it is not
+evidence for the currently retained binary. A newer candidate uses the saved
+cursor to restore journal words in order, preserves the untouched block tail,
+and scopes its startup and Book changes to DOS floppy. It still needs natural
+campaign, original Book rendering and runtime-state comparisons.
+
+## Engine controls for the journal change
+
+On 2026-12-23, a private build with SHA-256
+`19688b416b8e8a9c48e7a5b63a68f7089d77c2e9fd401dc17989a69567734b81`
+passed menu-driven floppy load/save controls for 0, 15, 80 and 81 staged
+journal words, preserving the complete 162-byte block and cursor. Three
+invalid cursors were rejected without rewriting the input saves. An engine
+CD save/load smoke test passed; it was not compared with the original CD.
+The engine Book adapter matched the retained original structural results for
+26 staged notification triggers and 130 topic outcomes. This was not a pixel
+comparison or a full Book interaction.
+
+A retained older engine save produced an empty journal with recovery disabled
+and four reconstructed words with recovery enabled. The latter also left a
+15-word original save's full journal block unchanged. The fresh engine sample
+contained the same four words as a retained early original sample, but their
+input states and times differed. The final control results are local-only under
+`.local/journal-save-controls-final-20261223/`,
+`.local/journal-legacy-final-20261223/`, and
+`notes/temp/des33-condition-parity/floppy-callers/`. The isolated Book output
+is `.local/book-candidate-final-20261223.json`. The build staged matching
+`book.cpp`, `scene.cpp` and `saves.cpp`; the rest of the build was reused and
+is not an independently rebuilt clean source tree.
+
+The reusable engine checks require a locally installed floppy release, a
+retained original save, and the menu input script used to load that save:
+
+```sh
+python3 scripts/check_floppy_journal_save_roundtrip.py \
+  --binary PATH_TO_ENGINE --data PATH_TO_FLOPPY_DATA \
+  --original-save PATH_TO_ORIGINAL_SAVE --load-script PATH_TO_MENU_SCRIPT \
+  --out NEW_OUTPUT_DIRECTORY
+
+python3 scripts/check_floppy_legacy_journal.py \
+  --binary PATH_TO_ENGINE --data PATH_TO_FLOPPY_DATA \
+  --legacy-save PATH_TO_RETAINED_LEGACY_SAVE --load-script PATH_TO_MENU_SCRIPT \
+  --out NEW_OUTPUT_DIRECTORY
+```
+
+These are staged checks rather than complete original-game round trips. The
+in-memory raw pointer discrepancy during dialogue remains; it is updated in the
+serialized save, but neither a native full-state continuation nor every
+potential consumer of that pointer has been compared. Amiga and Sega CD,
+duplicate recovery aliases, restart-after-load, original overflow behavior,
+and the final release gates remain unverified.
+
+## Older engine saves
+
+Some older engine saves marked dialogue as said without serializing the
+journal. An empty original journal and an empty journal in such a save cannot
+reliably be distinguished from their saved bytes alone. By default the engine
+therefore retains the saved floppy journal as-is. To attempt recovery for a
+known older engine save, set `dune_recover_legacy_journal=true` in the
+ScummVM configuration, load that save and save it again, then remove the option.
+Recovery is attempted only when the loaded journal is empty. It reconstructs
+entries from said flags and preserves the first two opening entries when
+available; the remaining order is an approximation, not the original chronology.
+Keep a backup before using it. Saves with more than 81 entries are refused
+rather than silently truncating the journal; original overflow behavior remains
+unverified.

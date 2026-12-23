@@ -133,7 +133,9 @@ void Book::collect() {
 	_paragraphs.clear();
 	Dialogue::Entry entry;
 	uint offset = _dialogue.listOffset(kEncyclopediaCharacter, kEncyclopediaList);
-	while (_dialogue.entryAt(offset, entry)) {
+	// Floppy CS:B0DB reads the journal in recorded order. B105 has
+	// already learned the first eligible encyclopedia entry at each trigger.
+	while (!_resources.dosFloppy() && _dialogue.entryAt(offset, entry)) {
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
 		if (_conditions.evaluate(entry.condition, _state)) {
 			Paragraph paragraph;
@@ -146,13 +148,15 @@ void Book::collect() {
 	}
 	for (uint i = 0; i < _state.notebook.size(); ++i) {
 		const uint character = _state.notebook[i] >> 11;
-		const uint entryOffset = (_state.notebook[i] & 0x7ff) * 4;
+		// CS:B0EF adds the dialogue block base plus two to the word index.
+		const uint entryOffset = (_state.notebook[i] & 0x7ff) * 4 + (_resources.dosFloppy() ? 2 : 0);
 		if (!_dialogue.entryAt(entryOffset, entry))
 			continue;
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
 		Paragraph paragraph;
 		paragraph.topic = topic;
-		paragraph.header = _sentences.command(kJournalHeaderBase + character);
+		if (!_resources.dosFloppy() || character != kEncyclopediaCharacter)
+			paragraph.header = _sentences.command(kJournalHeaderBase + character);
 		paragraph.text = _sentences.text((uint16)((entry.sentence + 1) | SentenceBank::kPhraseFlag),
 				_dialogue.secondPhraseFile(entryOffset), _state);
 		_paragraphs.push_back(paragraph);

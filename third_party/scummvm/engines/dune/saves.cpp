@@ -28,6 +28,7 @@
 #include "common/file.h"
 #include "common/savefile.h"
 #include "common/system.h"
+#include "common/util.h"
 
 #include "dune/debug.h"
 #include "dune/dialogue.h"
@@ -214,8 +215,22 @@ bool SaveGame::save(uint slot) {
 		}
 		body.push_back(b);
 	}
-	for (uint i = 0; i < extraSize; ++i)
-		body.push_back(i < _extra.size() ? _extra[i] : 0);
+	const GameState &state = _world.state();
+	// Floppy CS:B34F copies these words from its journal. The end pointer
+	// at DS:11CA is serialized with the rest of the data segment below.
+	const uint notebookCount = state.notebook.size();
+	if (_resources.dosFloppy() && notebookCount > kExtraSize / 2) {
+		_log.line("Saves: floppy journal exceeds the saved block; save not written");
+		return false;
+	}
+	for (uint i = 0; i < extraSize; ++i) {
+		byte value = i < _extra.size() ? _extra[i] : 0;
+		if (_resources.dosFloppy() && i / 2 < notebookCount) {
+			const uint16 entry = state.notebook[i / 2];
+			value = (byte)(entry >> ((i & 1) * 8));
+		}
+		body.push_back(value);
+	}
 	// The dialogue table as the executable keeps it in memory: its list
 	// header holds near pointers (offset + kDialoguePointerBase on the
 	// floppy), and the floppy's buffer is 36 bytes longer than the file.
@@ -232,9 +247,11 @@ bool SaveGame::save(uint slot) {
 	const uint slackSize = floppy ? (uint)kDialogueSlack : (uint)kDialogueSlackCd;
 	for (uint i = 0; i < slackSize; ++i)
 		body.push_back(i < _slack.size() ? _slack[i] : 0);
-	const GameState &state = _world.state();
+	const uint stateOffset = body.size();
 	for (uint i = 0; i < _world.savedSize(); ++i)
 		body.push_back(state.vars[i]);
+	if (_resources.dosFloppy())
+		WRITE_LE_UINT16(body.data() + stateOffset + 0x11ca, 0xaf + 2 * notebookCount);
 
 	Common::Array<byte> packed;
 	packed.resize(6);
@@ -272,6 +289,18 @@ bool SaveGame::load(uint slot) {
 	}
 	const uint dialogueSize = _dialogue.data().size();
 	const uint header = READ_LE_UINT16(_dialogue.data().data());
+	uint notebookCount = 0;
+	if (_resources.dosFloppy()) {
+		const uint stateOffset = kMapFlagBytes + extraSize + dialogueSize + slack;
+		if (extraSize < kExtraSize || _world.savedSize() < 0x11cc)
+			return false;
+		const uint cursor = READ_LE_UINT16(body.data() + stateOffset + 0x11ca);
+		if (cursor < 0xaf || cursor > 0xaf + kExtraSize || ((cursor - 0xaf) & 1)) {
+			_log.line("Saves: invalid floppy journal cursor; save not loaded");
+			return false;
+		}
+		notebookCount = (cursor - 0xaf) / 2;
+	}
 	// All format checks finish before changing the map, dialogue or state.
 	for (uint i = 0; i < kMapFlagBytes; ++i)
 		for (uint k = 0; k < 4; ++k) {
@@ -294,6 +323,12 @@ bool SaveGame::load(uint slot) {
 	GameState &state = _world.mutableState();
 	memcpy(state.vars, body.data() + kMapFlagBytes + extraSize + dialogueSize + slack, _world.savedSize());
 	state.notebook.clear();
+	if (_resources.dosFloppy()) {
+		// Floppy CS:B39B restores all 162 bytes; the saved cursor selects
+		// the active words. Preserve their order and the opaque trailing bytes.
+		for (uint i = 0; i < notebookCount; ++i)
+			state.notebook.push_back(READ_LE_UINT16(_extra.data() + 2 * i));
+	}
 	_world.markPlaceCells();
 	_world.applyCelimynTuekFix(); // in memory; only a save writes it
 	_log.line(Common::String::format("Saves: slot %u loaded, time %u, place %u room %u", slot,

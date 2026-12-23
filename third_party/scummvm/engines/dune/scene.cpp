@@ -23,6 +23,7 @@
  */
 
 #include "common/config-manager.h"
+#include "common/algorithm.h"
 #include "common/file.h"
 #include "common/events.h"
 #include "common/random.h"
@@ -487,13 +488,20 @@ void GameScreen::startNewGame() {
 	_panel.setHeadIndex(_state.b(GameState::kHeadIndex));
 	_world.prepareNewGame();
 	_world.applyCelimynTuekFix(); // dune_fix_celimyn_tuek (off = as the original)
+	if (_resources.dosFloppy()) {
+		if (_dialogue)
+			_dialogue->load(_resources, _log);
+		_state.setB(0xfc, 1);
+	}
 	// The executable runs the phase triggers twice at startup (seg000:00b9, 00bc).
 	runPhaseTriggers();
 	runPhaseTriggers();
-	// The always-true condition byte; the executable's data has it too.
-	_state.setB(0xfc, 1);
-	if (_dialogue)
-		_dialogue->load(_resources, _log); // forget what was said
+	if (!_resources.dosFloppy()) {
+		// Keep the other editions' existing startup ordering.
+		_state.setB(0xfc, 1);
+		if (_dialogue)
+			_dialogue->load(_resources, _log);
+	}
 	_menu = kMenuNone;
 	_clockStart = 0;
 	_hireTroop = 0;
@@ -4657,19 +4665,37 @@ bool GameScreen::loadSlot(uint slot) {
 			drawMirror();
 		return false;
 	}
-	// The book's journal is not in the file: it lists the lines said so
-	// far that carry a topic (by character here, not in the order heard).
-	_state.notebook.clear();
-	for (uint c = 0; c < Dialogue::kCharacters; ++c)
-		for (uint list = 0; list < Dialogue::kListsPerCharacter; ++list) {
-			uint offset = _dialogue->listOffset(c, list);
-			Dialogue::Entry entry;
-			while (_dialogue->entryAt(offset, entry)) {
-				if (entry.said() && ((entry.flags2 >> 2) & 0x0f))
-					_state.notebook.push_back((uint16)((c << 11) | (entry.offset / 4)));
-				offset += 4;
+	// An empty native journal is valid, so only reconstruct an older engine
+	// save when the user explicitly enables the recovery option.
+	const bool recoverLegacy = _resources.dosFloppy() && _state.notebook.empty() &&
+			ConfMan.hasKey("dune_recover_legacy_journal") && ConfMan.getBool("dune_recover_legacy_journal");
+	if (recoverLegacy)
+		_log.line("Saves: recovering an empty floppy journal from said flags");
+	// Other editions retain their existing reconstruction until their formats
+	// are compared. Recovery is an approximation, not the original chronology.
+	if (!_resources.dosFloppy() || recoverLegacy) {
+		_state.notebook.clear();
+		if (recoverLegacy) {
+			const uint opening = _dialogue->listOffset(16, 7);
+			for (uint n = 0; n < 2; ++n) {
+				Dialogue::Entry entry;
+				if (_dialogue->entryAt(opening + n * 4, entry) && entry.said() && (entry.flags2 & 0x1c))
+					_state.notebook.push_back((uint16)((16 << 11) | (entry.offset / 4)));
 			}
 		}
+		for (uint c = 0; c < Dialogue::kCharacters; ++c)
+			for (uint list = 0; list < Dialogue::kListsPerCharacter; ++list) {
+				uint offset = _dialogue->listOffset(c, list);
+				Dialogue::Entry entry;
+				while (_dialogue->entryAt(offset, entry)) {
+					const uint16 word = (uint16)((c << 11) | (entry.offset / 4));
+					if (entry.said() && (recoverLegacy ? (entry.flags2 & 0x1c) : ((entry.flags2 >> 2) & 0x0f)) &&
+							(!recoverLegacy || Common::find(_state.notebook.begin(), _state.notebook.end(), word) == _state.notebook.end()))
+						_state.notebook.push_back(word);
+					offset += 4;
+				}
+			}
+	}
 	if (_conversation)
 		_conversation->stop();
 	_battle = _state.b(0x2b) != 0; // Paul in a battle (ds:2b) is saved with the data segment
