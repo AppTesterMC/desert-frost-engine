@@ -38,6 +38,8 @@ FORT_ZOOM = '822b84e088bb41444179b0abbb07fa0bf93f62bfbbde92f80face7a3b0c5779f'
 BESIDE_FOLLOWER = (140, 106, 320, 150)
 # The captain's hands, left of the balloon.
 CAPTAIN_HANDS = (30, 85, 104, 125)
+# The panel's two boxes for the people who travel with Paul.
+COMPANION_BOXES = (35, 182, 80, 197)
 
 CASES = {
     # The green Fremen chief (PERS figure 16) has head and hands in the second
@@ -91,6 +93,20 @@ CASES = {
             ('cp-22', CAPTAIN_HANDS, 'd5ecdd233e6025b2ae9bb68a6bb1afcb41e1b82eda16f4f5efa6dcdf648fbc4d'),
         ),
         'summary': 'the overpowered captain is shown with cuffed hands',
+    },
+    # Jessica and Chani travel with Paul: the panel shows the empty box behind
+    # each face. Original: cp-11-room3 and cp-20-captain of the staged captain
+    # replay.
+    'companion-boxes': {
+        'script': 'floppy-room-commands-captain.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'pictures': (
+            ('cp-11-room3', COMPANION_BOXES, '2e5b51eda80439e2fc063c2218dfd75cb9f4fcb8cde9aca43a79ff418fbc3f22'),
+            ('cp-20-captain', COMPANION_BOXES, '2e5b51eda80439e2fc063c2218dfd75cb9f4fcb8cde9aca43a79ff418fbc3f22'),
+        ),
+        'summary': 'the empty box shows behind the faces of the companions in the panel',
     },
 }
 

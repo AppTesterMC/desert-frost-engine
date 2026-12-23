@@ -212,10 +212,16 @@ void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pre
 		const Common::String dayText = Common::String::format("%u", day);
 		drawText(surface, dayText.c_str(), 7 + (22 - textWidth(dayText.c_str(), true)) / 2, 189, kLightColour, true);
 	}
-	// The companions' boxes (seg000:d763, records ds:1c0c/1c1a): ICONES
-	// 0x40 empty, or 0x41 + the character travelling with Paul.
-	icons.drawFrame(_companions[0] != 0xff ? 0x41 + _companions[0] : 64, target, 35, 182);
-	icons.drawFrame(_companions[1] != 0xff ? 0x41 + _companions[1] : 64, target, 58, 182);
+	// The companions' boxes (seg000:d763, floppy CS:d157, records
+	// ds:1c0c/1c1a): both are drawn empty (ICONES 0x40) and then again with
+	// 0x41 + the character travelling with Paul, whose picture is
+	// transparent around the head.
+	static const int16 kCompanionLeft[] = { 35, 58 };
+	for (uint i = 0; i < ARRAYSIZE(kCompanionLeft); ++i) {
+		icons.drawFrame(64, target, kCompanionLeft[i], 182);
+		if (_companions[i] != 0xff)
+			icons.drawFrame(0x41 + _companions[i], target, kCompanionLeft[i], 182);
+	}
 
 	// The navigation panel (floppy seg000:329F, drawn by D135): the compass
 	// screen is cleared to colour 240, then the layout's records are drawn.

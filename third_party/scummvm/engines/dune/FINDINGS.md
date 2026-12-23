@@ -310,6 +310,17 @@ of one byte per glyph, MSB left.
 `COMMAND1.HSQ` — decoded: an offset table and 333 FF-terminated strings (place
 names, troop occupations, status texts with embedded numeric placeholders).
 
+**The boxes of the two companions** (floppy `CS:d157-d183`, CD
+`seg000:d763-d78f`, Amiga `103fe-10438`, the same steps): both boxes are drawn
+empty (ICONES `0x40`), then drawn again with `0x41` + the person in
+ds:1152/1153, where `0xff` gives the empty box once more. A face is transparent
+around the head, so the box shows behind it. The engine drew only one of the
+two pictures, and the space behind a companion's face was black on every
+screen. Now both boxes equal the original's in all 15 captures of the staged
+captain replay (`scripts/check_floppy_people_drawing.py companion-boxes`
+compares two of them). The CD and the Amiga were read, not compared with a
+capture.
+
 **Decisions:** tapping the view walks (side thirds turn, centre goes forward)
 and the compass zones are grown by 3 pixels, because the original's 11-pixel
 arrows are too small for a finger. The room name occupies the first command row
