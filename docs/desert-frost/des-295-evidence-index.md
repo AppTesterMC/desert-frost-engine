@@ -179,6 +179,15 @@ original and engine have both been tested, identify each result separately.
   an engine battle, and native text, action and saved state were not compared.
   See [battle-force evidence](battle-force-flags-evidence.md) and
   [selector check](../../scripts/check_floppy_condition296_selector.py).
+- **DOS zero-enemy massive attack (constructed, partial):** The original
+  floppy and CD routines execute one troop callback before testing whether
+  either force is zero. In four staged cases per edition, the corrected
+  engine matched the original's first sietch battle-flag change; the old
+  engine failed the fighting-troop cases. CD used floppy-derived memory.
+  A separate assisted engine campaign took an empty fortress after the fix,
+  but later blocked. Natural battles, complete post-state and other editions
+  remain unverified. See [DOS empty-enemy evidence](dos-empty-enemy-battle.md)
+  and [the staged comparison](../../scripts/check_dos_zero_enemy_massive.py).
 
 ## Conditions and outcome fidelity
 

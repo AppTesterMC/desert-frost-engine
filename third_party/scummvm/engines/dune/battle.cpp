@@ -297,7 +297,11 @@ bool World::massiveAttack(uint index) {
 	_log.line(Common::String::format("Battle: massive attack at place %u, balance %u, %s strike", index, b,
 			harkonnensStrike ? "the Harkonnens" : "the Fremen"));
 	bool won = false;
-	for (uint round = 0; round < 16 && h && f && !won; ++round) {
+	// DOS floppy 80a5 and CD 7341 execute the troop callbacks once before
+	// checking either force total. In particular, a fighting troop can win
+	// an already empty position through fremenStrike's zero-enemy path.
+	const bool dos = !amiga() && !segaCd();
+	for (uint round = 0; round < 16 && !won && ((h && f) || (dos && !round)); ++round) {
 		Common::Array<uint> ids;
 		troopsAt(index, ids);
 		for (uint i = 0; i < ids.size() && !won; ++i) {
