@@ -36,6 +36,8 @@ FORT_ZOOM = '822b84e088bb41444179b0abbb07fa0bf93f62bfbbde92f80face7a3b0c5779f'
 # part right of a follower's portrait and below the balloon, where the chief
 # and the captain stand.
 BESIDE_FOLLOWER = (140, 106, 320, 150)
+# The captain's hands, left of the balloon.
+CAPTAIN_HANDS = (30, 85, 104, 125)
 
 CASES = {
     # The green Fremen chief (PERS figure 16) has head and hands in the second
@@ -75,6 +77,20 @@ CASES = {
             ('cp-16-chani', BESIDE_FOLLOWER, 'b9bfa70ad5a0f46be4add09cd0eadfe66484278231f731b6dc4affe97989b959'),
         ),
         'summary': 'the people of the room stay drawn behind a follower who talks',
+    },
+    # Both companions have overpowered the captain: his hands are cuffed.
+    # Original: cp-20 and cp-22 of the staged captain replay.
+    'cuffed-captain': {
+        'script': 'floppy-room-commands-captain.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': ('command Harkonnen Captain', 'Aaarrg!'),
+        'pictures': (
+            ('cp-20-captain', CAPTAIN_HANDS, 'd5ecdd233e6025b2ae9bb68a6bb1afcb41e1b82eda16f4f5efa6dcdf648fbc4d'),
+            ('cp-22', CAPTAIN_HANDS, 'd5ecdd233e6025b2ae9bb68a6bb1afcb41e1b82eda16f4f5efa6dcdf648fbc4d'),
+        ),
+        'summary': 'the overpowered captain is shown with cuffed hands',
     },
 }
 

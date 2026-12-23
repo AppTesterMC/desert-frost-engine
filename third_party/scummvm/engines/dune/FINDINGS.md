@@ -2059,6 +2059,19 @@ releases unless stated.
 - **Then block 0x85** is presented (character 16's list 5): "We were enough
   to handcuff him..." or "I can't overpower him alone...". His lines then
   tell of the fort he knows (cond 395, 435-438).
+- **He is then shown with cuffed hands** (2026-12-23). When the speaker is
+  character 12 and `ds:10a7` bit 4 is set, `ds:f0` is `0x0a`, else 0 (floppy
+  `CS:9c92-9cad`, CD `91a0-91b2`). It is added to the offset of the talking
+  animation and of the rest animation (floppy `a3f2`, `a509`; CD `995e`,
+  `9aa2`), which moves both five animations on in `HARK.HSQ`: 0-4 use the
+  sword sprites, 5-9 the cuffed arms (sprite 5), on the floppy and CD sheets.
+  The engine played the sword set. It now takes the second set on the DOS
+  floppy and CD. The floppy's hands equal the staged replay's (`cp-20` to
+  `cp-24`; `check_floppy_people_drawing.py cuffed-captain`). The CD rests on
+  its code and sheet: the CD engine was run on the staged captain
+  (`dune_story_setup=captain`) and shows the cuffed hands, but no original CD
+  picture of him was compared. The Amiga sheet also has the two sets; its
+  code was not read and the Amiga is unchanged.
 
 ### The battle gauge
 

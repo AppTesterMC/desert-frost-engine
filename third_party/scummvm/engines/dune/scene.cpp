@@ -5714,6 +5714,14 @@ int GameScreen::personAt(int x, int y) const {
 	return -1;
 }
 
+uint GameScreen::talkAnimationSet() const {
+	// Floppy 9c92-9cad, CD 91a0-91b2: ds:f0 = 0x0a while the speaker is the
+	// overpowered captain. It moves the talking and the rest animation five on
+	// (floppy a3f2, a509; CD 995e, 9aa2), to HARK.HSQ's set with cuffed hands.
+	const bool cuffed = _talkWho == World::kCaptain && _world.captainOverpowered();
+	return cuffed && !_world.amiga() && !_world.segaCd() ? 5 : 0;
+}
+
 void GameScreen::startTalkAnimation() {
 	// One of the sheet's talking animations per page (the last one is the
 	// lip-sync set), at the resources' 12 fps. Harness and dump runs keep
@@ -5727,7 +5735,7 @@ void GameScreen::startTalkAnimation() {
 	const uint talking = _talkSheet && _talkSheet->animationCount() > 1 ?
 			MIN<uint>(4, _talkSheet->animationCount() - 1) : 0;
 	_talkAnimating = talking > 0 && !isDumpRun() && !isDuneHarnessRun();
-	_talkAnimation = talking ? _talkPage % talking : 0;
+	_talkAnimation = talkAnimationSet() + (talking ? _talkPage % talking : 0);
 	_talkFrame = 0;
 	_talkStart = _system->getMillis();
 }
@@ -5978,7 +5986,7 @@ void GameScreen::drawTalk() {
 			_system->getPaletteManager()->setPalette(black, 0, 1);
 			if (_world.amiga())
 				amigaMirrorUiColours(_system);
-			const uint animation = _talkAnimating ? _talkAnimation : _talkIdle;
+			const uint animation = _talkAnimating ? _talkAnimation : talkAnimationSet() + _talkIdle;
 			const uint frame = _talkAnimating ? _talkFrame : 0;
 			if (!_talkSheet->drawAnimationFrame(animation, frame, _surface.surfacePtr(), 0, 0) &&
 					!_talkSheet->drawAnimationFrame(0, 0, _surface.surfacePtr(), 0, 0))

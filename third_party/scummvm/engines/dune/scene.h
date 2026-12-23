@@ -741,6 +741,8 @@ private:
 	void closeBook();
 	void drawBook();
 	void endConversation();
+	/** ds:f0: the first animation of the speaker's set on his sheet. */
+	uint talkAnimationSet() const;
 	void startTalkAnimation();
 	int highlightedTalkRow() const;
 	void drawTalk();
