@@ -26,6 +26,7 @@
 #define ENGINES_DUNE_SPRITE_H
 
 #include "common/array.h"
+#include "common/rect.h"
 
 namespace Graphics {
 struct Surface;
@@ -97,6 +98,12 @@ public:
 	uint16 animationCount();
 	/** Number of authored frames in one animation definition. */
 	uint16 animationFrameCount(uint16 animationIndex);
+	/**
+	 * The rectangle in a character sheet's animation header: the bust's area
+	 * on the view (floppy CS:9ce4 copies it to ds:2290, where it is also the
+	 * speaker's hit area). False for a sheet without animations.
+	 */
+	bool animationRect(Common::Rect &rect);
 	/** Draw one authored animation frame, including all of its image groups. */
 	bool drawAnimationFrame(uint16 animationIndex, uint16 frameIndex, Graphics::Surface *target,
 							int x = 0, int y = 0);
@@ -130,6 +137,7 @@ private:
 	Common::Array<byte> _data;
 	bool _animationsParsed;
 	bool _shaiAnimationFormat;
+	Common::Rect _animationRect;
 	Common::Array<AnimationGroup> _animationGroups;
 	Common::Array<Animation> _animations;
 	const Sprite *_mergedFrames;

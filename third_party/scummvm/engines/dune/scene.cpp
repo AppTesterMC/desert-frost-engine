@@ -452,6 +452,7 @@ GameScreen::GameScreen(OSystem *system, Resource &resources, StartupLog &log) :
 GameScreen::~GameScreen() {
 	endNightBattle();
 	delete _talkSheet;
+	delete _lingerSheet;
 	delete _saves;
 	delete _map;
 	delete _book;
@@ -507,6 +508,8 @@ void GameScreen::startNewGame() {
 	_hireTroop = 0;
 	_roomRowSkip = 0; // a new game starts on the first page of room rows
 	_keepRowSkip = _talkRowSkipKept = _talkFromRow = false;
+	dropPortrait();
+	_keepPortrait = false;
 	_world.setPosition(_world.currentLocation(), kPalaceFirstRoom);
 	headFold("the room view"); // ui_enter_room_view (CD 1860, floppy 1bb4)
 	showRoom(kPalaceFirstRoom);
@@ -877,6 +880,7 @@ void GameScreen::passTime(uint slots) {
 		// unless the original draws the room again.
 		_keepRowSkip = _world.dos() && !arrived && !turned && battleWas == (_state.b(0x2b) != 0) &&
 				place == _world.currentLocation() && roomWas == _world.room();
+		_keepPortrait = _keepRowSkip;
 		drawRoom();
 	}
 }
@@ -1741,6 +1745,17 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 	composeView(includeOccupants);
 	const RoomRecord *record = currentRoom();
 
+	// A portrait left by a talk goes when the program draws the room again.
+	// Pressed controls, " Others..." and the engine's own redraws keep it.
+	if (!_keepPortrait && pressedRow < 0 && pressedArrow < 0)
+		dropPortrait();
+	_keepPortrait = false;
+	if (_lingerSheet && (_desert || _battle || _sceneActive || _lingerPlace != _world.currentLocation() ||
+			_lingerRoom != _room))
+		dropPortrait();
+	if (_lingerSheet)
+		drawPortrait(*_lingerSheet, _lingerAnimation, 0);
+
 	bool exits[4] = { false, false, false, false };
 	bool canLeave = false;
 	roomNav(exits, canLeave); // bit 7 marks a door still hidden: the story opens it (seg000:1027)
@@ -2026,6 +2041,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			// " Others..." (CD d45d): the next four records, or page one.
 			_roomRowSkip = _rowArguments[row] ? _roomRowSkip + 4 : 0;
 			_keepRowSkip = true;
+			_keepPortrait = true;
 			drawRoom();
 			return;
 		case kRowCommNew:
@@ -4881,6 +4897,8 @@ bool GameScreen::loadSlot(uint slot) {
 	_battle = _state.b(0x2b) != 0; // Paul in a battle (ds:2b) is saved with the data segment
 	_roomRowSkip = 0; // a loaded game starts on the first page of room rows
 	_keepRowSkip = _talkRowSkipKept = _talkFromRow = false;
+	dropPortrait();
+	_keepPortrait = false;
 	_mode = kRoom;
 	leaveMap();
 	if (fromGlobe) {
@@ -5127,6 +5145,8 @@ void GameScreen::openTalk(uint character) {
 	_companionResume.valid = false;
 	delete _talkSheet;
 	_talkSheet = nullptr;
+	dropPortrait(); // the new talk's picture
+	_talkZoomed = false;
 	// Troop chiefs past the first (groups 16, 17, ...) speak as group 15; a
 	// Fremen's head is FRM1-3 by its troop (seg000:913b).
 	const uint group = MIN<uint>(character, World::kFremenChief);
@@ -5724,7 +5744,23 @@ void GameScreen::endConversation() {
 			_state.setB(0x23, 0);
 		}
 	}
-	delete _talkSheet;
+	// Floppy CS:a278-a2cb, CD 97cf-982b: after a talk with a companion who
+	// still follows the balloon goes (9875, CD 8c8a) and nothing draws the
+	// view again, unless it was zoomed on him or Paul is in a battle (a2e0,
+	// CD 9840) or travelling (ds:11d6).
+	const bool portraitStays = _mode == kTalk && _talkKind == kTalkNormal && _world.dos() && !_desert &&
+			!_sceneActive && !_talkZoomed && !_state.b(0x2b) && _talkWho < 16 &&
+			(_state.w(GameState::kPersonsWith) & (1 << _talkWho)) && _talkSheet;
+	if (portraitStays) {
+		dropPortrait();
+		_lingerSheet = _talkSheet;
+		_lingerWho = _talkWho;
+		_lingerAnimation = talkAnimationSet() + _talkIdle;
+		_lingerPlace = _world.currentLocation();
+		_lingerRoom = _room;
+	} else {
+		delete _talkSheet;
+	}
 	_talkSheet = nullptr;
 	_talkLines.clear();
 	_talkAnimating = false;
@@ -5795,7 +5831,9 @@ void GameScreen::endConversation() {
 	if (revealFold)
 		_holdPresent = true;
 	_roomPeopleKept = peopleKept;
+	_keepPortrait = _lingerSheet != nullptr;
 	showRoom(_world.room());
+	_keepPortrait = false;
 	if (scanCommRoom && _mode == kRoom && !_sceneActive && !_state.b(0x11d6)) {
 		// Floppy 384f/3866 redraws and scans present characters after a
 		// COMM message, with pending room action 6. Keep the action context
@@ -5917,7 +5955,7 @@ void GameScreen::update() {
 		if (floppyEndingMenu())
 			return;
 		if (_mode == kRoom) {
-			_keepRowSkip = _world.dos(); // passTime has started the rows again where the original does
+			_keepRowSkip = _keepPortrait = _world.dos(); // passTime has started again where the original does
 			drawRoom();
 		} else if (_mode == kMap)
 			drawMapScreen();
@@ -6010,6 +6048,22 @@ void GameScreen::update() {
 	drawTalk();
 }
 
+void GameScreen::drawPortrait(Sprite &sheet, uint animation, uint frame) {
+	sheet.setPalette();
+	const byte black[3] = { 0, 0, 0 };
+	_system->getPaletteManager()->setPalette(black, 0, 1);
+	if (_world.amiga())
+		amigaMirrorUiColours(_system);
+	if (!sheet.drawAnimationFrame(animation, frame, _surface.surfacePtr(), 0, 0) &&
+			!sheet.drawAnimationFrame(0, 0, _surface.surfacePtr(), 0, 0))
+		sheet.drawFrame(0, _surface.surfacePtr(), 0, 0);
+}
+
+void GameScreen::dropPortrait() {
+	delete _lingerSheet;
+	_lingerSheet = nullptr;
+}
+
 void GameScreen::drawTalk() {
 	if (_visionDream) {
 		// vision_dream_backdrop (CD 2c9a, floppy 2f54): VIS.HSQ over the view
@@ -6086,6 +6140,8 @@ void GameScreen::drawTalk() {
 			else if (p.x >= 0 && p.y >= 0)
 				_talkZoom = p;
 		}
+		if (!_visionDream && !_cabinView && p.x >= 0 && p.y >= 0)
+			_talkZoomed = true;
 		if (!_visionDream && !_cabinView && _world.amiga()) {
 		// The Amiga's zoom is not traced (no capture): the engine's earlier
 		// 2x round the speaker stays there.
@@ -6125,18 +6181,9 @@ void GameScreen::drawTalk() {
 			// DOS uses the portrait palette's ink 240 in voice-mode balloons.
 			drawBubble(_talkLines, _talkLine, count, _talkBox, 240);
 		}
-		if (_talkSheet) {
-			_talkSheet->setPalette();
-			const byte black[3] = { 0, 0, 0 };
-			_system->getPaletteManager()->setPalette(black, 0, 1);
-			if (_world.amiga())
-				amigaMirrorUiColours(_system);
-			const uint animation = _talkAnimating ? _talkAnimation : talkAnimationSet() + _talkIdle;
-			const uint frame = _talkAnimating ? _talkFrame : 0;
-			if (!_talkSheet->drawAnimationFrame(animation, frame, _surface.surfacePtr(), 0, 0) &&
-					!_talkSheet->drawAnimationFrame(0, 0, _surface.surfacePtr(), 0, 0))
-				_talkSheet->drawFrame(0, _surface.surfacePtr(), 0, 0);
-		}
+		if (_talkSheet)
+			drawPortrait(*_talkSheet, _talkAnimating ? _talkAnimation : talkAnimationSet() + _talkIdle,
+					_talkAnimating ? _talkFrame : 0);
 		if (usesDialogueStrip()) {
 			// The DOS CD lays out the page itself: a carriage return ends a line
 			// (8e39). The Sega CD keeps the lines joined, as before.
@@ -7361,6 +7408,29 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		_log.line(Common::String::format("Tap: walking desert view at (%d, %d) -> nothing", event.mouse.x, event.mouse.y));
 	} else if (event.type == Common::EVENT_LBUTTONDOWN && event.mouse.y < 152 && !_desert && !_sceneActive &&
 			_menu == kMenuNone && _commList < 0) {
+		if (_lingerSheet) {
+			Common::Rect bust;
+			if (_lingerSheet->animationRect(bust) && event.mouse.x > bust.left && event.mouse.x < bust.right &&
+					event.mouse.y > bust.top && event.mouse.y <= bust.bottom) {
+				// The portrait is still its owner's hit area (floppy 9f28,
+				// CD 945b): the talk opens again, over the rows as they are.
+				_log.line(Common::String::format("Tap: room %u portrait at (%d, %d) -> %s", _room, event.mouse.x,
+						event.mouse.y, characterName(_lingerWho)));
+				_talkFromRow = true;
+				startConversation(_lingerWho);
+				_talkFromRow = false;
+				return false;
+			}
+			// The rest of the view draws the room again, from the first page
+			// of its rows, before the click is taken (floppy 9efb -> 3065,
+			// CD 9447-9450 -> 2db1).
+			_log.line(Common::String::format("Tap: room %u: the room is drawn again", _room));
+			dropPortrait();
+			stageVillageSmugglers();
+			showRoom(_world.room());
+			if (_mode != kRoom || _sceneActive)
+				return false;
+		}
 		// People take precedence over the parked ornithopter and the
 		// outdoor entrance. Inside a room a click on empty scenery is inert.
 		const int who = personAt(event.mouse.x, event.mouse.y);

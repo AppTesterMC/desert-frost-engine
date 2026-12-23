@@ -4061,11 +4061,51 @@ until the talk closes (`check_floppy_people_drawing.py follower-talk`). The
 CD's routine (`3af9`) has the same marker test but no capture of it was
 compared, so the other releases are unchanged.
 
-Two differences remain. After a follower's talk closes the original leaves
-the portrait on screen over the room (`cp-15-view`, `cp-18-view`: `a2c5 ->
-a130` draws nothing again); the engine redraws the room without it. And the
-original leaves the parked ornithopters out of a zoomed room (`3cb9`), which
-the engine does not; no capture of a talk that shows this was compared.
+One difference remains: the original leaves the parked ornithopters out of a
+zoomed room (`3cb9`), which the engine does not; no capture of a talk that
+shows this was compared.
+
+### A follower's portrait stays after the talk
+
+The talk's close (`CS:a278`, CD `seg000:97cf`) takes the balloon away
+(`9875`, CD `8c8a`), which copies its rectangle back from the buffer with the
+room and draws the head's current frame again. Outside travel (`ds:11d6`, CD
+`11c9`), with the view not zoomed (`ds:42fb` bit 7, CD `47a4`) and no battle,
+a speaker who still follows Paul then ends at `a130` (CD `9673`), which only
+handles the companion boxes. So the portrait stays on the picture of the room
+(`cp-15-view`, `cp-18-view`, `cp-19-page1`). In a battle it is taken away
+(`a2e0`, CD `9840`).
+
+- **The head goes on moving.** `a537` is not called, so the timer task `a454`
+  stays; the memory of `cp-15-view` has `ds:4328` `0xd0` and the task's frame
+  pointer set.
+- **It stays a hit area.** The balloon's entry (`ds:2282`) is off, the
+  portrait's (`ds:2290`, the rectangle of the sheet's animation header, copied
+  at `9ce4`) and the view's (`ds:229e`) stay on (read from the memory of
+  `cp-15-view` and `cp-18-view`). A click on the portrait opens its owner's
+  talk again (`9f28`, CD `945b`). A click on the rest of the view draws the
+  room again before the click is taken (`9efb -> 3065 -> 9cff`, CD `9447 ->
+  2db1 -> 9215`), with its people and the first page of rows.
+- **What takes it away** is whatever draws the view: the room drawing
+  (`3065`, CD `2db1`: a view click, a period where `ds:4297` is set, WAIT),
+  another room, the map and the other screens, a new talk that zooms. A page
+  turned with " Others..." and a period that draws no room leave it.
+
+The engine redrew the room without the portrait. On the DOS releases it now
+keeps the head's sheet and draws its rest frame over the room until the
+original would draw the view again, and takes the two clicks. Its own redraws
+(pressed rows, " Others...", the period's day counter) keep it. Against the
+original, `cp-19-page1` differs in no pixel of the view and `cp-15-view` only
+under the pointer. `check_floppy_people_drawing.py follower-talk` compares
+those pictures and `follower-portrait` walks the clicks and a period; both
+fail on the engine as it was.
+
+Not built: the head's idle movement (the engine has none during a talk
+either; in `cp-18-view` eyes and mouth have moved on), the pointer's shape
+over the portrait, and the strip of a wider portrait that the original leaves
+beside a narrower follower who talks next (by its code; not replayed). The
+two clicks and the period were read in the original, not replayed. The DOS CD
+has the same code; no CD picture of this was compared.
 
 ### The captain's threat is a companion's verb
 

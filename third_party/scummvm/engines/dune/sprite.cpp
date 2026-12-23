@@ -430,6 +430,9 @@ void Sprite::parseAnimations() {
 	const uint32 definitionOffset = READ_LE_UINT16(_data.data() + animationOffset + 12);
 	if (!animationWidth || !animationHeight || animationOffset + 14 + 2 > _data.size())
 		return;
+	// The same four words are x0, y0, x1, y1 to the program.
+	if (animationWidth >= (uint16)animationHeader.x && animationHeight >= (uint16)animationHeader.y)
+		_animationRect = Common::Rect(animationHeader.x, animationHeader.y, animationWidth, animationHeight);
 
 	// The first word after the 14-byte header is the size, in bytes, of the
 	// image-group offset table. The final offset is the boundary before the
@@ -521,6 +524,12 @@ void Sprite::parseAnimations() {
 uint16 Sprite::animationCount() {
 	parseAnimations();
 	return _animations.size();
+}
+
+bool Sprite::animationRect(Common::Rect &rect) {
+	parseAnimations();
+	rect = _animationRect;
+	return !_animationRect.isEmpty();
 }
 
 uint16 Sprite::animationFrameCount(uint16 animationIndex) {

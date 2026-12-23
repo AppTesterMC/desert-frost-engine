@@ -732,6 +732,21 @@ private:
 	uint _talkRowSkip = 0;      ///< the page of room rows that talk was opened from,
 	uint _talkRowPlace = 0;     ///< the place and
 	uint _talkRowRoom = 0;      ///< the room it was opened in
+	/**
+	 * DOS: after a talk with a companion who still follows the program draws
+	 * nothing again (floppy CS:a2c5 -> a130, CD 9825 -> 9673): his portrait
+	 * stays on the view until a picture is drawn over it, and stays his hit
+	 * area (floppy 9f28, CD 945b).
+	 */
+	Sprite *_lingerSheet = nullptr;
+	uint _lingerWho = 0;
+	uint _lingerAnimation = 0;  ///< the sheet's rest animation
+	uint _lingerPlace = 0, _lingerRoom = 0;
+	bool _keepPortrait = false; ///< the next drawRoom keeps that portrait
+	bool _talkZoomed = false;   ///< the view was zoomed on this talk's speaker (ds:42fb bit 7, CD 47a4)
+	void dropPortrait();
+	/** Draw a talking head's sheet over the view, with its colours. */
+	void drawPortrait(Sprite &sheet, uint animation, uint frame);
 	/** The night battle (CD 0acd / floppy 0c51, drawn for every room while ds:2b is set, CD 2dd3). */
 	NightAttack *_nightAttack = nullptr;
 	class Sound *_attackSound = nullptr; ///< SN3 (CD) / SD3 (floppy): the night battle (CD 0b1c)
