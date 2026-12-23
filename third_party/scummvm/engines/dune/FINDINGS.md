@@ -4116,3 +4116,41 @@ captain-period` lets one period pass after his talk opens and reads the
 three lines of the original's pictures. The CD was not run for this, and
 sentence 345 itself was not replayed in either program.
 
+### The nearest fort across the longitude seam
+
+The beaten captain's fort is the nearest hidden fortress to the place where
+he was beaten, or the one his troop remembers. The original's search (floppy
+`CS:604a-6064`; CD `5299-52a0` and Amiga `07926-0792e` have the same 16-bit
+code) takes the longitude difference as a 16-bit value (`mov cx,[si+2]; sub
+cx,dx; jns; neg cx`), then keeps the high byte of that absolute value
+(`mov cl,ch; xor ch,ch`), and the larger of it and the latitude difference
+counts. The longitude goes round the planet, so a fort across the seam is a
+short way off.
+
+The engine took `ABS()` of the plain int difference, so such a fort was
+counted at its unwrapped distance. On a staged save (the held-fortress save,
+place 35 current, the captain knowing Tsympo-Clam, troop 31's remembered place
+word `0x0c` = place 35), the original's arithmetic gives distance 14 for the
+fort at place 31, and sentence 146 with the reveal follows. The engine gave
+distance 32 and said "In this area, there are no fortresses that you don't
+know yet" (sentence 145). The original's result comes from an 8086 interpreter
+run of CS:6025 on captured memory, which reproduces the captures at
+checkpoints cp-19 and cp-21; the original program was not run on this save.
+Over saves the reviewers had, 45, 36 and 31 of 350 slot results differed
+(new game, day-38 save, chapter-18 save), and the nearest findable sietch,
+used by sentences 345 and 346, differed at places 26, 27 and 69. None of the
+retained raid saves changed a decision.
+
+The engine now takes the difference as an `int16` before `ABS()`, as
+`battle.cpp` already did. Other searches over longitude differences were read
+and not changed: `story_scene.cpp` (the stock search) and `world.cpp` (the
+nearest place, and `cellDistance`) already cast the difference to `int16`;
+`troops.cpp` (the march step) and `map.cpp` (facing) use a signed 16-bit
+difference. The comparison with the original was made by reading their code,
+not by running each search.
+
+`scripts/check_dos_recruit_and_range_rules.py captain-seam` stages the save
+from the held-fortress save (SHA-256 checked) with the same bytes as the
+state above and walks to the captain. Not established: the CD and the Amiga
+searches were not replayed; the staged state is constructed, not one that the
+original reached in play.

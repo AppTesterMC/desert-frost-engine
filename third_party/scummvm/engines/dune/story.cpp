@@ -971,7 +971,9 @@ void World::stageLocationForConditions(uint index) {
 		if (i == index)
 			continue;
 		const byte *o = _state.vars + Location::kTableOffset + i * Location::kRecordSize;
-		const uint dlng = (uint)ABS((int)READ_LE_UINT16(o + 2) - lng0) >> 8;
+		// The longitudes go round the planet: a signed 16-bit difference
+		// (floppy CS:604a-6051, CD 5299-52a0, Amiga 07926-0792e).
+		const uint dlng = (uint)ABS((int)(int16)(READ_LE_UINT16(o + 2) - lng0)) >> 8;
 		const uint dlat = (uint)ABS((int)(int16)READ_LE_UINT16(o + 4) - lat0);
 		const uint d = MAX(dlng, dlat);
 		uint slot;
