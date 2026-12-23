@@ -4169,3 +4169,48 @@ from the held-fortress save (SHA-256 checked) with the same bytes as the
 state above and walks to the captain. Not established: the CD and the Amiga
 searches were not replayed; the staged state is constructed, not one that the
 original reached in play.
+
+## The compass in a battle (2026-12-23)
+
+- **The rule.** While Paul is in a battle (ds:2b != 0) the original's compass
+  box is blank, in a talk too, and none of its elements moves him. All four
+  releases have the same routine: it tests the battle flag first and then
+  copies the blank list of five elements, whose handlers are a bare return.
+
+  | Release | Test of the flag | Blank list | Handler |
+  |---|---|---|---|
+  | DOS floppy | CS:329F, to 32BE | ds:23B0 | 133D |
+  | DOS CD | seg000:2FFB, to 301A | ds:1D1E | seg000:0F66 |
+  | Amiga | hunk 0 45F0, to 4618 | 1CECE | 1BEC |
+  | Sega CD (USA) | sub-CPU F0AC, to F0D8 | 7EF2 | AA4E |
+
+  The rects are (262,168)-(263,169), (258,172)-(266,182), (270,170)-(279,182),
+  (283,172)-(291,182) and (266,186)-(291,191): the last four lie over the
+  arrows. This was read from the programs, not replayed in them.
+- **Keys and taps.** The original's way from an arrow key to a compass press
+  was not found (the floppy's keyboard interrupt, CS:E9A0, keeps key states in
+  a table at ds:F2C8). In the engine the arrow keys and taps on the view stand
+  for the compass arrows, so in a battle they do nothing either.
+- **The fault before.** The box was blank, but its arrows still took clicks: a
+  left-arrow click walked Paul out of a battle into the desert, the arrow keys
+  took him there and back, and in a talk the arrows were lit and ended it.
+- **Engine.** `roomNav` lights no exit in a battle, in rooms and in talks.
+  `panelAction` ignores the four arrows, whether they come from a click, a key
+  or a tap on the view. During a talk a click on the box does nothing and the
+  talk goes on; a tap on the view still turns the page. The battle's rows
+  (MASSIVE ATTACK, FIGHT FOR A WHOLE DAY, CALL A WORM), the people, the map,
+  the book and the options are as before, and the compass works again when the
+  battle is over.
+- **Checks.** `scripts/check_floppy_battle_compass.py` loads the held-fort save
+  with ds:2b set to 1, a state no original play makes. The expectations come
+  from the code above, the engine's log and the pictures (the box is one
+  colour, or has its arrows). `front` and `talk` fail on the engine before the
+  change and pass after it; `over` passes on both.
+- **Automated players.** `speedrunEnterRoom` does not use the compass in a
+  battle; without an arrow to press it changes the room directly, which it logs
+  as "assisted room entry". `speedrunFight` shows room 3 directly to speak to a
+  captain. The original has no such way out of room 1, so these are aids of the
+  bot, not moves of a player. The floppy campaign with seed 1 ends the same
+  before and after the change (15 forts, 79 reloads).
+- **Not checked.** No battle was run on the Amiga or the Sega CD, and no talk in
+  a battle on the CD.
