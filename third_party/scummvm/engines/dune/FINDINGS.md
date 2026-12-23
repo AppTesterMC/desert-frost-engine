@@ -614,6 +614,22 @@ once per character because it is not repeatable in the data.
   function). The CD's justification is read from its code and has no CD
   capture of a short last line here.
 
+- **The troop popup's line** (floppy `8745-878b` for the popup, `98bb-98db`
+  and `9b7c-9b8a` for the line; CD `7a1e-7a64`). The popup over the map is
+  ds:1912 (5 to 232, 67 rows) with a frame in colour 0xf5. Its line goes
+  through the balloons' layout and drawing with the descriptor at ds:289c:
+  x + 0x49, y + 3, 153 by 63, margins 0 left, 5 right, 0 top and 1 bottom,
+  justified, centred, in colour 0xf0. So the lines a carriage return ends are
+  not justified and empty lines take rows. The engine had wrapped it on its
+  own: every line but the last justified, 4 columns further right, a lighter
+  ink, no frame, and the popup 1 column right and 3 wider. The DOS releases
+  now use the original's layout; the Amiga and the Sega CD keep theirs.
+  `check_floppy_balloon_text.py troop-report` and `troop-line` compare the
+  text with the captures c8-10-ask2 and c8-10-ask1. In the whole popup the
+  differences left are the chief's eyes and mouth, and the word "none" (or
+  the icons) the original draws beside "Equipment:" in a report, which the
+  engine does not draw. The CD popup was read, not compared with a capture.
+
 - **Where the box stands** (floppy `9cc3-9ccf`, `9ada-9b30`). The speaker's x
   in the table at ds:28fe is stored into all three descriptors at ds:2884. The
   box and its ICONES 0x1c tiles start at that x, the right edge is clipped at

@@ -4441,8 +4441,12 @@ void GameScreen::drawTroop() {
 		// (the troop's icon is below it), a 61x61 head box (fill 0xe4, frame
 		// 0xf5) at +(4,3) and the line at +(0x49,3) in a 153x63 area, all on
 		// the popup fill 0xfb.
-		const Common::Rect panel(6, popupTop, 6 + 0x49 + 153 + 4, popupTop + 0x43);
+		// DOS: the popup is ds:1912 (5 to 232, 67 rows) with a frame in 0xf5.
+		const bool dos = !_world.amiga() && !_world.segaCd();
+		const Common::Rect panel(dos ? 5 : 6, popupTop, dos ? 232 : 6 + 0x49 + 153 + 4, popupTop + 0x43);
 		_surface.fillRect(panel, 0xfb);
+		if (dos)
+			_surface.frameRect(panel, 0xf5);
 		const Common::Rect head(panel.left + 4, panel.top + 3, panel.left + 4 + 0x3d, panel.top + 3 + 0x3d);
 		_surface.fillRect(head, 0xe4);
 		_surface.frameRect(head, 0xf5);
@@ -4484,37 +4488,41 @@ void GameScreen::drawTroop() {
 			_system->updateScreen();
 			return;
 		}
-		Common::Array<Common::String> lines;
-		_panel.wrapText(_troopLine, 153 - 8, false, lines);
-		const int lineHeight = 10;
-		// sub_ACC0: while a move is picked the text area is 0x19 high (two lines).
-		const uint maxLines = overlay ? 2 : 6;
-		const int area = overlay ? 0x19 : 63;
-		int y = panel.top + 3 + (area - (int)MIN<uint>(lines.size(), maxLines) * lineHeight) / 2;
-		const int textX = panel.left + 0x49 + 4;
-		const int textWidth = 153 - 8;
-		for (uint i = 0; i < lines.size() && i < maxLines; ++i, y += lineHeight) {
-			Common::Array<Common::String> words;
-			Common::String word;
-			for (uint k = 0; k <= lines[i].size(); ++k) {
-				if (k == lines[i].size() || lines[i][k] == ' ') {
-					if (!word.empty())
-						words.push_back(word);
-					word.clear();
-				} else {
-					word += lines[i][k];
+		if (dos) {
+			drawContactLine(panel.left + 0x49, panel.top + 3, overlay ? 0x19 : 63);
+		} else {
+			Common::Array<Common::String> lines;
+			_panel.wrapText(_troopLine, 153 - 8, false, lines);
+			const int lineHeight = 10;
+			// sub_ACC0: while a move is picked the text area is 0x19 high (two lines).
+			const uint maxLines = overlay ? 2 : 6;
+			const int area = overlay ? 0x19 : 63;
+			int y = panel.top + 3 + (area - (int)MIN<uint>(lines.size(), maxLines) * lineHeight) / 2;
+			const int textX = panel.left + 0x49 + 4;
+			const int textWidth = 153 - 8;
+			for (uint i = 0; i < lines.size() && i < maxLines; ++i, y += lineHeight) {
+				Common::Array<Common::String> words;
+				Common::String word;
+				for (uint k = 0; k <= lines[i].size(); ++k) {
+					if (k == lines[i].size() || lines[i][k] == ' ') {
+						if (!word.empty())
+							words.push_back(word);
+						word.clear();
+					} else {
+						word += lines[i][k];
+					}
 				}
-			}
-			int used = 0;
-			for (uint k = 0; k < words.size(); ++k)
-				used += _panel.textWidth(words[k].c_str(), false);
-			const int gaps = (int)words.size() - 1;
-			const int space = i + 1 < MIN<uint>(lines.size(), maxLines) && gaps > 0
-					? MAX(3, (textWidth - used) / gaps) : _panel.textWidth(" ", false) + 1;
-			int x = textX;
-			for (uint k = 0; k < words.size(); ++k) {
-				_panel.drawText(_surface, words[k].c_str(), x, y, Panel::kDarkColour, false);
-				x += _panel.textWidth(words[k].c_str(), false) + space;
+				int used = 0;
+				for (uint k = 0; k < words.size(); ++k)
+					used += _panel.textWidth(words[k].c_str(), false);
+				const int gaps = (int)words.size() - 1;
+				const int space = i + 1 < MIN<uint>(lines.size(), maxLines) && gaps > 0
+						? MAX(3, (textWidth - used) / gaps) : _panel.textWidth(" ", false) + 1;
+				int x = textX;
+				for (uint k = 0; k < words.size(); ++k) {
+					_panel.drawText(_surface, words[k].c_str(), x, y, Panel::kDarkColour, false);
+					x += _panel.textWidth(words[k].c_str(), false) + space;
+				}
 			}
 		}
 		if (overlay)
@@ -5508,6 +5516,24 @@ void GameScreen::layoutTalkPage() {
 			}
 		} else if (height <= _talkBox.height()) {
 			break;
+		}
+	}
+}
+
+void GameScreen::drawContactLine(int x, int y, int height) {
+	// The DOS popup's line goes through the balloons' layout and drawing
+	// (99d3, CD 8e16) with margins of 0 left, 5 right, 0 top and 1 bottom in
+	// its 153-pixel area (floppy 8768-8777, CD 7a41-7a53), justified, centred
+	// and in ink 0xf0.
+	Common::Array<SubtitleLine> lines;
+	layoutSubtitleLines(_panel, _troopLine, 153 - 5, true, lines);
+	y += MAX(0, height - 1 - (int)lines.size() * 10) / 2;
+	for (uint i = 0; i < lines.size(); ++i, y += 10) {
+		int pen = x, pad = lines[i].pad;
+		for (uint w = 0; w < lines[i].words.size(); ++w) {
+			const char *word = lines[i].words[w].c_str();
+			_panel.drawText(_surface, word, pen, y, 0xf0, false);
+			pen += _panel.textWidth(word, false) + lines[i].advance + (pad-- > 0 ? 1 : 0);
 		}
 	}
 }

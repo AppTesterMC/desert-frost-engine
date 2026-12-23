@@ -782,6 +782,8 @@ private:
 	bool usesDialogueStrip() const;
 	bool usesFloppyBalloon() const;
 	void layoutTalkPage();
+	/** The DOS troop popup's line, in its area from (x, y). */
+	void drawContactLine(int x, int y, int height);
 	void drawBubble(const Common::Array<Common::String> &lines, uint first, uint count, const Common::Rect &box, byte ink, int pad = 12);
 	uint bubbleLines() const;
 
