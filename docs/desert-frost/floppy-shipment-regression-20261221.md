@@ -58,6 +58,55 @@ room. Other editions keep their existing gate.
   This is one constructed input and room, not proof for every map exit, load,
   battle, other edition, or complete saved state.
 
+## Agreed shipment larger than stock
+
+In a staged floppy comparison, the original's `CS:2836` subtracts the agreed
+16-bit quantity from stock and adds the same quantity to today's expenditure,
+even when the quantity exceeds stock. The previous engine clamped the amount
+to the available stock before computing expenditure and fulfilment. The DOS
+floppy implementation now retains the original wraparound arithmetic; other
+editions keep their previous behavior pending their own native comparisons.
+
+With an agreed amount of 54, demand of 435 and prior expenditure of 7, the
+original and updated floppy engine agree on the following values. Quantities in
+this table are raw game units, each representing 10 kg.
+
+| Starting stock | Ending stock | Today's expenditure | Fulfilment byte |
+| --- | --- | --- | --- |
+| 0 | 65482 | 61 | 15 |
+| 20 | 65502 | 61 | 15 |
+| 54 | 0 | 61 | 15 |
+| 125 | 71 | 61 | 15 |
+
+The original was executed from `CS:2878` to `CS:28C5`, with the unrelated
+character-settle call stubbed and the previous-short flag cleared. The engine
+probe uses a modified copy of the same captured memory and suppresses that
+character side effect. The original and engine snapshots do not establish
+equivalent unsaved runtime context. A synthetic CD engine control produced the
+same outputs before and after the change; it used the floppy memory snapshot
+and is not a comparison with the original CD.
+
+The original can retain a nonzero agreement after a completed shipment, but
+the retained re-entry attempt was blocked by dialogue. Whether a player can
+naturally reduce stock between agreeing and entering COMM remains unverified.
+The comparison covers only stock, expenditure and fulfilment; it does not prove
+the rest of the shipment, RNG, dialogue or an uninterrupted campaign. Probe
+build manifests bind the available fixture and binary hashes, but the output
+files were not independently attested at launch. No condition ledger row is
+promoted by these controls.
+
+The private outputs and builds are retained under
+`.local/shortage-world-baseline-v2-20261223/` and
+`.local/shortage-world-candidate-20261223/`. The verifier needs separately
+supplied original code and memory, the two probe binaries and manifests, their
+floppy and CD output files, the candidate archive and separately compiled story
+object, and Unicorn. The independently recompiled object matched the
+candidate archive's `story.o` byte-for-byte; the local post-run manifest binds
+the retained files but was written after execution. Run
+`python3 scripts/check_floppy_shipment_shortage.py --help` for the required
+paths. It checks the candidate story source, object and fixture; the local
+manifests are not tamper-proof or launch-time attestations.
+
 ## Reproducing the checks
 
 The checks require user-supplied original game data and original reference

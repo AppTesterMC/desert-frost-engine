@@ -428,7 +428,10 @@ void World::shipSpice(uint16 amount) {
 		removeCompanion(duncan);
 	}
 	const uint16 stock = _state.w(kSpiceStock);
-	amount = MIN(amount, stock);
+	// The floppy's 2836 debits the agreed word directly, with 16-bit wrap.
+	// Keep other editions' existing behavior until they are compared.
+	if (!_resources.dosFloppy())
+		amount = MIN(amount, stock);
 	_state.setW(kSpiceStock, (uint16)(stock - amount));
 	setWord(kSpentToday, (uint16)(word(kSpentToday) + amount));
 	const uint16 demand = MAX<uint16>(_state.w(kDemand), 1);
