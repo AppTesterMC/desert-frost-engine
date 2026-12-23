@@ -1,0 +1,85 @@
+# DOS floppy room people, chiefs and the captain: review evidence
+
+The DES-250 changes list the troops of a place by the original's room
+classifier, name the chiefs, move the captain's threat to the other speakers'
+menus and keep the page of room rows across some talks. A review of those
+changes against the English DOS floppy executable found the defects listed
+below, in them or exposed by them. This note records what each correction
+rests on. The
+rules themselves are described in
+[the engine findings](../../third_party/scummvm/engines/dune/FINDINGS.md),
+section "Floppy room people: chiefs, forts and the captain".
+
+No statement here covers real-time pacing, a natural campaign, complete
+save-state parity or another release. The DOS CD, Amiga and Sega CD keep
+their earlier behaviour except for the time step, which changes on both DOS
+releases.
+
+## Evidence classes used
+
+- **Original replay:** the original executable replayed on an emulator from a
+  save, with pictures and memory snapshots at scripted checkpoints. The
+  fortress save was written by the original from an engine-assisted setup; the
+  captain is staged in a copy of it, so that state is constructed.
+- **Original routine run by itself:** the people builder `CS:3334`, with its
+  classifier `CS:33cb-3499`, executed in a CPU emulator on the data segment
+  kept in a save. Three callees that only draw or stage return at once. This
+  is not the game: no input, talk menu or clock is involved.
+- **Original code reading:** a disassembly read without running it.
+- **Engine check:** `scripts/check_floppy_room_people.py`, which loads a
+  hash-checked save, applies the case's staging patch and walks there with
+  ordinary clicks in the fast-capture harness.
+
+## Corrections and what they rest on
+
+| Correction | Original evidence | Engine check |
+| --- | --- | --- |
+| The first page of room rows returns after a talk with someone standing in the room; a later page stays only after a companion who still follows, and during a battle | Replay captures: the skip byte `ds:2599` is `0x10` during Harah's and Duncan's talks and 0 after them; code `CS:a278` | `page` |
+| A chief's orders go to the troop of his own slot | Memory of the fortress replay: slots of room 2 hold troops 1 and 15, room 3 troop 2, and troop 30 after the rally; code `CS:67b1`, `7685`. The click was not replayed | `held-fort-orders`, `held-fort-rally-orders` |
+| A captain's or smuggler's record kept in a save lists him once | Routine run by itself on an unmodified village save and on the staged captain state with his record in place; code `CS:33d5-33e1` | `village`, `captain-record` |
+| Nine chiefs: the slot counter wraps | Routine run by itself with eight and nine hired troops in one room; code `CS:344e` | `chiefs-eight`, `chiefs-nine` |
+| Each speaker's threat counts once | Memory of the captain replay: `ds:ee` still `0x0002` after Jessica's talk closed; code `CS:a054`, `a2c5`. The second request was not replayed | `captain-twice` |
+| The menu's verb is chosen when the talk opens | Picture of the captain replay after the second helper's success; code `CS:9bb6` called from `9ee7` and `a10c` only. The second click was not replayed | `captain-twice` |
+| The place staged before a period's events is staged again after them | Captain replay in which the clock stepped during his talk: pictures and memory (`ds:11db` unchanged, name word 9 `0xd4` then `0xd1`); code floppy `CS:1eaf`, `1ec8`; CD `seg000:1b6c`, `1b85` (read only) | `captain-period` |
+| A threat's answer and a refused recruitment leave the speaker's topic | Code reading only: `CS:a078`, `a0b7`; neither writes the topic cursor `ds:4311` | `captain-fremen` (the refusal has no check) |
+| The campaign bot finds a captain from the battle room and follows the room's Fremen and chiefs | None needed: harness code. Read, not run; no regression campaign meets a captain | None |
+
+Each engine check fails on the earlier state of the changes and passes after
+the correction. `village` also passes on the engine as it was before DES-250.
+
+## Reproduce
+
+The saves, the original's code segment and the emulator package stay local.
+
+```sh
+python3 scripts/check_floppy_room_people.py CASE \
+  --engine PATH_TO_ENGINE --game-data PATH_TO_FLOPPY_DATA \
+  --saves FOLDER_WITH_DUNE21S1_SAV --out NEW_OUTPUT_DIRECTORY
+
+python3 scripts/check_floppy_room_people_original.py \
+  --floppy-code PATH_TO_FLOPPY_CODE_SEGMENT --fort-save PATH_TO_FORTRESS_SAVE \
+  --village-save PATH_TO_VILLAGE_SAVE --unicorn-dir PATH_TO_UNICORN_PACKAGE
+```
+
+`CASE` is one of `prospector`, `held-fort`, `held-fort-rally`,
+`held-fort-orders`, `held-fort-rally-orders`, `captain`, `captain-record`,
+`captain-twice`, `captain-period`, `captain-fremen`, `chiefs-eight`,
+`chiefs-nine`, `page` and `village`. The fortress save has SHA-256
+`a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447`, the
+village save `5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004`
+and the code segment
+`bd5bdadace138a735cea8a2735d710d6f4cd17c516390af13f76a771e113cbba`.
+
+## Not established
+
+- The DOS CD has the same classifier (`seg000:316e`), chief labels and threat
+  code, and was not changed or run for any of this except the time step.
+- A natural beaten captain, a sietch or palace holding troops under the
+  classifier, and nine hired troops brought into one room by play.
+- Troops that arrive or leave while Paul stays in a room: the original keeps
+  the classification of its last build, the engine computes it at each use.
+- A period of the clock that ends while a later page of room rows shows: the
+  engine returns to the first page; the original was not replayed for it.
+- The room entry scan stages a troop for every chief where the floppy stages
+  one for the Fremen only (`CS:a1a5-a1b0`), and a travelling companion's
+  record does not move with Paul. Both predate these changes.

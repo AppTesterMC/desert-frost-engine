@@ -3573,7 +3573,7 @@ endgame or condition-table parity.
 
 The DOS floppy builds the people rows of a room at `CS:3334`. Its troop
 classifier at `CS:3412` gives each hired troop of the place a chief slot
-(`ds:42b4`, at most eight, counter `ds:42c6`). `CS:3386-33a1` names the first
+(`ds:42b4`, eight slots, counter `ds:42c6`). `CS:3386-33a1` names the first
 `Fremen Chief` (COMMAND1 `0x7d`) and the following ones `2nd Fremen Chief` to
 `8th Fremen Chief` (`0x7e-0x84`). `CS:33a2-33c2` then replaces the label of the
 chief whose troop record is `ds:08e0` (troop 3, the prospectors; its slot is
@@ -3588,9 +3588,24 @@ prospecters." The engine listed him as `Fremen Chief`, and dropped the rows of
 a fifth and later chief. `scripts/check_floppy_room_people.py prospector`
 replays the same save with ordinary clicks in the fast harness. The DOS CD
 has the same code at `CS:30e2-311a` (labels `0x87-0x8f`) but was not replayed,
-so the CD, Amiga and Sega CD rows are unchanged. A place with five or more
-hired troops was not replayed in the original; those four names rest on the
-code and the command table only.
+so the CD, Amiga and Sega CD rows are unchanged.
+
+A place with five or more hired troops was not replayed in the game. The
+original's builder was instead run by itself, in a CPU emulator, on the data
+segment of the held-fortress save with more hired troops linked into the
+fortress (`scripts/check_floppy_room_people_original.py`). With eight chiefs
+in room 2, the prospectors fifth, it writes `Fremen Chief`, `2nd`, `3rd`,
+`4th Fremen Chief`, `Prospector Chief`, `6th`, `7th`, `8th Fremen Chief`.
+The counter is taken modulo 8 before each store (`CS:344e`), so a ninth
+hired troop takes the first slot again and the count starts over: with nine
+the builder writes one `Fremen Chief`, and he stands for the ninth troop.
+The prospectors' label stays on the slot number noted when their troop was
+placed (`ds:42c7`). The engine listed the first eight and dropped the rest;
+it now keeps the same slots and count. `check_floppy_room_people.py
+chiefs-eight` and `chiefs-nine` walk those constructed saves and ask each
+chief for his troop's orders. This is the routine on a data segment, not the
+game: whether a player can bring nine hired troops into one room was not
+played.
 
 ### Where the troops of a place stand
 
@@ -3623,6 +3638,20 @@ and a place with more than one unhired troop were not replayed. The DOS CD
 classifier (`CS:316e`) was not compared, and the CD, Amiga and Sega CD keep
 their earlier placement.
 
+The classifier also writes Paul's place into the record of each person it
+finds: the captain's, the Fremen's and the chiefs' (`CS:3491-3496`), and the
+smuggler's at a village of type `0x21` (`CS:3401-3405`). It clears those
+places before every build (`CS:33d5-33e1`), so each is listed once, but a
+save made in such a room carries the place. The engine, which already lists
+the records standing where Paul is, listed the smuggler and the captain a
+second time from the classifier after such a save was loaded, with two
+figures in the room. On the DOS floppy the captain's and the smuggler's
+records are no longer read for this. `check_floppy_room_people.py village`
+loads an unmodified original save made in a smugglers' village;
+`captain-record` puts the captain's record where the original's memory had
+it in his room (`03 2b 80 04`) and repeats the whole captain walk. The
+original's builder, run on both, writes one row each.
+
 A chief's GIVE ORDERS TO TROOP (`CS:67b1`) opens the orders of the troop in
 the slot of the chief spoken to (`CS:7685` reads `ds:42b4[ds:42c8]`). In
 the held fortress the two chiefs of room 2 therefore command troops 1 and
@@ -3630,7 +3659,9 @@ the held fortress the two chiefs of room 2 therefore command troops 1 and
 the whole place, which no longer agreed with the chiefs of one room: the
 first chief of room 2 opened troop 2's orders. It now takes the troop of
 the chief's own slot on the DOS floppy. `scripts/check_floppy_room_people.py
-held-fort-orders` covers room 2; the original was not replayed for it.
+held-fort-orders` covers room 2 and `held-fort-rally-orders` the troop just
+rallied in room 3 (the original's memory after that rally holds its slot,
+`CS:a0f6-a106`); the click on the verb was not replayed in the original.
 
 ### After the freed slaves rally
 
@@ -3644,8 +3675,10 @@ The recruitment callback (`CS:a07e-a10f`) never touches the dialogue cursor,
 as with COME WITH ME. The engine had closed the conversation on that click
 unless it had begun as a room greeting; it now keeps the interrupted topic
 for an accepted recruitment. `scripts/check_floppy_room_people.py
-held-fort-rally` replays the sequence. A refused recruitment and an ordinary
-sietch were not replayed in the original for this.
+held-fort-rally` replays the sequence. A refusal only returns (`CS:a0b7`)
+and leaves the cursor alike, so the engine keeps the topic after it too;
+a refused recruitment and an ordinary sietch were not replayed in the
+original for this.
 
 ### The captain's threat is a companion's verb
 
@@ -3679,6 +3712,20 @@ hash-checked save and repeats the clicks. The staged `captain` story setup
 used by `scripts/check_raids.sh` now brings Gurney along on the DOS floppy.
 A chief or a Fremen as the speaker, and a natural arrival at a beaten
 captain, were not replayed.
+
+Each speaker's threat counts once: `CS:a054` tests the speaker's bit in
+`ds:ee` before anything is taken. The list is cleared only where the room's
+people are built (`CS:347f`), which the close of a talk with a companion
+who still follows does not do (see the next section); in the replay `ds:ee`
+was still `0x0002` after Jessica's talk had closed. The engine cleared it
+after every talk, so one companion asked twice overpowered the captain
+alone. It now keeps the list wherever the original keeps the room's
+people. The threat's answer is presented like the other verbs' answers
+(`CS:a078 -> a1bf -> a79b`) and leaves the speaker's topic where it was;
+the engine closed the talk after it and now goes on with the topic.
+`check_floppy_room_people.py captain-twice` asks Jessica twice and
+`captain-fremen` lets the freed slaves make the threat; neither sequence
+was replayed in the original.
 
 ### Which page of room rows returns after a talk
 
@@ -3721,9 +3768,14 @@ In the fortress replay Chani's answer was "This Harkonnen is really mad.";
 her threat brought `ds:ed` to `0xf4`, `ds:ee` to `0x0082`, `ds:10a7` to
 `0x30` and the troop's occupation to `0xb0`, and she said "We were enough
 to handcuff him... he's yours now: you can question him." `Others...` then
-led back to the first page. One difference remains there: the original
-leaves `" OVERPOWER THE PRISONER "` in Chani's open menu until it closes,
-where the engine redraws the menu with her own verb. No other release was
+led back to the first page. The original's picture after her success still
+shows `" OVERPOWER THE PRISONER "` in her open menu: the verbs are chosen
+when the menu is built, as the talk opens (`CS:9bb6`, called from `9ee7`,
+and from `a10c` after an accepted recruitment). The engine chose the verb
+again at every redraw, so the row turned into `" STAY HERE "` and a second
+click there asked her to stay. It now keeps the verb chosen when the talk
+opened; a second click repeats the handcuff line (`captain-twice`; that
+second click was not replayed in the original). No other release was
 replayed.
 
 ### The beaten captain names his fort and its direction
@@ -3745,11 +3797,25 @@ floppy. Before, the staged replay printed "not very far an orni, called
 Arrakeen-Ti..."; now it prints "not very far westwards, called
 Arrakeen-Tabr."
 
-One difference from the capture remains and is not a coding slip. In the
-original replay the word was `0xd4` (westwards) when his talk opened, and
-`0xd1` (south-eastwards, the eighth of the nearest findable sietch) one
-game-time step later, because the periodic `CS:60ac` wrote name word 9
-again before the sentence was reached. The picture therefore reads
-"south-eastwards". The engine keeps the fort's direction. Which of the two
-a player sees in the original depends on when the clock steps. Sentence
-345 itself was not replayed in either program.
+In the original replay the word was `0xd4` (westwards) when his talk
+opened and `0xd1` (south-eastwards) one game-time step later, and the
+pictures read "south-eastwards, called Arrakeen-Tabr.", "There are 3 troops
+there." and "It's a heavily defended fortress." The step explains it. The
+period's events stage other places, so the time step keeps the place that
+was staged before them and stages it again afterwards (`CS:1eaf` and
+`1ec8-1ec9`; the DOS CD likewise, `seg000:1b6c` and `1b85-1b86`). Here that
+place is the captain's fortress, and staging it writes name word 9 from the
+eighth of its own nearest findable sietch (`CS:60bf-60c2`). Which of the two
+directions a player sees depends on when the clock steps.
+
+The engine staged the place Paul stands in after every period. A period
+ending during the captain's talk therefore made him describe the fortress
+Paul was in ("southwards", "There are 0 troops there.", "The fortress is not
+well armed."), and his fort was not revealed. On both DOS releases the time
+step now stages again the place staged before its events; the Amiga and the
+Sega CD keep the earlier behaviour until their code is read. In nearly
+every state that place is where Paul stands; it differs during a troop's
+talk on the map and during the captain's. `check_floppy_room_people.py
+captain-period` lets one period pass after his talk opens and reads the
+three lines of the original's pictures. The CD was not run for this, and
+sentence 345 itself was not replayed in either program.
