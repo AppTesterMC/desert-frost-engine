@@ -13,6 +13,12 @@ short-last-line (RP-10): the captain's greeting keeps its justified lines;
 only its last line is short.
 nine-lines (RP-6): the Fremen's nine-line stillsuit page is one balloon.
 
+Each case also compares a strip at the balloon's left edge with the same strip
+of the original's capture, in the six bits a colour channel the DOS game has:
+the balloon starts at the speaker's own x (ds:28fe, 9cc3-9ccf), so no room
+shows between the speaker and the box. The strips avoid the parts of the
+portraits that move. Only their SHA-256 is kept here.
+
 This does not establish real-time pacing. The saves are not in the
 repository: for a case that loads one, --saves names the folder that holds it,
 and its SHA-256 is checked first.
@@ -34,6 +40,12 @@ import dune_save_patch
 # the first line is justified to x 278. The engine before the fix (RP-10) gave
 # 266.
 GREETING_ROWS = ((49, 56, 136, 278), (59, 67, 136, 192))
+# The strips at the balloons' left edges: (first x, first y, end x, end y) and
+# the SHA-256 of the pixels in the original's captures named above. The
+# engine before the fix started each box 28 columns further right.
+GREETING_EDGE = ((100, 16, 124, 102), 'fdfc4c3d67920e40033266c11a914482f021fa846179ac610bce6f1763ed6a93')
+CAPTAIN_EDGE = ((84, 16, 108, 102), 'ee6b0b1c2edc79fb6c6a8edd18c00f8d303cbbdaf9a78189fa169bcc9ad071c5')
+STILLSUIT_EDGE = ((100, 8, 118, 105), 'fc46967b5188408b85279c329dc2763f0dd09aea257a03148fecb401ef087ac0')
 # DUNE21S1.SAV, the fortress save the captain's case stages (see
 # check_floppy_room_people.py). Its captain greets Paul in room 3.
 # The original's balloon for the greeting: 44-52, 54-62 and 66-72 are its
@@ -59,6 +71,7 @@ CASES = {
         'ink': (40, 20, 0),
         'window': (118, 296, 8, 104),
         'rows': GREETING_ROWS,
+        'edge': GREETING_EDGE,
         'summary': "Leto's greeting keeps its first line justified",
     },
     'short-last-line': {
@@ -71,6 +84,7 @@ CASES = {
         'ink': (40, 20, 0),
         'window': (118, 296, 8, 104),
         'rows': CAPTAIN_ROWS,
+        'edge': CAPTAIN_EDGE,
         'summary': "the captain's greeting keeps its justified lines; only the last line is short",
     },
     'nine-lines': {
@@ -83,6 +97,7 @@ CASES = {
         'ink': (16, 0, 0),
         'window': (126, 296, 8, 104),
         'rows': STILLSUIT_ROWS,
+        'edge': STILLSUIT_EDGE,
         'summary': 'the nine-line stillsuit page is one balloon, as the original shows it',
     },
 }
@@ -167,6 +182,13 @@ def main():
         return 1
     left, right, top, bottom = case['window']
     rows = ink_rows(frame, case['ink'], left, right, top, bottom)
+    box, expected = case['edge']
+    strip = Image.open(frame).convert('RGB').crop(box).point(lambda value: value >> 2)
+    edge = hashlib.sha256(strip.tobytes()).hexdigest()
+    if edge != expected:
+        print(f'FAIL {args.case}: the balloon\'s left edge {box} is not the original\'s; artifacts: {out}',
+              file=sys.stderr)
+        return 1
     if result.returncode or rows != case['rows']:
         print(f'FAIL {args.case}: engine exit {result.returncode}; rows {rows} not the original\'s {case["rows"]}; '
               f'artifacts: {out}', file=sys.stderr)

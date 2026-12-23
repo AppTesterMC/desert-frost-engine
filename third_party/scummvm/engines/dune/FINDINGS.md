@@ -603,6 +603,22 @@ once per character because it is not repeatable in the data.
   function). The CD's justification is read from its code and has no CD
   capture of a short last line here.
 
+- **Where the box stands** (floppy `9cc3-9ccf`, `9ada-9b30`). The speaker's x
+  in the table at ds:28fe is stored into all three descriptors at ds:2884. The
+  box and its ICONES 0x1c tiles start at that x, the right edge is clipped at
+  320, and the margins are 40 left, 16 right, 16 top and 16 bottom
+  (`a77a-a78c`). The portrait is drawn over the left margin, so no room shows
+  between the speaker and the box. The engine had started the box 28 columns
+  further right; the words and the tile phase were already right and have not
+  moved. Compared over the whole view (rows 0-151, six bits a channel) with
+  explore-16-leto-1, cp-10-greeting, cp-13-row1, cp-16-chani and c2-17-f1 to
+  f7: the differences left are mouths, eyes, the mouse pointer, the random
+  choice of the box's size (another random seed matches it) and one line of
+  c2-17-f6, "(... Could he be the One?...)", which the original draws in its
+  small font (control code 0x06 in the phrase; the engine ignores it).
+  `scripts/check_floppy_balloon_text.py` compares a strip at each box's left
+  edge with the original's. The CD's voice-off balloon was not touched.
+
 - **How many lines a balloon takes** (floppy `CS:9947-99ab`). The three
   descriptors at ds:2884 are tried in order; a page fits a balloon when its
   lines times 10 plus the top and bottom margins (ds:42df, ds:42e1) is less

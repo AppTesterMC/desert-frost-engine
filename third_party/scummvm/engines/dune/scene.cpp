@@ -5338,9 +5338,10 @@ void GameScreen::waterOfLifeWakeUp() {
 
 namespace {
 
-// Crop the native balloon's 40-pixel inner margin to preserve the compact
-// window while keeping the original tile phase and word positions.
-constexpr int kFloppyBalloonCrop = 28;
+// The floppy balloon's left and right margins (ds:42db and ds:42dd, set at
+// a77a-a780): the box starts at the speaker's own x and the portrait is drawn
+// over the left margin.
+constexpr int kFloppyBalloonLeftMargin = 40;
 
 struct Balloon { int top, width, height; };
 static const Balloon kBalloons[] = { { 14, 192, 72 }, { 16, 200, 86 }, { 8, 208, 97 } };
@@ -5459,18 +5460,20 @@ void GameScreen::layoutTalkPage() {
 		return;
 	}
 
-	// Keep the compact windows clear of the speaker's mouth. Measure against
+	// The box without a descriptor of the release's own (the CD with the voice
+	// off, the Sega CD) keeps clear of the speaker's mouth. Measure against
 	// the actual window before choosing its height and paging the text.
 	static const int16 kMouthRight[] = { 99, 105, 140, 101, 104, 114, 109, 114, 101, 113, 126, 120, 84, 86, 119, 137, 100 };
 	const uint troop = _world.troopForPerson(_talkWho);
 	const uint head = troop ? 14 + World::fremenHead(troop) : MIN<uint>(_talkWho, 16);
-	// Per-head origin in floppy DS:28FE, shared by all three descriptors.
+	// Per-head x in floppy DS:28FE, stored into all three descriptors
+	// (9cc3-9ccf): the balloon's left edge and its tiles start there (9ada).
 	static const byte kBalloonX[] = { 96, 90, 116, 96, 100, 104, 126, 104, 106, 112, 124, 96, 80, 80, 114, 116, 90 };
 	const bool native = usesFloppyBalloon();
 	bool promoted = false;
 	for (uint i = 0; i < ARRAYSIZE(kBalloons); ++i) {
 		const Balloon &box = kBalloons[i];
-		const int left = native ? kBalloonX[head] + kFloppyBalloonCrop : MAX<int>(80, kMouthRight[head] + 24);
+		const int left = native ? kBalloonX[head] : MAX<int>(80, kMouthRight[head] + 24);
 		const int right = (native ? kBalloonX[head] : 104) + box.width;
 		_talkBox = Common::Rect(left, box.top, MIN<int>(320, right), box.top + box.height);
 		_talkLines.clear();
@@ -6186,7 +6189,7 @@ void GameScreen::drawTalk() {
 		if (floppyBalloon && _talkLine < _talkLines.size()) {
 			const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
 			// DOS uses the portrait palette's ink 240 in voice-mode balloons.
-			drawBubble(_talkLines, _talkLine, count, _talkBox, 240);
+			drawBubble(_talkLines, _talkLine, count, _talkBox, 240, kFloppyBalloonLeftMargin);
 		}
 		if (_talkSheet)
 			drawPortrait(*_talkSheet, _talkAnimating ? _talkAnimation : talkAnimationSet() + _talkIdle,
@@ -6379,7 +6382,7 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 		Graphics::ManagedSurface tiles;
 		tiles.create(box.width(), box.height(), Graphics::PixelFormat::createFormatCLUT8());
 		for (int y = 0; y < box.height(); y += 29)
-			for (int x = floppyBalloon ? -kFloppyBalloonCrop : 0; x < box.width(); x += 33)
+			for (int x = 0; x < box.width(); x += 33)
 				_panel.drawIcon(tiles, 0x1c, x, y);
 		area.copyRectToSurface(*tiles.surfacePtr(), 0, 0, Common::Rect(0, 0, box.width(), box.height()));
 		tiles.free();
