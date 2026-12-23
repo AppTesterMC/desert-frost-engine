@@ -4147,12 +4147,32 @@ close callback (`seg000:97cf`) has the same branches and follows the same rule.
 `scripts/check_floppy_room_people.py page` replays the Duncan save: the
 second page returns after Chani's talk and the first after Duncan's. Three
 branches rest on the code only: the page kept during a battle, an accepted
-STAY HERE, and a talk closed while no line is showing (`CS:9f1b`). One
-difference is known and not from this rule: a game period that passes while
-a later page shows sends the engine back to the first page (its periodic
-redraw). By its code the original does not draw the room again then, save in
-the cases under "The slots last until the room's people are built again";
-it was not replayed for that.
+STAY HERE, and a talk closed while no line is showing (`CS:9f1b`).
+
+### The page of rows over a period and over a menu
+
+The period handler draws the room again (`CS:3065`, CD `seg000:2db1`), and
+with it the rows from their first page (`31a2`, CD `2efb`), only where
+`ds:4297` (CD `473b`) is set (`CS:1ed3-1f12`, CD `1b90-1bcf`): the arrival,
+the two battle cases and the change of place listed under "The slots last
+until the room's people are built again". The builder of the records has
+three other callers: the room drawing (`3177`), a rally (`a0e0`, CD `9623`),
+the close of a talk that builds the room again (`a319`, CD `9879`), and a
+landing (`43c5`, CD `4171`). The palace plan (CD `18ee`, menu `ds:2012`) and
+the message list (CD `2898`, `ds:1fc2`) are menus pushed over the room's
+rows; closing one (CD `19fc`, `29d4`) draws the picture again and leaves the
+records. MASSIVE ATTACK (CD `7317-7391`) draws no room. WAIT and FIGHT ONE
+DAY do (CD `0fa7 -> 189a -> 2db1`).
+
+The engine drew the room after every period and every closed menu, which set
+the page back to the first. On the DOS releases it now keeps the page unless
+the original starts again, counts an arrival in room 1 of a battle as one,
+and draws the room after FIGHT ONE DAY. `check_floppy_room_people.py
+page-period` holds the second page over a period and over the palace plan and
+fails on the engine as it was; `page-arrival` checks that an arrival still
+brings the first page back. Only the code was read in the original; the
+message list, MASSIVE ATTACK, FIGHT ONE DAY and the battle cases have no
+check. The CD's music menu was not traced and still returns to the first page.
 
 In the fortress replay Chani's answer was "This Harkonnen is really mad.";
 her threat brought `ds:ed` to `0xf4`, `ds:ee` to `0x0082`, `ds:10a7` to

@@ -721,6 +721,8 @@ private:
 	static const bool kNightBattleView = true;
 	uint _roomRowSkip = 0;      ///< the room menu's skip (records), paged by " Others..."
 	bool _keepRowSkip = false;  ///< the next drawRoom keeps the page
+	uint _menuRowSkip = 0;      ///< the page the palace plan or the message list was opened from
+	void restoreRowPage();      ///< DOS: that menu closes: back to its page
 	bool _talkFromRow = false;  ///< set around a room row's startConversation, for openTalk
 	bool _roomPeopleKept = false; ///< DOS: the room shown next keeps its people as built (talk close, CS:a278, CD 97cf)
 	bool _buildAtTalkClose = false; ///< DOS: the original drew the room again under this talk; its close builds the people

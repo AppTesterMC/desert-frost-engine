@@ -246,6 +246,41 @@ CASES = {
         ),
         'summary': "the second page of rows returns after a companion's talk, the first after a talk with someone in the room",
     },
+    # The same save: a period ends and the palace plan opens and closes while
+    # the second page of rows shows. Neither draws the room's records again
+    # in the original (floppy CS:1ed3-1f12; the plan is a menu over the rows),
+    # so the page stays. The game itself was not run for this.
+    'page-period': {
+        'script': 'floppy-room-commands-page-period.script',
+        'sha256': '68c3df04e813a9764c09b2bf8fe8c269fb715f45f4fdd060793e246ba25f38f7',
+        'expected': (
+            'command   Others...',
+            'Harness: 1 periods pass',
+            'command Duncan IDAHO',
+            'Talk command: STOP TALKING',
+            'command   Others...',
+            'Palace plan: open',
+            'Palace plan: closed',
+            'command Duncan IDAHO',
+        ),
+        'count': {'command SEE DUNE MAP': 1},
+        'summary': 'the second page of rows stays over a period and over the palace plan',
+    },
+    # A hired troop arriving while the second page shows: the original draws
+    # the room again (floppy CS:90d5-90f3), from the first page.
+    'page-arrival': {
+        'script': 'floppy-room-commands-page-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'patched_sha256': ARRIVAL_SHA256,
+        'expected': (
+            'command   Others...',
+            'Troops: troop 26 arrives at place 3',
+            'command SEE DUNE MAP',
+        ),
+        'count': {'command SEE DUNE MAP': 2},
+        'summary': 'a troop arriving while the second page shows brings the first page back',
+    },
     # The staged captain save with the captain's own record at Paul's place
     # in room 3, as the original leaves it after building that room (floppy
     # CS:3491-3496; the original's memory there reads 03 2b 80 04). A save

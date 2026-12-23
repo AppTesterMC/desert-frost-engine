@@ -811,12 +811,19 @@ void GameScreen::dissolveSietchExit(uint32 clickTime) {
 }
 
 void GameScreen::passTime(uint slots) {
-	// Floppy CS:90d5-90f3, CD seg000:83d9-83f7: a hired troop arriving in
-	// Paul's place while the room's rows are up and he stands in room 2, or in
-	// room 1 while ds:2b is set (90e4-90f1, CD 83e8-83f5), has the room drawn
-	// again at the end of the period (CS:1eee -> 3065 -> 315a, CD 1ba9 -> 2db1
-	// -> 2eb2), which builds its people. Nothing else a period does to a troop
-	// builds them again, and no arrival does while a talk or the map is up.
+	// Floppy CS:1ed3-1f12, CD seg000:1b90-1bcf: the end of a period draws the
+	// room again only where ds:4297 (CD 473b) is set: a hired troop arrived in
+	// Paul's place while the room's rows were up and he stood in room 2, or in
+	// room 1 while ds:2b is set (CS:90c5-90f3, CD 83c9-83f7), the battle round
+	// him ended (CS:1f55, CD 1c12) or began (CS:2321, CD 2009), or the place
+	// under him changed (CS:7b49, CD 6de1). Only then are the people built
+	// again (CS:1eee -> 3065 -> 315a, CD 1ba9 -> 2db1 -> 2eb2) and the rows
+	// shown from their first page (CS:31a2, CD 2efb). Nothing else a period
+	// does to a troop does either, and no arrival does while a talk or the map
+	// is up.
+	const bool battleWas = _state.b(0x2b) != 0;
+	const uint roomWas = _world.room();
+	bool arrived = false;
 	auto hiredHere = [&](Common::Array<uint> &hired) {
 		Common::Array<uint> ids;
 		_world.troopsAt(_world.currentLocation(), ids);
@@ -827,14 +834,13 @@ void GameScreen::passTime(uint slots) {
 		}
 	};
 	const bool rowsUp = _world.dos() && _mode == kRoom && !_desert && !_sceneActive && !_palacePlan &&
-			_commList < 0 && _world.room() == (_state.b(0x2b) ? 1u : 2u);
+			_commList < 0 && _world.room() == (battleWas ? 1u : 2u);
 	Common::Array<uint> before;
 	if (rowsUp)
 		hiredHere(before);
 	const uint place = _world.currentLocation();
 	const byte type = _world.placeType();
 	_world.advanceTime(slots);
-	bool arrived = false;
 	if (rowsUp) {
 		Common::Array<uint> after;
 		hiredHere(after);
@@ -865,8 +871,14 @@ void GameScreen::passTime(uint slots) {
 	}
 	if (battleCheck())
 		return;
-	if (_mode == kRoom && !_holdRedraw)
-		drawRoom(); // the day counter, and the sky when the hour turned
+	if (_mode == kRoom && !_holdRedraw) {
+		// The engine draws after every period (the day counter, and the sky
+		// when the hour turned); on the DOS releases the page of rows stays
+		// unless the original draws the room again.
+		_keepRowSkip = _world.dos() && !arrived && !turned && battleWas == (_state.b(0x2b) != 0) &&
+				place == _world.currentLocation() && roomWas == _world.room();
+		drawRoom();
+	}
 }
 
 void GameScreen::buildPeopleOnRedraw() {
@@ -1832,6 +1844,17 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 	_system->updateScreen();
 }
 
+void GameScreen::restoreRowPage() {
+	// The palace plan (CD 193e, menu ds:2012) and the message list (CD 2898,
+	// ds:1fc2) are menus pushed over the room's rows. Closing one (CD 19fc;
+	// 29d4) draws the picture again but not the records, so the page of rows
+	// (ds:2599, CD 1f0f) is the one they were opened from.
+	if (_world.dos()) {
+		_roomRowSkip = _menuRowSkip;
+		_keepRowSkip = true;
+	}
+}
+
 void GameScreen::drawCommReceiver(Sprite &console, uint glow, uint panelFrame) {
 	// Floppy DS:14CD. The second side panel mirrors the first.
 	Graphics::Surface *view = _surface.surfacePtr();
@@ -1894,6 +1917,10 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			return;
 		_palacePlan = !_palacePlan;
 		_log.line(_palacePlan ? "Palace plan: open" : "Palace plan: closed");
+		if (_palacePlan)
+			_menuRowSkip = _roomRowSkip;
+		else
+			restoreRowPage();
 		drawRoom();
 		return;
 	}
@@ -1919,6 +1946,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 		case kRowPlanDone:
 			_palacePlan = false;
 			_log.line("Palace plan: closed");
+			restoreRowPage();
 			drawRoom();
 			return;
 		case kRowMixer:
@@ -1971,16 +1999,24 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			if (_nightAttack)
 				_nightAttack->setMassive(false);
 			dumpScreen(_system, "battle-massive");
-			if (!battleCheck())
+			if (!battleCheck()) {
+				// The attack draws no room (CD 7317-7391): the page stays
+				// while the battle goes on.
+				_keepRowSkip = _world.dos() && _state.b(0x2b);
 				drawRoom();
+			}
 			return;
 		case kRowFightDay:
 			// seg000:0fc5: up to 16 periods, until the battle is over.
 			for (uint n = 0; n < 16 && _battle && _mode == kRoom; ++n)
 				passTime(1);
-			// Floppy CS:139d: the room is drawn again, so a troop the battle
-			// took is off the list. A battle that ended built it (battleCheck).
-			if (_battle && rebuildAfterPeriods())
+			// Floppy CS:139d, CD seg000:0fd7: the room is drawn again (CS:136d,
+			// CD 0fa7 -> 189a), from the first page of its rows and with its
+			// people built, so a troop the battle took is off the list. A
+			// battle that ended built them (battleCheck).
+			if (_battle)
+				rebuildAfterPeriods();
+			if (_world.dos() && _mode == kRoom)
 				drawRoom();
 			return;
 		case kRowContinue:
@@ -1994,6 +2030,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			return;
 		case kRowCommNew:
 		case kRowCommSeen:
+			_menuRowSkip = _roomRowSkip;
 			openComm(_rowActions[row] == kRowCommSeen);
 			return;
 		case kRowCommPick: {
@@ -2011,6 +2048,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 		}
 		case kRowCommCancel:
 			_commList = -1;
+			restoreRowPage();
 			drawRoom();
 			return;
 		case kRowWait: {
@@ -5878,9 +5916,10 @@ void GameScreen::update() {
 			passTime(1);
 		if (floppyEndingMenu())
 			return;
-		if (_mode == kRoom)
+		if (_mode == kRoom) {
+			_keepRowSkip = _world.dos(); // passTime has started the rows again where the original does
 			drawRoom();
-		else if (_mode == kMap)
+		} else if (_mode == kMap)
 			drawMapScreen();
 		else if (_mode == kTroop && _troopFromMap)
 			drawTroop();

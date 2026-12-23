@@ -1,0 +1,38 @@
+# The page of room rows across a period of the clock and across the palace
+# plan. From the save of the retained original capture smugglers/duncan-argue
+# (a patched original save): a period ends while the second page shows, and
+# nothing in it has the original draw the room again (floppy CS:1ed3-1f12),
+# so the page stays. The plan is a menu over the rows, so Done returns to the
+# same page. Fast capture, not original real-time pacing.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150                # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150                # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150                # the list opens
+click left 160 163      # row 1: Log 1
+wait 150                # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150                # the map draws
+click left 160 163      # row 1: EXIT MAPS: the COMM room
+wait 150                # the room draws
+click left 160 195      # row 5: Others...: Duncan, Stilgar and Chani
+wait 150                # the second page draws
+periods 1               # a period of the clock ends
+wait 300                # its events have run
+checkpoint pp-01-period
+click left 160 163      # row 1 of the second page: Duncan IDAHO
+wait 150                # his line shows
+click left 160 179      # row 3: STOP TALKING
+wait 150                # the room is on its first page (he stands in it)
+click left 160 195      # row 5: Others...
+wait 150                # the second page
+click left 274 177      # the red dot: the palace plan
+wait 150                # the plan shows
+checkpoint pp-02-plan
+click left 160 163      # row 1: Done
+wait 150                # the second page is back
+click left 160 163      # row 1 of that page: Duncan IDAHO again
+wait 150                # his line shows
+quit
