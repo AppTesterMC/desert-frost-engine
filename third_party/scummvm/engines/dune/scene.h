@@ -705,6 +705,8 @@ private:
 	static const bool kNightBattleView = true;
 	uint _roomRowSkip = 0;      ///< the room menu's skip (records), paged by " Others..."
 	bool _keepRowSkip = false;  ///< the next drawRoom keeps the page
+	bool _talkRowSkipKept = false; ///< DOS floppy: the talk was opened from a room row; its page returns
+	uint _talkRowSkip = 0;      ///< the page that talk was opened from
 	/** The night battle (CD 0acd / floppy 0c51, drawn for every room while ds:2b is set, CD 2dd3). */
 	NightAttack *_nightAttack = nullptr;
 	class Sound *_attackSound = nullptr; ///< SN3 (CD) / SD3 (floppy): the night battle (CD 0b1c)

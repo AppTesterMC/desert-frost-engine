@@ -88,10 +88,17 @@ CASES = {
             'Talk command: " OVERPOWER THE PRISONER "',
             'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
             "I can't overpower him alone. I need help.",
+            'command CHANI',
+            'This Harkonnen is really mad.',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+            'command Harkonnen Captain',
+            'Aaarrg!',
         ),
         # Row 2 of each companion's menu must be the threat, never her own verb.
-        'unexpected': ('Talk command: " STAY HERE "',),
-        'summary': 'a companion threatens the captain, who keeps his own verb',
+        'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
+        'summary': 'each companion threatens the captain once from her page of rows; two overpower him',
     },
 }
 

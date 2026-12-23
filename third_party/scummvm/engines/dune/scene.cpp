@@ -1802,6 +1802,10 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			openMap(MapScreen::kFlat, false);
 			return;
 		case kRowTalk:
+			// The floppy returns from this talk to the page of rows it was
+			// opened from (replayed: the companions' page in a held fort).
+			_talkRowSkipKept = _world.dosFloppy();
+			_talkRowSkip = _roomRowSkip;
 			startConversation((uint)_rowArguments[row]);
 			return;
 		case kRowMirror:
@@ -5511,6 +5515,11 @@ void GameScreen::endConversation() {
 	_state.setW(GameState::kPersonsTalkingTo, 0);
 	_mode = kRoom;
 	_log.line("Conversation: over");
+	if (_talkRowSkipKept) {
+		_talkRowSkipKept = false;
+		_roomRowSkip = _talkRowSkip;
+		_keepRowSkip = true;
+	}
 	if (_illnessNamesStaged) {
 		_illnessNamesStaged = false;
 		if (!_desert) {
