@@ -4071,13 +4071,19 @@ The DOS CD does the same, because `3af9` returns at `3b21` for a speaker
 without a marker before it draws anything (read, floppy and CD compared
 instruction by instruction). No CD capture shows a follower talking; the
 pictures of the CD's day one and flight that have a talk are unchanged by
-this. `check_cd_follower_talk.py` walks to Gurney at Carthag-Tuek and checks
+this. `check_cd_follower_talk.py follower-talk` walks to Gurney at Carthag-Tuek and checks
 that the Fremen chief stays beside him. The CD's scripted speeches keep the
 empty room, and the Amiga and the Sega CD are unchanged.
 
-One difference remains: the original leaves the parked ornithopters out of a
-zoomed room (`3cb9`), which the engine does not; no capture of a talk that
-shows this was compared.
+The empty room that is zoomed has no parked ornithopters either: `3d97` sets
+bit 7 of `ds:42fb` before the room is drawn again, and `3cb9` skips them while
+bit 7 or bit 0 is set (CD `3b28`, `3a4a`, `ds:47a4`; read, both). It can be
+seen. A companion told to stay at the front of a sietch takes a place in the
+room, and in the engine's walk from a new CD game Gurney's window there
+(anchor 77,95) holds the craft's nose, which showed at the right edge of the
+zoomed view. The DOS releases now leave the parked ornithopters out of that
+picture (`check_cd_follower_talk.py front-zoom`, run on the CD only). No
+capture of the original shows such a talk, so the pixels were not compared.
 
 ### A follower's portrait stays after the talk
 

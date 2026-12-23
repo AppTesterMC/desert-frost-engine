@@ -1368,8 +1368,12 @@ void GameScreen::composeView(bool includeOccupants) {
 		ok = Room(roomData).draw(salRoom, sheet, *_surface.surfacePtr(),
 				includeOccupants && !_panel.characterSheet().empty() ? &characters : nullptr, &markerSprites);
 		// draw_ornis_loop (seg000:3a32): the ornithopters parked on the pad
-		// of the place's first room, in the room's own colours.
-		if (ok && _room == 1 && _orniFrame != 0xff)
+		// of the place's first room, in the room's own colours. The DOS
+		// releases leave them out of the empty room they zoom for a talk
+		// (floppy 3d97 sets ds:42fb bit 7 first, 3cb9 then skips them; CD
+		// 3b28, 3a4a).
+		const bool zoomSource = !includeOccupants && _mode == kTalk && _world.dos();
+		if (ok && _room == 1 && _orniFrame != 0xff && !zoomSource)
 			drawParkedOrnis(*_surface.surfacePtr(), 0);
 		if (ok && _sceneKiss)
 			drawKiss();

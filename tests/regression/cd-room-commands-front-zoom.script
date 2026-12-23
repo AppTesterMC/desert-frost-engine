@@ -1,0 +1,57 @@
+# DOS CD, from a new game: Gurney joins Paul at Carthag-Tuek, goes out to the
+# front of the sietch, stays there and is spoken to again, so that the view is
+# zoomed beside the parked ornithopter. The first part is the walk of
+# cd-room-commands-follower-talk.script.
+wait 8000
+key ESC
+wait 6000
+key ESC
+wait 6000
+click left 160 179      # DUKE LETO ATREIDES
+wait 2000
+click left 160 163      # " TALK TO ME "
+wait 2000
+click left 160 163      # " TALK TO ME "
+wait 2000
+click left 160 80
+wait 2000
+click left 275 189      # to Jessica
+wait 2500
+click left 160 179      # JESSICA
+wait 2500
+click left 160 80
+wait 2500
+click left 275 189
+wait 2500
+click left 275 189
+wait 2500
+click left 275 189
+wait 3000
+click left 160 171      # TAKE AN ORNITHOPTER
+wait 3000
+click left 181 102      # Carthag-Tuek
+wait 8000               # the harness lands at once
+click left 275 164      # into the sietch
+wait 4000
+click left 160 179      # Gurney HALLECK
+wait 2500
+click left 160 171      # " COME WITH ME "
+wait 2500
+click left 160 80
+wait 2500
+checkpoint room
+click left 275 189      # out to the front
+wait 4000
+click left 160 187      # Gurney HALLECK, a follower
+wait 2500
+click left 160 171      # " STAY HERE "
+wait 2500
+click left 160 80
+wait 2500
+click left 160 80
+wait 2500
+checkpoint stayed
+click left 160 187      # Gurney HALLECK, who now has a place in the room
+wait 2500
+checkpoint zoomed
+quit
