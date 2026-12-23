@@ -564,6 +564,44 @@ layout routine (`sub_18B11`) is only partly read; harness and dump runs
 draw the rest pose so frames stay deterministic; the intro line is said
 once per character because it is not repeatable in the data.
 
+### The words in a floppy balloon
+
+- **The line layout** (floppy `CS:99d3`, CD `8e16`, the same code). Each
+  word takes its width and a 6-pixel gap; a line's leftover is shared among
+  its gaps (advance and remainder). A carriage return ends a line: floppy
+  `99f6` commits it, then `99f9-99fe` sets its gap to 6 with remainder 0.
+  The end of the page (`9a31`) does the same for the last line (`9a38`,
+  `9a3d`). The CD does this at `8e39-8e41` and `8e74-8e80`. Only then does
+  the test run (`99ad` on the floppy, `8df0` on the CD): a line with words
+  and an advance of 0x1e or more clears the justify bit, and no line is
+  justified. The last line and the carriage-return lines therefore never
+  switch justification off for the page.
+- **Evidence.** The captain's greeting (the floppy capture cp-10-greeting,
+  `scripts/check_floppy_balloon_text.py short-last-line`): the original's
+  first two lines end at x 262 and the last at 136; before the fix the engine
+  ended the first two at 247. The original's own routine (`99d3`, `99ad`,
+  run by itself in the emulator at the three balloon widths) keeps the
+  plain phrases of English, French and German justified in 3306 of 3308
+  page and width states. The two states that differ are the page
+  PHRASE11 phrase 14 (its original layout has an empty line, zero words,
+  after the first line; the original's memory dump of that page,
+  c13-06-jcome.ds.bin, shows the same) and PHRASE22 phrase 221. The engine
+  has no empty lines here; the cause is not established.
+- **Built.** `layoutSubtitleLines` takes `dosRules`: the DOS floppy balloons
+  and the DOS CD strip apply the rule above before the test. The Sega CD
+  keeps the old order (not checked). `drawTalk` gives the CD strip the page
+  itself, so its carriage returns end lines as they do in the original; the
+  Sega CD still gets the joined lines. The four pictures that change in
+  `dune_regress.py verify` (floppy-leto-1, floppy-leto-3, the CD's
+  scene-jessica and stillsuit-chief-2) have their first lines justified
+  again; no other picture changes.
+- **Not established.** The floppy capture sp-01-leto-done.png shows the
+  greeting "I'm the Duke Leto Atreides, your father." unjustified, while the
+  original's routine gives a justified first line at 136, 144 and 152 pixels.
+  This is not reconciled. The Amiga is not touched (it lays out without this
+  function). The CD's justification is read from its code and has no CD
+  capture of a short last line here.
+
 ## The story systems
 
 `story.cpp` (World) and `story_scene.cpp` (GameScreen) carry the Emperor's
@@ -1923,8 +1961,11 @@ Queue items F1b and F1d.
   from the 288-pixel budget. When the next word wraps, 8e5d restores the
   last word's unused trailing gap before commit_line distributes the space
   among the gaps between words.
-  The last line keeps 6-pixel gaps, and nothing is justified when any line
-  would need gaps of 0x1e or more (8df0). The dream uses the same strip.
+  The last line and each line ended by a carriage return take 6-pixel gaps
+  first (8e39-8e41, 8e74-8e80), and then nothing is justified when any line
+  would still need gaps of 0x1e or more (8df0). The dream uses the same strip.
+  The Sega CD keeps the old order and is not checked (see "The words in a
+  floppy balloon").
 - **" WHAT ? "** (F1d): the CD's menu_NPC_actions (setup_npc_dialogue_menu
   90bd-9118) is " TALK TO ME ", the speaker's verb, " WHAT ? " (the last line
   again, 9ed5) and STOP TALKING. The floppy's COMMAND1 has no " WHAT ? ".

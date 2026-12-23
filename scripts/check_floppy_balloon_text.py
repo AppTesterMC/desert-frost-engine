@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Check the text of the DOS floppy's talk balloons against the original.
+
+Each case loads a hash-checked floppy save supplied by the user, walks to the
+talk with ordinary clicks in the fast-capture harness and reads the text of
+one balloon in the frame. A text row is (first y, last y, left x, right x) of
+the balloon's ink in the window; the rows must equal the rows of the original's
+capture of the same page, which were measured the same way.
+
+short-last-line (FINDINGS "The words in a floppy balloon", RP-10): the
+captain's greeting keeps its justified lines; only its last line is short.
+
+This does not establish real-time pacing. The saves are not in the
+repository: --saves names the folder that holds the save for the case, and its
+SHA-256 is checked first.
+"""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from PIL import Image
+
+import check_floppy_room_people as room_checks
+import dune_save_patch
+
+# DUNE21S1.SAV, the fortress save the captain's case stages (see
+# check_floppy_room_people.py). Its captain greets Paul in room 3.
+# The original's balloon for the greeting: 44-52, 54-62 and 66-72 are its
+# rows; each row's right-most ink is 262, 262 and 136 (the first two are
+# justified to 262, the last line is short). The engine before the fix
+# (RP-10) gave 247 for the first two rows.
+CAPTAIN_ROWS = ((44, 52, 120, 262), (54, 62, 120, 262), (66, 72, 120, 136))
+CASES = {
+    'short-last-line': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': room_checks.FORT,
+        'patch': room_checks.CAPTAIN_PATCH,
+        'patched_sha256': room_checks.CAPTAIN_SHA256,
+        'script': 'floppy-room-commands-captain.script',
+        'frame': 'cp-10-greeting',
+        'ink': (40, 20, 0),
+        'window': (118, 296, 8, 104),
+        'rows': CAPTAIN_ROWS,
+        'summary': "the captain's greeting keeps its justified lines; only the last line is short",
+    },
+}
+
+
+def ink_rows(path, ink, left, right, top, bottom):
+    """The text rows in a window: (first y, last y, left x, right x) of the ink in each run of rows."""
+    pixels = Image.open(path).convert('RGB').load()
+    found, start = [], None
+    for y in range(top, bottom + 1):
+        xs = [x for x in range(left, right + 1) if pixels[x, y] == ink]
+        if xs and start is None:
+            start, x_low, x_high = y, min(xs), max(xs)
+        elif xs:
+            x_low, x_high = min(x_low, min(xs)), max(x_high, max(xs))
+        elif start is not None:
+            found.append((start, y - 1, x_low, x_high))
+            start = None
+    if start is not None:
+        found.append((start, bottom, x_low, x_high))
+    return tuple(found)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('case', choices=sorted(CASES))
+    parser.add_argument('--engine', type=Path, required=True)
+    parser.add_argument('--game-data', type=Path, required=True)
+    parser.add_argument('--saves', type=Path, required=True, help='folder holding the case\'s save (see the case)')
+    parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
+    args = parser.parse_args()
+    case = CASES[args.case]
+    root = Path(__file__).resolve().parents[1]
+    engine, data = args.engine.resolve(strict=True), args.game_data.resolve(strict=True)
+    saves = args.saves.resolve(strict=True)
+    seed = saves / case['save']
+    if not seed.is_file():
+        parser.error(f'saves needs {case["save"]}')
+    if hashlib.sha256(seed.read_bytes()).hexdigest() != case['sha256']:
+        parser.error(f'{case["save"]} does not match the retained original save for this case')
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    (out / 'saves').mkdir()
+    (out / 'frames').mkdir()
+    copied = out / 'saves' / case['save']
+    shutil.copyfile(seed, copied)
+    if case['patch']:
+        packed = copied.read_bytes()
+        body = dune_save_patch.unpack(packed)
+        base = len(body) - 4718
+        for offset, values in case['patch']:
+            body[base + offset:base + offset + len(values)] = bytes(values)
+        copied.write_bytes(dune_save_patch.pack(body, packed))
+        if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
+            parser.error('the staged save differs from the one replayed in the original')
+    script = root / 'tests/regression' / case['script']
+    config = out / 'game.ini'
+    config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\n'
+                      'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
+                      'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
+                      'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
+                      'dune_input=' + str(script) + '\n')
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
+    log_path = out / 'saves' / 'dune-ios.log'
+    # A headless start sometimes fails before the game is picked while other
+    # ScummVM processes are starting; such a run leaves no engine log.
+    for attempt in range(5):
+        with (out / 'stdout.log').open('w') as stream:
+            result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
+                                     '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
+                                    cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+        if result.returncode == 0 or log_path.is_file():
+            break
+    frame = out / 'frames' / (case['frame'] + '.png')
+    if not frame.is_file():
+        print(f'FAIL {args.case}: engine exit {result.returncode}; no frame {case["frame"]}; artifacts: {out}',
+              file=sys.stderr)
+        return 1
+    left, right, top, bottom = case['window']
+    rows = ink_rows(frame, case['ink'], left, right, top, bottom)
+    if result.returncode or rows != case['rows']:
+        print(f'FAIL {args.case}: engine exit {result.returncode}; rows {rows} not the original\'s {case["rows"]}; '
+              f'artifacts: {out}', file=sys.stderr)
+        return 1
+    print(f'PASS {args.case}: {case["summary"]} ({len(rows)} rows); artifacts: {out}')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

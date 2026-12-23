@@ -5208,7 +5208,8 @@ struct SubtitleLine {
 	int advance, pad;
 };
 
-static void layoutSubtitleLines(const Panel &panel, const Common::String &text, int budget, Common::Array<SubtitleLine> &lines) {
+static void layoutSubtitleLines(const Panel &panel, const Common::String &text, int budget, bool dosRules,
+		Common::Array<SubtitleLine> &lines) {
 	Common::Array<Common::String> words;
 	auto commit = [&](int remaining) {
 		SubtitleLine l;
@@ -5219,6 +5220,13 @@ static void layoutSubtitleLines(const Panel &panel, const Common::String &text, 
 		l.pad = n > 1 ? leftover % (n - 1) : 0;
 		lines.push_back(l);
 		words.clear();
+	};
+	// DOS: the last line and a line ended by a carriage return take plain gaps
+	// before the 0x1e test (floppy 9a38 and 99f9, test 99ad; CD 8e7b and 8e3c,
+	// test 8df0). Other releases are not checked and keep the old order.
+	auto plainGaps = [&]() {
+		lines.back().advance = 6;
+		lines.back().pad = 0;
 	};
 	int remaining = budget;
 	Common::String word;
@@ -5251,17 +5259,21 @@ static void layoutSubtitleLines(const Panel &panel, const Common::String &text, 
 		}
 		if (c == '\r' && !words.empty()) {
 			commit(remaining);
+			if (dosRules)
+				plainGaps();
 			remaining = budget;
 		}
 	}
 	if (!words.empty())
 		commit(remaining);
+	if (dosRules && !lines.empty())
+		plainGaps();
 	bool justify = true;
 	for (uint i = 0; i < lines.size(); ++i)
 		if (lines[i].advance >= 0x1e)
 			justify = false;
 	for (uint i = 0; i < lines.size(); ++i) {
-		if (!justify || i + 1 == lines.size()) {
+		if (!justify || (!dosRules && i + 1 == lines.size())) {
 			lines[i].advance = 6;
 			lines[i].pad = 0;
 		}
@@ -5292,7 +5304,7 @@ void GameScreen::layoutTalkPage() {
 			// Preserve its random call while retaining the dream's existing box.
 			for (uint i = 0; i + 1 < ARRAYSIZE(kBalloons); ++i) {
 				Common::Array<SubtitleLine> nativeLines;
-				layoutSubtitleLines(_panel, _talkLastPage, kBalloons[i].width - 40 - 16, nativeLines);
+				layoutSubtitleLines(_panel, _talkLastPage, kBalloons[i].width - 40 - 16, true, nativeLines);
 				if ((int)nativeLines.size() * 10 + 32 < kBalloons[i].height) {
 					_world.floppyDisplayRandom(1);
 					break;
@@ -5323,7 +5335,7 @@ void GameScreen::layoutTalkPage() {
 		if (native) {
 			Common::Array<SubtitleLine> lines;
 			// DOS measures the logical descriptor width before clipping its padding at the screen edge.
-			layoutSubtitleLines(_panel, _talkLastPage, box.width - 40 - 16, lines);
+			layoutSubtitleLines(_panel, _talkLastPage, box.width - 40 - 16, true, lines);
 			_talkGaps.clear();
 			for (uint j = 0; j < lines.size(); ++j) {
 				Common::String line;
@@ -5998,10 +6010,16 @@ void GameScreen::drawTalk() {
 				_talkSheet->drawFrame(0, _surface.surfacePtr(), 0, 0);
 		}
 		if (usesDialogueStrip()) {
+			// The DOS CD lays out the page itself: a carriage return ends a line
+			// (8e39). The Sega CD keeps the lines joined, as before.
 			Common::String text;
-			for (uint i = 0; i < _talkLines.size(); ++i)
-				text += (i ? " " : "") + _talkLines[i];
-			drawDreamSubtitle(text);
+			if (_world.segaCd()) {
+				for (uint i = 0; i < _talkLines.size(); ++i)
+					text += (i ? " " : "") + _talkLines[i];
+			} else if (!_talkLines.empty()) {
+				text = _talkLastPage;
+			}
+			drawDreamSubtitle(text, !_world.segaCd());
 			const int place = _visionDream ? _dreamPlace : _insetPlace;
 			if (place >= 0)
 				drawPlaceInset((uint)place);
@@ -6092,7 +6110,7 @@ void GameScreen::applyDreamPalette(uint32 now, bool force) {
 		_system->updateScreen();
 }
 
-void GameScreen::drawDreamSubtitle(const Common::String &text) {
+void GameScreen::drawDreamSubtitle(const Common::String &text, bool dosRules) {
 	// voice_subtitle_mode 0 (subtitle_setup_layout, CD 8d62): the strip
 	// ds:223c, 320 wide with 16-pixel side pads, justified (flags 1), the
 	// 9-row font in colour 15 with a one-pixel outline, placed
@@ -6100,14 +6118,16 @@ void GameScreen::drawDreamSubtitle(const Common::String &text) {
 	// layout_subtitle_lines (8e16): each word takes its width and a 6-pixel
 	// gap from the 288-pixel budget; a line's leftover spreads over its gaps
 	// (commit_line: leftover / gaps + 6, the remainder one pixel each from
-	// the first gap), the last line keeps plain 6-pixel gaps, and no line is
-	// justified when any would need gaps of 0x1e or more (8df0).
+	// the first gap). On the DOS CD (dosRules) the last line and a line ended
+	// by a carriage return keep plain 6-pixel gaps before the test, and no
+	// line is justified when any would need gaps of 0x1e or more (8df0); the
+	// Sega CD keeps its old order.
 	// The original's colours 15 (63,63,63) and 8 (14,10,12) are taken by
 	// their nearest match in the palette on screen. The engine's text
 	// origin sits one pixel left of the original's pen (captures/cd-dream,
 	// cd-speedrun-day1 sp-20: the ink from x 16).
 	Common::Array<SubtitleLine> lines;
-	layoutSubtitleLines(_panel, text, 320 - 16 - 16, lines);
+	layoutSubtitleLines(_panel, text, 320 - 16 - 16, dosRules, lines);
 
 	// The speaking portrait outlines the glyphs with its palette entry 240.
 	// The vision uses its own palette and outline colour.

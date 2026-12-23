@@ -583,7 +583,7 @@ private:
 	uint _dreamStep = 0xffff;
 	void endDream();
 	void applyDreamPalette(uint32 now, bool force);
-	void drawDreamSubtitle(const Common::String &text);
+	void drawDreamSubtitle(const Common::String &text, bool dosRules);
 	void drawPlaceInset(uint place);
 	bool _ending = false;           ///< an ending text is up
 	Common::String _endingText = "As Paul Atreides failed"; ///< the ending's COMMAND, found by its start
