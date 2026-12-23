@@ -41,11 +41,31 @@ releases.
 | Each speaker's threat counts once | Memory of the captain replay: `ds:ee` still `0x0002` after Jessica's talk closed; code `CS:a054`, `a2c5`. The second request was not replayed | `captain-twice` |
 | The menu's verb is chosen when the talk opens | Picture of the captain replay after the second helper's success; code `CS:9bb6` called from `9ee7` and `a10c` only. The second click was not replayed | `captain-twice` |
 | The place staged before a period's events is staged again after them | Captain replay in which the clock stepped during his talk: pictures and memory (`ds:11db` unchanged, name word 9 `0xd4` then `0xd1`); code floppy `CS:1eaf`, `1ec8`; CD `seg000:1b6c`, `1b85` (read only) | `captain-period` |
-| A threat's answer and a refused recruitment leave the speaker's topic | Code reading only: `CS:a078`, `a0b7`; neither writes the topic cursor `ds:4311` | `captain-fremen` (the refusal has no check) |
+| A threat's answer and a refused recruitment leave the speaker's topic | Three replays, the first two from staged saves: the topic cursor `ds:4311` is the same before and after the Fremen's threat (`0xdd0b`), a refused RALLY ME (`0xdd0b`) and a refused WORK FOR ME (`0xdcef`), and the talk goes on from there; code `CS:a078`, `a0b7` | `captain-fremen` (the refusal has no check) |
 | The campaign bot finds a captain from the battle room and follows the room's Fremen and chiefs | None needed: harness code. Read, not run; no regression campaign meets a captain | None |
 
 Each engine check fails on the earlier state of the changes and passes after
 the correction. `village` also passes on the engine as it was before DES-250.
+
+## The original's routine on states of the engine
+
+A temporary build of this branch saved its state each time it listed the rows
+of a room, over the regression checks that visit rooms, the cases above and
+campaign seeds 1 to 6 on both DOS releases. `CS:3334` was then run on each floppy state, and the
+people it lists were compared with the rows of the engine. The state-saving
+build is not part of the branch.
+
+- Of 6,859 distinct floppy states with a room menu, 6,857 agree, in the rows
+  and in their order.
+- The other two are no differences in the rule. In one the COMM message list
+  was open, whose rows are senders. In the other the option
+  `dune_fix_leto_loop` was on, which removes Leto on purpose.
+- The engine leaves the records of travelling companions behind. In 6,764 of
+  the states they were first moved to Paul and marked as travelling, as the
+  original keeps them.
+
+The states come from the engine. This tests which people a state lists, not
+whether play in the original would reach that state.
 
 ## Reproduce
 
@@ -73,7 +93,11 @@ and the code segment
 ## Not established
 
 - The DOS CD has the same classifier (`seg000:316e`), chief labels and threat
-  code, and was not changed or run for any of this except the time step.
+  code. Nothing of it was changed except the time step. Its builder
+  (`seg000:3090`), run in the same way on 5,782 CD states of the engine, lists
+  other people in 165 of them: in battles, in fortresses, at the Harkonnen
+  palace and in sietches with more than four chiefs. One of the 165 is the
+  Leto option again.
 - A natural beaten captain, a sietch or palace holding troops under the
   classifier, and nine hired troops brought into one room by play.
 - Troops that arrive or leave while Paul stays in a room: the original keeps

@@ -3676,9 +3676,11 @@ as with COME WITH ME. The engine had closed the conversation on that click
 unless it had begun as a room greeting; it now keeps the interrupted topic
 for an accepted recruitment. `scripts/check_floppy_room_people.py
 held-fort-rally` replays the sequence. A refusal only returns (`CS:a0b7`)
-and leaves the cursor alike, so the engine keeps the topic after it too;
-a refused recruitment and an ordinary sietch were not replayed in the
-original for this.
+and leaves the cursor alike, so the engine keeps the topic after it too.
+Two replays of the original show it: a refused RALLY ME in the same room
+(`ds:4311` stays `0xdd0b`, then the next line follows), and at Tuono-Tabr in
+phase 3 a refused WORK FOR ME (`0xdcef`), after which the interrupted line
+starts again from its first balloon.
 
 ### The captain's threat is a companion's verb
 
