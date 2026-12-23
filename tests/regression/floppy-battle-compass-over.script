@@ -1,0 +1,23 @@
+# The same battle save, after the battle is over (one period of the clock
+# ends it: nothing is left to fight, see scripts/check_floppy_battle_compass.py).
+# The compass is drawn again and its up arrow walks Paul into room 2.
+wait 150               # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # row 4: LOAD GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the battle save)
+wait 150
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS
+wait 300               # room 1 draws in the night of the battle
+periods 1               # one period ends the battle
+wait 300
+checkpoint bo-01-over
+click left 274 167      # the up arrow: Paul walks to room 2
+wait 300
+checkpoint bo-02-walked
+quit

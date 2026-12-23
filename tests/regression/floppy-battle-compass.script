@@ -1,0 +1,44 @@
+# The held Arrakeen-Timin fortress save with ds:2b set (a battle with nothing
+# to fight, see scripts/check_floppy_battle_compass.py): Paul stands in room
+# 1 in the night of the battle. The original's compass is blank then (floppy
+# 329f -> 32be, handlers at ds:23b0, all RET), so the four arrows, the arrow
+# keys and the view's taps move nothing.
+wait 150               # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the battle save)
+wait 150               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to the room
+wait 300               # room 1 draws in the night of the battle
+checkpoint bc-01-front
+click left 274 167      # the up arrow: nothing
+wait 200
+click left 289 177      # the right arrow: nothing
+wait 200
+click left 274 186      # the down arrow: nothing
+wait 200
+click left 260 177      # the left arrow: nothing
+wait 200
+key UP                  # the arrow keys: nothing
+wait 200
+key RIGHT
+wait 200
+key DOWN
+wait 200
+key LEFT
+wait 200
+checkpoint bc-02-keys
+click left 160 80       # a tap in the middle of the view: nothing
+wait 200
+click left 20 80        # a tap at the left side of the view: nothing
+wait 200
+click left 300 80       # a tap at the right side of the view: nothing
+wait 200
+checkpoint bc-03-taps
+quit

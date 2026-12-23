@@ -1,0 +1,30 @@
+# The same battle save. Jessica talks during the battle; the compass is blank
+# in a talk too (floppy 329f -> 32be), and its arrows take no click: the talk
+# goes on and Paul stays in room 1.
+wait 150               # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # row 4: LOAD GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the battle save)
+wait 150
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS
+wait 300               # room 1 draws in the night of the battle
+click left 160 195      # row 5: Others...: the companions
+wait 150
+click left 160 163      # row 1: JESSICA: talk
+wait 150               # her line shows
+checkpoint bt-01-talk
+click left 258 177      # the left arrow during her talk: nothing
+wait 150
+click left 274 167      # the up arrow during her talk: nothing
+wait 150
+checkpoint bt-02-talk-arrows
+click left 160 80       # the view: her talk goes on (a page)
+wait 150
+checkpoint bt-03-talk-page
+quit

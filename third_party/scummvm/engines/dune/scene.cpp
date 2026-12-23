@@ -1593,6 +1593,12 @@ void GameScreen::roomNav(bool exits[4], bool &canLeave) {
 	canLeave = false;
 	for (uint d = 0; d < 4; ++d)
 		exits[d] = false;
+	// In a battle (ds:2b) the compass box is blank, talks included (floppy
+	// 329f -> 32be, CD 2ffb -> 301a): no exit is lit.
+	if (kNightBattleView && _battle && !_desert) {
+		_panel.setNavMode(Panel::kNavBlank);
+		return;
+	}
 	const RoomRecord *record = currentRoom();
 	if (_desert || _world.placeType() == Location::kVillageMin) {
 		for (uint d = 0; d < 4; ++d)
@@ -2032,6 +2038,14 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 	}
 	if (action == Panel::kActionBook) {
 		openBook();
+		return;
+	}
+	if (kNightBattleView && _battle && action >= Panel::kActionUp && action <= Panel::kActionLeft) {
+		// The compass is blank in a battle: its five elements do nothing
+		// (floppy handlers at ds:23b0, all bare RET at 133d; CD ds:1d1e,
+		// RET at seg000:0f66). Arrows, arrow keys and taps on the view do
+		// not move Paul until the battle is over.
+		_log.line("Battle: the compass does nothing");
 		return;
 	}
 
@@ -7101,6 +7115,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		int row = -1, arrow = -1;
 		const Panel::Action action = event.type == Common::EVENT_LBUTTONDOWN ?
 				_panel.hitTest(event.mouse.x, event.mouse.y, row, arrow) : Panel::kActionNone;
+		if (kNightBattleView && _battle && action >= Panel::kActionUp && action <= Panel::kActionLeft &&
+				event.mouse.y >= 152) {
+			// A battle's blank compass (see panelAction): the talk goes on.
+			// (A tap on the view, y < 152, is a page: it is not a compass click.)
+			_log.line("Battle: the compass does nothing (the talk goes on)");
+			return false;
+		}
 		if (action >= Panel::kActionUp && action <= Panel::kActionLeft && event.mouse.y >= 152 &&
 				!_talkBargain && _talkKind == kTalkNormal && !_visionDream) {
 			// A compass arrow ends the talk and walks on, even while a line
