@@ -1224,9 +1224,10 @@ void GameScreen::composeView(bool includeOccupants) {
 		// places them (sub_13D83 / sub_13DF4 / sub_13D2F): each person, in
 		// ascending group order, takes slot (group + ds:0xC5) mod markers or
 		// else the first free slot; the markers then read the slots from the
-		// last one down. PERS frame 2 x group; groups from 15 on (the troop
-		// chiefs) are all drawn as 15. ds:0xC5 is 0 at the start and a new
-		// random byte after each landing (World::rollRoomRotation).
+		// last one down. PERS frames 2 x group and the next (Room::draw);
+		// groups from 15 on (the troop chiefs) are all drawn as 15. ds:0xC5
+		// is 0 at the start and a new random byte after each landing
+		// (World::rollRoomRotation).
 		Common::Array<uint16> markerSprites;
 		{
 			Common::Array<byte> people;

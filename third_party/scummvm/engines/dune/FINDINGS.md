@@ -208,8 +208,9 @@ records with 0xFF as location are elsewhere. `sub_13D83` then fills a buffer
 of as many slots as the room has markers (its first byte): each person, in
 ascending group order, goes to slot `(group + (ds:0xC5 & 15)) mod markers`, or
 to the first free slot; `_sub_13B59_draw_SAL` hands the slots to the markers
-from the last one down, and `sub_13D2F` draws PERS frame 2 x group (groups
-from 15 on as 15). ds:0xC5 (CD `byte_1F575`) is 0 at the start, so Duke Leto
+from the last one down, and `sub_13D2F` draws PERS frames 2 x group and the
+next one (groups from 15 on as 15; see "Both frames of a standing person"
+below). ds:0xC5 (CD `byte_1F575`) is 0 at the start, so Duke Leto
 (group 0) lands on the throne room's last marker, which the recording
 confirms. The end of every landing draws a new one: CD `loc_14FB0` in
 `sub_14F0C` stores `rand`'s al (`sub_1E3CC`, floppy seg000:e3cc) there, so
@@ -220,6 +221,26 @@ Carthag-Timin and 217 back at the palace; walking into the desert keeps it.
 Before 2026-09-28 the engine read ds:0xC7, which is always 0.
 `World::rollRoomRotation` draws it after both landing paths, and
 `scripts/check_room_rotation.sh` checks each room's layout against the rule.
+
+**Both frames of a standing person** (2026-12-23). Figure n is PERS frames 2n
+and 2n + 1: the second is drawn right after the first at the same position,
+with the same flip, scale and palette offset (floppy `CS:3fd8-3fe0`, CD
+`3d74-3d7c`, Amiga `0x56a0-0x56ae`). Most second frames are empty 4x3 stubs.
+On the DOS sheets frame 33 holds the head and hands of figure 16, the third
+Fremen (a troop whose id modulo 3 is 2, hired or not), and on the floppy
+sheet frame 21 the face and hands of figure 10. The Amiga sheet has pixels in
+frames 1, 5, 7, 9, 25 and 33; frame 33 completes figure 16. The engine drew
+only frame 2n, so that Fremen stood without head and hands. It now draws both
+on those three releases; a tap on a person still measures frame 2n. Three
+original captures equal the engine's view afterwards and lack these pixels in
+the engine before: the floppy's day-2 room (129 pixels;
+`day-route-v2/ch02/c2-t5-room`, the case `standing-figure` of
+`scripts/check_floppy_people_drawing.py`), the CD's `sp-10-harg-inside` (129;
+reached with `dune_rng_seed=18`, which draws the capture's room rotation) and
+the Amiga's throne room, where Duke Leto's frame 1 adds his red collar (11;
+`amiga-explore/explore-01-throne-room`, compared to within the captures'
+colour rounding). The Sega CD engine draws its rooms by other code, which
+this does not touch.
 A compass arrow during a talk ends it and walks on, even while a line is up
 (Spice86, captures/harg-probe: Carthag-Harg's chief says "My troop is settled
 in Carthag-Harg, awaiting your orders.", then the down arrow shows the
@@ -403,8 +424,9 @@ the way:
   9 rows + the same 128 glyphs as a 7-row small set at 1408 (widths capped
   at 6). The panel uses the small set.
 - Room markers index PERS.HSQ frames: Leto 0, Jessica 2, Thufir 4, Duncan 6,
-  Gurney 8, Stilgar 10, Liet 12, Chani 14, Harah 16 (odd frames are their
-  tiny map markers). The throne room's Leto stands at marker 8.
+  Gurney 8, Stilgar 10, Liet 12, Chani 14, Harah 16 (each odd frame is the
+  second part of the figure before it, see "Both frames of a standing person").
+  The throne room's Leto stands at marker 8.
 - `DUNES.HSQ` and `DUNES2.HSQ` carry no palette: the desert scenes colour
   them from the sky palette (128-222) and paint the ground with colour 190.
 - SIET.SAL rooms: SIET0 (0), SIET1 (1-12), BOTA (13); the water basin is

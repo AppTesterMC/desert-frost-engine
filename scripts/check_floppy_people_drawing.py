@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Check how the DOS floppy engine draws people in rooms and talks against the original.
+
+Each case loads a hash-checked floppy save supplied by the user, walks with
+ordinary clicks in the fast-capture harness and compares rectangles of the
+engine's checkpoint pictures with the original executable's captured
+pictures. Only the SHA-256 of each rectangle in the original's 6-bit colours
+is kept here; the capture it was taken from is named beside it. This does not
+establish real-time pacing, animation timing or the other releases.
+
+Needs Pillow.
+"""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from PIL import Image
+
+import dune_save_patch
+
+# The original's own save of the speedrun's second day
+# (captures/chapters/day-route-v2/ch02/saves/DUNE21S1.SAV).
+DAY2 = '287b3fd5cf8cb3a3abb5a67c963a15addeb684835a7c1ab041e697ddd4672add'
+
+CASES = {
+    # The green Fremen chief (PERS figure 16) has head and hands in the second
+    # of his two frames. Original: day-route-v2/ch02/c2-t5-room.
+    'standing-figure': {
+        'script': 'floppy-people-drawing-stand.script',
+        'sha256': DAY2,
+        'pictures': (
+            ('room', (0, 0, 320, 152), 'e603d0acd3422c17a5f13063a34df1a2d477121ae045b199a2bd6c4a50fbf78d'),
+        ),
+        'summary': 'a standing person is drawn with both of his PERS frames',
+    },
+}
+
+
+def six_bit_hash(path, box):
+    """SHA-256 of a rectangle of a 320x200 picture in VGA 6-bit colours."""
+    with Image.open(path) as image:
+        picture = image.convert('RGB')
+    if picture.size != (320, 200):
+        return 'not 320x200'
+    return hashlib.sha256(bytes(value >> 2 for value in picture.crop(box).tobytes())).hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('case', choices=sorted(CASES))
+    parser.add_argument('--engine', type=Path, required=True)
+    parser.add_argument('--game-data', type=Path, required=True)
+    parser.add_argument('--saves', type=Path, required=True, help='folder holding the original DUNE21S1.SAV')
+    parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
+    args = parser.parse_args()
+    case = CASES[args.case]
+    root = Path(__file__).resolve().parents[1]
+    engine, data = args.engine.resolve(strict=True), args.game_data.resolve(strict=True)
+    seed = args.saves.resolve(strict=True) / 'DUNE21S1.SAV'
+    if not seed.is_file():
+        parser.error('saves needs DUNE21S1.SAV')
+    if hashlib.sha256(seed.read_bytes()).hexdigest() != case['sha256']:
+        parser.error('slot 1 does not match the retained original save for this case')
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    (out / 'saves').mkdir()
+    (out / 'frames').mkdir()
+    copied = out / 'saves' / seed.name
+    shutil.copyfile(seed, copied)
+    if 'patch' in case:
+        packed = copied.read_bytes()
+        body = dune_save_patch.unpack(packed)
+        base = len(body) - 4718
+        for offset, values in case['patch']:
+            body[base + offset:base + offset + len(values)] = bytes(values)
+        copied.write_bytes(dune_save_patch.pack(body, packed))
+        if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
+            parser.error('the staged save differs from the one replayed in the original')
+    script = root / 'tests/regression' / case['script']
+    config = out / 'game.ini'
+    config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\n'
+                      'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
+                      'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
+                      'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
+                      'dune_input=' + str(script) + '\n')
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
+    log_path = out / 'saves' / 'dune-ios.log'
+    # A headless start sometimes fails before the game is picked while other
+    # ScummVM processes are starting; such a run leaves no engine log.
+    for attempt in range(5):
+        with (out / 'stdout.log').open('w') as stream:
+            result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
+                                     '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
+                                    cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+        if result.returncode == 0 or log_path.is_file():
+            break
+    for audio in out.rglob('audio.raw'):
+        audio.unlink()
+    log = log_path.read_text(errors='replace') if log_path.is_file() else ''
+    position = 0
+    missing = []
+    for part in case.get('expected', ()):
+        found = log.find(part, position)
+        if found < 0:
+            missing.append(part)
+            break
+        position = found + len(part)
+    differing = []
+    for checkpoint, box, expected in case['pictures']:
+        picture = out / 'frames' / (checkpoint + '.png')
+        if not picture.is_file() or six_bit_hash(picture, box) != expected:
+            differing.append(f'{checkpoint} {box}')
+    if result.returncode or missing or differing:
+        print(f'FAIL {args.case}: engine exit {result.returncode}; missing or out of order {missing}; '
+              f'differing from the original {differing}; artifacts: {out}', file=sys.stderr)
+        return 1
+    print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

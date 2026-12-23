@@ -315,13 +315,19 @@ bool Room::draw(uint room, Sprite &sprites, Graphics::Surface &target, Sprite *c
 				const int y = data[position + 1];
 				sprites.drawFrame((command & 0x01ff) - 1, &target, x, y, (command & 0x4000) != 0, (command & 0x2000) != 0,
 						(command >> 10) & 7, data[position + 2]);
-			} else if (characters && markerSprites && markerIndex < markerSprites->size()) {
+			} else if (characters && markerSprites && markerIndex < markerSprites->size() &&
+					(*markerSprites)[markerIndex] != 0xffff) {
 				// Marker positions are the top-left of a standing character. The
 				// marker number is room-local; the game maps it to a PERS frame.
-				characters->drawFrame((*markerSprites)[markerIndex], &target,
-						data[position] + ((modifier & 0x02) ? 256 : 0), data[position + 1],
-						(modifier & 0x40) != 0, (modifier & 0x20) != 0,
-						(modifier >> 2) & 7, data[position + 2]);
+				// Figure n is two frames, 2n and over it 2n + 1, placed alike
+				// (floppy 3fd8-3fe0, CD 3d74-3d7c, Amiga 0x56a0-0x56ae). Most of
+				// the second frames are empty; the third Fremen (figure 16) has
+				// his head and hands there.
+				for (uint part = 0; part < 2; ++part)
+					characters->drawFrame((*markerSprites)[markerIndex] + part, &target,
+							data[position] + ((modifier & 0x02) ? 256 : 0), data[position + 1],
+							(modifier & 0x40) != 0, (modifier & 0x20) != 0,
+							(modifier >> 2) & 7, data[position + 2]);
 			}
 			if (((id | (modifier << 8)) & 0x01ff) == 1)
 				++markerIndex;
