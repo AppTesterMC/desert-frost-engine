@@ -4891,13 +4891,25 @@ void GameScreen::workForMe() {
 			_companionResume = interrupted;
 		return;
 	}
-	_world.rallyTroop(troop);
+	// The rally first (floppy CS:a0dd), then the room records (a0e0), then the
+	// prospectors' bonus (a0e7-a0f1); the slot of the rallied troop comes last.
+	const bool rallied = _world.rallyTroop(troop);
 	// Floppy CS:a0dd-a0e3 builds the room records again at once (31a2, 3337):
 	// the new chief takes a slot, and the room is on its first page of rows
 	// when this talk closes.
 	if (_world.dosFloppy()) {
 		_world.buildRoomTroops();
 		_world.captainEnters();
+	}
+	// Floppy CS:a0e7-a0f1, CD seg000:962a-9634, Amiga 0d034-0d042: the
+	// prospectors' motivation, and the one staged for the conditions
+	// (ds:36), gain 0x18. A byte each, without a limit. The Sega CD is not
+	// checked, so it is left out.
+	if (rallied && troop == World::kProspectorTroop && !_world.segaCd()) {
+		byte &motivation = _state.vars[World::kTroopTable + (troop - 1) * World::kTroopSize + 0x15];
+		motivation = (byte)(motivation + 0x18);
+		_state.setB(0x36, (byte)(_state.b(0x36) + 0x18));
+		_log.line(Common::String::format("Troops: the prospectors' motivation is now %#x", motivation));
 	}
 	_talkRowSkipKept = false;
 	if (interrupted.valid)

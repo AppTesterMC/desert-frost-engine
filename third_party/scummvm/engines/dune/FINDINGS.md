@@ -860,6 +860,37 @@ Built from the floppy disassembly (`sub_A5E5`, `sub_ACC0`, `sub_AD0A`, `sub_AE22
   - When a place is prospected, or already was (status bit 6), the prospectors march to the next head (`9d5f`). With none left they stop and report.
 - **Harness.** A `periods N` step passes N game periods. The clock is otherwise stopped in harness runs.
 
+### The recruitment bonus (2026-12-23)
+
+When the prospectors (troop 3, record `ds:08e0`) are hired by WORK FOR ME,
+the original adds `0x18` to the troop's motivation (record byte `0x15`, so
+`ds:08f5`) and to `ds:36`, the value staged for the conditions. The code is
+`CS:a0e7-a0f5` (`cmp si,08e0h; jne a0f6; add byte [si+15h],18h; add byte
+[36h],18h`), after the successful rally at `CS:a0dd`, the only call of the
+rally routine (`CS:7468`). The same bytes are in the CD program (seg000:962a-9634,
+DNCDPRG.EXE offset 0x982a) and the Amiga program (0d034-0d042, the record
+compared with 0x1b1e2). Only the floppy was replayed.
+
+Established: the original chapter-2 save (DUNE21S1.SAV) played through the
+chapter-3 clicks gives, in the original's dumps, motivation `0x10` and `ds:36`
+`0x10` at Timin's room entry (`c3-12-timin-in`), and `0x28` for both after the
+recruitment (`c3-13-timin-work`). The troop and place tables of `c3-13` equal
+those of `c3-14-timin-room`. The engine had `0x10`; the bonus was the only
+difference in the troop table. Why it matters: prospecting lasts
+`(spice << 4) / (motivation + skill)` (floppy `CS:7e53`, CD seg000:70ea), so
+with skill 14 a prospecting run takes 30 against 54 units.
+
+The engine adds the bonus in `GameScreen::workForMe`, after a successful
+`rallyTroop` for troop 3, and not in `rallyTroop`, which the story setups and
+the speedrun bot also call. Both additions are 8-bit and have no limit. The engine leaves out the Sega CD
+program, which was not checked.
+`scripts/check_dos_recruit_and_range_rules.py prospectors-motivation` replays
+the chapter-3 clicks from the chapter-2 save and compares the saved tables
+with `c3-13`.
+
+Not established: the Amiga and the CD were not replayed (the code is the
+same); whether the bonus can come a second time (the troop is hired once).
+
 ## GO & SEARCH FOR EQUIPMENT (2026-09-29)
 
 Traced in the CD 3.7 executable (capstone on `DNCDPRG.EXE`; the dune-chani names) and in the floppy image (`DUNEPRG.unpacked.bin`, offsets as in the image). Built in `troops.cpp` (`searchedEquipment`, `searchEquipmentHere`, `equipmentSearchTarget`, `startEquipmentSearch`, the `troopArrive` branch) and `scene.cpp` (`searchForEquipment`, `troopReaction`, the class menus). Checked by `scripts/check_search_equipment.sh` and the fidelity scenario `search-equipment`.
@@ -4084,3 +4115,4 @@ talk on the map and during the captain's. `check_floppy_room_people.py
 captain-period` lets one period pass after his talk opens and reads the
 three lines of the original's pictures. The CD was not run for this, and
 sentence 345 itself was not replayed in either program.
+
