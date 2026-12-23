@@ -241,6 +241,25 @@ CASES = {
         'unexpected': ('There are 0 troops there.',),
         'summary': 'the captain still tells of the fort after a period of the clock ends during his talk',
     },
+    # The Fremen make the threat; their topic goes on afterwards (floppy
+    # CS:a078 -> a1bf -> a79b leaves the topic cursor). Not replayed in the
+    # original.
+    'captain-fremen': {
+        'script': 'floppy-room-commands-captain-fremen.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            "I can't overpower him alone. I need help.",
+            'Tap: conversation page',
+            'Me and my men are so grateful to you for having freed us.',
+        ),
+        'summary': "the Fremen's topic goes on after their threat",
+    },
     # Eight chiefs in room 2, the prospectors' the fifth: the labels of the
     # original's people builder run on this data (rows for troops 1, 15, 14,
     # 17, 3, 16, 12, 9), and each chief's orders go to his own troop.

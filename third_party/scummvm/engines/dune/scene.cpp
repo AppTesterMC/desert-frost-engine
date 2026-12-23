@@ -4844,6 +4844,9 @@ void GameScreen::workForMe() {
 	_talkRecruit = 0;
 	if (!_conversation->gateHeld()) {
 		_log.line(Common::String::format("Troops: troop %u refused", troop));
+		// A refusal only returns (floppy CS:a0b7): the topic is where it was.
+		if (interrupted.valid)
+			_companionResume = interrupted;
 		return;
 	}
 	_world.rallyTroop(troop);
@@ -7033,6 +7036,11 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				// list 5, the auto mask 0x20): "We were enough to handcuff
 				// him..." (ds:ed above 0x80) or "I can't overpower him alone.
 				// I am going to need some help."
+				// Like the other verbs' answers, the floppy's (CS:a078 ->
+				// a1bf -> a79b) leaves the speaker's topic where it was; the
+				// next click goes on with it.
+				if (_world.dosFloppy() && _talkKind == kTalkNormal && !_companionResume.valid)
+					_companionResume = _conversation->interruptedTopic();
 				_world.overpowerCaptain(_talkWho);
 				_conversation->start(16, 5, 0x20, true, true);
 				_talkEnded = false;
