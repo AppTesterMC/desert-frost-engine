@@ -9,6 +9,7 @@ capture of the same page, which were measured the same way.
 
 short-last-line (FINDINGS "The words in a floppy balloon", RP-10): the
 captain's greeting keeps its justified lines; only its last line is short.
+nine-lines (RP-6): the Fremen's nine-line stillsuit page is one balloon.
 
 This does not establish real-time pacing. The saves are not in the
 repository: --saves names the folder that holds the save for the case, and its
@@ -34,6 +35,15 @@ import dune_save_patch
 # justified to 262, the last line is short). The engine before the fix
 # (RP-10) gave 247 for the first two rows.
 CAPTAIN_ROWS = ((44, 52, 120, 262), (54, 62, 120, 262), (66, 72, 120, 136))
+# DUNE21S3.SAV, the Tuono-Tabr save of the original's stillsuit replay (Log 3,
+# phase 3, made on arrival). Its nine-line page is one balloon in the original
+# (c2-17-f3.png from the reference captures): rows 11-19 to 91-99. The engine
+# before RP-6 showed eight rows and sent "at your neck." to a second balloon.
+STILLSUIT_SAVE_SHA256 = 'dda6f8463732d91234796099f4ede7fabc6b291276c9e0cbed19fd7d1fc71020'
+STILLSUIT_ROWS = ((11, 19, 130, 280), (21, 29, 130, 280), (31, 39, 130, 280), (41, 49, 130, 280),
+                  (51, 59, 130, 210), (61, 67, 130, 280), (71, 79, 130, 280), (81, 89, 130, 280),
+                  (91, 99, 130, 192))
+
 CASES = {
     'short-last-line': {
         'save': 'DUNE21S1.SAV',
@@ -46,6 +56,18 @@ CASES = {
         'window': (118, 296, 8, 104),
         'rows': CAPTAIN_ROWS,
         'summary': "the captain's greeting keeps its justified lines; only the last line is short",
+    },
+    'nine-lines': {
+        'save': 'DUNE21S3.SAV',
+        'sha256': STILLSUIT_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-talk-stillsuit.script',
+        'frame': 'ss-03-page',
+        'ink': (16, 0, 0),
+        'window': (126, 296, 8, 104),
+        'rows': STILLSUIT_ROWS,
+        'summary': 'the nine-line stillsuit page is one balloon, as the original shows it',
     },
 }
 

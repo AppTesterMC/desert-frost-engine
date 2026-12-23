@@ -602,6 +602,32 @@ once per character because it is not repeatable in the data.
   function). The CD's justification is read from its code and has no CD
   capture of a short last line here.
 
+- **How many lines a balloon takes** (floppy `CS:9947-99ab`). The three
+  descriptors at ds:2884 are tried in order; a page fits a balloon when its
+  lines times 10 plus the margins (16 and 16 at the start of the game) is less
+  than the balloon's height. A random bit (`998d`) may promote a fitting page
+  to the next balloon. When no balloon holds the page, the tallest (97 rows)
+  is used with its vertical margins cleared (`997b-9980`). The first draw
+  (`96ea-970e`) then lays out and draws every line of the page; its vertical
+  centring (`9758-9776`) takes the spare height and clamps it at zero. So on
+  the DOS floppy a page is not split for its height, and the engine's
+  `bubbleLines` returns the page's own line count there (eight lines stay for
+  the other releases, which share the function).
+- **Evidence.** The Fremen's stillsuit page (Tuono-Tabr, phase 3, Log 3 of the
+  original save) is nine lines. The original's capture c2-17-f3.png shows
+  all nine in one balloon; the engine before this change showed eight and
+  sent "at your neck." to a second balloon. With the change the nine text
+  rows of the engine's first balloon have the same rows and right edges as
+  the capture (`scripts/check_floppy_balloon_text.py nine-lines`). The
+  synthetic nine-line page of `scripts/check_floppy_dialogue_paging.py`
+  shows its first and last lines on the first click.
+- **Not established.** The original's continuation path (`CS:9701` and
+  `9875`, taken when ds:42f5 is set on a second entry) can split a page; it
+  was not traced for this change. The DOS floppy dream (its own 85-row box,
+  `layoutTalkPage` with `_visionDream`) still shows at most eight lines: it
+  is not a balloon in the same code path and was not checked. The German
+  ten-line page is laid out whole, but no capture of it was made.
+
 ## The story systems
 
 `story.cpp` (World) and `story_scene.cpp` (GameScreen) carry the Emperor's

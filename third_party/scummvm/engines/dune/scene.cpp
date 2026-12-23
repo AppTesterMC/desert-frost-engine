@@ -5365,6 +5365,12 @@ void GameScreen::layoutTalkPage() {
 }
 
 uint GameScreen::bubbleLines() const {
+	// DOS floppy (CS:9947-99ab, then the first draw at 96ea-970e): when no
+	// balloon holds the page, the tallest is used with no vertical margins and
+	// every line of the page is drawn at once, so a page is not split for its
+	// height. A German page of ten lines goes in one balloon.
+	if (usesFloppyBalloon() && _world.dosFloppy())
+		return _talkLines.size();
 	// The tallest of the three balloons (97 rows) holds eight 10-row lines.
 	return 8;
 }
@@ -6203,7 +6209,9 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 		tiles.free();
 	}
 	const int lineHeight = 10;
-	int y = box.top + (box.height() - (int)count * lineHeight) / 2;
+	// Centred; a page taller than the balloon starts at its top (CS:9763-9767
+	// clamps the spare height at zero).
+	int y = box.top + MAX(0, (box.height() - (int)count * lineHeight) / 2);
 	for (uint i = first; i < first + count && i < lines.size(); ++i, y += lineHeight) {
 		Common::String line = lines[i];
 		const bool paragraphEnd = !line.empty() && line.lastChar() == '\x01';
