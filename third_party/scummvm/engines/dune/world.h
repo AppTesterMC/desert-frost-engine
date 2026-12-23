@@ -235,8 +235,12 @@ public:
 	 * (the captain); 0 for none.
 	 */
 	void roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain) const;
-	/** A defeated Harkonnen troop at the place (the captain, seg000:316e), 0 none. */
-	uint captainTroop(uint index) const;
+	/**
+	 * A defeated Harkonnen troop at the place (the captain, seg000:316e), 0
+	 * none. On the DOS floppy the answer for the current place is the captain
+	 * standing in the current room (roomTroops) unless anyRoom is set.
+	 */
+	uint captainTroop(uint index, bool anyRoom = false) const;
 	/** seg000:932e: before the captain speaks, stage the fort he knows of. */
 	void prepareCaptain();
 	/** seg000:31c9 (floppy likewise): the captain joins the room: ds:ee = 0, ds:ed and his record's flag 0x10. */

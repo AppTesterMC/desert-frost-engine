@@ -307,7 +307,8 @@ bool GameScreen::speedrunFight(uint place) {
 					speedrunLog(Common::String::format("MASSIVE ATTACK unavailable at fort %u", place));
 				return false;
 			}
-			if (_battle && !_ending && _world.captainTroop(place)) {
+			// Asked from the battle room: the captain waits in another one.
+			if (_battle && !_ending && _world.captainTroop(place, true)) {
 				// Items 34-35, 39: the captain in room 3 tells of another fort.
 				const uint before = _world.location(place).hidden();
 				(void)before;

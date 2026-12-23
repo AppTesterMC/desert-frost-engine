@@ -702,8 +702,8 @@ void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain)
 	}
 }
 
-uint World::captainTroop(uint index) const {
-	if (dosFloppy() && index == currentLocation()) {
+uint World::captainTroop(uint index, bool anyRoom) const {
+	if (dosFloppy() && !anyRoom && index == currentLocation()) {
 		Common::Array<uint> chiefs;
 		uint fremen = 0, captain = 0;
 		roomTroops(chiefs, fremen, captain);
