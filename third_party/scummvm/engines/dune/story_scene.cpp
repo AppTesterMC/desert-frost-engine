@@ -2674,6 +2674,30 @@ void GameScreen::storySetup(const Common::String &what) {
 		travelTo((uint)best);
 		return;
 	}
+	if (what == "voice-talk") {
+		// scripts/check_cd_mouths.py: a talk with character dune_test_person
+		// (0 Leto .. 11 the Emperor) in the palace.
+		_world.setPosition(0, 10);
+		showRoom(10);
+		startConversation(ConfMan.hasKey("dune_test_person") ? CLIP(ConfMan.getInt("dune_test_person"), 0, 11) : 0);
+		return;
+	}
+	if (what == "voice-contact" || what == "voice-captive") {
+		// scripts/check_cd_mouths.py: contact with troop dune_test_troop (1
+		// without the key) over the map. voice-captive: taken prisoner
+		// (occupation byte 0x25), so its captor answers, in the Fremen's
+		// folder and with his own face (a71f).
+		const uint id = ConfMan.hasKey("dune_test_troop") ? CLIP(ConfMan.getInt("dune_test_troop"), 1, 32) : 1;
+		setGamePhase(0x14);
+		_world.setPosition(0, 10);
+		_world.rallyTroop(id);
+		if (what == "voice-captive")
+			_world.troopByteForTest(id, 3) = 0x25;
+		openMap(MapScreen::kFlat, false);
+		_map->setCaption(false); // no DUNE MAP popup over the head
+		openTroop(id, true);
+		return;
+	}
 	if (what == "search-equipment" || what == "voice-orders") {
 		// GO & SEARCH FOR EQUIPMENT (scripts/check_search_equipment.sh):
 		// every step through the troop popup's rows over the map, as a

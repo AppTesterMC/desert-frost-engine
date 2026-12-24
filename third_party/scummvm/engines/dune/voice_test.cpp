@@ -24,13 +24,17 @@
 
 /*
  * dune_test_voices: every page of every DIALOGUE entry, named with the
- * engine's own functions, and its recording loaded from DUNE.DAT.
+ * engine's own functions, and its recording loaded from DUNE.DAT; and for
+ * each sheet, whether its last animation set has a frame for every mouth code
+ * those recordings hold.
  */
 
 #include "dune/debug.h"
 #include "dune/dialogue.h"
+#include "dune/portraits.h"
 #include "dune/resource.h"
 #include "dune/sound.h"
+#include "dune/sprite.h"
 #include "dune/text.h"
 #include "dune/voices.h"
 
@@ -42,7 +46,8 @@ struct VoiceCheck {
 	Resource &resources;
 	StartupLog &log;
 	uint16 base[kVoiceGroups] = {};
-	uint files = 0, unreadable = 0;
+	uint files = 0, unreadable = 0, streams = 0;
+	uint32 codes[kVoiceFremen + 1] = {}; ///< the mouth codes of each face, one bit a code
 
 	VoiceCheck(Resource &r, StartupLog &l) : resources(r), log(l) {}
 
@@ -50,7 +55,8 @@ struct VoiceCheck {
 	bool recorded(VoiceLine line, byte speaker) {
 		line.speaker = speaker;
 		Common::String name, other;
-		voiceFileNames(line, base, name, other);
+		byte face = 0;
+		voiceFileNames(line, base, name, other, &face);
 		Common::Array<byte> data;
 		if (!resources.load(name, data)) {
 			name = other;
@@ -63,7 +69,45 @@ struct VoiceCheck {
 			++unreadable;
 			log.line(Common::String::format("Voices: %s cannot be read", name.c_str()));
 		}
+		if (!clip.lips.empty()) {
+			++streams;
+			for (uint i = 0; i < clip.lips.size(); ++i)
+				codes[MIN<uint>(face, kVoiceFremen)] |= 1u << (clip.lips[i] & 31);
+		}
 		return true;
+	}
+
+	/** The mouth sets of the 17 talking sheets against those codes. */
+	void checkMouths() {
+		static const char *const kSheets[17] = { "LETO", "JESS", "HAWA", "IDAH", "GURN", "STIL", "KYNE", "CHAN",
+				"HARA", "BARO", "FEYD", "EMPR", "HARK", "SMUG", "FRM1", "FRM2", "FRM3" };
+		uint sheets = 0, missing = 0;
+		for (uint portrait = 0; portrait < ARRAYSIZE(kSheets); ++portrait) {
+			Common::Array<byte> data;
+			if (!resources.load(Common::String::format("%s.HSQ", kSheets[portrait]), data))
+				continue;
+			++sheets;
+			Sprite sheet(nullptr, data);
+			const uint sets = sheet.animationCount();
+			const uint frames = sets ? sheet.animationFrameCount(sets - 1) : 0;
+			// A smuggler has six faces, a Fremen head 15 or 17 (9123).
+			const uint variants = portrait == 13 ? 6 : portrait == 14 ? 15 : portrait > 14 ? 17 : 1;
+			const uint32 used = codes[MIN<uint>(portrait, kVoiceFremen)];
+			uint without = 0, top = 0;
+			for (uint code = 0; code < 32; ++code) {
+				if (!(used & (1u << code)))
+					continue;
+				top = code;
+				for (uint v = 1; v <= variants; ++v)
+					if (mouthFrame(portrait, portrait < 13 ? 0 : v, code) >= frames)
+						++without;
+			}
+			missing += without;
+			log.line(Common::String::format("Mouths: %s: %u frame(s), codes up to %u, %u face(s), %u without a frame",
+					kSheets[portrait], frames, top, variants, without));
+		}
+		log.line(Common::String::format("Mouths: %u sheet(s), %u recording(s) with a mouth stream, %u code(s) without a frame",
+				sheets, streams, missing));
 	}
 };
 
@@ -163,6 +207,7 @@ void checkVoiceFiles(Resource &resources, uint language, StartupLog &log) {
 		log.line(Common::String::format("Voices: %s: %u page(s), %u with a recording, %u without", kKinds[kind],
 				pages[kind], found[kind], pages[kind] - found[kind]));
 	log.line(Common::String::format("Voices: %u file(s) read, %u unreadable", check.files, check.unreadable));
+	check.checkMouths();
 }
 
 } // namespace Dune
