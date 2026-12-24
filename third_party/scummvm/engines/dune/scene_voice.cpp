@@ -100,7 +100,8 @@ void GameScreen::settingsChanged() {
 }
 
 GameScreen::LineForm GameScreen::lineForm() const {
-	if (_world.floppy() || (!_visionDream && (_cabinView || _voiceMode == 1)))
+	// 8d62: mode 1 is the balloon for every line, a dream's too.
+	if (_world.floppy() || (!_visionDream && _cabinView) || _voiceMode == 1)
 		return kFormBalloon;
 	if (!_world.dos() || _voiceMode != 2)
 		return kFormStrip;
@@ -124,7 +125,9 @@ bool GameScreen::voiceBase() {
 bool GameScreen::voiceOutsideNow() const {
 	// The desert has no place byte of its own here (ds:6 stays 0x80 on the walk).
 	// A vision's line is spoken once ds:EA is 0xff again (2b1a).
-	const byte vision = _talkKind == kTalkVision ? 0xff : _state.b(0xea);
+	// A dream keeps the message's id in ds:EA until its wait ends (2bf7, 2c7a);
+	// a message in person has 0xff there when its line is said (2b1a).
+	const byte vision = _visionDream || _talkKind != kTalkVision ? _state.b(0xea) : 0xff;
 	return _desert || voiceOutside(vision, _state.b(6), _state.b(4));
 }
 
@@ -230,10 +233,12 @@ void GameScreen::waitForVoice(uint32 minimum, bool interruptible) {
 bool GameScreen::talkLineVoiced() const {
 	// a0aa-a0d3: not on the map or globe, a speaker below 16, ds:EA not
 	// positive; a message delivered in person is spoken by its own routine
-	// once ds:EA is 0xff (2b1a, 9ef1). The dream, the flight and the receiver
-	// have voices of their own to come.
-	return voicesOn() && _mode == kTalk && !_visionDream && !_cabinView && _talkKind != kTalkComm &&
-			(_talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
+	// once ds:EA is 0xff (2b1a, 9ef1). A dream is spoken by 9ef1 after its
+	// picture (2c4a), whatever ds:EA holds. The flight and the receiver have
+	// voices of their own to come.
+	// A COMM message's line (96f1, normal numbering) is spoken like any other.
+	return voicesOn() && _mode == kTalk && !_cabinView &&
+			(_visionDream || _talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
 }
 
 void GameScreen::prepareLineVoice() {
@@ -316,7 +321,8 @@ void GameScreen::repeatLineVoice() {
 }
 
 void GameScreen::startPreparedVoice() {
-	if (!_voicePrepared)
+	// A dream's picture is still coming (presentVision starts its voice after it).
+	if (!_voicePrepared || _deferDreamPresentation)
 		return;
 	_voicePrepared = false;
 	const bool place = !_nextPlaceClip.pcm.empty();
@@ -334,6 +340,70 @@ void GameScreen::startPreparedVoice() {
 		beginPopupMouth();
 	}
 	_faceStart = false;
+}
+
+/** The portrait that says each game-over request 0-7 (CD ds:225d), -1 for none. */
+static int endingPortrait(byte request) {
+	static const int kPortraits[8] = { -1, -1, 12, 5, 10, -1, 9, 11 };
+	return request < 8 ? kPortraits[request] : -1;
+}
+
+void GameScreen::startEndingVoice() {
+	// 0e1f (9efd with bx = -1): the file is P<portrait>FFF<I or O><take>, its
+	// number 0xfff is not a sentence. Each call takes the other take: none,
+	// then B, for the whole run (a6d1 changes itself).
+	const int portrait = endingPortrait(_endingCode);
+	if (portrait < 0 || !voicesOn() || _world.floppy())
+		return;
+	stopVoice("WHAT ?");
+	VoiceLine line;
+	line.speaker = (byte)portrait;
+	line.number = 0xfff;
+	line.intro = true;
+	line.take = _endingVoiceTake ? 1 : 0;
+	_endingVoiceTake = !_endingVoiceTake;
+	line.outside = voiceOutsideNow();
+	VoiceClip clip;
+	Common::String name;
+	if (loadVoice(line, clip, name))
+		speak(clip, name);
+}
+
+void GameScreen::speakEndingCaption() {
+	// 9ed5: " WHAT ? " says the caption again, with the other take (ds:47c4 is
+	// still -1, so the same routine runs as at the first showing).
+	if (!_ending)
+		return;
+	startEndingVoice();
+}
+
+void GameScreen::narrate(uint number) {
+	// ab45 (CD only, the sound device found): the narrator's PZ<number>I, the
+	// folder Z, always the indoor letter, no lip stream and no other letter.
+	if (!voicesOn())
+		return;
+	VoiceLine line;
+	line.speaker = (byte)kVoiceNarrator;
+	line.number = (uint16)number;
+	line.intro = true;
+	VoiceClip clip;
+	Common::String name;
+	if (loadVoice(line, clip, name))
+		speak(clip, name);
+}
+
+void GameScreen::waitForNarrator() {
+	// aba9: the narrator's file is read to its end, or 1000 ticks (4993 ms)
+	// pass; the file itself is not cut off here (the next voice cuts it).
+	const uint32 start = _system->getMillis();
+	while (!_quitRequested) {
+		updateVoice();
+		if (!_voiceActive || _system->getMillis() - start >= 4993)
+			break;
+		if (waitPumping(10, false))
+			break;
+		_system->updateScreen();
+	}
 }
 
 void GameScreen::applySpeechRow() {

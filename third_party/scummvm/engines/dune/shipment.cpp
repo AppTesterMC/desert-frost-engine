@@ -295,8 +295,14 @@ void GameScreen::playShipmentJourney() {
 	if (!present(1000, true))
 		return;
 	dumpScreen(_system, "shipment-stars");
-	// The CD speaks PZ027I.VOC here and waits for it (2619, 2633); the
-	// engine plays no voices yet.
+	// 261c-2633: the CD's narrator says PZ027I, then the 200 ticks of its wait
+	// (interruptible), then aba9 holds for the file to its end (1000 ticks at most).
+	if (voicesOn()) { // without voices the timing stays as it was
+		narrate(0x27);
+		if (!present(999, true)) // 0xc8 ticks at 200.3 Hz (262d)
+			return;
+		waitForNarrator();
+	}
 	// Loading SD1 and entering its first pose took 11 ms at 12 MIPS.
 	if (!present(11))
 		return;

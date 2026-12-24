@@ -2143,7 +2143,7 @@ and its limits are recorded in
 - **The CD's map window.** The line carries dialogue action 13 (`callback_event_dialogue_line_0d`, `a28e`). Unless the words stand in a balloon (ds:28E7 == 1) or the place is Paul's own, it draws PALPLAN.HSQ sprite 7 at 168,23, the map window 176,32 to 288,88 centred on the place (`5b55`, `map_draw_zoomed_globe`), the markers (`5dce`) and ICONES 0x36 over the place (`62fe`). The floppy's capture has no window.
 - **Evidence.** The floppy dream is built to match its capture (captures/saboteurs/message; message-memdump adds the memory: ds:E8 = 10, speaker 0x0e). The CD dream is built from the code above (and madmoose's annotations and ports), not from a capture, as the user asked. A CD capture had been taken before that change of plan (captures/cd-dream: a patched day-1 CD save, tests/fidelity/saves/cd-dream; series/ holds one frame a second). It shows the same screen: the dream about 3 s after the load, for 16 s, ds:E8 = 0, ds:47C4 = 0x0e, ds:28E7 = 0, then the palace front with ds:E8 = 10.
 - **What was wrong.** The engine drew VIS sprite 0 alone (on the floppy a sparse layer, so the clouds came out mostly black), deleted the portrait, showed " Continue..." and waited for a click. It also spoke the report through the troop at Paul's place, not the one at the message's place.
-- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). The mosaic into and out of the dream (transition 6) is built on both releases; see "The transitions between pictures". The dream's voice is not built.
+- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). The mosaic into and out of the dream (transition 6) is built on both releases; see "The transitions between pictures". The dream's voice is in "The CD's voices" (Dreams).
 - **Checks.** `scripts/check_dream.sh` (both releases, real time: the troop, the portrait, clouds not black, blank verbs, the head, the end by itself). Fidelity `saboteurs-message` (floppy) and the new `cd-dream`. `scripts/dune_fidelity.py` now also copies a scenario's CD saves (DUNE37Sn.SAV).
 
 ## The light of the hour and WAIT FOR EVENING (2026-09-29)
@@ -5544,6 +5544,85 @@ the Sega CD have no voices and were not changed.
   and the line that stops Paul at a door be heard to their end before it goes
   on (the original waits at `abd5`; the engine's three places were not traced
   to its callers).
+
+### Dreams (`2bd2-2cb5`)
+
+- A dream's line is the message's group 16 line (list 4). `2c4a` calls `9ef1`
+  with al = 1 after the transition (`2c92`, whose effect 6 draws the line at
+  `2caa` with ds:EA > 0, so it is not spoken there): the sender's folder (for
+  the chiefs, 15, the Fremen's), the generic number (n = number + 562) and
+  the outside letter from ds:EA, which still holds the message's id here
+  (`2bf7`, cleared to 0xff at `2c7a`). The voice goes on until a click or
+  a key (`ddb0`, 0xbb8 ticks, about 15 s) ends the dream, and `endDream`
+  stops the voice with the talk. The dream's place name follows its line
+  when the line has action 13 (for place 25 there is no file).
+- The text follows the mode as the draw test does (`8d62`): the strip at the
+  foot in mode 0, the balloon (rectangle ds:2224, the blue of the dream's
+  palette) in mode 1, nothing in mode 2 with a voice. The engine had kept the
+  strip for dreams in mode 1 (no balloon); that was not what `8d62` does.
+- Check: `scripts/check_dos_narrator_voices.py`, cases `dream` and `dream-text`.
+
+### The game over (`0d8e-0e74`)
+
+- The request is the old ds:46D9 (2, 3, 4, 6 or 7); the caption is COMMAND
+  0xBA + request (`0ddc`), the speaker's portrait is `xlatb` of ds:225D = F2 FF
+  0C 05 0A FF 09 0B (captain 12, Stilgar 5, Feyd 10, Baron 9, Emperor 11; the
+  requests 0, 1 and 5 have none, `0df8` jumps past the voice).
+- `0ddc-0e1f`: ds:47C4 = 0xFFFF, the caption, the head, then `9efd` at `0e1f`
+  after the DEAD.HNM plate (`0e6c`). With bx = -1 the file is
+  P<portrait letter>FFF<I or O><take>: the number 0xFFF is not a sentence, and
+  each call (the first one, and " WHAT ? " at `9ed5`, which runs `9efd` again)
+  takes the other take, none then B, for the whole run (`a6d1` changes
+  itself). In the engine the take is `_endingVoiceTake`.
+- The engine says the caption's voice in `startEndingVoice` (after
+  `drawEnding`) and `speakEndingCaption` (" WHAT ? "); the voice files are PF,
+  PJ, PK, PL, PM, and the outside letter follows `voiceOutsideNow`.
+- Check: `scripts/check_dos_narrator_voices.py`, case `game-over` (the Water of
+  Life, ending 3: PFFFFI, then PFFFFIB after " WHAT ? ").
+
+### The narrator in the COMM room (`283a-29da`, `aba9`)
+
+- The narrator's file is `PZ<hhh>I` (`ab45`, `ab4f`, `ab54`: bx = 0x19, letter
+  Z, the indoor letter forced, no lip stream and no other letter to try). Each
+  call stops the one before (`a7a5`).
+- VIEW NEW MESSAGES (`283a`) says PZ02A, messages already seen (`283e`) PZ02B,
+  both at once: the list is drawn while the file plays, with no wait.
+- A message picked from another sender than ds:47A9 (`2956`) says PZ(0x1a +
+  sender) (PZ020 to PZ028 for senders 6 to 14; the senders 0 to 5 have no file,
+  so no voice and the scene goes on). Then `28a1` sets ds:47A9 = sender,
+  calls `aba9` (the wait: the file read to its end, or 1000 ticks, 4993 ms),
+  and only then the transition 8 shows the sender's face (`28ad`), and the
+  message's line is said by the normal line routine (`96f1`).
+- The picked message from the same sender as ds:47A9 is not announced again.
+  ds:47A9 is not a `GameState` byte in the engine: it is `GameScreen::_commSender`,
+  starting at 0 (the data segment is taken as zeroed; not read at start).
+- Cancel (`29d4`) says PZ029 and does not wait.
+- Engine: `narrate()` and `waitForNarrator()` in `scene_voice.cpp`; the message's
+  own line is spoken like any other line (`talkLineVoiced` no longer excludes
+  the COMM room).
+- Check: `scripts/check_dos_narrator_voices.py`, cases `comm` and `comm-cancel`.
+  The "no recording" case (a sender of 0 to 5) is not covered by a case yet.
+
+### The narrator on the shipment and the worm (`2619-2633`, `42d7-4340`, `450e-4569`)
+
+- **Which way opens the worm window:** CALL A WORM only. Its row (desert
+  rows, `2faa`) jumps to `42d7` (`jmp 4305`), which sets up the map (`4305`
+  to `433d`) and then says PZ2BC (`4340`, `ab4f` with ax = 0x2bc). The
+  ornithopter's cockpit does not reach these lines.
+- **Which click handler reaches 450e:** the destination handler the window
+  installs (table ds:1AC8, set at `4311`), that is `cockpitTap` in the engine
+  (map_mouse_lmb_select_destination). A tap on the current place is inert.
+  A valid place (`450e-4534`) says its place name (`456c`, the number
+  0x2bc + ((first - 1) << 4 | last), as the travel name), the mark flashes
+  nine times (not built in the engine), then the wait `aba9`, then the ride.
+  A tap in the desert (no place) says nothing.
+- **Shipment** (`2619-2633`): PZ027I after the stars and the projection, then
+  200 ticks (`262d`, interruptible), then `aba9`, then the departure's sound
+  and poses. The engine's shipment waits the same way.
+- Check: `scripts/check_dos_narrator_voices.py`, cases `shipment` and `worm`
+  (the place 11, Carthag-Timin, says PZ2D0 and the ride waits for it).
+- Not covered: a place without a PZ file (the rule says the places 0 and 1 have
+  none for the worm's name): no case yet.
 
 ### The three ways to show the words
 

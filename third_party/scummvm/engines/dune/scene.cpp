@@ -2218,6 +2218,8 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			if (!_cockpit) {
 				_wormMap = false;
 				_riding = false;
+			} else if (_wormMap) {
+				narrate(0x2bc); // 4340: PZ2BC, as the worm's window opens
 			}
 			return;
 		case kRowMassiveAttack:
@@ -2286,6 +2288,13 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			// its variant in ds:24).
 			byte variant = 0;
 			const byte person = _world.viewSighting((uint)_rowArguments[row], variant);
+			if (_world.dos() && person != _commSender) {
+				// 2956-2970: another sender's message is announced by the narrator
+				// (PZ<sender + 0x1a>); the wait (aba9) comes before the face appears.
+				narrate(0x1a + person);
+				waitForNarrator();
+			}
+			_commSender = person;
 			animateCommReceiver(false);
 			if (_world.dos() && !isFastCapture())
 				revealCommSender(person);
@@ -2297,10 +2306,12 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			return;
 		}
 		case kRowCommCancel:
+			narrate(0x29); // 29d4: PZ029
 			requestPanelFold(); // CD 29e5-29e8 (floppy 2cd6-2cdb): d316, d280
 			_commList = -1;
 			restoreRowPage();
 			drawRoom();
+			waitForNarrator(); // 29eb: jmp aba9
 			return;
 		case kRowWait: {
 			const uint32 actionTime = _system->getMillis();
