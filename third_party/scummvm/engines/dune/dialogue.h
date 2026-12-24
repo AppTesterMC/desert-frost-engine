@@ -183,6 +183,8 @@ public:
 	/** The next page of text; false when the conversation is over. */
 	bool next(Common::String &page, bool &newSentence);
 	void stop() { _active = false; _paused = false; }
+	/** Whether the line now spoken has another page (a 0xfe break in its text). */
+	bool hasMorePages() const { return _pageIndex < _pages.size(); }
 	/**
 	 * Events 4 and 5 (seg000:a244, a248) open the bargaining menu (ds:1ffe:
 	 * ARGUE, ACCEPT, REFUSE, WHAT ?) after their line: the conversation

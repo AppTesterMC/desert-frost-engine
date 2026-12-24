@@ -4695,3 +4695,13 @@ where the talk stands. When there is no further line, only speaker 13, the
 smuggler, starts again (`9f83-9f8a`, CD `94b9-94be`); for everybody else the
 talk closes as STOP TALKING closes it (`cd2b`, CD `d2e2`). The engine kept the
 speaker up and started his list again on the next TALK TO ME.
+
+### A click under a message of the communication room
+
+The view is the only hit area under a message, and its handler is the
+" Viewed" row's (`CS:9efb -> 2c89` while `ds:4300` is set, CD `941d -> 2993`,
+`ds:47a9`). No sentence of a message has a page break in either release's
+dialogue file, and nothing that pages a longer message was found. The engine
+shows the rest of a text that does not fit one balloon first, then takes the
+click as " Viewed". It answered the click as a page turn and left the message
+screen with its rows.

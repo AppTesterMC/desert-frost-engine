@@ -7450,8 +7450,18 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			// pages, a WORK FOR ME answer); the verbs are offered only while a
 			// line is up. The bargain menu, COMM messages and scenes keep theirs.
 			const bool closes = !_talkBargain && _talkKind == kTalkNormal && !_visionDream;
+			// DOS, under a COMM message: the view is the only hit area and is
+			// the " Viewed" row (floppy CS:9efb -> 2c89, CD 941d -> 2993). No
+			// message has a page break; a text the engine splits over more
+			// than one balloon is shown to its end first.
+			const bool viewed = _world.dos() && !_talkBargain && _talkKind == kTalkComm &&
+					(_talkEnded || (_talkLine + bubbleLines() >= _talkLines.size() && !_conversation->hasMorePages()));
 			if (_talkBargain)
 				; // the bargaining menu waits for its answer (a view click does nothing)
+			else if (viewed) {
+				_log.line("COMM: the message is closed by a click in the view");
+				endConversation();
+			}
 			else if (!_talkEnded)
 				advanceConversation();
 			else if (closes)

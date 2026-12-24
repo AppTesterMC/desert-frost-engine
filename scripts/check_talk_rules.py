@@ -22,6 +22,7 @@ import sys
 import dune_save_patch
 from check_floppy_room_people import cd_save
 
+CHAPTER_5 = 'c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266'
 CASES = {
     # TALK TO ME with no line left closes the talk (CS:9f83 -> cd2b): the
     # same place then shows SEE DUNE MAP again.
@@ -32,9 +33,20 @@ CASES = {
         'count': {'Conversation: character 0, list 0': 1},
         'summary': 'the talk closes when TALK TO ME finds no line any more',
     },
+    'comm': {
+        'script': 'floppy-talk-rules-comm.script',
+        'sha256': CHAPTER_5,
+        'expected': ('checkpoint tr-01-message', 'Tap: conversation page', 'COMM: the message is closed by a click in the view',
+                     'checkpoint tr-02-viewed'),
+        'summary': 'a click in the view closes a message of the communication room',
+    },
 }
 for name, case in list(CASES.items()):
     CASES['cd-' + name] = dict(case, release='cd')
+# The hidden doors are flags above ds:1158, where the CD's start save keeps
+# its own: the communication room's passage as chapter 5's save has it, at
+# CD offsets.
+CASES['cd-comm']['cd_patch'] = ((0x121d, (0xff, 0xff)), (0x122e, (0x0c,)), (0x1247, (0x08,)), (0x124a, (0x07,)))
 
 
 def main():
