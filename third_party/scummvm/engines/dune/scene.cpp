@@ -4549,7 +4549,7 @@ bool GameScreen::orderTroopJob(byte job) {
 	_world.saveTroopRecord(_troopId, before);
 	_world.setTroopOccupation(_troopId, job);
 	if (!troopReaction(0x0a)) {
-		_world.restoreTroopRecord(_troopId, before);
+		_world.takeOrderBack(_troopId, before);
 		_log.line(Common::String::format("Troops: troop %u refuses the order", _troopId));
 		return false;
 	}
@@ -4656,7 +4656,7 @@ void GameScreen::searchForEquipment() {
 	if ((before & 0x0f) != job) {
 		_world.setTroopOccupation(_troopId, job);
 		if (!troopReaction(0x0a)) {
-			_world.restoreTroopRecord(_troopId, record);
+			_world.takeOrderBack(_troopId, record);
 			_log.line(Common::String::format("Troops: troop %u refuses the search", _troopId));
 			drawTroop();
 			dumpScreen(_system, "troop-search");

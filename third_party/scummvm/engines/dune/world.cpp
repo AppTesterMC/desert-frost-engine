@@ -1284,6 +1284,21 @@ bool World::rallyTroop(uint id) {
 	return true;
 }
 
+void World::takeOrderBack(uint id, const byte *record) {
+	if (id < 1 || id > kTroops)
+		return;
+	if (!dos()) {
+		restoreTroopRecord(id, record);
+		return;
+	}
+	// 7865 (CD 6acb) with the old job: it clears the quarrel bits 0x30, sets
+	// the job's class bit and restarts the clocks, all on top of the word
+	// put back.
+	troopByte(id, 0x12) = record[0x12];
+	troopByte(id, 0x13) = record[0x13];
+	setTroopOccupation(id, record[3]);
+}
+
 void World::setTroopOccupation(uint id, byte occupation) {
 	// seg000:6acb: store the job, clear the stopped bit and restart its clocks.
 	if (id < 1 || id > kTroops)
@@ -1309,15 +1324,18 @@ void World::setTroopOccupation(uint id, byte occupation) {
 	// Re-derive "working" (bitfield_10 bit 8) and the stopped bit from the
 	// job's viability test (seg000:6b96 for mining).
 	uint16 bits = READ_LE_UINT16(&troopByte(id, 0x10)) & ~0x100;
-	if (occupation == Troop::kSpiceMining) {
+	if ((occupation & 0x0f) == Troop::kSpiceMining) {
 		const int index = (int)(t.location - Location::kTableOffset) / Location::kRecordSize;
 		const Location l = index >= 0 ? location((uint)index) : Location();
 		const bool viable = index >= 0 && !(bits & 0x200) && !(READ_LE_UINT16(&troopByte(id, 0x12)) & 0x30) &&
 							l.spiceDensity >= 1 && ((l.status ^ 0x40) & 0x41) == 0;
-		if (viable)
+		// 7950-795d: the stopped bit follows the test either way.
+		if (viable) {
 			bits |= 0x100;
-		else
+			troopByte(id, 3) &= ~Troop::kStopped;
+		} else {
 			troopByte(id, 3) |= Troop::kStopped;
+		}
 	} else if (occupation != Troop::kWaitingForOrders) {
 		bits |= 0x100;
 	}

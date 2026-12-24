@@ -1144,7 +1144,7 @@ Traced in the CD 3.7 executable (capstone on `DNCDPRG.EXE`; the dune-chani names
   - ties keep the first place in table order.
   - None: ds:23 = 0x0E, "I don't think I can find some bulbs available in all of the places around here." (condition 684), no march.
 - **The order** (`77a9`-`77c5`, floppy `8504`-`8520`):
-  - `6a33` (floppy `77cd`) sets the occupation to class | 3 (3, 7 or 0x0B) through `troop_apply_occupation_choice` (`6a89`): the reaction line ds:23 = 0x0A ("OK!", condition 666; troop 5 before phase 0x2c refuses: "I don't want to move my troop. I was born here, you know.", 632; also the fortress-turning, sick and repairing refusals). A refusal takes the job back and stops here. Accepted in the army or ecology class, the troop drops its harvester bit (`6abf`).
+  - `6a33` (floppy `77cd`) sets the occupation to class | 3 (3, 7 or 0x0B) through `troop_apply_occupation_choice` (`6a89`): the reaction line ds:23 = 0x0A ("OK!", condition 666; troop 5 before phase 0x2c refuses: "I don't want to move my troop. I was born here, you know.", 632; also the fortress-turning, sick and repairing refusals). A refusal takes the job back (see "A refused order" below) and stops here. Accepted in the army or ecology class, the troop drops its harvester bit (`6abf`).
   - Troop +0e = item | bit << 8, +0c = the place left, then `troop_issue_move_order` (`84a6`) to the target; then NO MORE ORDERS (`8770`): the map's main menu.
   - The prospectors (troop 3) are sent to their queue's head by `84a6` instead (`848f`), or nowhere when it is empty: an original quirk kept.
   - A new MOVE TROOP while searching clears bits 0-1 (`84b8`-`84c4`): the search is dropped.
@@ -3086,6 +3086,19 @@ compared with a picture.
   troop of the place to attack. Run: `scripts/check_troop_orders.py`, floppy
   and CD (the chief's answer in the log, the job 6 and the second troop's
   job in the save).
+- **A refused order** (`7823`-`784f` [6a89-6ab5], the job rows, ESPIONAGE's
+  first answer and the equipment search). When the chief's line refuses, the
+  original puts back the word at byte 0x12 of the troop's record as it was
+  before the order and calls `7865` [6acb] with the old occupation byte. That
+  takes the job again: the quarrel bits 0x30 of byte 0x12 go, the job's class
+  bit is set, bit 0x100 of word 0x10 and the stopped bit follow the job's
+  viability test (`79af`, `7950`), and the clocks restart (word 0x0a = now,
+  0x0c and 0x0e = 0). The harvester is not touched; it goes only with an
+  accepted army or ecology job (`7852`-`7859`). The engine put the whole
+  record back; the DOS releases now do the above (`World::takeOrderBack`),
+  the Amiga and the Sega CD still restore the record. Run:
+  `scripts/check_troop_orders.py`, floppy and CD (a repairing troop that
+  refuses SPECIALIZE IN ARMY, and the same troop without the damage).
 
 ## Save files
 

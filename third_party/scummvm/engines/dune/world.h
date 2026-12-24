@@ -360,6 +360,12 @@ public:
 		if (id >= 1 && id <= kTroops)
 			memcpy(_state.vars + kTroopTable + (id - 1) * kTroopSize, record, kTroopSize);
 	}
+	/**
+	 * A refused order taken back, @p record saved before it. DOS (floppy
+	 * 7839-784c, CD 6a9f-6ab2): only the word at byte 0x12 returns, and the
+	 * old job is taken again. The Amiga and the Sega CD get the whole record.
+	 */
+	void takeOrderBack(uint id, const byte *record);
 	/** Motivation modifier (seg000:6efd), which the harvest and the charisma check use. */
 	uint motivationModifier(uint id) const;
 	/** This period's harvest of a mining troop in kg (seg000:708a), 0 when it cannot mine. */

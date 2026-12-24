@@ -18,6 +18,12 @@ floppy 8fd6, CD 82da). A troop already on its way there to spy makes him
 refuse the second (condition 661), and the troop then keeps the plain job of
 its class; else the popup shuts and it marches.
 
+A refused order (floppy 7839-784c, CD 6a9f-6ab2: a troop repairing its
+harvester refuses, condition 630) puts back the word at byte 0x12 as it was
+and takes the old job again through 7865: the quarrel bits 0x30 go, the class
+bit is set and the clocks restart (word 0x0a the time, 0x0c and 0x0e zero).
+An accepted army or ecology job takes the harvester (7852-7859).
+
 The engine writes a new game's log, and a copy of it is loaded in which troop 1 is a hired army
 troop moved to the sietch beside the palace (in the place of troop 3, the
 prospectors, who take no march order), with one knife unused there. No game
@@ -191,6 +197,48 @@ def espionage(engine, data, out, release, refused):
     return failures
 
 
+def order(engine, data, out, release, refused):
+    """CHANGE TROOP OCCUPATION, SPECIALIZE IN ARMY on a spice troop with a
+    harvester; with @p refused it is repairing, has a quarrel and old clocks."""
+    state = in_sietch(engine, data, out / 'new', release)
+    if not state:
+        return ['the engine wrote no start save (see %s)' % (out / 'new')]
+    packed, body, base = state
+    mine = base + TROOP_1
+    body[base + 0x0a] |= 0x10  # Stilgar met: the Fremen will fight
+    body[mine + 3] = 0  # spice mining
+    body[mine + 0x19] = 0x80  # a harvester
+    if refused:
+        body[mine + 0x11] |= 0x02  # word 0x10 bit 0x200: repairing
+        body[mine + 0x12] |= 0x20  # a quarrel
+        body[mine + 0x0a:mine + 0x10] = bytes((1, 0, 0x34, 0x12, 0x78, 0x56))
+    before = troop_record(body, base, 1)
+    shown = out / 'order'
+    log = contact_run(engine, data, shown, release, click(160, 171) + click(160, 171), state)
+    failures = []
+    if 'Troops: troop 1 answers (ds:23 = 0xa)' not in log or ('(refuses)' in log) != refused:
+        failures.append('the chief did%s refuse (see %s)' % (' not' if refused else '', shown))
+    after = saved(shown, release, '2')
+    if not after:
+        return failures + ['no save was written after the order (see %s)' % shown]
+    troop = troop_record(after[0], after[1], 1)
+    word = lambda record, at: record[at] | record[at + 1] << 8
+    job = 0 if refused else 4
+    if troop[3] & 0x0f != job:
+        failures.append('troop 1 has occupation %#x, not job %d (see %s)' % (troop[3], job, shown))
+    if bool(troop[0x19] & 0x80) != refused:
+        failures.append('the harvester %s (see %s)' % ('went' if refused else 'stayed', shown))
+    if refused:
+        now = after[0][after[1] + 2] | after[0][after[1] + 3] << 8
+        clocks = (word(troop, 0x0a), word(troop, 0x0c), word(troop, 0x0e))
+        if clocks != (now, 0, 0):
+            failures.append('the clocks of the refused order are %s, not (%d, 0, 0) (see %s)' % (clocks, now, shown))
+        speech = (word(before, 0x12) & ~0x30) | 0x2000
+        if word(troop, 0x12) != speech:
+            failures.append('word 0x12 is %#x, not %#x (see %s)' % (word(troop, 0x12), speech, shown))
+    return failures
+
+
 def check(engine, data, out, release):
     prefix, size, save_row, load_row = RELEASES[release]
     to_globe = click(160, 163) + click(35, 176)
@@ -281,6 +329,8 @@ def main():
             name = 'refused' if refused else 'accepted'
             failures += ['%s ESPIONAGE %s: %s' % (release, name, f) for f in
                          espionage(engine, folder, out / (release + '-espionage-' + name), release, refused)]
+            failures += ['%s order %s: %s' % (release, name, f) for f in
+                         order(engine, folder, out / (release + '-order-' + name), release, refused)]
     for failure in failures:
         print('FAIL troop orders:', failure)
     if failures:
