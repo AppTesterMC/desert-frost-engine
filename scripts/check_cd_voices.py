@@ -353,8 +353,10 @@ def part_modes(runner, data):
     script = 'wait 1500\nclick left 160 180\nwait 1500\ncheckpoint line\nquit\n'
     frames = {}
     for mode in (0, 1, 2):
+        # The mouth held at its first code: the three pictures differ in the
+        # words only, not in the moment each was taken.
         run = runner.run('mode%d' % mode, script, ['dune_cd_voice_mode=%d' % mode, 'dune_rng_seed=1',
-                                                   'dune_real_time=true'])
+                                                   'dune_real_time=true', 'dune_test_mouth_step=0'])
         check(len(voices(runner.log(run))) == 1, 'mode %d speaks the line' % mode)
         path = run / 'frames' / 'line.png'
         if not path.exists():
