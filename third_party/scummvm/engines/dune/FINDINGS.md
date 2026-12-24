@@ -4832,6 +4832,18 @@ The floppy balloons' line count and the engine's recovery of its own old
 notebooks stay floppy only. The `dosFloppy()` tests in `story.cpp` (the
 shipments' random draws and replies) were not reviewed.
 
+**People travelling with Paul and their records** (read, not built,
+2026-12-24). The original's room rows list only the records that match Paul's
+place (floppy `335d`, then followers with flag 0x40, `33c4`), and its standing
+figures are ds:12 XOR ds:10 (`4014-401c`). That works because it rewrites
+every follower's record as Paul moves: floppy `431d-432e` writes the new room
+and place into the records with flag 0x40, called from the arrival (`42b1`)
+and the change of room (`5529`). The engine does not rewrite them; it lists a
+traveller by his ds:10 bit instead (`World::peopleInRoom`). Listing only
+matching records without that rewrite would drop companions' rows, so both
+rules are left. A difference was seen only on the patched rescue save, where
+Stilgar travels and his record stayed at the palace.
+
 ## The compass in a battle (2026-12-23)
 
 - **The rule.** While Paul is in a battle (ds:2b != 0) the original's compass
