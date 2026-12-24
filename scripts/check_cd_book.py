@@ -18,9 +18,10 @@ first page), so no game picture is kept here.
 - panel: the open book's panel is the original's: no companion boxes, the
   compass box with its empty frame.
 - turn: the cover's and the pages' clicks: the two halves of the open book
-  turn (ds:1e28, 1e36), the first page turns back to the cover, the cover
-  opens at the page last seen, its upper part shows the cover again, past the
-  last page the CD plays CREDITS.HNM, and the compass frame closes.
+  turn (ds:1e28, 1e36) over their whole height, the panel's book record being
+  off while the book is open (af26); the first page turns back to the cover,
+  the cover opens at the page last seen, past the last page the CD plays
+  CREDITS.HNM, and the rest of the book's block and the compass frame close.
 - clip: the film strip of the first page plays IRULAN.HNM (ds:1c28, table
   ds:2426) and the page comes back; the whole view equals the original's.
 - read: a journal word's entry is at dialogue base + 2 + 4 x index (b164): a
@@ -283,19 +284,25 @@ def check_panel(args, wrong):
     return "the open book's panel is the original's"
 
 
-NEXT, PREVIOUS, ICON_TOP, FRAME, STRIP = (53, 181), (32, 181), (48, 166), (275, 176), (20, 24)
+NEXT, PREVIOUS, FRAME, STRIP = (53, 181), (32, 181), (275, 176), (20, 24)
+# Points of the two halves that lie inside the panel's book record, which is off
+# while the book is open, and one above the halves that closes the book.
+NEXT_TOP, PREVIOUS_TOP, ABOVE_HALVES = (48, 166), (32, 170), (48, 158)
 
 
 def check_turn(args, wrong):
-    script = (NEW_GAME + OPEN_BOOK + click(*PREVIOUS) + click(*NEXT) + click(*NEXT) + click(*ICON_TOP) + click(*NEXT)
-              + click(*PREVIOUS) + click(*PREVIOUS) + PICTURE.format('cover') + click(*NEXT) + click(*NEXT)
-              + click(*NEXT, wait=400) + click(*FRAME) + PICTURE.format('closed'))
+    script = (NEW_GAME + OPEN_BOOK + click(*PREVIOUS) + click(*NEXT) + click(*NEXT_TOP) + click(*PREVIOUS_TOP)
+              + click(*PREVIOUS) + PICTURE.format('cover') + click(*NEXT) + click(*NEXT_TOP)
+              + click(*NEXT, wait=400) + click(*ABOVE_HALVES) + click(*NEXT_TOP) + click(*FRAME)
+              + PICTURE.format('closed'))
     run = Run(args.engine, args.cd_data, args.out / 'turn', script)
     if run.code:
         wrong.append('engine exit %d' % run.code)
-    in_order(run.log, ('Book: opened', 'Book: page of line 1\n', 'Book: page of line 2\n', 'Book: opened',
-                       'Book: page of line 2\n', 'Book: page of line 1\n', 'Book: back to the cover',
-                       'Book: page of line 1\n', 'Book: page of line 2\n', 'Book: CREDITS.HNM played', 'Book: closed'), wrong)
+    in_order(run.log, ('Book: opened', 'Book: page of line 1\n', 'Book: page of line 2\n', 'Book: page of line 1\n',
+                       'Book: back to the cover', 'Book: page of line 1\n', 'Book: page of line 2\n',
+                       'Book: CREDITS.HNM played', 'Book: closed', 'Book: opened', 'Book: closed'), wrong)
+    if run.log.count('Book: opened') != 2:
+        wrong.append('the book was opened %d times, not twice' % run.log.count('Book: opened'))
     same(run, 'cover', VIEW, COVER_SHA256, 'the cover', wrong)
     return 'the clicks of the open book turn, keep the place and close'
 

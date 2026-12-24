@@ -7251,9 +7251,10 @@ void GameScreen::clickCdBook(int x, int y) {
 	const Panel::Action action = _panel.hitTest(x, y, row, arrow);
 	// seg000:d6fe: a record holds x0 < x < x1, y0 < y <= y1; the first one wins.
 	const auto in = [x, y](int x0, int y0, int x1, int y1) { return x > x0 && x < x1 && y > y0 && y <= y1; };
-	if (in(24, 155, 69, 176)) {
-		openBook(); // the panel's book record stays: the cover, all topics
-	} else if (action == Panel::kActionCommand && row >= 0) {
+	// The panel's book record (24,155)-(69,176) is off while the book is open
+	// (af26 copies table ds:1c56 over records 0-3; d75a puts it back), so
+	// the two halves below turn over their whole height.
+	if (action == Panel::kActionCommand && row >= 0) {
 		if (row < (int)_book->topicCount())
 			bookAction(kBookTopic, row);
 		else

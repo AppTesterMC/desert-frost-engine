@@ -698,12 +698,16 @@ original's captures (captures/cd-explore) or saves; the rest was read only.
   page. Seen: the first page; no capture has a later one or a topic title.
 - **Panel** (18ba, records ds:1b8e): the companions' boxes are off, the compass
   box holds ICONES 33 alone. Seen.
-- **Clicks** (d6b7: first record wins, x0 < x < x1, y0 < y <= y1): the book
-  record (24, 155)-(69, 176) shows the cover; (21, 161)-(42, 186) the page
-  before (afc7), (43, 161)-(63, 186) the next (afb5), so the first two work
-  only below row 176 where they lie over the book record; (0, 154)-(92, 200)
-  and the compass frame (255, 162)-(295, 192) close. The page itself takes
-  no click; the engine also turns by its halves, for fingers.
+- **Clicks** (d6b7: first record wins, x0 < x < x1, y0 < y <= y1): (21,
+  161)-(42, 186) the page before (afc7), (43, 161)-(63, 186) the next (afb5),
+  each over its whole height; the rest of (0, 154)-(92, 200) and the compass
+  frame (255, 162)-(295, 192) close. The panel's book record (24, 155)-(69,
+  176) is off while the book is open: opening copies table ds:1c56 over
+  records 0-3 (af26, d7ad, d795), which gives record 3 (ds:1b10) no flags,
+  and a record without flags is skipped; closing copies ds:1c36 back (d75a).
+  The floppy's memory in the explore captures shows the same: the record has
+  flags 0x80 in the room and 0 with the book open. The page itself takes no
+  click; the engine also turns by its halves, for fingers.
 - **Turning** (afb5-b02c): the cover opens at the page last seen (ds:11bf, a
   journal address, saved); a topic row shows its first line and does nothing
   without one; before the first matching line comes the cover (b024); past the
