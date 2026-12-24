@@ -4217,9 +4217,11 @@ and the word the code computes was checked; the Amiga's pictures were not
 compared with the original. The DOS CD stages the same words with the base
 `0xda` (`seg000:9356-9367`). The engine had not written them on the CD, so the
 direction left in name word 9 was that of the nearest findable sietch, seen
-from the captain's fort; on the staged captain it said "south-eastwards" and
-now says "northwards" (the fort he knows there is the one he stands in). The
-CD's captain was not replayed in the original. The place-name rule that
+from the captain's fort; on the captain of the `captain` story setup (troop 41
+at place 2) it said "south-eastwards" and now says "northwards" (the fort he
+knows there is the one he stands in). On the captain staged in the held
+fortress the CD says "westwards" (`cd-captain`), as the floppy does. The CD's
+captain was not replayed in the original. The place-name rule that
 re-names the place on the talk's close (`scene.cpp`) holds for both DOS
 releases; its Amiga code was not read. `scripts/check_dos_recruit_and_range_rules.py
 captain-amiga-direction` runs the staged Amiga save (SHA-256 checked) through
@@ -4285,7 +4287,7 @@ see the note under "The speedrun check".
 ### The DOS CD has the same room rules
 
 The CD's code was compared with the floppy's instruction by instruction. These
-rules are the same apart from data addresses and the three numbers below:
+rules are the same apart from data addresses and the numbers below:
 
 | Rule | Floppy `CS` | CD `seg000` |
 |---|---|---|
@@ -4304,12 +4306,16 @@ rules are the same apart from data addresses and the three numbers below:
 | Close of a talk, page of rows | `a278`, `31a2` (`ds:2599`) | `97cf`, `2efb` (`ds:1f0f`) |
 | Captain's sentence | `9e40-9e51` | `9356-9367` |
 
-The three numbers:
+The numbers:
 
-- The rows' `COMMAND` ids are `0x87` (first chief) to `0x8e` (eighth) and
-  `0x8f` (prospectors' chief); the floppy has `0x7d-0x85`.
+- A person row's `COMMAND` id is the character plus `0x78`; the floppy adds
+  `0x6e` (`3375`, CD `30d1`). So Harah, the captain, the smuggler and the
+  Fremen are `0x80`, `0x84`, `0x85` and `0x86` (floppy `0x76`, `0x7a-0x7c`),
+  the chiefs `0x87` (first) to `0x8e` (eighth) and the prospectors' chief
+  `0x8f` (floppy `0x7d-0x85`).
 - The verbs' ids are `0x9c` (threat), `0x93` (GIVE ORDERS) and `0x96` (WORK
-  FOR ME); the floppy has `0x92`, `0x89` and `0x8c`.
+  FOR ME; `0x97` RALLY ME); the floppy has `0x92`, `0x89` and `0x8c`
+  (`0x8d`).
 - The captain's direction words start at `0xda`; the floppy's at `0xce`.
 
 The engine looks the rows and verbs up by their text, so only the last number
@@ -4363,12 +4369,17 @@ STAY HERE, and offered `" WORK FOR ME "` where Paul had met Stilgar.
   fold campaign (they need retained original saves and frames), the IPA
   preflight and `check_map_troops.sh` (no fixture save; it skips itself).
 
-The checks for this section on the CD are the `cd-*` cases of `scripts/check_floppy_room_people.py` (six walks of the CD engine on constructed CD saves, with the CD's own scripts in `tests/regression/cd-room-people-*.script`) and `scripts/check_floppy_room_people_original.py --release cd` (the original CD routines on the same states).
+The checks for this section on the CD are the `cd-*` cases of
+`scripts/check_floppy_room_people.py` (fourteen walks of the CD engine on
+constructed CD saves, with the CD's own scripts in
+`tests/regression/cd-room-people-*.script`) and
+`scripts/check_floppy_room_people_original.py --release cd` (the original CD
+routines on the same states). The arrival with room 2 shown and the end of a
+battle are walked by `cd-chiefs-arrival-room` and `cd-captain-battle-end`; the
+latter's state, a battle with Paul in room 3, is one the game does not make.
 
-**Only read:** the arrival of a troop and the end of a battle on the CD, the
-close of a talk during a battle or while travelling, and the captain's state at
-a battle's end. No CD picture of any of these rooms was compared with the
-original.
+**Only read:** the close of a talk during a battle or while travelling. No CD
+picture of any of these rooms was compared with the original.
 
 **Not switched on the CD**, although the code reads the same: the zoom drawn
 once a talk and the people kept behind a follower (`3af9`).

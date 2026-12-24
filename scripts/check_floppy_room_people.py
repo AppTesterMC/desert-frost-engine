@@ -110,6 +110,10 @@ FIGHT_PATCH = EIGHT_CHIEFS_PATCH + BATTLE_ON_PATCH + (
     (0xbeb, (0x7f,)), (0xbee, (0xc8,)), (0xbe9, (0x64,)),
     (0x8ad, (0x06,)), (0x8c4, (0xfa,)), (0x8c1, (0x50,)),
     (0xa27, (0x06,)), (0xa3e, (0x01,)), (0xa3b, (0x00,)))
+# A WORK FOR ME that is refused: ds:0a without the met-Stilgar bit 0x10, no
+# charisma (ds:29), troop 30's motivation 0 and six Harkonnen troops at 255.
+REFUSAL_PATCH = ((0x0a, (0x69,)), (0x29, (0,)), (0xbce, (0,)), (0xb82, (255,)), (0xb9d, (255,)),
+                 (0xbb8, (255,)), (0xbee, (255,)), (0xc09, (255,)), (0xc24, (255,)))
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -884,6 +888,21 @@ CASES = {
         ),
         'summary': 'on the CD the freed slaves rally on RALLY ME, go on with their topic and give orders as troop 30',
     },
+    'cd-held-fort-refusal': {
+        'release': 'cd',
+        'script': 'cd-room-people-held-fort-refusal.script',
+        'sha256': FORT,
+        'patch': REFUSAL_PATCH,
+        'expected': (
+            'command Fremen',
+            'Talk command: " WORK FOR ME "',
+            "Work for you?! I don't see the point.",
+            'Troops: troop 30 refused',
+            'Tap: conversation page',
+            'My men and I are so grateful to you for having freed us.',
+        ),
+        'summary': "on the CD a refused WORK FOR ME leaves the Fremen's topic, which goes on",
+    },
     # COME WITH ME and STAY HERE leave the topic cursor too (CD 9533, 95e2).
     'cd-companion-topic': {
         'release': 'cd',
@@ -897,6 +916,39 @@ CASES = {
             'You were invited to drink the Water of Life.',
         ),
         'summary': "on the CD Jessica's topic goes on after STAY HERE",
+    },
+    # CD 83c9-83f7: the arrival under the room's rows.
+    'cd-chiefs-arrival-room': {
+        'release': 'cd',
+        'script': 'cd-room-people-chiefs-arrival-room.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Troops: troop 26 arrives at place 3',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen Chief] [JESSICA] [CHANI]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'on the CD a troop arriving while the room shows is listed at once',
+    },
+    # CD 1c06-1c12: the end of a battle builds the captain's state.
+    'cd-captain-battle-end': {
+        'release': 'cd',
+        'script': 'cd-room-people-captain-battle-end.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH + ROOM_3_PATCH + BATTLE_PATCH,
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command JESSICA',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            'Harness: 1 periods pass',
+            'Battle: the battle at place 3 is over',
+            'command JESSICA',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+        ),
+        'summary': "on the CD the end of a battle clears the captain's threat list",
     },
     # Guard: an unmodified floppy village save's bytes below ds:1158 in the CD
     # start save. The smuggler is listed once, as on the floppy; the engine

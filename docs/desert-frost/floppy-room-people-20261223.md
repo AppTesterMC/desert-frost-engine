@@ -85,7 +85,7 @@ whether play in the original would reach that state.
 
 ## The DOS CD
 
-The CD's addresses, the three numbers that differ, what was run and what was
+The CD's addresses, the numbers that differ, what was run and what was
 only read are in the engine findings, "The DOS CD has the same room rules".
 None of it was replayed in the CD program. The original's CD builder
 (`seg000:3090`), run on 11,481 CD states of an engine that classifies anew at
