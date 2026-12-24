@@ -2038,7 +2038,10 @@ the DAC under a talk too (captures/chapters ch05 c5-20-g1, 2.5 s after
 c5-19, shows the finished light), and a room without a sky ends the blend
 (c11-03-room2: ds:4233 = 0). The engine's arrival after SKIP TO DESTINATION
 comes about a second sooner than the original's, so its blend is that much
-further along at the same moment (c5-19, c11-02, c13-02).
+further along at the same moment (c5-19, c11-02, c13-02). At ch08
+c8-18-sihaya-clam the original is already done: its record had changed
+before the flight's periods (inferred from the game times 33 and 41 for a
+flight of 7 periods), so the engine is still a little behind the day there.
 
 WAIT FOR EVENING (0f48) goes to period 12 of today, WAIT FOR MORNING (0f67)
 to period 0 of the next day (only from period 11). Before dawn (EVENING from

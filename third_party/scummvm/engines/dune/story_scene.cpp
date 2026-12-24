@@ -515,11 +515,17 @@ void GameScreen::drawCdFlightView(byte terrainAhead) {
 	// ORNYPAN.HSQ's colours, still loaded from the take-off, colour the
 	// minimap (20..31; no ONMAP.HSQ on the CD, 439f); the sky's record goes
 	// over them, its last 16 colours to 240 for the panel's frame (398c).
-	Common::Array<byte> ornypanData;
-	if (_resources.load("ORNYPAN.HSQ", ornypanData))
-		Sprite(_system, ornypanData).setPalette();
-	updateSkyBlend(_system->getMillis());
-	setSkyPalette(true);
+	if (_world.dos()) {
+		Common::Array<byte> ornypanData;
+		if (_resources.load("ORNYPAN.HSQ", ornypanData))
+			Sprite(_system, ornypanData).setPalette();
+		updateSkyBlend(_system->getMillis());
+		setSkyPalette(true);
+	} else {
+		if (_map)
+			_map->applyPalette(); // the minimap's colours first; the sky's record over them
+		setVideoSkyPalette();
+	}
 	_panel.applyPalette();
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);
@@ -627,7 +633,7 @@ void GameScreen::drawDesert() {
 		amigaSkyGradient(*_surface.surfacePtr());
 	} else {
 		Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
-		if (!_world.floppy()) {
+		if (_world.dos() && !_world.floppy()) {
 			drawCdDesert(view);
 		} else {
 			drawSky(_system, _resources, view, kSkyNarrow, 320, skyPalette(), true);
@@ -635,7 +641,8 @@ void GameScreen::drawDesert() {
 			_surface.fillRect(Common::Rect(0, 77, 320, 152), 0xbf); // floppy 3AF8: the sand from y 77
 			drawLandscape(view, _walkLng, _walkLat, 0, _walkLng, false);
 		}
-		drawDesertHarvesters(view);
+		if (_world.dos())
+			drawDesertHarvesters(view);
 	}
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);

@@ -651,7 +651,7 @@ void GameScreen::updateSkyBlend(uint32 now) {
 	// ui_teardown_room_view CD 18de) or at 0.
 	if (!_sky.steps)
 		return;
-	if ((_mode != kRoom && _mode != kTalk && !_skyInFlight) || (_world.dos() && !_sky.active)) {
+	if ((_mode != kRoom && _mode != kTalk && !(_skyInFlight && _world.dos())) || (_world.dos() && !_sky.active)) {
 		_sky.steps = 0; // a room without a sky left ds:46df clear
 		return;
 	}
@@ -3376,7 +3376,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 	}
 	_mode = kMap;
 	// ds:46df stays set in flight: a running sky blend goes on over it and
-	// into the arrival.
+	// into the arrival (DOS only: updateSkyBlend).
 	struct InFlight {
 		bool &flag;
 		InFlight(bool &f) : flag(f) { flag = true; }
@@ -3405,7 +3405,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 	uint16 destLng = targetLongitude;
 	int16 destLat = targetLatitude;
 	byte fraction = 0x80; // travel_step_accum at take-off
-	bool freeFlight = target < 0 && !isFastCapture();
+	bool freeFlight = target < 0 && !isFastCapture() && (!_riding || _world.dos());
 	bool fixedHeading = false; // ds:11D5: set by steering
 	byte heading = 0;
 	World::compassAngle(lng, lat, destLng, destLat, heading);
@@ -3714,7 +3714,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 			destination = -1;
 			destLng = _changeLongitude;
 			destLat = _changeLatitude;
-			freeFlight = true;
+			freeFlight = !_riding || _world.dos();
 			World::compassAngle(lng, lat, destLng, destLat, heading);
 			fraction = 0x80;
 		}
