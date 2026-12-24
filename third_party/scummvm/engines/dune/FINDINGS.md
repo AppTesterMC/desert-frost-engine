@@ -324,6 +324,12 @@ of one byte per glyph, MSB left.
 `COMMAND1.HSQ` — decoded: an offset table and 333 FF-terminated strings (place
 names, troop occupations, status texts with embedded numeric placeholders).
 
+**The compass box.** Floppy CS:d135-d14d (CD d741-d759) fills ds:2974 (CD
+ds:2458), (254,162)-(296,193) with the right and bottom edges outside, with
+colour 0xf0. The engine filled one column and one row more, which took five
+pixels of the box's round corners in every picture, the globe's too. The
+Amiga keeps its own. Run: `scripts/check_dos_panel.py`.
+
 **The day window.** Floppy CS:1d7c-1de2 (CD 1a34-1a9a): the sun (ICONES 0x4a)
 and the moon (0x4b) stand at the period's pair of the table ds:2508 (CD
 ds:1e7e; a zero x is no sprite) and are clipped to ds:2588 (CD ds:1efe), x 6

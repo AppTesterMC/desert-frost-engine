@@ -267,7 +267,9 @@ void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pre
 
 	// The navigation panel (floppy seg000:329F, drawn by D135): the compass
 	// screen is cleared to colour 240, then the layout's records are drawn.
-	surface.fillRect(Common::Rect(254, 162, 297, 194), 240);
+	// The DOS box is (254,162)-(296,193), right and bottom outside (floppy
+	// ds:2974, CD ds:2458): the frame's round corners stay beyond it.
+	surface.fillRect(_dos ? Common::Rect(254, 162, 296, 193) : Common::Rect(254, 162, 297, 194), 240);
 	if (_leftPanel == kLeftOpenBook && _bareBook)
 		icons.drawFrame(3, target, 228, kTop); // the CD's book keeps the block's corners over the screen
 	switch (_navMode) {

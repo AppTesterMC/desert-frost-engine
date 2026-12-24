@@ -4,6 +4,9 @@
 The day window (floppy CS:1d7c-1de2, CD 1a34-1a9a): the sun is clipped to
 x 6-29, y 181-189, and the day number stands at y 190, three figures with
 blanks for the leading zeros, from x 11, 9 or 7 as it has three, two or one.
+The compass box (floppy CS:d135-d14d, ds:2974) is filled up to but without
+column 296 and row 193, where the frame's round corners show, in the room and
+on the globe.
 
 The engine writes a new game's log, copies of it with other game times
 (ds:2) are loaded, and the throne room is looked at. No game data is kept.
@@ -69,6 +72,25 @@ def day_failure(image, font, day):
     return None if seen == wanted else 'day %d is not written at its place' % day
 
 
+def corner_failure(image, frame):
+    """ICONES frame 3 at (228,152), the panel's right end: its pixels in column
+    296 and row 193 must show the colour their palette index has elsewhere."""
+    width, height, pixels = frame
+    colours, corners = {}, []
+    for j in range(height):
+        for i in range(width):
+            index, x, y = pixels[j][i], 228 + i, 152 + j
+            if not index or x >= 320 or y >= 200:
+                continue
+            if 254 <= x <= 296 and 162 <= y <= 193:
+                if x == 296 or y == 193:
+                    corners.append((x, y, index))
+            else:
+                colours.setdefault(index, image.getpixel((x, y)))
+    painted = [(x, y) for x, y, index in corners if index in colours and image.getpixel((x, y)) != colours[index]]
+    return 'the compass box is filled over the corners at %s' % painted if painted or not corners else None
+
+
 def check_release(engine, data, out, release, floppy):
     prefix, size, save_row, load_row = RELEASES[release]
     to_globe = click(160, 163) + click(35, 176)
@@ -80,6 +102,7 @@ def check_release(engine, data, out, release, floppy):
     body = dune_save_patch.unpack(packed)
     base = len(body) - size
     font = dune_sprite_sheet.unhsq((floppy / 'DUNECHAR.HSQ').read_bytes())
+    frame = dune_sprite_sheet.sprites(dune_sprite_sheet.unhsq((floppy / 'ICONES.HSQ').read_bytes()))[1][3]
 
     failures, frames = [], {}
     for name, (time, day) in TIMES.items():
@@ -94,9 +117,17 @@ def check_release(engine, data, out, release, floppy):
         if not path.is_file():
             return ['the log did not load into the room (see %s)' % away]
         frames[name] = Image.open(path).convert('RGB')
-        failure = day_failure(frames[name], font, day)
-        if failure:
-            failures.append('%s (see %s)' % (failure, away))
+        for failure in (day_failure(frames[name], font, day), corner_failure(frames[name], frame)):
+            if failure:
+                failures.append('%s (see %s)' % (failure, away))
+
+    # The globe's panel, from the room.
+    away = out / 'globe'
+    run(engine, data, away, to_globe + 'checkpoint globe\n', {}, release)
+    path = away / 'frames' / 'globe.png'
+    failure = corner_failure(Image.open(path).convert('RGB'), frame) if path.is_file() else 'the globe did not open'
+    if failure:
+        failures.append('%s (see %s)' % (failure, away))
 
     # The same day with the sun low and high: below the window nothing differs.
     if frames['low'].crop((6, 181, 30, 190)).tobytes() == frames['high'].crop((6, 181, 30, 190)).tobytes():

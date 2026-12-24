@@ -1736,7 +1736,7 @@ void MapScreen::drawPanelExtras(Graphics::ManagedSurface &surface, const Panel &
 			// companion boxes.
 			surface.fillRect(Common::Rect(35, 182, 55, 197), 0);
 			surface.fillRect(Common::Rect(58, 182, 78, 197), 0);
-			surface.fillRect(Common::Rect(254, 162, 297, 194), 240);
+			surface.fillRect(Common::Rect(254, 162, 296, 193), 240); // ds:2974
 			panel.drawIcon(surface, 6, 0, Panel::kTop);
 			panel.drawIcon(surface, 41, 266, 171);
 		}
