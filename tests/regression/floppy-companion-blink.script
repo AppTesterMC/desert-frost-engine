@@ -1,0 +1,27 @@
+# Real-time walk (dune_real_time) from the patched Chani rescue save (tests/
+# fidelity chani-rescue, Log 1; not a state the original produced itself):
+# COME WITH ME, STOP TALKING, then the new companion's box blinks for about
+# five seconds. The original's capture ch-4-room of the same walk holds the
+# counter 07.
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 2000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 2000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 1500               # the list opens
+click left 160 163      # row 1: Log 1 (the patched save)
+wait 4000               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 2000               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to the fortress's room 3
+wait 3000               # the room draws
+click left 160 171      # row 2: CHANI: the talk opens
+wait 3000               # her first line
+click left 20 20        # the view: her next line
+wait 3000               # the line shows
+click left 160 171      # talk row 2: " COME WITH ME "
+wait 3000               # "Yes, Paul, I want to follow you..."
+click left 160 179      # talk row 3: STOP TALKING: the floppy seats her here
+wait 7000               # sixteen steps of 64 ticks
+quit

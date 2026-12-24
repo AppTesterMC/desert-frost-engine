@@ -604,13 +604,14 @@ public:
 	 * The two companions shown in the panel (ui_hud_companion_1/2,
 	 * ds:1152/1153; 0xff empty). Joining (seg000:9673) takes the first free
 	 * slot; with both taken the first companion is sent home (returned) and
-	 * the second moves up. Leaving (seg000:9655) closes the gap.
+	 * the second moves up. Leaving (seg000:9655) closes the gap. @p slot,
+	 * when given, is the box the newcomer takes (-1 if already there).
 	 */
 	/** COME WITH ME / STAY HERE's record changes (flag 0x40, the stamps) and the ds:10 bit. */
 	void setTravelling(uint character, bool with);
 	/** 97cf: the talk with @p character closes (flags 0x20 set, 0x04 cleared). */
 	void talkEnded(uint character);
-	int addCompanion(uint character);
+	int addCompanion(uint character, int *slot = nullptr);
 	void removeCompanion(uint character);
 	byte companion(uint slot) const { return _state.vars[ds(0x1152 + slot)]; }
 	/** sub_11071: phase 0x14's first vision, when Paul waits alone in the desert. */

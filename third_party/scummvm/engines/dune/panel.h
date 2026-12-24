@@ -159,6 +159,26 @@ public:
 		_companions[0] = first;
 		_companions[1] = second;
 	}
+	/**
+	 * DOS: a box whose companion has just joined blinks (ds:2882+slot, CD
+	 * ds:2222): the counter starts at 0x10 (floppy CS:a16a, CD seg000:96ad),
+	 * each step takes one off, and an odd counter leaves the box empty
+	 * (floppy CS:d1ab, CD seg000:d7b7, a step every 64 ticks).
+	 */
+	void companionJoined(uint slot) { _blink[slot & 1] = kBlinkSteps; }
+	bool blinking() const { return _blink[0] || _blink[1]; }
+	void stepBlink() {
+		for (uint i = 0; i < ARRAYSIZE(_blink); ++i)
+			if (_blink[i])
+				--_blink[i];
+	}
+	byte blinkCounter(uint slot) const { return _blink[slot & 1]; }
+	/** The companions' two boxes, and the screen rect they cover. */
+	Common::Rect drawCompanions(Graphics::ManagedSurface &surface) const;
+	enum {
+		kBlinkSteps = 0x10,
+		kBlinkStepMillis = 320 ///< 64 ticks of the 200 Hz timer
+	};
 	/** Draw one ICONES frame (map and globe navigation arrows). */
 	void drawIcon(Graphics::ManagedSurface &surface, uint16 frame, int x, int y) const;
 	/** An ICONES frame's size. */
@@ -218,6 +238,7 @@ private:
 	LeftPanel _leftPanel;
 	const byte _disabledInk; ///< DOS redraw_active_command_menu draws greyed verbs in palette entry 0xf5.
 	byte _companions[2] = { 0xff, 0xff };
+	byte _blink[2] = { 0, 0 }; ///< ds:2882, not saved
 	Common::Array<byte> _icons;      ///< ICONES.HSQ
 	Common::Array<byte> _characters; ///< PERS.HSQ: characters and the interface palette
 	Common::Array<byte> _font;       ///< DNCHAR.BIN (CD) or DUNECHAR.HSQ (floppy)

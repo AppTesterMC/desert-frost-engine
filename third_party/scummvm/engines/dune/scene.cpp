@@ -5268,7 +5268,7 @@ void GameScreen::companionVerb() {
 				return;
 			}
 			// seg000:9673: two at most; a third sends the first home (9556).
-			const int home = _world.addCompanion(_talkWho);
+			const int home = joinCompanion(_talkWho);
 			if (home >= 0 && (uint)home < 16) {
 				_world.setTravelling((uint)home, false);
 				_world.settleCharacter((uint)home);
@@ -5955,7 +5955,7 @@ void GameScreen::endConversation() {
 		_world.talkEnded(MIN<uint>(_talkWho, World::kFremenChief)); // 2997 -> 97cf
 	if (_seatCompanionOnClose) {
 		_seatCompanionOnClose = false;
-		const int home = _world.addCompanion(_talkWho);
+		const int home = joinCompanion(_talkWho);
 		if (home >= 0 && home < 16) {
 			_world.setTravelling(home, false);
 			_world.settleCharacter(home);
@@ -6160,6 +6160,42 @@ void GameScreen::startTalkAnimation() {
 	_talkStart = _system->getMillis();
 }
 
+int GameScreen::joinCompanion(uint character) {
+	int slot = -1;
+	const int home = _world.addCompanion(character, &slot);
+	// Not in capture runs, whose pictures must not depend on time.
+	if (slot >= 0 && _world.dos() && !isFastCapture()) {
+		_panel.companionJoined(slot);
+		_blinkStepAt = _system->getMillis();
+		_log.line(Common::String::format("Panel: companion box %d blinks", slot));
+	}
+	return home;
+}
+
+void GameScreen::updateCompanionBlink(uint32 now) {
+	// The task counts whatever is on the screen (floppy CS:d1e8 only skips
+	// the drawing); the boxes are redrawn where the panel shows them.
+	if (!_panel.blinking() || now - _blinkStepAt < Panel::kBlinkStepMillis)
+		return;
+	// The original's task counts on while a picture is being brought up; the
+	// engine, blocked there, makes up the steps it missed.
+	while (_panel.blinking() && now - _blinkStepAt >= Panel::kBlinkStepMillis) {
+		_blinkStepAt += Panel::kBlinkStepMillis;
+		_panel.stepBlink();
+	}
+	_log.line(Common::String::format("Panel: companion boxes' counters %02x %02x", _panel.blinkCounter(0),
+			_panel.blinkCounter(1)));
+	if (_mode != kRoom && _mode != kTalk && !(_mode == kMap && _map && _map->mode() == MapScreen::kFlat))
+		return;
+	_panel.setCompanions(_world.companion(0), _world.companion(1));
+	const Common::Rect boxes = _panel.drawCompanions(_surface);
+	if (boxes.isEmpty())
+		return;
+	_system->copyRectToScreen(_surface.getBasePtr(boxes.left, boxes.top), _surface.pitch, boxes.left, boxes.top,
+			boxes.width(), boxes.height());
+	_system->updateScreen();
+}
+
 void GameScreen::update() {
 	// The original's timer still advances the time word while its game-over
 	// menu blocks the main world task. Keep the plate stable and do not call
@@ -6209,6 +6245,7 @@ void GameScreen::update() {
 		updateNightBattle(_system->getMillis());
 	if (!isFastCapture()) {
 		uint32 now = _system->getMillis();
+		updateCompanionBlink(now);
 		if (_sceneActive && !_world.floppy() && (_mode == kRoom || _mode == kTalk) && _rowActions[0] == kRowContinue) {
 			// CD 1771 installs the 176b callback every 100 PIT ticks; d515
 			// reads its toggle instead of the mouse to highlight Continue.

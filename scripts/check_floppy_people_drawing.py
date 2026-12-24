@@ -49,7 +49,23 @@ CAPTAIN_HANDS = (30, 85, 104, 125)
 # The panel's two boxes for the people who travel with Paul.
 COMPANION_BOXES = (35, 182, 80, 197)
 
+# The patched Chani rescue save of the fidelity runs (tests/fidelity
+# chani-rescue: not a state the original produced itself).
+RESCUE = '687f7387c4f83fe0a9cfa6ece3acc9bef85421120cdccdecbf7d6940b4f46ec3'
+
 CASES = {
+    # A companion who joins blinks in his box: the counter starts at 16 and an
+    # odd one leaves the box empty (floppy CS:a16a, d1ab). The original's
+    # memory beside ch-4-room of the rescue holds 07 for box 1.
+    'new-companion': {
+        'script': 'floppy-companion-blink.script',
+        'sha256': RESCUE,
+        'config': 'dune_real_time=true\n',  # capture runs do not blink
+        'expected': ('Talk command: STOP TALKING', 'Panel: companion box 1 blinks')
+                    + tuple(f"Panel: companion boxes' counters 00 {step:02x}" for step in range(15, -1, -1)),
+        'pictures': (),
+        'summary': 'the box of a new companion blinks eight times',
+    },
     # The green Fremen chief (PERS figure 16) has head and hands in the second
     # of his two frames. Original: day-route-v2/ch02/c2-t5-room.
     'standing-figure': {
@@ -190,7 +206,7 @@ def main():
                       'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
                       'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
-                      'dune_input=' + str(script) + '\n')
+                      'dune_input=' + str(script) + '\n' + case.get('config', ''))
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log_path = out / 'saves' / 'dune-ios.log'
     # A headless start sometimes fails before the game is picked while other

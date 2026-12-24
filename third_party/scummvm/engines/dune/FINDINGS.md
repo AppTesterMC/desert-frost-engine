@@ -335,6 +335,19 @@ captain replay (`scripts/check_floppy_people_drawing.py companion-boxes`
 compares two of them). The CD and the Amiga were read, not compared with a
 capture.
 
+**A new companion blinks.** The routine that seats one (floppy `CS:a130-a16f`,
+CD `seg000:9673-96b2`, reached from the talk only) writes 0x10 to the counter
+of the box he takes, ds:2882 + slot (CD ds:2222 + slot). A task (floppy
+`CS:d1ab`, CD `seg000:d7b7`) takes one off both counters every 64 ticks
+(0.32 s) and draws a box empty while its counter is odd: eight blinks in about
+five seconds. The counters are not saved. `Panel` keeps them on DOS;
+`GameScreen::joinCompanion` sets them, and capture runs, whose pictures must
+not depend on time, do not blink. Seen in the originals' memory: sp-06 (09),
+ch-4-room of the Chani rescue (07), where the engine run in real time holds 07
+too and leaves the box empty (panel 3.04% to 1.73%).
+`check_floppy_people_drawing.py new-companion` follows the sixteen steps; the
+CD was read, not compared.
+
 **Decisions:** tapping the view walks (side thirds turn, centre goes forward)
 and the compass zones are grown by 3 pixels, because the original's 11-pixel
 arrows are too small for a finger. The room name occupies the first command row

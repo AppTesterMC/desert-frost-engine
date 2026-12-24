@@ -1047,11 +1047,15 @@ void World::talkEnded(uint character) {
 	flags = (byte)((flags | 0x20) & ~0x04);
 }
 
-int World::addCompanion(uint character) {
+int World::addCompanion(uint character, int *slot) {
 	const byte id = _state.vars[kCharacterTable + character * kCharacterSize + 14];
 	byte &a = var(0x1152), &b = var(0x1153);
+	if (slot)
+		*slot = -1;
 	if (a == id || b == id)
 		return -1;
+	if (slot)
+		*slot = a == 0xff ? 0 : 1; // floppy CS:a130-a168, CD seg000:9673
 	if (a == 0xff) {
 		a = id;
 		return -1;

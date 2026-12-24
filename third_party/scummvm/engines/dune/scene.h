@@ -580,6 +580,10 @@ private:
 	bool _sceneActive = false;
 	uint32 _sceneBlinkStart = 0;
 	bool _sceneContinueLit = false;
+	/** World::addCompanion for a companion who joins in play: his box blinks (DOS). */
+	int joinCompanion(uint character);
+	void updateCompanionBlink(uint32 now);
+	uint32 _blinkStepAt = 0;
 	/**
 	 * The palace plan (ui_draw_palace_plan, CD seg000:18ee): a floor plan of
 	 * the Atreides palace over the view, from the red dot in the compass box.
