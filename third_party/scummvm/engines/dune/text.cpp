@@ -84,11 +84,21 @@ const byte *SentenceBank::raw(uint16 id, bool secondPhraseFile, uint &length) co
 	return entry(_commands, index, length);
 }
 
+byte SentenceBank::firstGlyph() const {
+	// The DOS CD draws every byte but space, 0x0d, the font switches 0x06 and
+	// 0x08 and the colour swap 0x01 (8bee-8c41, its widths 8edb-8f13 from 09
+	// up): the Spanish and Italian letters are 0x09-0x14. The DOS floppy draws
+	// from 0x15 (97e0, 9a99); the German letters are there.
+	if (_resources.dosCd())
+		return 0x09;
+	return !_resources.amiga() && !_resources.segaCd() ? 0x15 : 0x20;
+}
+
 Common::String SentenceBank::command(uint index, bool keepBreaks) const {
 	uint length;
 	const byte *p = entry(_commands, index, length);
 	Common::String out;
-	const byte first = !_resources.amiga() && !_resources.segaCd() ? 0x15 : 0x20; // as expand()
+	const byte first = firstGlyph();
 	for (uint i = 0; p && i < length; ++i)
 		if ((p[i] >= first && p[i] < 0x80) || (keepBreaks && p[i] == 0x0d))
 			out += (char)p[i];
@@ -164,15 +174,11 @@ void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, con
 		if (c < 0x80) {
 			if (c == 0x0d)
 				out += '\r';
-			else if (c >= 0x20 || (c >= 0x15 && !_resources.amiga() && !_resources.segaCd()))
-				// The DOS game draws every byte from 0x15 (floppy 97e0, and
-				// 9a99 counts its width): the German letters are among them.
+			else if (c >= firstGlyph())
 				out += (char)c;
 			else if ((c == kSmallFont || c == kLargeFont) && _resources.dos())
 				out += (char)c;
-			// The other control bytes are layout hints of the original
-			// renderer; no sentence of the English, French or German text
-			// uses one.
+			// The other control bytes are no letters of this release.
 			continue;
 		}
 		if (c == 0x80) {

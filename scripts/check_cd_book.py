@@ -18,6 +18,8 @@ first page), so no game picture is kept here.
 - header: a spoken line's header ("And the Duke said to Paul:") stands on a
   line of its own: its carriage return stays in the text (88f1, b13d). The
   day-one save's third line. From the code; no capture has such a page.
+- letters: the Spanish text (dune_language=6) keeps its accented letters,
+  bytes below 0x15 that the CD draws like any other (8bee-8c41).
 - panel: the open book's panel is the original's: no companion boxes, the
   compass box with its empty frame.
 - turn: the cover's and the pages' clicks: the two halves of the open book
@@ -92,7 +94,7 @@ def six_bit_hash(path, box):
 class Run:
     """One engine run on the CD data with its own save folder."""
 
-    def __init__(self, engine, data, out, script, saves=()):
+    def __init__(self, engine, data, out, script, saves=(), extra=''):
         self.out = out
         (out / 'saves').mkdir(parents=True)
         (out / 'frames').mkdir()
@@ -104,7 +106,7 @@ class Run:
                           'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
                           'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
                           'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
-                          'dune_input=' + str(out / 'input.script') + '\n')
+                          'dune_input=' + str(out / 'input.script') + '\n' + extra)
         env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
         log = out / 'saves' / 'dune-ios.log'
         for attempt in range(5):
@@ -301,6 +303,15 @@ def check_header(args, wrong):
     return "the speaker's header has its own line"
 
 
+def check_letters(args, wrong):
+    run = Run(args.engine, args.cd_data, args.out / 'letters', NEW_GAME + OPEN_BOOK, extra='dune_language=6\n')
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    # "Paul Atreides llego a Dune": the accented o is the font's byte 0x0f.
+    in_order(run.log, ('Book: journal 8457, entry 4446: "Paul Atreides lleg\x0f a Dune',), wrong)
+    return 'the Spanish book keeps its accented letters'
+
+
 def check_panel(args, wrong):
     run = Run(args.engine, args.cd_data, args.out / 'panel', NEW_GAME + OPEN_BOOK + click(160, 171) + PICTURE.format('page'))
     if run.code:
@@ -352,7 +363,7 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'clip': check_clip, 'header': check_header, 'older': check_older, 'order': check_order, 'page': check_page,
+CASES = {'clip': check_clip, 'header': check_header, 'letters': check_letters, 'older': check_older, 'order': check_order, 'page': check_page,
          'panel': check_panel, 'read': check_read, 'record': check_record, 'rows': check_rows,
          'save': check_save, 'turn': check_turn}
 

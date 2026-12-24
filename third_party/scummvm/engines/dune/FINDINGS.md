@@ -880,10 +880,14 @@ original's captures (captures/cd-explore) or saves; the rest was read only.
   Compared: ch09 c09-01 and `check_floppy_balloon_text.py small-thought` (the
   four rows of the original's balloon). The CD was read, not compared.
 - **The other codes below 0x15.** The floppy takes one as an ink colour
-  (`9801-9806`); the CD draws 0x09 and above as glyphs (`8edf-8eeb`). No
-  English, French or German sentence has one, except a tab in COMMAND3 entry
-  49 (German troop line), which the engine drops. CD languages 5 and 6 use
-  them; they were not looked at.
+  (`9801-9806`). The CD draws every byte but space, 0x0d, the font switches
+  0x06 and 0x08 and the colour swap 0x01 (`8bee-8c41`; widths `8edb-8f13`
+  count 0x09 and above). Its languages 5 and 6 write their accented letters,
+  the inverted marks and the degree sign there (0x09-0x14 in COMMAND and
+  PHRASE, glyphs in DNCHAR.BIN), so the DOS CD keeps every byte from 0x09;
+  the engine had dropped them ("lleg a Dune" for "llego a Dune" with its
+  accent). COMMAND3 entry 49 (a German troop line) has an 0x09 too and draws
+  it. Run: `check_cd_book.py letters` (Spanish).
 - **Not established.** The measuring font is not reset between the two
   layout passes (`995d`, `99a7`), so a page that ends small and is stepped up
   to the next balloon is measured partly small in the original; read, not

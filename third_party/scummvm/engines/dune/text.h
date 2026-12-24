@@ -103,6 +103,8 @@ public:
 private:
 	static const byte *entry(const Common::Array<byte> &file, uint index, uint &length);
 	static Common::String fontPerWord(const Common::String &text);
+	/** The lowest byte that is a letter of this release's font. */
+	byte firstGlyph() const;
 	const byte *raw(uint16 id, bool secondPhraseFile, uint &length) const;
 	void expand(const byte *p, uint length, bool secondPhraseFile, const GameState &state,
 				Common::String &out, uint depth) const;
