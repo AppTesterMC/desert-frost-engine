@@ -24,6 +24,10 @@ and takes the old job again through 7865: the quarrel bits 0x30 go, the class
 bit is set and the clocks restart (word 0x0a the time, 0x0c and 0x0e zero).
 An accepted army or ecology job takes the harvester (7852-7859).
 
+With nothing free at the place the place's box says "none", and its title,
+"Sietch: (unused eqp.)", stands 5 rows lower (floppy 8b69, CD 7e58: bx grows
+for the line and is not put back before 8a6a [7d59] draws the title).
+
 The engine writes a new game's log, and a copy of it is loaded in which troop 1 is a hired army
 troop moved to the sietch beside the palace (in the place of troop 3, the
 prospectors, who take no march order), with one knife unused there. No game
@@ -46,15 +50,18 @@ PLACE, TROOP_1 = 0x100 + 11 * 28, 0x8aa
 KNIVES = SIETCH_STATUS - 10 + 22
 
 
-def new_game(engine, data, out, release):
-    """A new game's save the engine wrote, unpacked; (packed, body, base) or None."""
+def new_game(engine, data, out, release, made={}):
+    """A new game's save the engine wrote (once a release): (packed, its
+    unpacked body, the data segment's offset in it), or None."""
     prefix, size, save_row, load_row = RELEASES[release]
-    to_globe = click(160, 163) + click(35, 176)
-    run(engine, data, out, to_globe + click(160, save_row) + click(160, 163), {}, release)
-    start = out / 'saves' / (prefix + '1.SAV')
-    if not start.is_file():
-        return None
-    packed = start.read_bytes()
+    if release not in made:
+        to_globe = click(160, 163) + click(35, 176)
+        run(engine, data, out, to_globe + click(160, save_row) + click(160, 163), {}, release)
+        start = out / 'saves' / (prefix + '1.SAV')
+        if not start.is_file():
+            return None
+        made[release] = start.read_bytes()
+    packed = made[release]
     body = dune_save_patch.unpack(packed)
     return packed, body, len(body) - size
 
@@ -127,7 +134,9 @@ def contact_run(engine, data, out, release, orders, state, open_popup=True):
     script = (to_globe + click(160, load_row) + click(160, 163) + click(160, 163) + click(160, 171) + orders
               + 'checkpoint ordered\n' + (click(160, 195) if open_popup else '') + click(35, 176)
               + click(160, save_row) + click(160, 171))
-    return run(engine, data, out, script, {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))}, release)
+    # Nothing here runs on a clock: short waits keep the many cases quick.
+    return run(engine, data, out, script.replace('wait 1000', 'wait 300'),
+               {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))}, release)
 
 
 def attack(engine, data, out, release):
@@ -239,16 +248,47 @@ def order(engine, data, out, release, refused):
     return failures
 
 
+def title_row(engine, data, out, release, knives):
+    """MODIFY EQUIPMENT of a troop that carries a knife, @p knives unused at
+    the place: the first row of the title's ink in the place's box, or None."""
+    state = in_sietch(engine, data, out / 'new', release)
+    if not state:
+        return None
+    packed, body, base = state
+    body[base + TROOP_1 + 0x19] = 0x20  # carried, so that the row is offered
+    # The place's stock counts what its troops carry too.
+    body[base + PLACE + 20:base + PLACE + 27] = bytes((0, 0, 1 + knives, 0, 0, 0, 0))
+    shown = out / 'kit'
+    contact_run(engine, data, shown, release, click(160, 179), state)  # MODIFY EQUIPMENT
+    path = shown / 'frames' / 'ordered.png'
+    if not path.is_file():
+        return None
+    image = Image.open(path).convert('RGB')
+    for y in range(74, 106):
+        ink = [image.getpixel((x, y)) for x in range(61, 138)]
+        if sum(r > 190 and 120 < g < 170 and b < 70 for r, g, b in ink) >= 3:
+            return y
+    return None
+
+
+def title(engine, data, out, release):
+    some = title_row(engine, data, out / 'some', release, 1)
+    none = title_row(engine, data, out / 'none', release, 0)
+    if some is None or none is None:
+        return ['the place\'s box has no title (see %s)' % out]
+    if none != some + 5:
+        return ['the title starts at row %d with a knife unused and %d with nothing: not 5 lower (see %s)'
+                % (some, none, out)]
+    return []
+
+
 def check(engine, data, out, release):
-    prefix, size, save_row, load_row = RELEASES[release]
+    prefix, _, _, load_row = RELEASES[release]
     to_globe = click(160, 163) + click(35, 176)
-    run(engine, data, out / 'new', to_globe + click(160, save_row) + click(160, 163), {}, release)
-    start = out / 'new' / 'saves' / (prefix + '1.SAV')
-    if not start.is_file():
+    start = new_game(engine, data, out / 'new', release)
+    if not start:
         return ['the engine wrote no start save (see %s)' % (out / 'new')]
-    packed = start.read_bytes()
-    body = dune_save_patch.unpack(packed)
-    base = len(body) - size
+    packed, body, base = start
     body[base + 0x04] = body[base + 0x0b] = 1  # the palace front: the map menu is offered
     body[base + 0x2a] = 5  # MODIFY EQUIPMENT opens from phase 4
     body[base + SIETCH_STATUS] = (body[base + SIETCH_STATUS] & 0x7f) | 0x10
@@ -331,6 +371,7 @@ def main():
                          espionage(engine, folder, out / (release + '-espionage-' + name), release, refused)]
             failures += ['%s order %s: %s' % (release, name, f) for f in
                          order(engine, folder, out / (release + '-order-' + name), release, refused)]
+        failures += ['%s title: %s' % (release, f) for f in title(engine, folder, out / (release + '-title'), release)]
     for failure in failures:
         print('FAIL troop orders:', failure)
     if failures:

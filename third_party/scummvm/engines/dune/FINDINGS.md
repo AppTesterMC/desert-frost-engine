@@ -3060,7 +3060,10 @@ compared with a picture.
   (5,5)-(232,72). The troop's box is (130,48)-(232,72), fill 0xfb, frame
   0xf5. The place's box is (53,73)-(232,113), fill 0x1e, frame 0x19, with
   "Sietch: (unused eqp.)" and the free stock from x 133; under a popup at
-  the bottom of the screen it stands above it. A click on a column of the
+  the bottom of the screen it stands above it. With nothing free the box says
+  "none" 5 rows lower than the columns start, and the title stands 5 rows
+  lower too: `8b4e` adds 5 to bx for that line (`8b69` [7e58]) and bx is not
+  put back before the title is drawn (`8a5c`-`8a6a` [7d4b-7d59]). A click on a column of the
   place's box takes the thing if the troop lacks it, one in the troop's box
   leaves it (`8ba8`-`8bef`; the columns' x ranges are ds:47a7 and ds:47c3).
 - **Done** (`8a92`-`8ad0` [7dbd]): ds:3d = what was added, ds:3e = what was

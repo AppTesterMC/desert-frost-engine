@@ -3704,11 +3704,18 @@ void GameScreen::drawEquipmentBoxes(const Common::Rect &popup) {
 	const Common::Rect place(popup.left + 0x30, top, popup.right, top + 0x28);
 	_surface.fillRect(place, 0x1e);
 	_surface.frameRect(place, 0x19);
+	byte free[7];
+	_world.placeFreeEquipment((t.location - Location::kTableOffset) / Location::kRecordSize, free);
+	bool any = false;
+	for (uint k = 0; k < 7; ++k)
+		any |= free[k] != 0;
 	const uint16 title = _panel.findCommand("Sietch:\r", true); // past its two spaces
 	if (title != 0xffff) {
 		const Common::String text = _panel.commandString(title);
 		Common::String line;
-		int y = place.top + 4;
+		// With nothing free the line that says so is drawn 5 rows down, and
+		// bx is not put back before the title is (floppy 8b69, CD 7e58).
+		int y = place.top + 4 + (any ? 0 : 5);
 		for (uint i = 0; i <= text.size(); ++i) {
 			if (i == text.size() || text[i] == '\r') {
 				_panel.drawText(_surface, line.c_str(), place.left + 8, y, 0x19, false);
@@ -3719,15 +3726,11 @@ void GameScreen::drawEquipmentBoxes(const Common::Rect &popup) {
 			}
 		}
 	}
-	byte free[7];
-	_world.placeFreeEquipment((t.location - Location::kTableOffset) / Location::kRecordSize, free);
 	int x = place.left + 0x50;
 	const int row = place.top + 4;
-	bool any = false;
 	for (uint k = 0; k < 7; ++k) {
 		if (!free[k])
 			continue;
-		any = true;
 		const int step = _map->drawEquipmentColumn(_surface, k, free[k], x, row, place.bottom);
 		_equipRects[1][k] = Common::Rect(x, place.top, x + step, place.bottom);
 		x += step;
