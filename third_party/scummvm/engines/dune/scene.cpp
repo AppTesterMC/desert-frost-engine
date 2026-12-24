@@ -3381,15 +3381,16 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 	// World::travelStep): a heading of 256 units a turn, re-aimed from the
 	// current position at the destination before every step while homing
 	// (7E4C). A free flight (a desert point picked in the cockpit) keeps its
-	// heading, can be steered, and never lands (seg000:4944): it flies on
-	// until BACK TO STARTING POINT, TOWARDS NEAREST PLACE, CHANGE DESTINATION
-	// or a sighting. The worm, the dump and the speedrun runs keep the old
-	// landing. Checked step by step against the original's memory in a
-	// palace -> Carthag-Tuek flight (Spice86 memory dumps).
+	// heading, can be steered, and never lands (seg000:4944, on the floppy
+	// 51c7: ds:11cb, whatever the vehicle): it flies on until BACK TO
+	// STARTING POINT, TOWARDS NEAREST PLACE, CHANGE DESTINATION or a
+	// sighting. A worm ride is the same. The dump runs keep the old landing.
+	// Checked step by step against the original's memory in a palace ->
+	// Carthag-Tuek flight (Spice86 memory dumps).
 	uint16 destLng = targetLongitude;
 	int16 destLat = targetLatitude;
 	byte fraction = 0x80; // travel_step_accum at take-off
-	bool freeFlight = target < 0 && !_riding && !isFastCapture();
+	bool freeFlight = target < 0 && !isFastCapture();
 	bool fixedHeading = false; // ds:11D5: set by steering
 	byte heading = 0;
 	World::compassAngle(lng, lat, destLng, destLat, heading);
@@ -3410,6 +3411,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		_world.travelStep(stepLng, stepLat, stepFraction, heading);
 	};
 	uint hostileSteps = 0;
+	_lastFlightRows.clear();
 	// The flight's verbs (build_room_command_records, floppy 327B): homing
 	// SKIP TO DESTINATION (greyed while the hostile-zone count runs) and
 	// CHANGE DESTINATION; free BACK TO STARTING POINT, TOWARDS NEAREST PLACE
@@ -3438,6 +3440,13 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 			commands[i] = _panel.findCommand(kVerbText[verbs[i]]);
 		}
 		setRows(actions, arguments, commands, verbCount);
+		Common::String rowsLine = "Flight rows:";
+		for (uint i = 0; i < verbCount; ++i)
+			rowsLine += Common::String::format(" [%s]", kVerbText[verbs[i]]);
+		if (rowsLine != _lastFlightRows) {
+			_lastFlightRows = rowsLine;
+			_log.line(rowsLine);
+		}
 		if (!freeFlight && hostileSteps)
 			_panel.setRowDisabled(0, true);
 		// rebuild_and_draw_room_nav_panel in travel (floppy 516F): the steering
@@ -3686,7 +3695,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 			destination = -1;
 			destLng = _changeLongitude;
 			destLat = _changeLatitude;
-			freeFlight = !_riding;
+			freeFlight = true;
 			World::compassAngle(lng, lat, destLng, destLat, heading);
 			fraction = 0x80;
 		}
@@ -3789,6 +3798,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 					// adjust_travel_heading (floppy 5ECA): +-4 of 256, fixed-heading
 					// mode, the fraction back to 0x80.
 					heading = (byte)(heading + turning);
+					_log.line(Common::String::format("Flight: steering, heading %u", heading));
 					fixedHeading = true;
 					fraction = 0x80;
 					_flightLandscape.pan(turning < 0 ? -1 : 1); // the floppy pans the view 4 px a turn

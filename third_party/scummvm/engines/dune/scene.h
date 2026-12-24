@@ -495,6 +495,7 @@ private:
 	bool _flightSkipped = false;
 	Common::String _pendingFlightDump; ///< dump runs: a flight frame to write once on screen
 	uint32 _mntNextFrame = 0;
+	Common::String _lastFlightRows; ///< the flight's verbs as last logged
 	bool startCdFlightView();
 	void drawCdFlightView(byte terrainAhead);
 	void stopCdFlightView();

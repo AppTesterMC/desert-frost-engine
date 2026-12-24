@@ -955,7 +955,8 @@ Details are in `notes/orni-cockpit-spec.md` and `notes/orni-flight-spec.md`. The
   - The rows are BACK TO STARTING POINT, TOWARDS NEAREST PLACE (from phase 0x32) and CHANGE DESTINATION.
   - The compass shows the steering arrows ICONES 42/43/44. A press turns the heading by 4 units, and so does every 50 ticks of holding. The fraction resets to 0x80 and the landscape pans 4 px.
 
-  A homing flight shows SKIP TO DESTINATION and CHANGE DESTINATION over a dark compass. The worm and the check runs still land at the point.
+  A homing flight shows SKIP TO DESTINATION and CHANGE DESTINATION over a dark compass. The check runs (dump and fast capture) still land at the point.
+  - A worm ride to a point is a free flight too: 4944 (floppy 51c7) sets ds:11cb with no vehicle test, and 4709-4711 give the worm's travel mode 8 bit 1, so rows (2fd7-301d) and compass treat it as flying. The engine gave it the place rows, a dark compass and a landing until 2026-12-24 (`scripts/check_dos_worm_flight.py`, captures/worm-ride-cd cdw-12-t12).
 - **Flight landscape** (IDA `76CA`, `7AC2`, `7833`). The desert walk's object engine is used with DUNES.HSQ and perspective height 0x48. The original's memory was dumped every 80 ms of a palace → Carthag-Tuek flight on Spice86, and this model reproduces:
   - its object ring (ds:1989) row by row;
   - its seed (ds:20E3) at every step;
