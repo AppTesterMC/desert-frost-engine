@@ -12,6 +12,12 @@ is the ordinary job order 7823 [6a89] with job 6 for this troop alone: the
 chief answers (ds:23 = 0x0a), only the sub-menu closes (cd2b), the popup stays,
 and a second hired troop of the place keeps its job.
 
+ESPIONAGE (floppy CS:77df-7802, CD seg000:6a45) asks the chief twice: about
+the job (ds:23 = 0x0a) and about the march to the hidden fort (ds:23 = 0x0b,
+floppy 8fd6, CD 82da). A troop already on its way there to spy makes him
+refuse the second (condition 661), and the troop then keeps the plain job of
+its class; else the popup shuts and it marches.
+
 The engine writes a new game's log, and a copy of it is loaded in which troop 1 is a hired army
 troop moved to the sietch beside the palace (in the place of troop 3, the
 prospectors, who take no march order), with one knife unused there. No game
@@ -105,15 +111,16 @@ def saved(shown, release, slot):
     return body, len(body) - size
 
 
-def contact_run(engine, data, out, release, orders, state):
+def contact_run(engine, data, out, release, orders, state, open_popup=True):
     """Load @p state, contact troop 1 from the room's map and click @p orders;
-    then CUT CONTACT and save into Log 2."""
+    then CUT CONTACT (when the popup stays open) and save into Log 2."""
     prefix, _, save_row, load_row = RELEASES[release]
     packed, body, _ = state
     to_globe = click(160, 163) + click(35, 176)
     # CONTACT FREMEN TROOPS: the first troop by id, troop 1.
     script = (to_globe + click(160, load_row) + click(160, 163) + click(160, 163) + click(160, 171) + orders
-              + 'checkpoint ordered\n' + click(160, 195) + click(35, 176) + click(160, save_row) + click(160, 171))
+              + 'checkpoint ordered\n' + (click(160, 195) if open_popup else '') + click(35, 176)
+              + click(160, save_row) + click(160, 171))
     return run(engine, data, out, script, {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))}, release)
 
 
@@ -140,6 +147,47 @@ def attack(engine, data, out, release):
     other = troop_record(after[0], after[1], 2)
     if other[3] != before[3]:
         failures.append('the second troop\'s job went from %#x to %#x (see %s)' % (before[3], other[3], shown))
+    return failures
+
+
+def espionage(engine, data, out, release, refused):
+    """CHANGE TROOP OCCUPATION, ESPIONAGE on an army troop with a harvester;
+    with @p refused, troop 2 is already marching to the fort to spy."""
+    state = in_sietch(engine, data, out / 'new', release)
+    if not state:
+        return ['the engine wrote no start save (see %s)' % (out / 'new')]
+    packed, body, base = state
+    mine = base + TROOP_1
+    body[mine + 0x10] |= 0x40  # a report waiting, which the order clears
+    body[mine + 0x19] = 0x80  # a harvester, which the army job leaves
+    fort = 0x100 + 5 * 28  # place 5, the nearest hidden fort from place 11
+    if refused:
+        move_troop(body, base, 2, 5)
+        body[base + TROOP_1 + 27 + 3] = 0x45  # on the march, to spy
+    shown = out / 'spy'
+    log = contact_run(engine, data, shown, release, click(160, 171) + click(160, 171), state, refused)
+    failures = []
+    answers = ['Troops: troop 1 answers (ds:23 = 0xa)', 'Troops: troop 1 answers (ds:23 = 0xb)']
+    for line in answers:
+        if line not in log:
+            failures.append('the log has no "%s" (see %s)' % (line, shown))
+    if ('(refuses)' in log) != refused:
+        failures.append('the second answer was%s a refusal (see %s)' % ('' if not refused else ' not', shown))
+    if ('Troops: troop 1 goes spying' in log) == refused:
+        failures.append('the troop did%s march (see %s)' % ('' if refused else ' not', shown))
+    after = saved(shown, release, '2')
+    if not after:
+        return failures + ['no save was written after the order (see %s)' % shown]
+    troop = troop_record(after[0], after[1], 1)
+    place = troop[4] | troop[5] << 8
+    want_job, want_place = (4, PLACE) if refused else (5, fort)
+    if troop[3] & 0x0f != want_job or place != want_place:
+        failures.append('troop 1 has occupation %#x at place %#x, not job %d at %#x (see %s)'
+                        % (troop[3], place, want_job, want_place, shown))
+    if troop[0x10] & 0x40:
+        failures.append('the report bit of byte 0x10 stayed (see %s)' % shown)
+    if troop[0x19] & 0x80:
+        failures.append('the accepted job left the harvester with the troop (see %s)' % shown)
     return failures
 
 
@@ -229,6 +277,10 @@ def main():
         folder = data.resolve(strict=True)
         failures += ['%s: %s' % (release, f) for f in check(engine, folder, out / release, release)]
         failures += ['%s ATTACK: %s' % (release, f) for f in attack(engine, folder, out / (release + '-attack'), release)]
+        for refused in (False, True):
+            name = 'refused' if refused else 'accepted'
+            failures += ['%s ESPIONAGE %s: %s' % (release, name, f) for f in
+                         espionage(engine, folder, out / (release + '-espionage-' + name), release, refused)]
     for failure in failures:
         print('FAIL troop orders:', failure)
     if failures:

@@ -3057,9 +3057,22 @@ compared with a picture.
   removed, ds:3f = 0x40 for an orni taken where Paul is, then the chief's
   line with ds:23 = 0x0c. ds:3d-3f are written only here, so a later answer
   can still thank Paul for the orni (read; seen in the engine's CD run).
-- **ESPIONAGE** (`77df` [6a45]): the job, the chief's answer (ds:23 = 0x0a,
-  which may refuse), then the popup closes to the map's menu (`946a` [8770])
-  and the troop marches.
+- **ESPIONAGE** (`77df`-`7802` [6a45-6a68]) asks the chief twice. First the
+  job class | 1 through the usual order `7823` [6a89], with the answer
+  ds:23 = 0x0a; a refusal takes the job back but does not stop the rest. Then
+  bit 0x40 of the troop's byte 0x10 is cleared and `8fd6` [82da], MOVE TROOP's
+  end, asks about the march to the fort in ds:e4: the chief answers with
+  ds:23 = 0x0b (0x10 if the troop stands there), staged with the fort as the
+  troop's place. A refusal there gives the troop the plain job of its class
+  (`785f` [6ac5]: job & 0xfc) and the popup stays; an acceptance shuts the
+  popup (`946a` [8770]) and marches (`91a2` [84a6]). He refuses the march with
+  a spying troop already on its way there (condition 661, CD 665: ds:2f = 5,
+  ds:85 > 0, ds:51 bit 0x80) among others (too many troops, the CD's "final
+  attack is imminent"). The CD has no line for the first answer of a spying
+  job ("OK!" there needs ds:2f != 5), so its popup keeps the text it shows.
+  `World::startEspionage` still serves the automated players and the talk of
+  the last chapters. Run: `scripts/check_troop_orders.py`, floppy and CD, one
+  case whose second answer accepts and one whose second answer refuses.
 - **ATTACK** (`77c9` [6a2f]) is the one row of a spying troop's menu (floppy
   ds:2800, CD ds:219a; job 5) and is never greyed. It takes the class of the
   troop's job and adds 2 ((occupation & 0x0c) | 2, so 6) and ends in the usual

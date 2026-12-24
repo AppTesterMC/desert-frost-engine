@@ -683,19 +683,30 @@ int World::nearestHiddenHarkonnen(uint from, uint &dist) const {
 	return best;
 }
 
-int World::prepareEspionage(uint id) {
-	// seg000:6a45: the job first; the march is to the nearest hidden fort
-	// within 30 cells.
+int World::espionageTarget(uint id) const {
+	// The nearest hidden fort within 30 cells of the troop's place (ds:e4).
 	const int here = troopPlace(id);
 	if (here < 0)
 		return -1;
 	uint dist;
 	const int target = nearestHiddenHarkonnen((uint)here, dist);
-	if (target < 0 || dist >= 0x1e)
+	return target >= 0 && dist < 0x1e ? target : -1;
+}
+
+int World::prepareEspionage(uint id) {
+	// seg000:6a45: the job first; the march is to the nearest hidden fort
+	// within 30 cells.
+	const int target = espionageTarget(id);
+	if (target < 0)
 		return -1;
 	applyJob(id, Troop::kEspionage);
 	troopRecord(id)[kBits] &= ~0x40;
 	return target;
+}
+
+void World::clearEspionageReport(uint id) {
+	if (id >= 1 && id <= kTroops)
+		troopRecord(id)[kBits] &= ~0x40;
 }
 
 bool World::startEspionage(uint id) {

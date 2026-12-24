@@ -892,6 +892,15 @@ private:
 	void startTroopPick();
 	void troopPickTap(int x, int y);
 	void endTroopPick(int dest);
+	/** The job order (floppy 7823, CD 6a89) for the popup's troop, with the chief's answer; false when refused. */
+	bool orderTroopJob(byte job);
+	/**
+	 * The chief's answer to a destination (floppy 8fd6, CD 82da; ds:23 = 0x0b,
+	 * 0x10 when the troop is already there); false when he refuses.
+	 */
+	bool troopMoveReaction(uint dest);
+	/** DOS ESPIONAGE (floppy 77df, CD 6a45). */
+	void orderEspionage();
 
 	OSystem *_system;
 	Resource &_resources;

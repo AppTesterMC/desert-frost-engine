@@ -749,6 +749,10 @@ public:
 	bool startEspionage(uint id);
 	/** The espionage job without its march; the fort to march to, or -1. */
 	int prepareEspionage(uint id);
+	/** The fort ESPIONAGE sends troop @p id to (the nearest hidden one within 30 cells), or -1. */
+	int espionageTarget(uint id) const;
+	/** ESPIONAGE's mark: bit 0x40 of the troop's byte 0x10 goes (floppy 77ec, CD 6a52). */
+	void clearEspionageReport(uint id);
 	/** seg000:5274's distance between two places: max(|dlng| >> 8, |dlat|). */
 	uint placeDistance(uint a, uint b) const;
 	/** The nearest hidden fortress or palace (the ds:e2/e4 part of seg000:5274). */

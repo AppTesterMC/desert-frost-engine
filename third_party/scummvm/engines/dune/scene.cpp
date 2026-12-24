@@ -4500,21 +4500,7 @@ void GameScreen::endTroopPick(int dest) {
 		drawTroop();
 		return;
 	}
-	byte *r = _state.vars + World::kTroopTable + (_troopId - 1) * World::kTroopSize;
-	const uint16 before = READ_LE_UINT16(r + 4);
-	const bool same = _world.troopPlace(_troopId) == dest;
-	if (!same)
-		WRITE_LE_UINT16(r + 4, World::placeOffset((uint)dest));
-	stageTroopForConditions(_troopId);
-	WRITE_LE_UINT16(r + 4, before);
-	_state.setB(0x23, same ? 0x10 : 0x0b);
-	_conversation->start(World::kFremenChief, 4, 0x20, true, true); // 7bbe -> 96f1 -> 9f8b: sentence mask 0x20
-	_conversation->armGate();
-	Common::String page;
-	bool newSentence;
-	if (_conversation->next(page, newSentence))
-		_troopLine = page;
-	if (!_conversation->gateHeld()) {
+	if (!troopMoveReaction((uint)dest)) {
 		// Event 2 drops the gate: no march now. The prospectors keep their
 		// queue (already stored) and leave once this place is prospected.
 		_log.line(Common::String::format("Troops: troop %u stays for now (\"%s\")", _troopId, _troopLine.c_str()));
@@ -4528,6 +4514,78 @@ void GameScreen::endTroopPick(int dest) {
 	if (_map) _map->setFocusedTroop(0);
 	_mode = kMap;
 	drawMapScreen();
+}
+
+bool GameScreen::troopMoveReaction(uint dest) {
+	// floppy 8fd6 (CD 82da): the troop staged as if it stood at the
+	// destination, with its names, then one line of the chief's list 4.
+	byte *r = _state.vars + World::kTroopTable + (_troopId - 1) * World::kTroopSize;
+	const uint16 before = READ_LE_UINT16(r + 4);
+	const bool same = _world.troopPlace(_troopId) == (int)dest;
+	if (!same)
+		WRITE_LE_UINT16(r + 4, World::placeOffset(dest));
+	stageTroopForConditions(_troopId);
+	WRITE_LE_UINT16(r + 4, before);
+	_state.setB(0x23, same ? 0x10 : 0x0b);
+	_conversation->start(World::kFremenChief, 4, 0x20, true, true); // 7bbe -> 96f1 -> 9f8b: sentence mask 0x20
+	_conversation->armGate();
+	Common::String page;
+	bool newSentence;
+	if (_conversation->next(page, newSentence))
+		_troopLine = page;
+	const bool held = _conversation->gateHeld();
+	_log.line(Common::String::format("Troops: troop %u answers (ds:23 = %#x) \"%s\"%s", _troopId, same ? 0x10 : 0x0b,
+			_troopLine.c_str(), held ? "" : " (refuses)"));
+	return held;
+}
+
+bool GameScreen::orderTroopJob(byte job) {
+	// floppy 7823-784f (CD 6a89): the job (nothing when the troop has it),
+	// then the chief's answer (ds:23 = 0x0a); an event there refuses, and the
+	// order is taken back.
+	if ((_world.troop(_troopId).occupation & 0x0f) == job)
+		return true;
+	byte before[World::kTroopSize];
+	_world.saveTroopRecord(_troopId, before);
+	_world.setTroopOccupation(_troopId, job);
+	if (!troopReaction(0x0a)) {
+		_world.restoreTroopRecord(_troopId, before);
+		_log.line(Common::String::format("Troops: troop %u refuses the order", _troopId));
+		return false;
+	}
+	if ((_world.troop(_troopId).occupation & 0x0f) >> 2) {
+		// 6ab8-6abf (floppy 7852-7859): an accepted job of the army or
+		// ecology classes (occupation >> 2 not 0) leaves the harvester
+		// behind: equipment bit 7 goes, and nothing takes it back.
+		_world.dropHarvester(_troopId);
+	}
+	return true;
+}
+
+void GameScreen::orderEspionage() {
+	// floppy 77df-7802 (CD 6a45-6a68): the job class | 1 through the usual
+	// order, whose refusal does not stop the rest; then the march to the
+	// fort, about which the chief answers again, as at MOVE TROOP's end. A
+	// refusal there leaves the troop the plain job of its class (785f, job &
+	// 0xfc); an acceptance shuts the popup (946a) and marches (91a2).
+	const int target = _world.espionageTarget(_troopId);
+	if (target < 0) {
+		drawTroop();
+		return;
+	}
+	orderTroopJob((byte)((_world.troop(_troopId).occupation & 0x0c) | 1));
+	_world.clearEspionageReport(_troopId);
+	if (!troopMoveReaction((uint)target)) {
+		_world.setTroopOccupation(_troopId, _world.troop(_troopId).occupation & 0xfc);
+		drawTroop();
+		dumpScreen(_system, "troop-espionage");
+		return;
+	}
+	if (_world.issueMoveOrder(_troopId, (uint)target))
+		_log.line(Common::String::format("Troops: troop %u goes spying", _troopId));
+	drawTroop();
+	dumpScreen(_system, "troop-espionage");
+	closeTroopForMarch();
 }
 
 bool GameScreen::troopReaction(byte action) {
@@ -7746,23 +7804,10 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			case kRowEspionage:
 				_troopChoosing = false;
 				if (_world.dos()) {
-					// Floppy CS:77df-7802, CD 6a45: the job, the chief's answer
-					// (ds:23 = 0x0a; an event there refuses), then the march with
-					// the popup shut.
-					byte record[World::kTroopSize];
-					_world.saveTroopRecord(_troopId, record);
-					const int target = _world.prepareEspionage(_troopId);
-					if (target >= 0 && !troopReaction(0x0a)) {
-						_world.restoreTroopRecord(_troopId, record);
-						_log.line(Common::String::format("Troops: troop %u refuses to spy", _troopId));
-					} else if (target >= 0 && _world.issueMoveOrder(_troopId, (uint)target)) {
-						_log.line(Common::String::format("Troops: troop %u goes spying", _troopId));
-						drawTroop();
-						dumpScreen(_system, "troop-espionage");
-						closeTroopForMarch();
-						return false;
-					}
-				} else if (_world.startEspionage(_troopId))
+					orderEspionage();
+					return false;
+				}
+				if (_world.startEspionage(_troopId))
 					_log.line(Common::String::format("Troops: troop %u goes spying", _troopId));
 				drawTroop();
 				dumpScreen(_system, "troop-espionage");
@@ -7795,22 +7840,12 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					drawTroop();
 					return false;
 				}
-				byte before[World::kTroopSize];
-				_world.saveTroopRecord(_troopId, before);
-				_world.setTroopOccupation(_troopId, job);
 				_log.line(Common::String::format("Troops: troop %u now %s", _troopId, _panel.commandText(row)));
 				_troopChoosing = false;
-				if (_troopFromMap) {
-					if (!troopReaction(0x0a)) {
-						_world.restoreTroopRecord(_troopId, before);
-						_log.line(Common::String::format("Troops: troop %u refuses the order", _troopId));
-					} else if ((_world.troop(_troopId).occupation & 0x0f) >> 2) {
-						// 6ab8-6abf (floppy 7852-7859): an accepted job of the
-						// army or ecology classes (occupation >> 2 not 0)
-						// leaves the harvester behind: equipment bit 7 goes,
-						// and nothing takes it back.
-						_world.dropHarvester(_troopId);
-					}
+				if (!_troopFromMap) {
+					_world.setTroopOccupation(_troopId, job);
+				} else {
+					orderTroopJob(job);
 					if (_pendingScene == 0x12f8) {
 						// The prospectors' answer (event 3) below phase 0x14: the map lesson, in the popup.
 						_troopScene = _pendingScene;
