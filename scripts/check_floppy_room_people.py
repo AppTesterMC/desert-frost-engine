@@ -101,6 +101,9 @@ RAID_PATCH = SIETCH_PATCH + ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02)), (0x11c9
 # The held fortress's record (ds:0154), byte 0x0b: the day it fell, set so that
 # its two days run out at the next day's first period and it turns sietch.
 FORT_TURNS_PATCH = ((0x15f, (39,)),)
+# The fortress's chain (troops 2, 1, 15, 30) with the held troop 2 moved to
+# its end: head ds:015d, and the next-troop bytes of troops 30 and 2.
+HELD_LAST_PATCH = ((0x15d, (1,)), (0xbba, (2,)), (0x8c6, (0,)))
 # In that battle: troop 31 hard to hurt (+0x15 morale, +0x17, +0x1a men),
 # troops 1 and 15 fighting (occupation 6); troop 15 has one man.
 FIGHT_PATCH = EIGHT_CHIEFS_PATCH + BATTLE_ON_PATCH + (
@@ -395,9 +398,10 @@ CASES = {
         'unexpected': ('-> (null)',),
         'summary': 'a tap on the fifth to the eighth chief names him and opens his talk',
     },
-    # The fortress Paul is in turns sietch (floppy CS:7b49: the redraw flag's
-    # bit 7). The original's conversion and builder, run by themselves
-    # (check_floppy_room_people_original.py), give the rows; the game was not.
+    # The fortress Paul is in turns sietch (floppy CS:7b49, CD seg000:6de1:
+    # the redraw flag's bit 7). The original's conversion and builder, run by
+    # themselves (check_floppy_room_people_original.py), give the rows; the game
+    # was not.
     'fort-turns': {
         'script': 'floppy-room-commands-fort-turns.script',
         'sha256': FORT,
@@ -815,6 +819,50 @@ CASES = {
             'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
         ),
         'summary': 'on the CD a talk with a chief who stands in the room returns the room to its first page',
+    },
+    'cd-fort-turns': {
+        'release': 'cd',
+        'script': 'cd-room-people-fort-turns.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'Battle: fortress 3 becomes a sietch',
+            'Room 2 of place 3 (type 0x3, SIET.SAL #4',
+            'Room rows: [2nd Fremen Chief] [3rd Fremen Chief] [JESSICA] [CHANI] [  Others...]',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen] [Fremen Chief] [  Others...]',
+        ),
+        'unexpected': ('Room 3 of place 3 (type 0x3,',),
+        'summary': 'on the CD a fortress turning sietch moves Paul from room 3 to room 2 and lists its people',
+    },
+    # The held chief talks in room 3 as Paul is moved to room 2, where the
+    # first chief of the sietch is troop 1: the speaker keeps his slot, and
+    # his verb still opens troop 2's orders.
+    'cd-fort-turns-talk': {
+        'release': 'cd',
+        'script': 'cd-room-people-fort-turns-talk.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH + HELD_LAST_PATCH,
+        'expected': (
+            'command Fremen Chief',
+            'Battle: fortress 3 becomes a sietch',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 2\n',
+        ),
+        'summary': "on the CD the held chief keeps his orders when the fortress turns sietch during the talk",
+    },
+    'cd-fort-turns-follower': {
+        'release': 'cd',
+        'script': 'cd-room-people-fort-turns-follower.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'expected': (
+            'command JESSICA',
+            'Battle: fortress 3 becomes a sietch',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen] [Fremen Chief] [  Others...]',
+        ),
+        'summary': "on the CD a follower's talk closing after the fortress turned sietch lists its people",
     },
     # Guard: an unmodified floppy village save's bytes below ds:1158 in the CD
     # start save. The smuggler is listed once, as on the floppy; the engine

@@ -114,7 +114,9 @@ python3 scripts/check_floppy_room_people_original.py \
 `battle-arrival-room`, `battle-raid`, `battle-landing`, `captain-battle-end`,
 `fight-day`, `battle-end-talk`, `battle-raid-talk`,
 `page`, `village`, `fort-turns`, `fort-turns-talk` and
-`fort-turns-follower`. The
+`fort-turns-follower`. The `cd-*` cases also need `--cd-start`, a
+`DUNE37S1.SAV` the CD engine wrote at a game's start, and the CD data as
+`--game-data`. The
 fortress save has SHA-256
 `a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447`, the
 village save `5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004`

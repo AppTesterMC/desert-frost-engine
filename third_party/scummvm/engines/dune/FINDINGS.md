@@ -3871,12 +3871,13 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   of the sietch, flags the redraw and sets `ds:2b`, so the build that follows
   puts the sietch's troops in room 1.
 - **A taken fortress turns sietch under Paul.** Two days after it fell
-  (`CS:7b90-7baf`) `7b23` moves him to room 1 or 2 where he is there, and
-  sets bit 7 of `ds:4297` (`7b49`). With that bit the period's end asks for no
-  room menu and no room number (`CS:1eec-1ef1 -> 1f15`): unless the map is up
-  or several periods are being passed, the room is drawn and its people are
-  built. By the code that redraw first pops the open menus (`CS:cd06`), a
-  talk's with them; that was not run.
+  (`CS:7b90-7baf`, CD `seg000:6e28-6e47`) `7b23` (CD `6dbb`) moves him to
+  room 1 or 2 where he is there, and sets bit 7 of `ds:4297` (`7b49`, CD
+  `6de1`). With that bit the period's end asks for no room menu and no room
+  number (`CS:1eec-1ef1 -> 1f15`, CD `1ba9-1bae -> 1bd2`): unless the map is
+  up or several periods are being passed, the room is drawn and its people
+  are built. By the code that redraw first pops the open menus (`CS:cd06`,
+  CD `d2bd`), a talk's with them; that was not run.
 - **A battle's periods keep the tables too.** `CS:1f2f` recounts the battle
   (`5dfb`) and flags a redraw only when that leaves `ds:2b` clear
   (`1f49-1f4e`).
@@ -3973,9 +3974,9 @@ classification the old chiefs alone stayed listed until Paul left the room.
 During a talk the engine leaves the talk open, keeps the speaker's slot, and
 builds the people as it closes, after a companion's too.
 `check_floppy_room_people.py fort-turns`, `fort-turns-talk` and
-`fort-turns-follower` walk the held fortress with its byte `0x0b` set to 39;
-the original's conversion and builder were run by themselves on it
-(`check_floppy_room_people_original.py`).
+`fort-turns-follower` (and the same with `cd-`) walk the held fortress with
+its byte `0x0b` set to 39; the original's conversion and builder were run by
+themselves on it (`check_floppy_room_people_original.py`).
 
 Open: after a talk in a battle, a click in the view outside the rows draws the
 room again (`CS:9efb-9f22 -> 3065`), which builds its people; the engine does
@@ -4291,6 +4292,7 @@ rules are the same apart from data addresses and the three numbers below:
 | Troop behind a chief | `768f-7698` | `68f5-68fe` |
 | Arrival of a troop flags a redraw | `90c5-90f3` | `83c9-83f7` |
 | End of a battle flags a redraw | `1f49-1f55` | `1c06-1c12` |
+| A fortress turns sietch under Paul | `7b90-7baf`, `7b49` | `6e28-6e47`, `6de1` |
 | WORK FOR ME: refusal, rally, new room records | `a0b7`, `a0dd-a10c` | `95fa`, `9620-964f` |
 | Threat | `a048` | `9584-95be` |
 | Verb of the other speakers, chosen when the talk opens | `9bb6-9bf5`, from `9ee7` | `90bd-90fc`, from `9409` |

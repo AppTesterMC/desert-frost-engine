@@ -26,6 +26,11 @@ and a redraw is flagged, one with the place still marked as in battle, so
 that it goes on and none is. Then the builder runs, with Paul in the
 captain's room and in room 1, where he stands in a battle.
 
+The conversion case runs the routine that turns a taken fortress into a
+sietch (floppy CS:7b90-7baf, CD 6e28-6e47) with Paul in its room 3: the
+redraw flag's bit 7 (which needs no room menu and no room number), Paul's room
+and the place type, and the builder after it.
+
 --release cd runs the same cases on the CD program's seg000 (the file's
 bytes 0x200-0x10200, checked by SHA-256). The CD data segment is built the
 way check_floppy_room_people.py builds the CD states: the engine's own CD
@@ -77,12 +82,12 @@ RELEASES = {
         id_offset=0, entry=0x3334, stubs=(0xa37a, 0x2630, 0x35ca, 0x0ca5, 0x6ee4), lookup=(0x768f, 0x769c),
         arrival=0x9053, battle=0x1f2f, rows=0x2596, room_menu=0x2598, count=0x42c6, slots=0x42b4,
         fremen=0x42b2, captain=0x42c4, chief=0x42c8, flag=0x4297, menu_pointer=0x2840,
-        menu_stack=0x282a, talk_menu=0x2608),
+        menu_stack=0x282a, talk_menu=0x2608, conversion=(0x7b90, 0x7bb3)),
     'cd': dict(
         id_offset=0x0a, entry=0x3090, stubs=(0x98e6, 0x2318, 0x331e, 0x0b21, 0x6144), lookup=(0x68f5, 0x6902),
         arrival=0x8357, battle=0x1bec, rows=0x1f0c, room_menu=0x1f0e, count=0x476a, slots=0x4758,
         fremen=0x4756, captain=0x4768, chief=0x476c, flag=0x473b, menu_pointer=0x21da,
-        menu_stack=0x21c4, talk_menu=0x1f7e),
+        menu_stack=0x21c4, talk_menu=0x1f7e, conversion=(0x6e28, 0x6e4b)),
 }
 
 # COMMAND1 ids of the rows: 0x7a the captain, 0x7b the smuggler, 0x7c the
@@ -335,23 +340,24 @@ def main():
             print(f'FAIL a raid begins around Paul: chiefs, ds:2b, ds:4297, chiefs {got}, expected {expected}',
                   file=sys.stderr)
 
-        # The held fortress two days after it fell (its record's byte 0x0b behind the
-        # day), with Paul in room 3.
-        data, build, _, call, read, write, _ = machine('fort', ((0x154 + 11, (30,)),), FORT_PLACE, 3)
-        record = 0x100 + 28 * FORT_PLACE
-        write(0x4297, (0,))
-        call(0x7b90, stop=0x7bb3, di=record)
-        got = (read(0x4297, 1)[0], read(4, 2), read(0x0b, 1)[0], read(record + 8, 1)[0])
-        got += build()[:3]
-        expected = (0x80, bytes((2, 3)), 2, 3, (FREMEN, FLOPPY_CHIEF, FLOPPY_CHIEF + 1, FLOPPY_CHIEF + 2),
-                    (2, 1, 15), 30)
-        if got == expected:
-            print(f'PASS fortress turns sietch: redraw flag {got[0]:#x}, Paul from room 3 to room {got[2]}, '
-                  f'type {got[3]:#x}; rows {[hex(r) for r in got[4]]}, chiefs {list(got[5])}, Fremen {got[6]}')
-        else:
-            failed += 1
-            print(f'FAIL fortress turns sietch: flag, ds:4-5, ds:0b, type, rows, chiefs, Fremen {got}, '
-                  f'expected {expected}', file=sys.stderr)
+    # The held fortress two days after it fell (its record's byte 0x0b behind the
+    # day), with Paul in room 3.
+    data, build, _, call, read, write, _ = machine('fort', ((0x154 + 11, (30,)),), FORT_PLACE, 3)
+    record = 0x100 + 28 * FORT_PLACE
+    write(flag_at, (0,))
+    start, stop = constants['conversion']
+    call(start, stop=stop, di=record)
+    got = (read(flag_at, 1)[0], read(4, 2), read(0x0b, 1)[0], read(record + 8, 1)[0])
+    got += build()[:3]
+    expected = (0x80, bytes((2, 3)), 2, 3, released(release, (FREMEN, FLOPPY_CHIEF, FLOPPY_CHIEF + 1,
+                                                             FLOPPY_CHIEF + 2)), (2, 1, 15), 30)
+    if got == expected:
+        print(f'PASS {release} fortress turns sietch: redraw flag {got[0]:#x}, Paul from room 3 to room {got[2]}, '
+              f'type {got[3]:#x}; rows {[hex(r) for r in got[4]]}, chiefs {list(got[5])}, Fremen {got[6]}')
+    else:
+        failed += 1
+        print(f'FAIL {release} fortress turns sietch: flag, ds:4-5, ds:0b, type, rows, chiefs, Fremen {got}, '
+              f'expected {expected}', file=sys.stderr)
 
     # A period in a battle. The captain's threat list holds one speaker (ds:ee 2,
     # ds:ed 0x1d, as after Jessica); his troop's motivation is 0x46. Each result:

@@ -841,10 +841,11 @@ void GameScreen::passTime(uint slots) {
 		for (uint i = 0; i < after.size() && !arrived; ++i)
 			arrived = Common::find(before.begin(), before.end(), after[i]) == before.end();
 	}
-	// Floppy CS:7b49: the fortress Paul is in turning sietch flags a redraw
-	// whatever room he is in and with no room menu needed (CS:1eec-1ef1 ->
-	// 1f15). It reads the sietch's rooms and builds the people.
-	const bool turned = _world.dosFloppy() && _world.currentLocation() == place && _world.placeType() != type;
+	// Floppy CS:7b49, CD seg000:6de1: the fortress Paul is in turning sietch
+	// flags a redraw whatever room he is in and with no room menu needed
+	// (CS:1eec-1ef1 -> 1f15, CD 1ba9-1bae -> 1bd2). It reads the sietch's
+	// rooms and builds the people.
+	const bool turned = _world.dos() && _world.currentLocation() == place && _world.placeType() != type;
 	if (turned) {
 		_room = _world.room(); // a sietch has no room 3: Paul is in room 2
 		refreshRooms();
