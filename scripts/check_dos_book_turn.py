@@ -15,7 +15,8 @@ further Next does nothing). On the CD that turn keeps the page and the credits
 video follows. On the floppy it uncovers the sky and the dunes, and the
 production credits roll up over them until a page is turned back (floppy
 CS:afb3-afd1, 0a1f, task 0b06). A tap made while a page is turning is not
-counted.
+counted. A tap on the book's part of the panel beside the two pages closes
+the book (floppy b116, CD b18b).
 
 Every recorded step's view must be the one computed here by a transliteration
 of the driver's routine (DUNEVGA 2871-2a65; the CD's code is the same), from
@@ -365,6 +366,16 @@ def main():
     (out / 'input.script').write_text(script + 'quit\n')
     check(run(), [True, False])
     checked += 2
+
+    # The panel's block round the two pages closes the book: its left edge and
+    # its lower right corner.
+    for point in ((10, 195), (85, 195)):
+        for folder in ('movie', 'saves'):
+            for old in (out / folder).iterdir():
+                old.unlink()
+        (out / 'input.script').write_text('wait 1500\n' + click(*open_book) + click(*point) + 'quit\n')
+        if 'Book: closed' not in run():
+            wrong.append('a tap at %d,%d does not close the book' % point)
 
     if wrong:
         print(f'FAIL book turn ({release}): ' + '; '.join(wrong) + f'; artifacts: {out}', file=sys.stderr)
