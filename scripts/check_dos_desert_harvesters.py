@@ -37,10 +37,10 @@ LINES = (
 )
 
 
-def run(engine, data, script, out, name, real_time):
+def run(engine, data, script, out, name, real_time, more=''):
     config = out / f'{name}.ini'
     config.write_text('[scummvm]\ndune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
-                      'dune_no_music=1\n' + ('dune_real_time=true\n' if real_time else '') +
+                      'dune_no_music=1\n' + ('dune_real_time=true\n' if real_time else '') + more +
                       'savepath=' + str(out / 'saves') + '\n'
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
                       'dune_input=' + str(script) + '\n')

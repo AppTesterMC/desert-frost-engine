@@ -6680,9 +6680,16 @@ void GameScreen::drawTalk() {
 	_panel.setCompanions(_world.companion(0), _world.companion(1));
 	_panel.draw(_surface, exits, highlightedTalkRow(), -1, day());
 	debugOverlay(*_surface.surfacePtr());
+	_dreamClean.clear();
+	if (_visionDream && _world.dos() && !isFastCapture()) {
+		_dreamClean.resize(320 * 148);
+		for (int y = 0; y < 148; ++y)
+			memcpy(_dreamClean.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	}
 	if (_deferDreamPresentation)
 		return;
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
+	presentDreamWave();
 	_system->updateScreen();
 }
 
@@ -6706,7 +6713,27 @@ void GameScreen::endDream() {
 		_panel.setHeadIndex(Panel::kHeadFacing);
 	}
 	_dreamPaletteValid = false;
+	_dreamClean.clear();
 	endConversation();
+}
+
+void GameScreen::presentDreamWave() {
+	// Video effect 0x0a on (8,0)-(312,148) every 6 ticks (CD 2cc7 with the
+	// rectangle at ds:1478, floppy 2f8e/ds:1485; DNVGA 3500, DUNEVGA 3356):
+	// 116 rows of one wave, each copied from the picture shifted right by the
+	// driver's table (DNVGA 3487, DUNEVGA 32dd; runs of shift and rows), the
+	// wave starting a row lower at each step, in a period of the 148 rows.
+	static const int8 kWave[][2] = {
+		{ 1, 9 }, { 2, 7 }, { 3, 6 }, { 4, 6 }, { 5, 9 }, { 4, 7 }, { 3, 6 }, { 2, 5 }, { 1, 4 }, { 0, 3 },
+		{ -1, 3 }, { -2, 4 }, { -3, 5 }, { -4, 6 }, { -5, 9 }, { -4, 6 }, { -3, 6 }, { -2, 7 }, { -1, 8 } };
+	if (_dreamClean.size() != 320 * 148)
+		return;
+	Common::Array<byte> view(_dreamClean);
+	uint row = _dreamStep % 148;
+	for (uint run = 0; run < ARRAYSIZE(kWave); ++run)
+		for (int n = 0; n < kWave[run][1]; ++n, row = (row + 1) % 148)
+			memcpy(view.data() + row * 320 + 8 + kWave[run][0], _dreamClean.data() + row * 320 + 8, 304);
+	_system->copyRectToScreen(view.data(), 320, 0, 0, 320, 148);
 }
 
 void GameScreen::applyDreamPalette(uint32 now, bool force) {
@@ -6714,7 +6741,7 @@ void GameScreen::applyDreamPalette(uint32 now, bool force) {
 	// 128 + (i + step) mod 64 (measured on Spice86, captures/cd-dream).
 	if (!_dreamPaletteValid)
 		return;
-	const uint step = isFastCapture() ? 0 : (uint)(((now - _dreamStart) * 1000u / 4993u) / 6u) % 64u;
+	const uint step = isFastCapture() ? 0 : (uint)(((now - _dreamStart) * 1000u / 4993u) / 6u);
 	if (step == _dreamStep && !force)
 		return;
 	_dreamStep = step;
@@ -6722,8 +6749,10 @@ void GameScreen::applyDreamPalette(uint32 now, bool force) {
 	for (uint i = 0; i < 64; ++i)
 		memcpy(rotated + 3 * i, _dreamPalette + 3 * ((i + step) % 64), 3);
 	_system->getPaletteManager()->setPalette(rotated, 128, 64);
-	if (!force)
+	if (!force) {
+		presentDreamWave();
 		_system->updateScreen();
+	}
 }
 
 void GameScreen::drawDreamSubtitle(const Common::String &text, bool dosRules) {

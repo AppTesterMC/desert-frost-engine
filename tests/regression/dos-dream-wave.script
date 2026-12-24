@@ -1,0 +1,10 @@
+# The waves over a dream's picture (scripts/check_dos_dream_wave.py): the
+# harvester-loss dream in the desert (dune_story_setup=harvester-vision-desert),
+# two pictures of it while it lasts. In real time.
+wait 2500               # the dream is up and its speaker rests
+checkpoint wave-a
+wait 700
+checkpoint wave-b
+click left 160 80       # end the dream
+wait 500
+quit

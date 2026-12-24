@@ -628,6 +628,8 @@ private:
 	byte _dreamPalette[64 * 3];
 	bool _dreamPaletteValid = false;
 	uint _dreamStep = 0xffff;
+	Common::Array<byte> _dreamClean; ///< the dream's view (rows 0-147) as composed, for its wave
+	void presentDreamWave();
 	void endDream();
 	void applyDreamPalette(uint32 now, bool force);
 	void drawDreamSubtitle(const Common::String &text, bool dosRules);
