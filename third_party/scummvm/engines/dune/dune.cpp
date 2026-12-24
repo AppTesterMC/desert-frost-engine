@@ -43,6 +43,7 @@
 #include "dune/music.h"
 #include "dune/options.h"
 #include "dune/palace.h"
+#include "dune/portraits.h"
 #include "dune/resource.h"
 #include "dune/scene.h"
 #include "dune/segacd_game.h"
@@ -114,6 +115,11 @@ Common::Error DuneEngine::run() {
 		return Common::kNoGameDataFoundError;
 	}
 	probe.clear();
+
+	if (ConfMan.hasKey("dune_test_sheets")) { // developer / regression key
+		checkPortraitSheets(_system, resources, log);
+		return Common::kNoError;
+	}
 
 	preferDirectTouch(); // Must precede initGraphics(), where the backend reads it.
 	initGraphics(320, 200);

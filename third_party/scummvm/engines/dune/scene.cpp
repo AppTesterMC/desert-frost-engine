@@ -50,6 +50,7 @@
 #include "dune/music.h"
 #include "dune/palace.h"
 #include "dune/panel_transition.h"
+#include "dune/portraits.h"
 #include "dune/resource.h"
 #include "dune/room.h"
 #include "dune/saves.h"
@@ -5131,11 +5132,7 @@ void GameScreen::toggleMusic() {
 // 10 Feyd, 11 the Emperor, 12 a Harkonnen prisoner, 13 the smuggler,
 // 14-15 Fremen, 16 messages). Which Fremen face goes with which sietch is
 // not known yet.
-static const char *const kCharacterSheets[Dialogue::kCharacters] = {
-	"LETO.HSQ", "JESS.HSQ", "HAWA.HSQ", "IDAH.HSQ", "GURN.HSQ", "STIL.HSQ", "KYNE.HSQ", "CHAN.HSQ",
-	"HARA.HSQ", "BARO.HSQ", "FEYD.HSQ", "EMPR.HSQ", "HARK.HSQ", "SMUG.HSQ", "FRM1.HSQ", "FRM2.HSQ", nullptr
-};
-
+// (The sheet of each group is kCharacterSheets, portraits.cpp.)
 bool GameScreen::loadDialogue() {
 	if (_conversation)
 		return true;

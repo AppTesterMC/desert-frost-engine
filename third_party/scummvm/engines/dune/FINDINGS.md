@@ -577,6 +577,17 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
   (0,0) of the view, 148-256 px wide; animations 0-3 are talking/gesturing
   sets (played at 12 fps for frames x 160 ms each, as swift-dune does), the
   last one is the 64-frame lip-sync set the CD drives from the speech data.
+- **The image-group table** after the animation header has size / 2 entries
+  and every one is a group: a set's byte b is group b - 2, taken as
+  `word[(b - 2) * 2]` with no upper bound (floppy `a597-a5be`, read; b = 1
+  is the prefix of a 16-bit index). Every DOS portrait sheet refers to its
+  last group (SMUG's body in set 5, FRM2's and FRM3's set 16, PAUL's sets
+  16-17). The engine counted one less and drew the group before. It counts
+  them all on the DOS floppy and CD (2026-12-24); the Amiga keeps the old
+  count, its own reader was not read. `scripts/check_portrait_sheets.py`
+  walks every set and frame of the 18 sheets on a release (floppy: 144
+  sets, 6365 frames; CD: 181 sets, 7066 frames, no image outside its
+  sheet), and damaged copies of the floppy sheets.
 - **The book** shows, per topic, the encyclopedia paragraphs of character 16
   list 7 whose conditions hold (most open with a phase) and the lines said
   in conversations that carry a topic (`sub_1A03F` records

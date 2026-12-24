@@ -38,7 +38,8 @@
 namespace Dune {
 
 Sprite::Sprite(OSystem *system, const Common::Array<byte> &data) :
-		_system(system), _data(data), _animationsParsed(false), _shaiAnimationFormat(false), _mergedFrames(nullptr) {
+		_system(system), _data(data), _animationsParsed(false), _shaiAnimationFormat(false),
+		_clampedReferences(0), _mergedFrames(nullptr) {
 }
 
 bool Sprite::setPalette() {
@@ -354,6 +355,7 @@ void Sprite::parseAnimations() {
 	_animationsParsed = true;
 	_animationGroups.clear();
 	_animations.clear();
+	_clampedReferences = 0;
 
 	// The normal sprite table is followed by the animation block on character
 	// sheets. Its first word is zero, which distinguishes it from a sprite
@@ -435,13 +437,15 @@ void Sprite::parseAnimations() {
 		_animationRect = Common::Rect(animationHeader.x, animationHeader.y, animationWidth, animationHeight);
 
 	// The first word after the 14-byte header is the size, in bytes, of the
-	// image-group offset table. The final offset is the boundary before the
-	// group data, hence the -1 entry in the original readers.
+	// image-group offset table. Every word of it is a group: the DOS programs
+	// take word (b - 2) * 2 for a reference b with no upper bound (floppy
+	// a597-a5be), and every portrait sheet refers to its last one. The Amiga
+	// keeps one group less, as it was: its own reader has not been read.
 	const uint32 groupsTable = animationOffset + 14;
 	const uint32 groupsTableSize = READ_LE_UINT16(_data.data() + groupsTable);
 	if (groupsTableSize < 2 || groupsTable + groupsTableSize > animationOffset + blockSize)
 		return;
-	const uint32 groupCount = groupsTableSize / 2 - 1;
+	const uint32 groupCount = groupsTableSize / 2 - (amigaRelease() ? 1 : 0);
 	for (uint32 i = 0; i < groupCount; ++i) {
 		// The first table word is both the byte size and the offset of the
 		// first group. This slightly unusual layout is how the original
@@ -503,9 +507,11 @@ void Sprite::parseAnimations() {
 			}
 			if (groupIndex < 2 || _animationGroups.empty())
 				return;
-			// The original reader clamps an authored group reference to the
-			// last available group. BARO.HSQ uses this deliberately at the end
-			// of its fifth animation; rejecting it drops the whole Baron scene.
+			// A reference past the table (none on the DOS sheets; odd data) is
+			// clamped to the last group instead of reading past it, and on the
+			// Amiga the dropped last group is drawn as the one before.
+			if ((uint)(groupIndex - 2) >= _animationGroups.size())
+				++_clampedReferences;
 			frame.groups.push_back(MIN<uint16>(groupIndex - 2, _animationGroups.size() - 1));
 		}
 		// BARO's final authored definition places its 0xff terminator at the
@@ -537,6 +543,35 @@ uint16 Sprite::animationFrameCount(uint16 animationIndex) {
 	if (animationIndex >= _animations.size())
 		return 0;
 	return _animations[animationIndex].frames.size();
+}
+
+uint Sprite::animationGroupCount() {
+	parseAnimations();
+	return _animationGroups.size();
+}
+
+uint Sprite::clampedReferences() {
+	parseAnimations();
+	return _clampedReferences;
+}
+
+void Sprite::checkAnimationFrame(uint16 animationIndex, uint16 frameIndex, uint &images, uint &bad) {
+	parseAnimations();
+	if (animationIndex >= _animations.size() || frameIndex >= _animations[animationIndex].frames.size())
+		return;
+	const AnimationFrame &frame = _animations[animationIndex].frames[frameIndex];
+	for (uint i = 0; i < frame.groups.size(); ++i) {
+		if (frame.groups[i] >= _animationGroups.size()) {
+			++bad;
+			continue;
+		}
+		const AnimationGroup &group = _animationGroups[frame.groups[i]];
+		for (uint j = 0; j < group.images.size(); ++j, ++images) {
+			uint16 width = 0, height = 0;
+			if (!frameSize(group.images[j].frame, width, height) || width > 320 || height > 200)
+				++bad;
+		}
+	}
 }
 
 bool Sprite::drawAnimationFrame(uint16 animationIndex, uint16 frameIndex, Graphics::Surface *target, int x, int y) {

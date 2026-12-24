@@ -25,6 +25,7 @@ MODULE_OBJS := \
 	music.o \
 	palace.o \
 	panel.o \
+	portraits.o \
 	resource.o \
 	room.o \
 	saves.o \

@@ -104,6 +104,11 @@ public:
 	 * speaker's hit area). False for a sheet without animations.
 	 */
 	bool animationRect(Common::Rect &rect);
+	/** Image groups of the animation block, and references that pointed past them. */
+	uint animationGroupCount();
+	uint clampedReferences();
+	/** Add one frame's images to @p images, and to @p bad those that are no sprite of this sheet. */
+	void checkAnimationFrame(uint16 animationIndex, uint16 frameIndex, uint &images, uint &bad);
 	/** Draw one authored animation frame, including all of its image groups. */
 	bool drawAnimationFrame(uint16 animationIndex, uint16 frameIndex, Graphics::Surface *target,
 							int x = 0, int y = 0);
@@ -138,6 +143,7 @@ private:
 	bool _animationsParsed;
 	bool _shaiAnimationFormat;
 	Common::Rect _animationRect;
+	uint _clampedReferences;
 	Common::Array<AnimationGroup> _animationGroups;
 	Common::Array<Animation> _animations;
 	const Sprite *_mergedFrames;
