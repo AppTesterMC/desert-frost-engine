@@ -3887,6 +3887,19 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   after the verb (`check_floppy_room_people.py fight-day`). The original shows
   that draw through transition `0x2a`; the engine's whole day draws at once
   (read, not changed).
+- **The redraw closes an open talk; the engine keeps it.** Where a period's
+  end draws the room under a talk because a battle ended (`CS:1f55`) or a raid
+  moved Paul (`2321`), it goes `1eee -> 1f09-1f12` to `3065` and `315a`, which
+  sets the room's menu (`ds:2598`, priority `0xff`) through `cd7a`. That runs
+  the close of every menu above it, and the talk menu (priority `0xfc`, pushed
+  at `9c0a-9c1b`) closes with `CS:a278`. A fortress turning sietch pops the
+  menus with `cd06` (`1f26`). So the original ends the talk there (read, not
+  run). Leaving it open is the engine's choice, the same in all three cases: the
+  speaker keeps his slot, GIVE ORDERS goes to the troop Paul is talking to,
+  and the people are built as the talk closes, after a companion's too. It had
+  built them under the talk as a battle began or ended, so the speaker's slot
+  could stand for another troop, whose orders then opened
+  (`check_floppy_room_people.py battle-end-talk`, `battle-raid-talk`).
 - **The end of a battle and the captain.** The build flagged there is the
   whole builder, the captain's state included (`CS:346d-348e`: `ds:ee`
   cleared, `ds:ed` and his record's flag set from his troop). It finds a
@@ -3955,8 +3968,8 @@ the original's conversion and builder were run by themselves on it
 
 Not established: the game itself was not run for any of this; that a departed
 troop's chief stays listed rests on the code and has no check; the redraw
-after a conversion or at a battle's end was not run, nor what it does to an
-open talk. By a reading of its code, the engine's talk with a
+after a conversion or at a battle's end was not run, and what it does to an
+open talk rests on the code. By a reading of its code, the engine's talk with a
 contacted troop on the map still takes its troop from the room's chiefs
 where there are any, not from the slot the original writes (`CS:87c3`).
 

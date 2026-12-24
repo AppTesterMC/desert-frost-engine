@@ -592,6 +592,40 @@ CASES = {
         'unexpected': ('Troops: orders for troop 15\n', 'Battle: the battle at place 3 is over'),
         'summary': 'after a whole day of fighting the chiefs are those of the troops still in the room',
     },
+    # A period ends the battle, or begins one, while a chief talks. The
+    # original draws the room again, which closes the talk; the engine keeps
+    # the talk and builds the people as it closes, so the orders are the
+    # speaker's troop's. The original's close rests on its code.
+    'battle-end-talk': {
+        'script': 'floppy-room-commands-battle-end-talk.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + BATTLE_PATCH,
+        'patched_sha256': '71910973e9b799102b6d3ab4dd7c7848dd5cc213b6ae45a8fd903a48c11325ae',
+        'expected': (
+            'command 2nd Fremen Chief',
+            'Battle: the battle at place 3 is over',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15\n',
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [JESSICA] [CHANI]',
+        ),
+        'unexpected': ('Troops: orders for troop 1\n',),
+        'summary': "the chief's orders stay his troop's when the battle ends during his talk",
+    },
+    'battle-raid-talk': {
+        'script': 'floppy-room-commands-battle-raid-talk.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + RAID_PATCH + ((0x8ad, (0x22,)), (0x8c8, (0xa0,))),
+        'patched_sha256': 'f52642ca6cc6eb5d9af0afb8ea47dfe716e0ab7c51ffe1cf22807523e515b50a',
+        'expected': (
+            'command 2nd Fremen Chief',
+            'Battle: the Harkonnens attack place 3 with Paul there',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15\n',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [Prospector Chief] [  Others...]',
+        ),
+        'unexpected': ('Troops: orders for troop 14\n',),
+        'summary': "the chief's orders stay his troop's when a raid begins during his talk",
+    },
     # After RALLY ME the menu is the new chief's (floppy CS:a0f6-a106 keeps
     # the rallied troop's slot); his orders are that troop's. The original's
     # memory after the rally holds slot 1 = troop 30; the click on GIVE

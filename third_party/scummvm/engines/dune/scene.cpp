@@ -845,22 +845,12 @@ void GameScreen::passTime(uint slots) {
 	// whatever room he is in and with no room menu needed (CS:1eec-1ef1 ->
 	// 1f15). It reads the sietch's rooms and builds the people.
 	const bool turned = _world.dosFloppy() && _world.currentLocation() == place && _world.placeType() != type;
-	bool build = arrived || turned;
 	if (turned) {
 		_room = _world.room(); // a sietch has no room 3: Paul is in room 2
 		refreshRooms();
-		if (_mode == kTalk) {
-			// The engine leaves the talk open, so the speaker keeps his slot
-			// until it closes, and the close builds the people.
-			_world.keepRoomTroops();
-			_roomTurned = true;
-			build = false;
-		}
 	}
-	if (build) {
-		_world.buildRoomTroops();
-		_world.captainEnters();
-	}
+	if (arrived || turned)
+		buildPeopleOnRedraw();
 	_clockStart = _system->getMillis();
 	// The periods' sky refresh (CD 38e1 from 1b43): a blend in play, at once
 	// in capture runs, whose pictures must not depend on time (the WAIT
@@ -876,6 +866,22 @@ void GameScreen::passTime(uint slots) {
 		return;
 	if (_mode == kRoom && !_holdRedraw)
 		drawRoom(); // the day counter, and the sky when the hour turned
+}
+
+void GameScreen::buildPeopleOnRedraw() {
+	if (!_world.dosFloppy())
+		return;
+	// The original's redraw closes an open talk (CS:3065 -> 315a -> cd7a, and
+	// cd06 for a fortress turned sietch: the talk menu's close is CS:a278).
+	// The engine leaves the talk open instead, so the speaker keeps his slot
+	// until it closes, and the close builds the people.
+	if (_mode == kTalk) {
+		_world.keepRoomTroops();
+		_buildAtTalkClose = true;
+		return;
+	}
+	_world.buildRoomTroops();
+	_world.captainEnters();
 }
 
 bool GameScreen::rebuildAfterPeriods() {
@@ -914,10 +920,7 @@ bool GameScreen::battleCheck() {
 		refreshRooms();
 		// Floppy CS:2321 flags a redraw (1eec -> 315a): the room's people
 		// are built with ds:2b set, so its troops stand in room 1.
-		if (_world.dosFloppy()) {
-			_world.buildRoomTroops();
-			_world.captainEnters();
-		}
+		buildPeopleOnRedraw();
 		_log.line(Common::String::format("Battle: the Harkonnens attack place %u with Paul there", _world.currentLocation()));
 	}
 	if (_battle && !_world.placeInBattle(_world.currentLocation())) {
@@ -925,10 +928,7 @@ bool GameScreen::battleCheck() {
 		_state.setB(0x2b, 0);
 		// Floppy CS:1f49-1f55: the room is drawn again, which builds its
 		// people, a captive captain's state with them (CS:346d-348e).
-		if (_world.dosFloppy()) {
-			_world.buildRoomTroops();
-			_world.captainEnters();
-		}
+		buildPeopleOnRedraw();
 		_log.line(Common::String::format("Battle: the battle at place %u is over", _world.currentLocation()));
 	}
 	return false;
@@ -986,7 +986,7 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipm
 		_world.captainEnters(); // 31c9
 	}
 	_roomPeopleKept = false;
-	_roomTurned = false;
+	_buildAtTalkClose = false;
 	refreshRooms();
 	updateRoomVars();
 	if (_world.placeType() == Location::kHarkonnenPalace && number == 2 && !skipsRules() &&
@@ -5695,7 +5695,7 @@ void GameScreen::endConversation() {
 	// they were after a companion who still follows (a2c5 -> a130) and
 	// during a battle (ds:2b: the view does not zoom there, a2d1 skips a319).
 	const bool follows = _talkWho < 16 && (_state.w(GameState::kPersonsWith) & (1 << _talkWho));
-	const bool peopleKept = _world.dosFloppy() && !_roomTurned &&
+	const bool peopleKept = _world.dosFloppy() && !_buildAtTalkClose &&
 			(_state.b(0x2b) || (_talkCompanionWasFollowing && follows));
 	if (_talkRowSkipKept) {
 		_talkRowSkipKept = false;

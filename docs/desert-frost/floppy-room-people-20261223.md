@@ -47,6 +47,7 @@ releases.
 | Nine chiefs: the slot counter wraps | Routine run by itself with eight and nine hired troops in one room; code `CS:344e` | `chiefs-eight`, `chiefs-nine` |
 | The fifth to the eighth chief have their names wherever one is asked for; a tap on one logged a null pointer | Row ids `CS:3386-33c2`; the builder run by itself on the tapped state lists the eight. Undefined behaviour in the C formatter, not a rule of the original | `chiefs-tap` |
 | The fortress Paul is in turning sietch builds the sietch's people and reads its rooms | Routine run by itself: the conversion `CS:7b90-7baf` with Paul in room 3, then the builder; code `CS:7b49`, `1eec-1ef1`. The redraw itself was not run | `fort-turns`, `fort-turns-follower`; `fort-turns-talk` guards the talk that the engine leaves open |
+| A battle that begins or ends under a talk builds the people when the talk closes, so the orders stay the speaker's troop's. The original's redraw closes the talk; keeping it open is the engine's choice, as for a fortress turning sietch | Code `CS:1eee-1f12`, `3065`, `315a`, `cd7a`, `9c0a-9c1b`, `a278`. Read, not run | `battle-end-talk`, `battle-raid-talk` |
 | Each speaker's threat counts once | Memory of the captain replay: `ds:ee` still `0x0002` after Jessica's talk closed; code `CS:a054`, `a2c5`. The second request was not replayed | `captain-twice` |
 | The menu's verb is chosen when the talk opens | Picture of the captain replay after the second helper's success; code `CS:9bb6` called from `9ee7` and `a10c` only. The second click was not replayed | `captain-twice` |
 | The place staged before a period's events is staged again after them | Captain replay in which the clock stepped during his talk: pictures and memory (`ds:11db` unchanged, name word 9 `0xd4` then `0xd1`); code floppy `CS:1eaf`, `1ec8`; CD `seg000:1b6c`, `1b85` (read only) | `captain-period` |
@@ -101,7 +102,7 @@ python3 scripts/check_floppy_room_people_original.py \
 `chiefs-nine`, `chiefs-tap`, `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`,
 `chiefs-arrival-room`, `battle-arrival`, `battle-arrival-kept`,
 `battle-arrival-room`, `battle-raid`, `battle-landing`, `captain-battle-end`,
-`fight-day`,
+`fight-day`, `battle-end-talk`, `battle-raid-talk`,
 `page`, `village`, `fort-turns`, `fort-turns-talk` and
 `fort-turns-follower`. The
 fortress save has SHA-256
