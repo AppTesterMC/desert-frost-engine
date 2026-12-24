@@ -605,10 +605,11 @@ void World::militaryTraining(uint id, uint index) {
 		}
 	}
 	mean = n ? mean / n : t[kArmy];
-	// Floppy 79e0–79f4 derives the trainer's location from this word only
-	// when its low byte is 0x80; the high byte is the location plus one.
+	// Floppy 79e0–79f4 (CD 6c71-6c83) derives the trainer's location from this
+	// word only when its low byte is 0x80; the high byte is the location plus
+	// one. The DOS CD keeps that rule (CD 7203 tests the result in 473c).
 	const uint16 gurney = _state.w(kGurneyPlace);
-	const bool gurneyHere = floppy() && !amiga() && !segaCd() ?
+	const bool gurneyHere = dos() ?
 			(gurney & 0xff) == 0x80 && (gurney >> 8) == index + 1 :
 			_state.vars[kGurneyPlace] == index + 1;
 	if (gurneyHere) {

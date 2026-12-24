@@ -1,0 +1,25 @@
+# Fast-capture run for scripts/check_cd_gurney_training.py: load the staged
+# CD save (Log 1), leave the globe and the maps, and let a period pass in the
+# throne room; then save the globe into Log 2 to read the troop back.
+wait 150
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 179      # LOAD GAME
+wait 150
+click left 160 163      # Log 1
+wait 150
+click left 160 163      # EXIT GLOBE
+wait 150
+click left 160 163      # EXIT MAPS: the clock runs in the throne room
+wait 75000              # the last slot of the day ends: the new day's first period
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # SAVE GAME
+wait 150
+click left 160 171      # Log 2
+wait 200
+quit

@@ -5109,3 +5109,7 @@ from the open desert, which would leave the companion at a point of the desert
 for good. There the engine keeps him with Paul; this is a departure from the
 original, made so that nobody is lost. On foot they follow him, as in the
 original. The engine flew them all away with Paul.
+
+## DOS CD: rules the floppy already has (2026-12-24)
+
+- **Gurney's army training (CD 6c71-6c83, 7203-7210; floppy 79dd-79f4, 7f67).** The word at ds:101a (CD ds:101a, floppy the same) counts as Gurney's place only when its low byte is 0x80; the high byte is the place plus one, and the result is kept at ds:473c (CD) or ds:4298 (floppy). A troop in military training at that place trains toward a mean of 160 and gets bit 0x08 of byte 0x11. The CD's code is the floppy's, instruction for instruction. The engine used the low byte alone on the CD, so a trainer never counted there. Now `World::militaryTraining` uses the word test on both DOS releases (`dos()`); the Amiga and the Sega CD keep the old test. Run: `scripts/check_cd_gurney_training.py` on the CD, with the CD's new-game save patched (Gurney and troop 1 at place 12, the clock at the last slot of day 1, and the clock run in real time): the trainer's bit is set in the engine after the change and was missing before it. The floppy's test is the same expression on that release, which was read, not run; the floppy's own check (`scripts/check_floppy_gurney_training.py`) needs a private probe that this tree does not hold.
