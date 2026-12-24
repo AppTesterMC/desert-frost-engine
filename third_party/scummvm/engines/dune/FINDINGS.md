@@ -692,8 +692,8 @@ original's captures (captures/cd-explore) or saves; the rest was read only.
   without one; before the first matching line comes the cover (b024); past the
   last one video 0x14, CREDITS.HNM, plays behind the panel (b006-b01e), and
   "previous" returns. The engine plays it in front until it ends or is tapped
-  away (read only). The page-turn pictures ICONES 10 and 11 (b1af) are not
-  drawn.
+  away (read only). Every turn shows the panel's two pictures and the page
+  curl (see "The transitions between pictures").
 - **Film strip** (b103-b122, b254, b1ee): the journal words 8456, 8457, 8459,
   0884, 1939, 845c, 2199, 2a3a, 845d, 3a79, 8461, 08ae (ds:2426) have BOOK
   frame 14 + k (28x12) three times at (6, 5), (6, 17), (6, 29), and the record
@@ -1956,12 +1956,12 @@ loading, conversations, travel and troop orders. The panel effect is
 therefore not specific to this one dialogue. This trace is still limited to
 one English floppy route and emulator configuration.
 
-The engine now renders the floppy's blocking panel fold when a normal
-conversation returns to an ordinary room, and defers input received during
-that fold. For the observed open-hand state, the two side sprites close in two
+The engine renders the blocking panel fold and defers input received during
+it (on both DOS releases and at more menus since 2026-12-24, see "The
+transitions between pictures"). For the observed open-hand state, the two side sprites close in two
 steps before the fold and reopen afterward, with the original ten-tick wait
-between each pair of steps. Other starting hand states, fold callers, shipment
-and scripted transitions are not yet ported. Fourteen captured original frames match the fold renderer pixel for
+between each pair of steps. Other starting hand states and some fold callers
+are not ported. Fourteen captured original frames match the fold renderer pixel for
 pixel in the panel region, and a chapter-17 replay matches several original
 fold steps after conversion to six-bit VGA colours. The replay confirms that
 a release received during the fold is delivered afterward. A subsequent
@@ -1981,11 +1981,11 @@ compatibility gap remains open.
 given the retained original frames and the matching chapter-16 saves through
 `DUNE_ORIGINAL_PANEL_FRAMES` and `DUNE_CHAPTER16_SAVES`.
 
-The engine still presents the dream too early at this checkpoint. It does not
-yet implement the idle-glance effects or the original's processing of input
-during them. Those effects and their interaction with the pending panel
-transition need separate original-versus-engine tests; neither a fixed delay
-nor this single trace proves full vision timing parity. The local observation
+At the time of this trace the engine presented the dream too early at this
+checkpoint and had no idle glances; both glances are built now (see "Floppy
+idle vision glances"). Their interaction with the pending panel transition
+needs separate original-versus-engine tests; neither a fixed delay nor this
+single trace proves full vision timing parity. The local observation
 and its limits are recorded in
 `notes/temp/des33-condition-parity/observed-routes/ch17-vision-dec11/transition-observation-20261221.md`.
 
@@ -2010,7 +2010,7 @@ and its limits are recorded in
 - **The CD's map window.** The line carries dialogue action 13 (`callback_event_dialogue_line_0d`, `a28e`). Unless the voices speak alone (ds:28E7 == 1) or the place is Paul's own, it draws PALPLAN.HSQ sprite 7 at 168,23, the map window 176,32 to 288,88 centred on the place (`5b55`, `map_draw_zoomed_globe`), the markers (`5dce`) and ICONES 0x36 over the place (`62fe`). The floppy's capture has no window.
 - **Evidence.** The floppy dream is built to match its capture (captures/saboteurs/message; message-memdump adds the memory: ds:E8 = 10, speaker 0x0e). The CD dream is built from the code above (and madmoose's annotations and ports), not from a capture, as the user asked. A CD capture had been taken before that change of plan (captures/cd-dream: a patched day-1 CD save, tests/fidelity/saves/cd-dream; series/ holds one frame a second). It shows the same screen: the dream about 3 s after the load, for 16 s, ds:E8 = 0, ds:47C4 = 0x0e, ds:28E7 = 0, then the palace front with ds:E8 = 10.
 - **What was wrong.** The engine drew VIS sprite 0 alone (on the floppy a sparse layer, so the clouds came out mostly black), deleted the portrait, showed " Continue..." and waited for a click. It also spoke the report through the troop at Paul's place, not the one at the message's place.
-- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). A later change approximates floppy transition 6; see the scoped observation below. The CD voice is not built (the engine plays no CD voices).
+- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). The mosaic into and out of the dream (transition 6) is built on both releases; see "The transitions between pictures". The CD voice is not built (the engine plays no CD voices).
 - **Checks.** `scripts/check_dream.sh` (both releases, real time: the troop, the portrait, clouds not black, blank verbs, the head, the end by itself). Fidelity `saboteurs-message` (floppy) and the new `cd-dream`. `scripts/dune_fidelity.py` now also copies a scenario's CD saves (DUNE37Sn.SAV).
 
 ## The light of the hour and WAIT FOR EVENING (2026-09-29)
@@ -4066,8 +4066,8 @@ while the original was writing a block. The per-frame raster boundaries were
 inferred from those same screenshots and do not independently prove timing;
 the 4-by-4 geometry has synthetic coverage but no direct native-frame match.
 
-Ordinary DOS floppy gameplay now renders the fine and medium glances in the
-observed idle windows and restores the room view. Its approximately 6.2/6.6 ms
+Ordinary DOS gameplay, floppy and CD, renders the fine and medium glances in
+the idle windows and restores the room view. Its approximately 6.2/6.6 ms
 stamp pacing reflects a particular 12 MIPS DOSBox-X capture, not a measured
 constant for every host. The test `scripts/check_floppy_vision_glance.sh`
 checks both effects, view restoration, an in-room sender, and an empty queue;
@@ -4087,8 +4087,8 @@ at 0x32, and loops on the idle check, taking no input, until the dream at
 0x1c2: 400 ticks, about 2 s, with the two glance windows on the way
 (2eaf-2eb9, CD 2bc4-2bce). The engine showed the dream at once; both DOS
 releases wait now (`waitForFirstDream`, `scripts/check_dos_first_vision.py`).
-The glances are drawn on the floppy only; the CD's were not read in its
-video driver.
+Both DOS releases glance here: the CD's driver code and tables are the
+floppy's (see "The transitions between pictures").
 
 ## Floppy room scan after a COMM reply
 
@@ -4233,8 +4233,8 @@ changed at the midpoint. The panel changed colour with that palette before
 its dream contents appeared. The driver loops for 36 PIT ticks per pass;
 the actual raster progress within a pass depends on the emulator and host.
 
-The engine now approximates this sequence for normal floppy dreams, using
-180 ms per pass and fitted stamp rates. Its input handling continues to pump
+The engine approximates this sequence for DOS dreams on both releases, at
+their start and at their end, using 180 ms per pass and fitted stamp rates. Its input handling continues to pump
 events during the transition; a complete click within it is coalesced and
 quit is serviced. Existing REC/DEM, fast-harness and single-dump paths retain
 their earlier presentation. `scripts/check_floppy_dream_entry.sh` and
@@ -5206,3 +5206,89 @@ original. The engine flew them all away with Paul.
   c2-09-talk6), `map-report` and `cd-map-report` (a new game; the same troop on the
   map, then in the room). All three fail on the engine before. The CD's battle lines
   were found in the conditions; no walk hears them yet.
+
+## The transitions between pictures (2026-12-24)
+
+Built for the DOS floppy and CD. The game code and the video drivers were read
+for both; the original was not run for this section. Both drivers have the
+same code for every effect below but the panel fold's step. The Amiga and the
+Sega CD keep their behaviour.
+
+| Effect | Driver | Floppy | CD |
+| --- | --- | --- | --- |
+| 0x06, six mosaic passes | DUNEVGA 2cf3, DNVGA 2e53 | dream: `2f4c`, `2f46` | dream: `2c92`, `2c8a` |
+| 0x0e, page curl | 2871, 29d1 | book: `afe6` | book: `b036` |
+| 0x10, 4x4 to black and back | 2b63, 2cc3 | view: `30bb-30f7` | view: `2e05-2e44` |
+| 0x26 and 0x28, glances | 2d27 and 2d3f, 2e87 and 2e9f | idle: `2e15-2e89` | idle: `2b2a-2b9e` |
+| Panel fold | D2 0x14, one call | `cce4-cd02` | D2 0x18, a step a call: `d280-d2bc` |
+
+### Into the open and indoors (effect 0x10)
+
+At every present of a room the original compares "this view drew a sky"
+(floppy ds:423b, CD ds:46df) with the value of the present before (ds:423c,
+ds:46e0) and shows the view through effect 0x10 where they differ: 16
+retraces to black, the palette, 16 back. The draws that set the flag (floppy
+`3b13`, CD `388d`) are the desert, any place's room 1, the palace balcony and
+room 0x1005 (floppy `3c5c-3c90`, CD `39ec-3a20`). The present of a night attack
+(ds:2b) clears the flag and compares nothing (`3093-30ae`, CD `2dda-2df8`).
+Inside another transition nothing extra is shown (`30e9-30f0`, CD
+`2e36-2e3d`). A scene keeps the flag over itself (floppy `1ad7`/`1b1c`, CD
+`1742`/`1787`). The CD's arrival video takes the compared value down by one
+(`48d1`), which forces the effect. A village has one room, so no walk there
+dissolves. Scene action 9 (floppy `1834-1840`, CD `148d-1495`) uses effect
+0x10 whatever the sky; the engine does not.
+`scripts/check_dos_view_dissolve.py`.
+
+### The dream (effect 0x06)
+
+2x2, 4x4 and 8x8 blocks of the old picture, the new palette, 8x8, 4x4 and 2x2
+blocks of the new one, each pass at least 36 ticks. It brings the dream and
+takes it away again, on both releases. The engine's picture under the effect
+includes the dream's line; the original draws the backdrop through the effect
+and the line after it. `scripts/check_dos_dream_mosaic.py`.
+
+### The idle glances (effects 0x28 and 0x26)
+
+While an absent sender's message waits: 0x28 from 0x32 to 0x95 idle ticks,
+0x26 from 0xfa to 0x15d, the dream at 0x1c2, on both releases. In a battle
+(ds:2b) there is no glance and the dream comes at 0x32 (floppy `2e5b-2e60`, CD
+`2b70-2b75`): the check runs while the room's menu is current, which it is in
+a battle too (read only; the engine's state for the check is constructed).
+`scripts/check_dos_vision_glance.py`.
+
+### The panel fold
+
+A push or a pop of the command panel's menu sets ds:fed6 (CD dce6): floppy
+`2cb8`, `2cd6`, `6a78`, `9c13`, `cd2b`, `cd61`, `cd6f`; CD `d31d`, called from
+`29c1`, `29e5`, `5cda`, `911a`, `d2e2`, `d323` and `d32f`. The next draw of
+the panel folds: the hands close (two steps, ten ticks apart), 17 frames fold
+the old menu into the new one (floppy: two retraces each; CD: six ticks each),
+the hands open. The CD asks for nothing while a video is open, and a full
+transition or a room present drops the request.
+
+The engine folds when a talk opens, closes or changes its verbs, when a
+troop's menus open, at the ornithopter's cockpit (also the worm's) and its
+Cancel, at LOAD GAME, the game menu's Cancels and the "NO" of EXIT GAME, and
+at the palace plan and its Done. SAVE GAME's push asks for none (`b171`). Not
+traced to the engine, and without a fold there: the other cabin menus of a
+flight, the end of a message in the communication room, the push of the
+options and exit menus, and the remaining callers.
+`scripts/check_dos_panel_fold.py`.
+
+### A page of the book
+
+At every change of page the open book on the panel flips: ICONES 10 and 11 at
+(27,158), ten ticks each, the other way round going back (floppy `b132-b16e`,
+CD `b1af-b1eb`). Then the running sound stops, effect 2 plays (SD2 / SN2) and
+effect 0x0e curls the page: 58 steps of 8 pixels, one a retrace. A turn
+forward shows the back of the old page on the flap, a turn back that of the
+new one. From the cover it goes forward, to the cover back; a topic chosen
+inside the book goes back to the cover and forward again; past the last page
+it turns once more, and nothing turns after that. The engine keeps its own
+division into pages and the taps on the halves of a page, which turn the same
+way. `scripts/check_dos_book_turn.py`.
+
+On the floppy the turn past the last page draws into the next picture first
+(`0a1f`: the sky and sheet 0x2d at row 60), so it appears to uncover an end
+picture and not the same page. Read only, not built: the engine turns the last
+page over itself on both releases.
