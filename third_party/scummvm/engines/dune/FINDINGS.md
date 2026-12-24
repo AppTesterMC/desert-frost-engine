@@ -560,8 +560,11 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
   (phase & ~3) + 4, 14 counter 0xC2 + 1 (each once); 1/2/7 set the answer
   flag 0x47A5, 3 a scripted scene, 4/5 the bargaining menu (Duncan and
   the Emperor's spice / a smuggler: ARGUE, ACCEPT, REFUSE, WHAT ?; the talk
-  waits for the choice), 13 the map, 8/9/15 speaker effects, 10 the CD
-  voice's lip-sync record (the engine does nothing with it). Event 8 (seg000:a125, disassembled from the raw
+  waits for the choice), 13 the map, 8/9/15 speaker effects, 10 an extra
+  portrait set: `a25b` looks the line's number up in the table `ds:197c` and
+  arms a set that `9ab4` plays, with or without a sound driver. It is not the
+  lips of a voice, which come from the recording itself ("The mouths" below).
+  The engine does nothing with action 10. Event 8 (seg000:a125, disassembled from the raw
   bytes after the table at cs:a107) switches on the speaker ds:47c4:
   Jessica (1) raises Paul's contact range ds:1176 (1 -> 30 with charisma
   + 10, then + 20 per line; ds:0a bit 1 set: charisma + 40 and no limit;
@@ -5538,8 +5541,73 @@ mixer's output showed 8.9 dB.
 - The CD's balloon in mode 1 is not the original's: the original puts its left
   edge by the speaker from the table ds:22A8 (`91ce`), with margins of its own
   (`9f6a-9f7c`), and the engine places it by the speaker's mouth as before.
-- Not built yet: the moving mouth and the face during a voice (the captain's
-  face for the Fremen's lines 0x2c and 0x2d among it), and the voices of the
-  dreams, the prologue and intro, the COMM room, the shipment, the worm, the
-  flight and the endings.
+- Not built yet: the voices of the dreams, the prologue and intro, the COMM
+  room, the shipment, the worm, the flight and the endings.
 - **Check:** `scripts/check_cd_voices.py` (its parts are listed at its top).
+
+### The mouths
+
+Read from DNCDPRG.EXE (`9123-9179`, `91a0-920e`, `99be`, `9c79-9cc5`,
+`9de3-9e75`, `9efd-9f2c`, `a72e-a73c`, `a7c2-a811`) and DUNE.DAT. The engine
+side is `scene_voice.cpp` (when) and `VoiceFace` in `mouth.cpp` (the picture).
+
+- **The codes.** A recording's VOC block of type 5 holds, after two bytes, one
+  mouth code (0 to 17) for each step, ended by 0xff. A step is 882 samples of
+  the voice (39.7 ms at 22222 Hz): the program times `FREQ.HSQ` once at its
+  start and keeps the 32nd part (`ds:2882`). Code 0 is drawn as the voice
+  starts. Late steps are passed over, only the newest is drawn, and only when
+  it differs from the last one (`ds:dc2a`, 0xff at each new recording, `a740`).
+  At 0xff the task goes and `ds:dc2b` is cleared (`a7a5`): the last mouth stays
+  on the face. The stream is not as long as the sound.
+- **The picture** (`9de3`) is a frame of the last animation set of the
+  speaker's sheet (`ds:47d2`), drawn at the sheet's origin and clipped to the
+  speaker's rectangle, one of 17 at `ds:27fa` (x0, y0, x1, y1; `a72e-a73c`).
+  Portraits 0 to 12 are the speakers, 13 the smugglers, 14 to 16 the heads
+  FRM1-3 (troop number modulo 3). With the face's variant v (`ds:47d0`, 0 for a
+  named person) code c is frame c, or c + 4 (v - 1), and for a smuggler
+  c + 5 (v - 1).
+- **Frames in the mouth sets**: LETO 14, JESS 13, HAWA 10, IDAH 13, GURN 14,
+  STIL 13, KYNE 14, CHAN 17, HARA 16, BARO 12, FEYD 17, EMPR 20, HARK 11,
+  SMUG 30 (6 faces), FRM1 60 (15), FRM2 and FRM3 68 (17). Every code of the
+  2172 recordings with a stream has a frame.
+- **The captain.** The Fremen's lines 0x2c and 0x2d (`PO02C?`, `PO02D?`) are
+  spoken by the captain who holds them: `ds:47c4` becomes 12, so his portrait,
+  rectangle and frames are used (`a6cc`, `a71f`). Their codes go up to 8, which
+  fits HARK's 11 frames. All other Fremen recordings use codes 0 to 3.
+- **The troop popup and the flat map** (`9e75`, `ds:46eb` bit 7): the frame is
+  clipped to the 59x59 head box only, at the head's anchor (`ds:22b9`); the
+  smugglers' term and, for the captain, the variant are left out.
+- **The face during a voice** (`9efd-9f2c`): no talking set. The rest set keeps
+  its idle movements (`99be`: one at once, then a 1 in 16 chance every 16
+  ticks). An idle picture draws again only the rectangle round the sprites
+  that changed (`9c2d-9d15`), down to row 0x98 at most and, while `ds:dc2b` is
+  set and the speaker is not the Baron (9) or the captain (12), only above the
+  mouth rectangle's top (`9c79-9cc5`; the table's row, not moved by the
+  sheet's origin). A recording without a stream keeps this face with its mouth
+  still; without a recording the talking sets play.
+- **Against the original's captures** the mouth rectangle equals a frame the
+  sheet composes, point for point: `cd-leto-1` (LETO, code 2),
+  `cd-menu-save` and `probe-0022s` of `cd-flight-long` (code 12),
+  `explore-27-hall` (2), `explore-28-jessica` (3, the picture shows the Duke),
+  `sp-20` to `sp-22` of `cd-speedrun-day1` (3, 2, 5), `sp-07` (FRM2, 2) and
+  `sp-11` (FRM3, 2). No capture shows a mouth in motion, so the timing has not
+  been compared on screen.
+
+Where the engine differs:
+
+- A recording that is longer than its mouth stream keeps the talk row
+  ">>>> TALK TO ME <<<<" until the sound ends; the original clears `ds:dc2b`
+  at the stream's end.
+- The popup's head for a captured troop is the captain's only while his line
+  has a voice. The original shows HARK's head by the troop's state (`7a6a`);
+  without voices the engine shows the Fremen's, as before.
+- A code past the end of a sheet's set draws nothing (no recording has one).
+- Test runs take no pictures by the clock. A fast-capture run shows the face as
+  after the last code; `dune_test_mouth_step=N` as after step N of the line
+  (on the clock's own run too); `dune_test_face_idle=F` draws one idle picture,
+  frame F of the rest set, after the mouth. Harness and dump runs have no idle
+  movement by chance. `dune_story_setup=voice-talk` (with `dune_test_person`),
+  `voice-contact` and `voice-captive` (with `dune_test_troop`) open a voiced
+  talk or popup.
+- **Check:** `scripts/check_cd_mouths.py`. It composes the expected faces from
+  the game files itself.
