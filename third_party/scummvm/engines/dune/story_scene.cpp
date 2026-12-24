@@ -607,6 +607,7 @@ void GameScreen::landInDesert() {
 		_walkFine = 0;
 	}
 	_landAtSet = false;
+	_harvesterView = 0;
 	_mode = kRoom;
 	_menu = kMenuNone;
 	_commList = -1;
@@ -735,6 +736,11 @@ void GameScreen::drawDesertHarvesters(Graphics::Surface &view) {
 	// (animation 0, a picture every 0x10 ticks, sound 5).
 	_harvesterRect = Common::Rect();
 	_state.setB(0xf6, 0);
+	// The original starts the sound and the animation when it draws the
+	// desert view. The engine draws the same view again for each page of a
+	// talk and the like, so only a new view starts them here.
+	const uint64 startedAt = _harvesterView;
+	_harvesterView = 0;
 	const Location p = _world.location(_world.currentLocation());
 	if (!p.harvesters || _walkLng != p.longitude || (byte)_walkLat != (byte)p.latitude || _walkFine > p.harvesters)
 		return;
@@ -765,8 +771,13 @@ void GameScreen::drawDesertHarvesters(Graphics::Surface &view) {
 	_harvesterUnder.resize(320 * 152);
 	for (int row = 0; row < 152; ++row)
 		memcpy(_harvesterUnder.data() + row * 320, view.getBasePtr(0, row), 320);
+	_harvesterView = ((uint64)(_world.currentLocation() + 1) << 40) | ((uint64)_walkLng << 24) |
+			((uint64)(uint16)_walkLat << 8) | _walkFine;
+	if (_harvesterView == startedAt)
+		return;
 	_harvesterFrame = 0;
 	_harvesterNext = _system->getMillis() + 80;
+	_log.line("Desert: the harvester's sound starts");
 	if (!fastCapture() && _resources.load(_world.floppy() ? "SD5.HSQ" : "SN5.VOC", data)) {
 		_harvesterSound.playVOC(data);
 	}

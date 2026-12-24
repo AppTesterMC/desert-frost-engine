@@ -1287,6 +1287,7 @@ void GameScreen::composeView(bool includeOccupants) {
 			drawKiss();
 		return;
 	}
+	_harvesterView = 0; // out of the desert
 	const RoomRecord *record = currentRoom();
 	const byte placeType = _world.placeType();
 	const bool palace = placeType == Location::kPalace;
@@ -2381,6 +2382,7 @@ void GameScreen::openMap(MapScreen::Mode mode, bool selectDestination, bool from
 	if (!_map)
 		_map = new MapScreen(_system, _resources, _log, _world);
 	syncMapPaul();
+	_harvesterView = 0; // back from the map, the desert is drawn anew
 	if (!_map->open(mode, selectDestination, fromFlatView)) {
 		showStatus("Dune: map data missing");
 		return;

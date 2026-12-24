@@ -2209,8 +2209,14 @@ latitude f (south of it):
   sound 5 (SD5 / SN5). ds:f6 is 1 while a harvester is drawn.
 - The floppy's MOIS.HSQ carries colours 113-127; the CD's has none (it uses
   96-110 of the sky record).
+- The sound and the animation start when the view is drawn. The engine draws
+  the same view again for each page of a talk and the like, which restarted
+  both every time; only a new view (another place or step, a landing, the way
+  back from the map) starts them now. Where the original draws the view again
+  by itself was not traced.
 - `scripts/check_dos_desert_harvesters.py` (a constructed save, both
-  releases). No capture of the original shows a harvester: read, not compared.
+  releases, with a talk at the first step). No capture of the original shows a
+  harvester: read, not compared.
 
 ## The map contact's rows and view (2026-09-29)
 

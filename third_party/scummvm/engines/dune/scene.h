@@ -379,6 +379,7 @@ private:
 	Common::Rect _harvesterRect;         ///< its area in the view; empty when none works
 	uint _harvesterFrame = 0;
 	uint32 _harvesterNext = 0;
+	uint64 _harvesterView = 0;           ///< the place and step the working harvester was started at; 0 once left
 	// ---- The walk out into the desert (desert.cpp, notes/desert-walk-spec.md) ----
 	/** Leave the place on foot through exit @p exit (0xFB-0xFF; floppy 422C). */
 	void walkOut(byte exit);

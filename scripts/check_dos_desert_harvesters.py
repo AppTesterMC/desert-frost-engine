@@ -4,12 +4,15 @@
 The engine starts a new game and saves it (tests/regression/
 cd-desert-save.script). A copy is then patched into a constructed state (not
 one the original made): the palace holds two spare harvesters (place byte
-0x14) and troop 30 mines spice there with one (occupation 0, equipment 0x80).
-The engine loads it and Paul walks out on foot and south
+0x14) and troop 30 mines spice there with one (occupation 0, equipment 0x80);
+Gurney travels with Paul (ds:1152, ds:10, his record's byte 15), so there is
+somebody to talk to. The engine loads it and Paul walks out on foot and south
 (cd-desert-harvester.script), in real time. Expected, from the original's code
 (read, not replayed in it): on the first step a harvester that works (the
 first as many steps as there are mining troops), on the second a parked one,
-on the third none.
+on the third none. At the first step Paul talks with Gurney for two pages:
+the harvester's sound and animation start once, when the view is first drawn,
+and not again with each page.
 
 --data takes the CD folder (DUNE.DAT, DNCDPRG.EXE) or a floppy folder; the
 floppy's globe menu has SAVE GAME and LOAD GAME the other way round.
@@ -26,7 +29,15 @@ import dune_save_patch
 
 # (ds offset, byte): the palace's spare harvesters and first troop; troop 30's
 # next troop, occupation, place word and equipment.
-PATCH = ((0x114, 0x02), (0x109, 0x1e), (0xbba, 0x00), (0xbbc, 0x00), (0xbbd, 0x00), (0xbbe, 0x01), (0xbd2, 0x80))
+PATCH = ((0x114, 0x02), (0x109, 0x1e), (0xbba, 0x00), (0xbbc, 0x00), (0xbbd, 0x00), (0xbbe, 0x01), (0xbd2, 0x80),
+         # Gurney (character 4) following.
+         (0x10, 0x10), (0x1152, 0x04), (0x1027, 0x40))
+# Put after the first step: a talk with Gurney, two pages, and STOP TALKING.
+TALK = ('click left 160 %d      # Gurney HALLECK\nwait 3000\n'
+        'click left 160 80       # next page\nwait 1500\n'
+        'click left 160 80       # next page\nwait 1500\n'
+        'checkpoint talk\n'
+        'click left 160 187      # STOP TALKING\nwait 1500\n')
 LINES = (
     'Desert: Paul walks out of place 0',
     'Desert: a harvester at step 1 (2 spare, 1 mining), working',
@@ -78,6 +89,8 @@ def main():
     if not cd:
         text = text.replace('click left 160 187      # SAVE GAME', 'click left 160 179      # SAVE GAME')
         walk = walk.replace('click left 160 179      # LOAD GAME', 'click left 160 187      # LOAD GAME')
+    # The CD's desert has one row more (Mixer Panel) above the name.
+    walk = walk.replace('checkpoint step-1-later\n', 'checkpoint step-1-later\n' + TALK % (195 if cd else 187))
     save_script.write_text(text)
     walk_script.write_text(walk)
     prefix = 'DUNE37S' if cd else 'DUNE21S'
@@ -106,8 +119,14 @@ def main():
                 wrong.append(f'missing or out of order: {part.strip()}')
                 break
             position = found + len(part)
-        if log.count('Desert: a harvester') != 2:
+        steps = {line for line in log.splitlines() if line.startswith('Desert: a harvester at step')}
+        if len(steps) != 2:
             wrong.append('a harvester on a step without one')
+        if 'Conversation: character 4' not in log:
+            wrong.append('no talk with Gurney')
+        starts = log.count("Desert: the harvester's sound starts")
+        if starts != 1:
+            wrong.append(f'the harvester\'s sound and animation started {starts} times, not once')
         frames = [out / 'frames' / f'{name}.png' for name in ('step-1', 'step-1-later')]
         if all(f.is_file() for f in frames):
             moved = ImageChops.difference(Image.open(frames[0]).convert('RGB'),
