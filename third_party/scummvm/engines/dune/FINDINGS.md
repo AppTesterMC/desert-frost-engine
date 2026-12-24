@@ -3247,8 +3247,12 @@ day counter and the log rows; the original's reading of the time word
   walk. The Amiga and the Sega CD are unchanged.
 - **Checked** with `scripts/check_desert_save.py` on the floppy and the CD
   (engine-made logs, with one constructed palace-front state) and with the
-  chapter-11 log: loaded and saved again, its data segment is the same byte for
-  byte. The original was not run with a log the engine wrote.
+  chapter-11 log: loaded and saved again, its data segment differs in two
+  words, by the original's own rule. Loading opens the results page, and
+  drawing it raises ds:a6 to today's production so far (stock ds:a0 + spent
+  today ds:1170 - yesterday's stock ds:116e, floppy bf2d-bf45) when that is at
+  least ds:a6, and keeps the figure in ds:1162 (be25): 12 becomes 13 in this
+  log. The original was not run with a log the engine wrote.
 - **Not built:** the original's compass shows a red centre in the desert which
   the engine does not (chapter 12, c12-41-back; the harvester in that picture
   is drawn, "Harvesters in the desert").

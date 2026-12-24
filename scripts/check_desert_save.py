@@ -10,7 +10,11 @@ loads it again and walks back into the palace. A copy with ds:8 0xff and a
 place's ds:6 stands for a log the engine wrote in the desert before, which
 still loads in front of that place. With --original-save, a log the floppy
 program wrote in the desert (chapter 11 of the captures) is loaded and saved
-again: its data segment must not change. No game data is kept.
+again. Its data segment changes in two words alone, by the original's rule:
+loading opens the results page, and drawing it raises ds:a6 to today's
+production so far (stock ds:a0 + spent today ds:1170 - yesterday's stock
+ds:116e; floppy CS:bf2d-bf45) and keeps that figure in ds:1162 (be25). No
+game data is kept.
 """
 import argparse
 import os
@@ -140,8 +144,14 @@ def check_original(engine, data, out, path):
     if 'Desert: the save stands at' not in log or not saved.is_file():
         return ['the original desert log did not load outdoors (see %s)' % out]
     before, after = segment(packed, 'floppy'), segment(saved.read_bytes(), 'floppy')
+    word = lambda offset: struct.unpack_from('<H', before, offset)[0]
+    today = max(word(0xa0) + word(0x1170) - word(0x116e), 0)
+    if today >= word(0xa6):
+        struct.pack_into('<H', before, 0xa6, today)
+        struct.pack_into('<H', before, 0x1162, today)
     changed = ['ds:%04x %02x->%02x' % (i, a, b) for i, (a, b) in enumerate(zip(before, after)) if a != b]
-    return ['loading and saving the original log changed %s' % ', '.join(changed[:12])] if changed else []
+    return (['loading and saving the original log changed more than the results page does: %s'
+             % ', '.join(changed[:12])] if changed else [])
 
 
 def main():
