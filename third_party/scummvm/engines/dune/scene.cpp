@@ -444,7 +444,7 @@ GameScreen::GameScreen(OSystem *system, Resource &resources, StartupLog &log) :
 		_quitRequested(false), _troopId(0), _troopFromMap(false), _troopChoosing(false), _recruiting(false), _troopFromRoom(false),
 		_hireTroop(0),
 		_clockStart(0), _talkWho(0), _talkVariant(0), _talkEnded(false), _talkRecruit(0), _talkRecruitOk(false), _talkSheet(nullptr), _talkLine(0), _talkPage(0), _talkAnimation(0), _talkFrame(0), _talkStart(0),
-		_talkFirstFrame(0), _talkRestFrame(0), _talkIdleNext(0), _talkIdleLeft(0), _talkIdleSeen(false), _idleRandom("dune-portrait"),
+		_talkFirstFrame(0), _talkIdleSeen(false), _mirrorStep(0), _idleRandom("dune-portrait"),
 		_talkAnimating(false) {
 	_surface.create(320, 200, Graphics::PixelFormat::createFormatCLUT8());
 	memset(_backdropPalette, 0, sizeof(_backdropPalette));
@@ -3084,6 +3084,27 @@ void GameScreen::openMirror() {
 	_menu = kMenuNone;
 	_menuStatus = 0xffff;
 	_log.line("Mirror: Paul looks at himself");
+	// Paul's face changes with the clock (CD 917a, floppy 9c7a): min(time >> 6,
+	// 8) x 2, plus 1 once ds:f4 (the desert walks' count, desert.cpp) reaches
+	// 0x10: the weathered face. It is a set of its own, as a variant (ds:4327).
+	const uint expression = MIN<uint>((uint)(_state.w(GameState::kGameTime) >> 6), 8u) * 2 +
+							(_state.b(0xf4) >= 0x10 ? 1 : 0);
+	_mirrorPaul.rest(expression, portraitIdleStarts(1));
+	const byte phase = _state.b(GameState::kPhase);
+	_mirrorChani.rest(portraitRest(7, 0, phase, false), portraitIdleStarts(0));
+	// On opening each speaks one set through (floppy 12ea-131c, a39c): Paul his
+	// own from frame 32, Chani one of her talking sets. Real time only.
+	if (_world.dos() && !isDumpRun() && !isDuneHarnessRun()) {
+		Common::Array<byte> data;
+		if (_resources.load("PAUL.HSQ", data))
+			_mirrorPaul.speak(expression, 32, Sprite(_system, data).animationFrameCount(expression));
+		if (mirrorWithChani() && _resources.load("CHAN.HSQ", data)) {
+			const uint set = _idleRandom.getRandomNumber(3);
+			_mirrorChani.speak(set, 0, Sprite(_system, data).animationFrameCount(set));
+			_log.line(Common::String::format("Mirror: Chani speaks set %u beside Paul", set));
+		}
+		_mirrorStep = _system->getMillis();
+	}
 	drawMirror();
 	dumpScreen(_system, "mirror");
 }
@@ -3167,11 +3188,15 @@ void GameScreen::cdMusicCommand(int row) {
 	drawRoom();
 }
 
-void GameScreen::drawMirror() {
+bool GameScreen::mirrorWithChani() const {
+	return _world.dos() && (_state.w(GameState::kPersonsWith) & (1 << 7));
+}
+
+void GameScreen::drawMirrorPicture() {
 	// callback_transition_look_at_mirror (seg000:0ed0): MIRROR.HSQ's
-	// reflected bedroom (frames 0 and 1), Paul's face, then the gilt frame (2);
-	// the menu is RESTART / LOAD / SAVE / EXIT GAME and Look away (ds:1d1e).
-	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
+	// reflected bedroom (frames 0 and 1), the face or faces, then the gilt
+	// frame (2).
+	_surface.fillRect(Common::Rect(0, 0, 320, 152), 0);
 	Common::Array<byte> data, paul;
 	if (_world.amiga()) {
 		// The Amiga's mirror picture has no palette: it is the bedroom's (POR).
@@ -3179,37 +3204,71 @@ void GameScreen::drawMirror() {
 		if (_resources.load("POR.HSQ", bedroom))
 			Sprite(_system, bedroom).setPalette();
 	}
-	if (_resources.load("MIRROR.HSQ", data)) {
-		Sprite mirror(_system, data);
-		mirror.setPalette();
-		// The reflected bedroom is two frames: 0 (colours 129-141, the walls,
-		// door and shelves) and 1 (144-158); the recording shows both. The
-		// Amiga's picture is frame 1 alone.
-		if (!_world.amiga())
-			mirror.drawFrame(0, _surface.surfacePtr(), 0, 0);
-		mirror.drawFrame(1, _surface.surfacePtr(), 0, 0);
-		if (_resources.load("PAUL.HSQ", paul)) {
-			Sprite face(_system, paul);
-			face.setPalette();
-			// Centred in the frame; Paul ages with the clock (CD 917a, floppy
-			// 9c7a): min(time >> 6, 8) x 2, plus 1 once ds:f4 (the desert
-			// walks' count, desert.cpp) reaches 0x10: the weathered face.
-			const uint expression = MIN<uint>((uint)(_state.w(GameState::kGameTime) >> 6), 8u) * 2 +
-									(_state.b(0xf4) >= 0x10 ? 1 : 0);
-			if (_world.amiga()) {
-				// The Amiga's picture includes the gilt frame: Paul, where he
-				// talks from (measured on the recording), shows inside it.
-				const Common::Rect glass(12, 12, 306, 138);
-				Graphics::Surface inside = _surface.surfacePtr()->getSubArea(glass);
-				if (!face.drawAnimationFrame(expression, 0, &inside, -glass.left, -glass.top))
-					face.drawAnimationFrame(0, 0, &inside, -glass.left, -glass.top);
-			} else if (!face.drawAnimationFrame(expression, 0, _surface.surfacePtr(), 86, 0)) {
-				face.drawAnimationFrame(0, 0, _surface.surfacePtr(), 86, 0);
-			}
-		}
-		mirror.setPalette();
-		mirror.drawFrame(2, _surface.surfacePtr(), 0, 0);
+	if (!_resources.load("MIRROR.HSQ", data))
+		return;
+	Sprite mirror(_system, data);
+	mirror.setPalette();
+	// The reflected bedroom is two frames: 0 (colours 129-141, the walls,
+	// door and shelves) and 1 (144-158); the recording shows both. The
+	// Amiga's picture is frame 1 alone.
+	if (!_world.amiga())
+		mirror.drawFrame(0, _surface.surfacePtr(), 0, 0);
+	mirror.drawFrame(1, _surface.surfacePtr(), 0, 0);
+	// DOS (floppy 12df-131c and 7a6, CD 0f08-0f45): Paul where his sheet puts
+	// him; with Chani she stands there, 15 rows lower, drawn first, and Paul
+	// 45 to the right.
+	const bool chani = mirrorWithChani();
+	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+	if (chani && _resources.load("CHAN.HSQ", paul)) {
+		Sprite face(_system, paul);
+		face.setPalette();
+		face.drawAnimationFrame(_mirrorChani.set, _mirrorChani.frame, &view, 0, 15);
 	}
+	if (_resources.load("PAUL.HSQ", paul)) {
+		Sprite face(_system, paul);
+		face.setPalette();
+		if (_world.amiga()) {
+			// The Amiga's picture includes the gilt frame: Paul, where he
+			// talks from (measured on the recording), shows inside it.
+			const Common::Rect glass(12, 12, 306, 138);
+			Graphics::Surface inside = _surface.surfacePtr()->getSubArea(glass);
+			if (!face.drawAnimationFrame(_mirrorPaul.set, 0, &inside, -glass.left, -glass.top))
+				face.drawAnimationFrame(0, 0, &inside, -glass.left, -glass.top);
+		} else if (!face.drawAnimationFrame(_mirrorPaul.set, _mirrorPaul.frame, &view, chani ? 45 : 0, 0)) {
+			face.drawAnimationFrame(0, 0, &view, chani ? 45 : 0, 0);
+		}
+	}
+	mirror.setPalette();
+	mirror.drawFrame(2, _surface.surfacePtr(), 0, 0);
+}
+
+void GameScreen::updateMirror(uint32 now) {
+	if (!_world.dos() || isDumpRun() || isDuneHarnessRun() || now - _mirrorStep < PortraitAnimator::kStepMillis)
+		return;
+	_mirrorStep = now;
+	Common::Array<byte> data;
+	if (!_resources.load("PAUL.HSQ", data))
+		return;
+	bool moved = _mirrorPaul.step(_idleRandom, Sprite(_system, data).animationFrameCount(_mirrorPaul.set));
+	if (mirrorWithChani() && _resources.load("CHAN.HSQ", data))
+		moved = _mirrorChani.step(_idleRandom, Sprite(_system, data).animationFrameCount(_mirrorChani.set)) || moved;
+	if (!moved)
+		return;
+	drawMirrorPicture();
+	_panel.applyPalette();
+	// The folded head reaches up into the view's last rows.
+	_panel.drawHeadAbovePanel(*_surface.surfacePtr());
+	const byte black[3] = { 0, 0, 0 };
+	_system->getPaletteManager()->setPalette(black, 0, 1);
+	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+	_system->updateScreen();
+}
+
+void GameScreen::drawMirror() {
+	// The mirror's picture; the menu is RESTART / LOAD / SAVE / EXIT GAME and
+	// Look away (ds:1d1e).
+	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
+	drawMirrorPicture();
 	_panel.applyPalette();
 	RowAction actions[Panel::kCommandRows];
 	int arguments[Panel::kCommandRows] = { 0, 0, 0, 0, 0 };
@@ -5363,6 +5422,7 @@ void GameScreen::openTalk(uint character, bool stageFigures) {
 		_log.line(Common::String::format("Conversation: no portrait sheet for character %u", character));
 	_mode = kTalk;
 	_talkWho = character;
+	_talkFace.frame = 0; // until a line is spoken
 	_talkCompanionWasFollowing = character < 16 && (_state.w(GameState::kPersonsWith) & (1 << character));
 	_talkOverpower = overpowerVerb(); // the verbs are chosen once, when the menu is built (floppy CS:9ee7, CD 9409)
 	// Only a talk opened from a room row can return to its page of rows; a
@@ -6166,8 +6226,7 @@ void GameScreen::startTalkAnimation() {
 	_talkAnimation = talk.set;
 	_talkFirstFrame = talk.first;
 	_talkFrame = 0;
-	_talkRestFrame = 0;
-	_talkIdleLeft = 0;
+	_talkFace.rest(talkRestSet(), portraitIdleStarts(_talkVariant));
 	_talkIdleSeen = false;
 	_talkStart = _system->getMillis();
 }
@@ -6216,31 +6275,16 @@ uint GameScreen::talkRestSet() const {
 }
 
 void GameScreen::updatePortraitIdle(uint32 now) {
-	// While the speaker is silent the DOS programs' frame task (floppy a454,
-	// CD 99be, every 16 ticks = 80 ms) rolls a number (floppy a4e2-a534, CD
-	// 9a5b-9a7a): one time in sixteen it plays 8 frames of the rest set,
-	// from a random multiple of 8. The face then keeps the last of them.
-	// The engine takes its own random numbers for it. Never in harness or
-	// dump runs, whose pictures must not depend on time.
-	const uint32 kFrameMillis = 80;
-	if (!_world.dos() || _visionDream || isDumpRun() || isDuneHarnessRun() || now - _talkStart < kFrameMillis)
+	// Never in harness or dump runs, whose pictures must not depend on time.
+	if (!_world.dos() || _visionDream || isDumpRun() || isDuneHarnessRun() ||
+			now - _talkStart < PortraitAnimator::kStepMillis)
 		return;
 	_talkStart = now;
-	if (!_talkIdleLeft) {
-		if (_idleRandom.getRandomNumber(15))
-			return;
-		_talkIdleNext = 8 * _idleRandom.getRandomNumber(portraitIdleStarts(_talkVariant) - 1);
-		_talkIdleLeft = 8;
-		if (!_talkIdleSeen) // once a talk: the check's witness, not a line a second
-			_log.line(Common::String::format("Talk: idle movement of set %u from frame %u", talkRestSet(), _talkIdleNext));
-		_talkIdleSeen = true;
-	}
-	if (_talkIdleNext >= _talkSheet->animationFrameCount(talkRestSet())) {
-		_talkIdleLeft = 0;
+	if (!_talkFace.step(_idleRandom, _talkSheet->animationFrameCount(talkRestSet())))
 		return;
-	}
-	_talkRestFrame = _talkIdleNext++;
-	--_talkIdleLeft;
+	if (!_talkIdleSeen) // once a page: the check's witness, not a line a second
+		_log.line(Common::String::format("Talk: idle movement of set %u from frame %u", _talkFace.set, _talkFace.frame));
+	_talkIdleSeen = true;
 	drawTalk();
 }
 
@@ -6356,6 +6400,10 @@ void GameScreen::update() {
 			return;
 		}
 		applyDreamPalette(now, false);
+	}
+	if (_mode == kMirror) {
+		updateMirror(_system->getMillis());
+		return;
 	}
 	if (_mode != kTalk || !_talkSheet)
 		return;
@@ -6517,7 +6565,7 @@ void GameScreen::drawTalk() {
 		}
 		if (_talkSheet)
 			drawPortrait(*_talkSheet, _talkAnimating ? _talkAnimation : talkRestSet(),
-					_talkAnimating ? _talkFirstFrame + _talkFrame : _talkRestFrame);
+					_talkAnimating ? _talkFirstFrame + _talkFrame : _talkFace.frame);
 		if (usesDialogueStrip()) {
 			// The DOS CD lays out the page itself: a carriage return ends a line
 			// (8e39). The Sega CD keeps the lines joined, as before.

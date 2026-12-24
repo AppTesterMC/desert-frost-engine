@@ -37,6 +37,7 @@
 #include "dune/hnm.h"
 #include "dune/map.h"
 #include "dune/panel.h"
+#include "dune/portraits.h"
 #include "dune/sound.h"
 #include "dune/world.h"
 
@@ -686,6 +687,12 @@ private:
 	byte defaultVoiceMode() const;
 	void openMirror();
 	void drawMirror();
+	/** The mirror's picture, the view's rows only. */
+	void drawMirrorPicture();
+	/** ds:10 bit 7: Chani is travelling and stands beside Paul (DOS). */
+	bool mirrorWithChani() const;
+	/** The DOS programs move both faces in the mirror; real time only. */
+	void updateMirror(uint32 now);
 	void drawCdMusicMenu();
 	void cdMusicCommand(int row);
 	void drawResults();
@@ -936,9 +943,11 @@ private:
 	uint _talkFrame;
 	uint32 _talkStart;
 	bool _talkAnimating;
-	uint _talkFirstFrame, _talkRestFrame; ///< of the talking set; the frame a silent face shows
-	uint _talkIdleNext, _talkIdleLeft;    ///< the idle movement under way
+	uint _talkFirstFrame;                 ///< of the talking set
+	PortraitAnimator _talkFace;           ///< the silent face's idle movement
 	bool _talkIdleSeen;                   ///< one has played in this page (logged once)
+	PortraitAnimator _mirrorPaul, _mirrorChani;
+	uint32 _mirrorStep;                   ///< when the mirror's faces last stepped
 	Common::RandomSource _idleRandom;     ///< its own numbers: the game's generator is not touched
 };
 

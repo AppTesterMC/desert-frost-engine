@@ -605,6 +605,21 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
     low byte (a multiple of 8), and it keeps the last one.
   - On the CD, the sets after these serve the voices (`9ab4-9b07`, only with
     a voice playing; the engine plays none).
+- **The mirror** (floppy `129d-12dc` and `12df-131c` with `7a6`, CD
+  `0edb-0f45`; read). MIRROR sprites 0 and 1, the portrait or portraits,
+  then sprite 2, the gilt frame, over them. Paul's sheet is shifted by
+  nothing while Chani does not travel (ds:10 bit 7). When she does, she is
+  drawn first, 15 rows lower, and he 45 columns to the right. As it opens
+  each plays a set to its end: Paul his own set (the variant's) from frame
+  32, Chani one of sets 0-3; after that both move as silent faces do. The
+  stream is drawn until its 0xff whatever the budget ds:4325 says
+  (`a47e-a4a1`), so Paul's opening is 32 frames, not the 4 that ds:42e3 = 1
+  would suggest. The engine drew Paul 86 to the right and no Chani; it now
+  follows this on both DOS releases, the movement in real time only.
+  `explore-21-mirror` is 0.00 % in the view (before: 44.45 %).
+  `scripts/check_mirror.py` composes both pictures from the game files; with
+  Chani the state is constructed (ds:10 patched into a save the engine
+  wrote) and no original picture of it was compared.
 - **In the engine** (`portraits.cpp`, DOS floppy and CD, 2026-12-24): these
   rules; before, every smuggler wore the first face, a Fremen or chief spoke
   with another troop's set, and a named face rested on set 0. The engine

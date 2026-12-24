@@ -25,6 +25,7 @@
 #ifndef ENGINES_DUNE_PORTRAITS_H
 #define ENGINES_DUNE_PORTRAITS_H
 
+#include "common/random.h"
 #include "common/scummsys.h"
 
 class OSystem;
@@ -73,6 +74,62 @@ uint portraitRest(uint person, uint variant, byte phase, bool cuffed);
 
 /** The idle movement starts on a multiple of 8 below this (floppy a4e5/a4ee: masks 0x18, 0x38). */
 inline uint portraitIdleStarts(uint variant) { return variant ? 4 : 8; }
+
+/**
+ * The portrait's frame task (floppy a454-a534, CD 99be-9a7a), one step every
+ * 16 ticks of the 200 Hz timer: a set that is being spoken plays to its end;
+ * after it, one step in sixteen starts 8 frames of the silent set from a
+ * multiple of 8, and the face keeps the last of them. The engine takes its
+ * own random numbers for it.
+ */
+struct PortraitAnimator {
+	enum { kStepMillis = 80 };
+
+	uint set = 0, frame = 0; ///< what is shown
+
+	/** Stand still on frame 0 of the silent set. */
+	void rest(uint restSet, uint idleStarts) {
+		set = _restSet = restSet;
+		_starts = idleStarts;
+		frame = _next = _end = _left = 0;
+	}
+	/** Show the first frame of a spoken set and play it up to @p end. */
+	void speak(uint talkSet, uint first, uint end) {
+		if (first >= end)
+			return;
+		set = talkSet;
+		frame = first;
+		_next = first + 1;
+		_end = end;
+	}
+	/** One step; true when another frame is shown. @p restFrames: the silent set's length. */
+	bool step(Common::RandomSource &random, uint restFrames) {
+		if (_next < _end) {
+			frame = _next++;
+			return true;
+		}
+		if (!_left) {
+			if (random.getRandomNumber(15))
+				return false;
+			_next = _end = 8 * random.getRandomNumber(_starts - 1);
+			_left = 8;
+		}
+		if (_next >= restFrames) {
+			_left = 0;
+			return false;
+		}
+		set = _restSet;
+		frame = _next++;
+		_end = _next;
+		--_left;
+		return true;
+	}
+	/** An idle movement is under way. */
+	bool moving() const { return _left != 0; }
+
+private:
+	uint _restSet = 0, _starts = 1, _next = 0, _end = 0, _left = 0;
+};
 
 /**
  * Developer key dune_test_sheets (scripts/check_portrait_sheets.py): walk
