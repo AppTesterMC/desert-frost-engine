@@ -116,6 +116,10 @@ FIGHT_PATCH = EIGHT_CHIEFS_PATCH + BATTLE_ON_PATCH + (
 # charisma (ds:29), troop 30's motivation 0 and six Harkonnen troops at 255.
 REFUSAL_PATCH = ((0x0a, (0x69,)), (0x29, (0,)), (0xbce, (0,)), (0xb82, (255,)), (0xb9d, (255,)),
                  (0xbb8, (255,)), (0xbee, (255,)), (0xc09, (255,)), (0xc24, (255,)))
+# The held fortress turns sietch in the next period: the clock (word ds:2) on
+# the last period of day 38 and place 3's byte 0x0b, the day until which it
+# is held, set to day 39.
+CONVERSION_PATCH = ((0x02, (0x6f,)), (0x15f, (0x27,)))
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -282,6 +286,37 @@ CASES = {
         ),
         'count': {'command SEE DUNE MAP': 2},
         'summary': 'a troop arriving while the second page shows brings the first page back',
+    },
+    # The held fortress turns sietch while the second page of rows shows:
+    # the original draws the room again (floppy CS:7b49, 1eee -> 1f15). The
+    # game itself was not run for this.
+    'page-conversion': {
+        'script': 'floppy-room-commands-page-conversion.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + CONVERSION_PATCH,
+        'patched_sha256': 'd0f02a1b9026741c2daf89cdd7a788fbc5095a299fc72f96b6138cd15c718cd0',
+        'expected': (
+            'command   Others...',
+            'Battle: fortress 3 becomes a sietch',
+            'Room 2 of place 3 (type 0x3, SIET.SAL #4): drawn',
+            'command SEE DUNE MAP',
+        ),
+        'count': {'command SEE DUNE MAP': 2},
+        'summary': 'a fortress turning sietch under Paul draws the sietch, its rows from the first page',
+    },
+    # The same with Paul in room 3, which the conversion leaves for room 2.
+    'conversion-room': {
+        'script': 'floppy-room-commands-conversion-room.script',
+        'sha256': FORT,
+        'patch': ROOM_3_PATCH + CONVERSION_PATCH,
+        'patched_sha256': '351c227ed79f2ac65c9ddc577eabd3e12c396d798db286746f0431e2c3b98008',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'Battle: fortress 3 becomes a sietch',
+            'Room 2 of place 3 (type 0x3, SIET.SAL #4): drawn',
+        ),
+        'unexpected': ('Room 3 of place 3 (type 0x3,',),
+        'summary': 'Paul is shown in room 2 of the sietch he was in room 3 of as a fortress',
     },
     # The staged captain save with the captain's own record at Paul's place
     # in room 3, as the original leaves it after building that room (floppy

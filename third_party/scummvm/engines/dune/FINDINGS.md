@@ -4352,6 +4352,12 @@ brings the first page back. Only the code was read in the original; the
 message list, MASSIVE ATTACK, FIGHT ONE DAY and the battle cases have no
 check. The CD's music menu was not traced and still returns to the first page.
 
+The change of place is a held fortress turning sietch in a period (above, "A
+taken fortress turns sietch under Paul"). `check_floppy_room_people.py
+page-conversion` and `conversion-room` walk staged states of the fortress save:
+the rows start from their first page again, and Paul stands in room 2 where he
+was in room 3. The code was read; the game was not run.
+
 In the fortress replay Chani's answer was "This Harkonnen is really mad.";
 her threat brought `ds:ed` to `0xf4`, `ds:ee` to `0x0082`, `ds:10a7` to
 `0x30` and the troop's occupation to `0xb0`, and she said "We were enough
