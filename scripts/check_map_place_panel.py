@@ -4,8 +4,8 @@
 Floppy CS:6a55-6a68 and 6d50-6ffx, CD 5fb0-627e (FINDINGS "The place panel
 on the flat map"): a panel 106 wide beside the place's marker, 88 rows for a
 visited sietch with GO THERE FLYING AN ORNI and Cancel in the command box,
-30 rows for the palace with the map's own menu, and a second click on the
-same place closes it. The palaces' names take a space, not "-". A rallied
+30 rows for the palace with the map's own menu, a second click on the same
+place closes it, and so does SEE SPICE DENSITY. The palaces' names take a space, not "-". A rallied
 troop's talk box has its head box filled as the box record says (floppy
 ds:1925, colour 6; floppy only). The engine
 writes a new game's log, a copy of it with the sietch beside the palace
@@ -69,6 +69,7 @@ def check_release(engine, data, out, release):
     # Paul at the palace front (room 1): the menu is offered from rooms 1 and 2.
     body[base + 0x04] = body[base + 0x0b] = 1
     body[base + SIETCH_STATUS] = (body[base + SIETCH_STATUS] & 0x7f) | 0x10
+    body[base + 0x2a] = 5  # the story phase from which SEE SPICE DENSITY opens
     seed = bytes(dune_save_patch.pack(body, packed))
 
     shown = out / 'map'
@@ -76,10 +77,12 @@ def check_release(engine, data, out, release):
               to_globe + click(160, load_row) + click(160, 163) + click(160, 163)
               + click(236, 76) + 'checkpoint sietch\n' + click(160, 171) + 'checkpoint cancelled\n'
               + click(158, 75) + 'checkpoint palace\n' + click(158, 75) + 'checkpoint closed\n'
+              # The palace's panel, then SEE SPICE DENSITY, which closes it.
+              + click(158, 75) + click(160, 179) + 'checkpoint density\n' + click(160, 179)
               + click(236, 76) + click(160, 163),
               {prefix + '1.SAV': seed}, release)
     frames = {}
-    for name in ('sietch', 'cancelled', 'palace', 'closed'):
+    for name in ('sietch', 'cancelled', 'palace', 'closed', 'density'):
         path = shown / 'frames' / (name + '.png')
         if not path.is_file():
             return ['the map was not clicked through (see %s)' % shown]
@@ -102,6 +105,11 @@ def check_release(engine, data, out, release):
         failures.append('no 30-row panel at (175,61) for the palace (see %s)' % shown)
     if panel('closed', 175, 61, 30):
         failures.append('a second click did not close the panel (see %s)' % shown)
+    # The palace panel's right edge shows beside the density window.
+    if frames['density'].getpixel((280, 75)) == frames['palace'].getpixel((280, 75)):
+        failures.append('the palace panel stayed behind the density window (see %s)' % shown)
+    if 'Map command: SEE SPICE DENSITY' not in log:
+        failures.append('SEE SPICE DENSITY was not clicked (see %s)' % shown)
     if 'Map: place 0 (Carthag (Atreides)) selected' not in log:
         failures.append('the palace is not named "Carthag (Atreides)" (see %s)' % shown)
     for line in ('Map command:   Cancel', 'Map command: GO THERE FLYING AN ORNI', 'Travel: to place 11'):

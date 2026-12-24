@@ -7048,6 +7048,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					break;
 				}
 				case kRowDensity:
+					// SEE SPICE DENSITY first closes the place panel and the
+					// troop box (floppy CS:61ca: 6d19, 8705; CD 5419, 541c).
+					if (_world.dos() && !_map->density()) {
+						if (!_map->selecting())
+							_map->select(-1);
+						_map->setTroopInfo(0);
+					}
 					_map->setDensity(!_map->density());
 					drawMapScreen();
 					if (_map->density())

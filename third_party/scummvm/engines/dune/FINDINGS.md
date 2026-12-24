@@ -2758,7 +2758,9 @@ recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
 **The place panel on the flat map (2026-12-24).**
 
 - Click: floppy CS:6a55-6a68. A place within 20 pixels opens its panel; a
-  second click on the same place, or a click elsewhere, closes it.
+  second click on the same place, or a click elsewhere, closes it. SEE SPICE
+  DENSITY closes it and the troop box before it opens its window (floppy
+  61ca, CD 5419-541c; read).
 - Menu (floppy 6d50-6dab, CD 5fb0-600b): none for Paul's own place outdoors
   of the desert, except the panel. Otherwise, out of the desert, GO THERE
   FLYING AN ORNI and Cancel from room 1 or 2 or a place of type below 0x20,
