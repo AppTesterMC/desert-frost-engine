@@ -22,8 +22,14 @@ all immutable dialogue-list offsets against the installed release. Expansion
 is bounded by that release's save size. A foreign or damaged slot is disabled
 and logged as incompatible or damaged. No state is copied on a failed check.
 
+A DOS log made in the open desert holds the original's words for it (the
+longitude and latitude where Paul stands), so it loads into the desert in the
+engine and in the original's format (`scripts/check_desert_save.py`).
+
 ## Older saves and imports
 
+- Engine DOS logs made in the desert before 2026-12-24 recorded the place
+  last left; they still load in front of it.
 - Original DOS floppy/CD saves remain readable and writable. The historical
   engine floppy layout with 36 buffer bytes before the raw dialogue table,
   and historical CD saves with no 104-byte dialogue gap, remain readable.

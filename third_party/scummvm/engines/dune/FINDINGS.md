@@ -990,7 +990,7 @@ Traced in the CD 3.7 executable (capstone on `DNCDPRG.EXE`; the dune-chani names
   - GO & SEARCH at game time 0x25: occupation 0x43, +04 = place 15 (troop 5's sietch, 12 cells east, one free harvester), +0c = 0x250 (Carthag-Tuek), +0e = 0x8000; the map's main menu returns, with GIVE ORDERS TO TROOP greyed (no troop left where Paul is).
   - Home by game time 0x2b (about 6 periods): occupation 0, equipment 0x80; place 15's harvester count 1 → 0, Carthag-Tuek's 0 → 1; motivation 29 throughout.
   - The engine's run of the same script takes the same place and item and comes back with the harvester (`Troops:` lines). The scenario scores 77.6 %; the losses are the outdoor palette at the palace front and the sietch exterior (58 % and 12 %, unrelated to this order) and the map's icons (88 %: the original draws the marching troop's icon).
-- **Engine decision:** ds:1150 (the place Paul is at or last left) is not kept by the engine; `currentLocation()` (ds:7) stands for it in the orni rules (`77e6`, `804c`).
+- **Engine decision:** ds:1150 (the place Paul is at or last left) is not kept by the engine in memory; `currentLocation()` (ds:7) stands for it in the orni rules (`77e6`, `804c`). A DOS save writes it from there ("A save made in the open desert").
 - **Not done:** the same harvester drop (`6abf`) on a plain SPECIALIZE IN ARMY / ECOLOGY is still not transcribed in the engine's `kRowSetOccupation`.
 
 ## The smugglers' trade (2026-09-29)
@@ -2738,6 +2738,40 @@ says "NO I WISH TO CONTINUE". Rows are looked up by text, never by number.
 **Decision:** the clock is read as 24 units a day starting at midnight for the
 day counter and the log rows; the original's reading of the time word
 (`sub_138B4`'s callers) is not decoded, so this is a placeholder.
+
+### A save made in the open desert (2026-12-24)
+
+- **The original's data** (read from the floppy's code; seen in the data
+  segment of the chapter-11 log, which the original wrote in the desert).
+  Outdoors ds:4 is the longitude, ds:6's low byte the latitude row and its
+  high byte 1/256 of a row, ds:8 and ds:9 0xff, ds:0b the longitude's low byte
+  and ds:114e 0; walking out is CS:422c-42c1, and every record with flag 0x40
+  moves with Paul (CS:431d-432e). In a place ds:6's low byte is 0x80 (the test
+  at CS:31b2 and 42e0), ds:9 the place's number + 1, and ds:1150 keeps the
+  place Paul is at or last left (CS:4282; not touched on walking out).
+- **No ornithopter outdoors.** A flight to a desert point never lands (CS:51c7)
+  and the files have no field for one, so the desert after a load is the walk:
+  the compass steps, no TAKE AN ORNITHOPTER (the capture ch12-00-room).
+- **The map and the book** leave Paul where he is; EXIT MAPS draws the desert
+  again (ch12-00-room, after the globe's load).
+- **Engine.** In memory the engine keeps the words of the place last left while
+  Paul is outdoors. A DOS save writes the original's words from that
+  (`SaveGame::writeDosPosition`, and ds:1150 in every DOS save), a DOS load
+  turns them back (`GameScreen::restoreSavedDesert`), and EXIT MAPS and the
+  closing book draw the desert instead of the place. Before, the original's log
+  loaded to a black view, the engine's own put Paul in front of the last place,
+  and EXIT MAPS or the book outdoors did the same. Earlier engine logs made
+  outdoors keep ds:6's low byte 0x80 and still load in front of the place. The
+  steps walked (ds:4291, outside the saved data) start again from 0. A desert
+  reached by worm ride, where the engine offers TAKE AN ORNITHOPTER, loads as a
+  walk. The Amiga and the Sega CD are unchanged.
+- **Checked** with `scripts/check_desert_save.py` on the floppy and the CD
+  (engine-made logs, with one constructed palace-front state) and with the
+  chapter-11 log: loaded and saved again, its data segment is the same byte for
+  byte. The original was not run with a log the engine wrote.
+- **Not built:** the walk view draws no harvester (chapter 12, c12-41-back
+  shows one by the last place), and the original's compass shows a red centre
+  in the desert which the engine does not.
 
 ## Game behaviour notes (from the community)
 

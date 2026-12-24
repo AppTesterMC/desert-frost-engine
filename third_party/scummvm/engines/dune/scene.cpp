@@ -2529,7 +2529,10 @@ void GameScreen::leaveMap() {
 	_panel.setCompanions(_world.companion(0), _world.companion(1));
 	_menu = kMenuNone;
 	_menuStatus = 0xffff;
-	showRoom(_world.room());
+	if (_desert && _world.dos())
+		showDesert(); // EXIT MAPS outdoors leaves Paul where he stands
+	else
+		showRoom(_world.room());
 }
 
 // ---- Flight, results, troops ------------------------------------------------------
@@ -4914,7 +4917,8 @@ Common::String GameScreen::slotLabel(uint slot, int time, Common::String label) 
 bool GameScreen::saveSlot(uint slot) {
 	if (!ensureSaves() || slot >= SaveGame::kSlots)
 		return false;
-	const bool ok = _saves->save(slot);
+	const SaveGame::Desert desert = { _walkLng, _walkLat, _walkFine };
+	const bool ok = _saves->save(slot, _desert ? &desert : nullptr);
 	_menu = kMenuSave;
 	_menuStatus = _panel.findCommand(ok ? "SAVE SUCCESSFUL" : "*** SAVE ERROR", true);
 	if (_mode == kMap)
@@ -4986,6 +4990,8 @@ bool GameScreen::loadSlot(uint slot) {
 	dropPortrait();
 	_keepPortrait = false;
 	_mode = kRoom;
+	if (_world.dos())
+		restoreSavedDesert();
 	leaveMap();
 	if (fromGlobe) {
 		// CD menu_callback_choice_globe_load_game (seg000:b3b0, loc_1B412;
@@ -6710,7 +6716,10 @@ void GameScreen::closeBook() {
 	_panel.setBookOpen(false);
 	_mode = kRoom;
 	_log.line("Book: closed");
-	showRoom(_world.room());
+	if (_desert && _world.dos())
+		showDesert();
+	else
+		showRoom(_world.room());
 }
 
 void GameScreen::drawBook() {

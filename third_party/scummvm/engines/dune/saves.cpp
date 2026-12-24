@@ -199,7 +199,32 @@ int SaveGame::slotTime(uint slot) const {
 	return READ_LE_UINT16(packed.data());
 }
 
-bool SaveGame::save(uint slot) {
+void SaveGame::writeDosPosition(byte *segment, const Desert *desert) const {
+	// The engine keeps the words of the place last left while Paul is
+	// outdoors; the DOS programs do not (walking out, floppy CS:422c-42c1,
+	// and the arrival, 4279-42a1), so the file gets what they would hold.
+	const uint place = _world.currentLocation();
+	const uint record = Location::kTableOffset + place * Location::kRecordSize;
+	WRITE_LE_UINT16(segment + _world.ds(0x1150), record); // the place Paul is at or last left
+	if (!desert)
+		return;
+	const uint16 latitude = (uint16)((desert->fine << 8) | (byte)desert->latitude);
+	WRITE_LE_UINT16(segment + GameState::kLocationAndRoom, desert->longitude);
+	WRITE_LE_UINT16(segment + 6, latitude);
+	segment[8] = segment[9] = 0xff;
+	segment[0x0b] = (byte)desert->longitude;
+	WRITE_LE_UINT16(segment + _world.ds(GameState::kCurrentLocation), 0);
+	// The records that travel with Paul (flag 0x40) move with him (431d).
+	for (uint c = 0; c < World::kCharacters; ++c) {
+		byte *r = segment + World::kCharacterTable + c * World::kCharacterSize;
+		if (r[0x0f] & 0x40) {
+			WRITE_LE_UINT16(r, desert->longitude);
+			WRITE_LE_UINT16(r + 2, latitude);
+		}
+	}
+}
+
+bool SaveGame::save(uint slot, const Desert *desert) {
 	if (slot >= kSlots || !loadMap())
 		return false;
 	const bool floppy = _world.layoutShift() != 0;
@@ -252,6 +277,8 @@ bool SaveGame::save(uint slot) {
 		body.push_back(state.vars[i]);
 	if (_resources.dosFloppy())
 		WRITE_LE_UINT16(body.data() + stateOffset + 0x11ca, 0xaf + 2 * notebookCount);
+	if (_world.dos())
+		writeDosPosition(body.data() + stateOffset, desert);
 
 	Common::Array<byte> packed;
 	packed.resize(6);

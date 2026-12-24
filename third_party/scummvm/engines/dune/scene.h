@@ -356,6 +356,10 @@ private:
 	/** room_person_present_auto_dialogue over the people here (seg000:35b4); true when one speaks. */
 	bool roomEntryScan(bool always = false, byte mask = 0x80, bool preserveContext = false);
 	void landInDesert();
+	/** Draw the desert again (the map or the book closes over it). */
+	void showDesert();
+	/** After a DOS load: take up the desert position a save holds. */
+	void restoreSavedDesert();
 	void drawDesert();
 	// ---- The walk out into the desert (desert.cpp, notes/desert-walk-spec.md) ----
 	/** Leave the place on foot through exit @p exit (0xFB-0xFF; floppy 422C). */

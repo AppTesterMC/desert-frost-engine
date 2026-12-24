@@ -74,7 +74,15 @@ public:
 	/** Separate Amiga engine namespace; original names retained for DOS. */
 	static Common::String fileName(uint slot, bool floppy, bool amiga = false);
 
-	bool save(uint slot);
+	/** Where Paul stands in the open desert. */
+	struct Desert {
+		uint16 longitude;
+		int16 latitude;
+		byte fine; ///< 1/256 of a row
+	};
+
+	/** Write a log; @p desert while Paul is in the open desert (DOS releases). */
+	bool save(uint slot, const Desert *desert = nullptr);
 	bool load(uint slot);
 	/** The game time stored in a slot, or -1 for empty, damaged or incompatible slots. */
 	int slotTime(uint slot) const;
@@ -89,6 +97,7 @@ private:
 	bool decode(const Common::Array<byte> &packed, Common::Array<byte> &body, uint &extraSize, uint &slack) const;
 	void pack(const Common::Array<byte> &body, Common::Array<byte> &packed) const;
 	bool readFile(uint slot, Common::Array<byte> &packed) const;
+	void writeDosPosition(byte *segment, const Desert *desert) const;
 
 	World &_world;
 	Dialogue &_dialogue;
