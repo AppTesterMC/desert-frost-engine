@@ -2880,7 +2880,8 @@ void GameScreen::storySetup(const Common::String &what) {
 			// 100 (x 10 kg) agreed with Duncan and armed (ds:c0, ds:1158):
 			// it leaves as Paul next walks into this room.
 			_state.setW(World::kAgreed, 100);
-			_state.setW(0x1158, 0xffff); // the CD's latch
+			if (!_world.floppy())
+				_state.setW(0x1158, 0xffff); // the CD's latch; the floppy has no such word
 		}
 	}
 }
