@@ -15,6 +15,8 @@ first page), so no game picture is kept here.
 - page: the first page of a new game's book is the original's: one line to a
   page between x 60 and 270, black letters, the capital, the ornament, the
   number (b039-b103).
+- panel: the open book's panel is the original's: no companion boxes, the
+  compass box with its empty frame.
 - read: a journal word's entry is at dialogue base + 2 + 4 x index (b164): a
   new game's book reads the two lines the start-up recorded.
 - record: the book holds the recorded lines only (no encyclopedia paragraph
@@ -50,6 +52,10 @@ COVER_COMMANDS_SHA256 = '90886e81c783736fb0182cdf675dc79864f0aff4e9a59daa082fa0f
 # explore-03-book-politics, the first page, right of the film strip.
 PAGE_VIEW = (40, 0, 320, 152)
 PAGE_SHA256 = '70da4eb41c89344c76694fb01f90ad1657ae480a49b51efbb9dad844c202026c'
+
+# explore-04-book-paul-on-dune: the panel's left and right blocks.
+LEFT_BLOCK, LEFT_SHA256 = (0, 152, 92, 200), 'f9966074f57816296b5dd1685a2cb484bc744364c1a8fa5e0012286f1697210e'
+COMPASS_BOX, COMPASS_SHA256 = (254, 162, 297, 194), '3a9820a58c9d7030b45a7204b33acb99708d4839606a06890f460ad1306e7cd4'
 
 NEW_GAME = 'wait 500\n'
 OPEN_BOOK = 'click left 48 166\nwait 200\n'
@@ -261,6 +267,15 @@ def check_page(args, wrong):
     return "the first page is the original's"
 
 
+def check_panel(args, wrong):
+    run = Run(args.engine, args.cd_data, args.out / 'panel', NEW_GAME + OPEN_BOOK + click(160, 171) + PICTURE.format('page'))
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    same(run, 'page', LEFT_BLOCK, LEFT_SHA256, 'the left block', wrong)
+    same(run, 'page', COMPASS_BOX, COMPASS_SHA256, 'the compass box', wrong)
+    return "the open book's panel is the original's"
+
+
 def check_read(args, wrong):
     run = Run(args.engine, args.cd_data, args.out / 'read', NEW_GAME + OPEN_BOOK)
     if run.code:
@@ -270,7 +285,8 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'older': check_older, 'order': check_order, 'page': check_page, 'read': check_read, 'record': check_record, 'rows': check_rows,
+CASES = {'older': check_older, 'order': check_order, 'page': check_page, 'panel': check_panel,
+         'read': check_read, 'record': check_record, 'rows': check_rows,
          'save': check_save}
 
 

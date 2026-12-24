@@ -7084,7 +7084,10 @@ void GameScreen::drawBook() {
 		for (uint i = 1; i < _book->topicCount(); ++i)
 			_panel.setRowDisabled(i, !_book->topicAvailable(i));
 	}
-	_panel.setBookOpen(true);
+	const bool cd = _resources.dosCd();
+	_panel.setBookOpen(true, cd);
+	if (cd) // the compass box holds its frame alone (record ds:1e60, ICONES 33)
+		_panel.setNavMode(Panel::kNavRoom, false);
 	const bool exits[4] = { false, false, false, false };
 	_panel.draw(_surface, exits, _book->onCover() && !dosBook ? -1 : (int)_book->topic(), -1, day());
 	debugOverlay(*_surface.surfacePtr());

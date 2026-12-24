@@ -151,8 +151,15 @@ public:
 	/** The game font: 9-row glyphs at 256, or the 7-row small set at 1408. */
 	void drawText(Graphics::ManagedSurface &surface, const char *text, int x, int y, byte colour, bool small) const;
 	int textWidth(const char *text, bool small) const;
-	/** The left part shows the open book (ICONES 9) instead of the closed one with the day. */
-	void setBookOpen(bool open) { _leftPanel = open ? kLeftOpenBook : kLeftBook; }
+	/**
+	 * The left part shows the open book (ICONES 9) instead of the closed one
+	 * with the day; @p bare leaves the companions' boxes off it (DOS CD:
+	 * seg000:18ba clears their records as the book opens).
+	 */
+	void setBookOpen(bool open, bool bare = false) {
+		_leftPanel = open ? kLeftOpenBook : kLeftBook;
+		_bareBook = bare;
+	}
 	void setLeftPanel(LeftPanel left) { _leftPanel = left; }
 	/** The two companions drawn in the book block's boxes (0xff: none). */
 	void setCompanions(byte first, byte second) {
@@ -236,6 +243,7 @@ private:
 
 	OSystem *_system;
 	LeftPanel _leftPanel;
+	bool _bareBook = false;
 	const byte _disabledInk; ///< DOS redraw_active_command_menu draws greyed verbs in palette entry 0xf5.
 	byte _companions[2] = { 0xff, 0xff };
 	byte _blink[2] = { 0, 0 }; ///< ds:2882, not saved
