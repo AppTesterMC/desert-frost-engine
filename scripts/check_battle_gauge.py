@@ -9,7 +9,9 @@ troops; the engine's World::battleGauge is cut out of battle.cpp, compiled
 against a small stand-in for the data and run on the same segments. Every
 result must be the same. Many of the cases are nearly even battles, where the
 original's rounding of a negative difference (it adds 255 to the dividend)
-shows. The check also reads map.cpp and world.h: the place panel must use the
+shows. Built as a release that is not DOS (the Amiga, the Sega CD), whose
+routines were not read, the function must give the plain division it gave
+before. The check also reads map.cpp and world.h: the place panel must use the
 same function and there must be no second gauge.
 
 This is the original's code run on a made-up data segment, not the game. The
@@ -51,6 +53,7 @@ enum { kOcc = 3, kDepC = 0x0c, kDepE = 0x0e, kPopulation = 0x1a };
 static bool harkonnen(const byte *t) { return (t[0x10] & 0x80) != 0; }
 struct World {
 	enum { kTroopTable = 0x8aa, kTroopSize = 27, kTroops = 68 };
+	bool dos() const { return %s; }
 	struct { byte vars[%d]; } _state;
 	byte *troopRecord(uint id) { return _state.vars + kTroopTable + (id - 1) * kTroopSize; }
 	void troopsAt(uint index, Common::Array<uint> &ids) const {
@@ -105,6 +108,28 @@ def cases(count):
     return out
 
 
+def plain(ds):
+    """The gauge without the DOS rounding: the other releases' rule."""
+    ids, troop = [], ds[PLACE + 9]
+    while 1 <= troop <= TROOP_COUNT and len(ids) < TROOP_COUNT:
+        ids.append(troop)
+        troop = ds[TROOPS + (troop - 1) * TROOP_SIZE + NEXT]
+    h = f = killed = lost = 0
+    for troop in ids:
+        at = TROOPS + (troop - 1) * TROOP_SIZE
+        if ds[at + BITS] & 0x80:
+            h += ds[at + POPULATION]
+        elif ds[at + OCCUPATION] == 6:
+            f += ds[at + POPULATION]
+            killed += struct.unpack_from('<H', ds, at + KILLED)[0]
+            lost += struct.unpack_from('<H', ds, at + LOST)[0]
+    fremen = (f << 8) // (f + lost) if f + lost else 0
+    enemy = (h << 8) // (h + killed) if h + killed else 0
+    big, difference = max(fremen, enemy), fremen - enemy
+    ratio = abs(difference * 256) // big * (1 if difference >= 0 else -1) if big else 0
+    return ((ratio >> 1) + 0x80) & 0xff
+
+
 def original(code, address, segments):
     import unicorn
     from unicorn import x86_const as x
@@ -156,13 +181,21 @@ def main():
         wrong.append('world.h still declares a second gauge, battleBalance(uint index)')
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
-        (folder / 'gauge.cpp').write_text(DRIVER % (DATA_BYTES, ' const' if const else '', body, DATA_BYTES,
-                                                    DATA_BYTES, PLACE_INDEX))
-        subprocess.run(['c++', '-std=c++11', '-o', str(folder / 'gauge'), str(folder / 'gauge.cpp')], check=True)
-        output = subprocess.run([str(folder / 'gauge')], input=b''.join(segments), capture_output=True, check=True)
-    engine = [int(line) for line in output.stdout.split()]
-    if len(engine) != len(segments):
-        raise SystemExit(f'the engine gave {len(engine)} results for {len(segments)} cases')
+        results = {}
+        for name, dos in (('dos', 'true'), ('other', 'false')):
+            (folder / (name + '.cpp')).write_text(DRIVER % (dos, DATA_BYTES, ' const' if const else '', body,
+                                                            DATA_BYTES, DATA_BYTES, PLACE_INDEX))
+            subprocess.run(['c++', '-std=c++11', '-o', str(folder / name), str(folder / (name + '.cpp'))], check=True)
+            output = subprocess.run([str(folder / name)], input=b''.join(segments), capture_output=True, check=True)
+            results[name] = [int(line) for line in output.stdout.split()]
+            if len(results[name]) != len(segments):
+                raise SystemExit(f'the engine gave {len(results[name])} results for {len(segments)} cases')
+    engine = results['dos']
+    different = [i for i in range(len(segments)) if results['other'][i] != plain(segments[i])]
+    if different:
+        i = different[0]
+        wrong.append(f'other releases: {len(different)} of {len(segments)} gauges differ from the plain division, '
+                     f'the first case {i}: {plain(segments[i]):#x}, engine {results["other"][i]:#x}')
     for release, program in programs.items():
         expected = original(program, ROUTINES[release], segments)
         different = [i for i in range(len(segments)) if engine[i] != expected[i]]
@@ -173,7 +206,8 @@ def main():
     if wrong:
         print('FAIL battle gauge: ' + '; '.join(wrong), file=sys.stderr)
         return 1
-    print(f'PASS battle gauge: {len(segments)} chains, {", ".join(programs)}: the same as the original')
+    print(f'PASS battle gauge: {len(segments)} chains, {", ".join(programs)}: the same as the original; '
+          'the other releases keep the plain division')
     return 0
 
 

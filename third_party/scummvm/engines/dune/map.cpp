@@ -442,10 +442,12 @@ void MapScreen::centreOn(uint locationIndex) {
 }
 
 void MapScreen::paulPosition(uint16 &longitude, int16 &latitude) const {
-	if (_flying) {
+	// The Amiga and the Sega CD keep the place Paul left, in flight and in the
+	// desert too.
+	if (_flying && _world.dos()) {
 		longitude = _flightLongitude;
 		latitude = _flightLatitude;
-	} else if (_paulInDesert) {
+	} else if (_paulInDesert && _world.dos()) {
 		longitude = _paulLongitude;
 		latitude = _paulLatitude;
 	} else {

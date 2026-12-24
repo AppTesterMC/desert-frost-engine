@@ -2603,7 +2603,11 @@ engine had two copies, `battleGauge` for ds:fd and `battleBalance` for the
 place panel, both without the 255; `World::battleGauge` now serves both.
 Run: `scripts/check_battle_gauge.py` (the original's two routines and the
 engine's function on the same 4000 made-up chains; 1129 differed before,
-none after). ds:fd = gauge | 1 is set when Paul lands in a battle (505c) or is in
+none after). The rounding is for the DOS releases: the Amiga's and the Sega
+CD's routines were not read, so they keep the plain division (the same check
+builds the function for them). For the same reason their density window keeps
+Paul's mark on the place he left while he flies or walks the desert
+(`scripts/check_map_position_releases.py`). ds:fd = gauge | 1 is set when Paul lands in a battle (505c) or is in
 a raided sietch (2010). The chiefs' contact lines read it (conditions
 600-602: "we have nearly routed the Harkonnens", "very close", "severe
 losses").
