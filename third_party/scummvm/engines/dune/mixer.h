@@ -54,7 +54,8 @@ enum {
 
 enum HitKind {
 	kOutside,   ///< not on the panel: it closes
-	kNothing    ///< on the panel, on nothing
+	kNothing,   ///< on the panel, on nothing
+	kMode       ///< value: the mode (ds:28e7)
 };
 
 struct Hit {
@@ -67,6 +68,12 @@ Hit hitTest(int x, int y);
 
 /** The slider's level, 0 to 255; 255, 230 and 140 at first. */
 byte level(Slider slider);
+
+/** Whether ScummVM's settings let a voice be heard at all. */
+bool voicesCanSound();
+
+/** Store the player's text mode in ScummVM's settings of this game. */
+void storeMode(byte mode);
 
 /** Draw the panel over the view, with the marks of @p language and @p mode. */
 void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint language, byte mode);

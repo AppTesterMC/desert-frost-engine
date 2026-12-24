@@ -523,6 +523,8 @@ void GameScreen::startNewGame() {
 	headFold("the room view"); // ui_enter_room_view (CD 1860, floppy 1bb4)
 	_viewSky = -1; // nothing to compare the first view with
 	showRoom(kPalaceFirstRoom);
+	if (_world.dos() && !_world.floppy())
+		_log.line(Common::String::format("Text: language %u, mode %u at the start", _resources.language(), _voiceMode));
 }
 
 uint GameScreen::day() const {
@@ -3188,7 +3190,15 @@ void GameScreen::playDreamMosaic(const Common::Array<byte> &oldFrame, const byte
 }
 
 byte GameScreen::defaultVoiceMode() const {
-	return ConfMan.hasKey("dune_cd_voice_mode") ? (byte)CLIP<int>(ConfMan.getInt("dune_cd_voice_mode"), 0, 2) : 0;
+	if (ConfMan.hasKey("dune_cd_voice_mode"))
+		return (byte)CLIP<int>(ConfMan.getInt("dune_cd_voice_mode"), 0, 2);
+	// The CD player's choice (the Mixer Panel, or ScummVM's text and speech
+	// setting): no key "subtitles" means nobody chose.
+	if (!_world.dos() || _world.floppy() || !ConfMan.hasKey("subtitles"))
+		return 0;
+	if (!ConfMan.getBool("subtitles") && Mixer::voicesCanSound())
+		return 2;
+	return ConfMan.hasKey("dune_speech_balloons") && ConfMan.getBool("dune_speech_balloons") ? 1 : 0;
 }
 
 void GameScreen::setHead(uint index, bool step) {

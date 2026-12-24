@@ -27,6 +27,8 @@
 #include "common/system.h"
 #include "common/util.h"
 
+#include "engines/engine.h"
+
 #include "dune/debug.h"
 #include "dune/mixer.h"
 #include "dune/resource.h"
@@ -81,7 +83,26 @@ Hit hitTest(int x, int y) {
 	Hit hit = { kOutside, 0 };
 	if (x <= kLeft || x >= kRight || y <= kTop || y >= kBottom)
 		return hit;
+	const int px = x - kLeft, py = y - kTop;
 	hit.kind = kNothing;
+
+	// The list is 7 pixels a row: a tap in it takes the nearest one. The
+	// three rows between the languages and the modes are empty (rows 7-9);
+	// a tap in the outer two goes to the row beside it, the middle one stays
+	// empty. The frame round the list counts for its first and last row.
+	if (px >= 128 && px < 206 && py >= kListY - kRowHeight && py < kListY + 14 * kRowHeight) {
+		int row = py < kListY ? 0 : (py - kListY) / kRowHeight;
+		row = MIN(row, kModeRow + kModes - 1);
+		if (row == kLanguages)
+			row = kLanguages - 1;
+		else if (row == kModeRow - 1)
+			row = kModeRow;
+		if (row >= kModeRow) {
+			hit.kind = kMode;
+			hit.value = (uint)(row - kModeRow);
+		}
+		return hit;
+	}
 
 	return hit;
 }
@@ -90,6 +111,26 @@ byte level(Slider slider) {
 	if (!ConfMan.hasKey(kSliderKeys[slider]))
 		return kSliderDefaults[slider];
 	return (byte)CLIP<int>(ConfMan.getInt(kSliderKeys[slider]), 0, 255);
+}
+
+bool voicesCanSound() {
+	static const char *const keys[] = { "mute", "speech_mute", "dune_no_sound" };
+	for (uint i = 0; i < ARRAYSIZE(keys); ++i)
+		if (ConfMan.hasKey(keys[i]) && ConfMan.getBool(keys[i]))
+			return false;
+	return true;
+}
+
+void storeMode(byte mode) {
+	// ScummVM's own two settings for text and speech, and the balloons.
+	ConfMan.setBool("subtitles", mode != 2);
+	if (mode == 2)
+		ConfMan.setBool("speech_mute", false); // "Speech only": a voice and no text
+	else
+		ConfMan.setBool("dune_speech_balloons", mode == 1);
+	// A run that forces the mode (developer key) follows the player too.
+	if (ConfMan.hasKey("dune_cd_voice_mode"))
+		ConfMan.setInt("dune_cd_voice_mode", mode);
 }
 
 void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint language, byte mode) {
@@ -267,10 +308,22 @@ void GameScreen::mixerEvent(const Common::Event &event) {
 			panelAction(action, row, arrow);
 		return;
 	}
+	case Mixer::kMode:
+		setMixerMode((byte)hit.value);
+		break;
 	default:
 		_log.line(Common::String::format("Mixer: tap at (%d, %d): nothing", event.mouse.x, event.mouse.y));
 		break;
 	}
+}
+
+void GameScreen::setMixerMode(byte mode) {
+	Mixer::storeMode(mode);
+	ConfMan.flushToDisk();
+	g_engine->syncSoundSettings();
+	_voiceMode = defaultVoiceMode(); // at once (a5c5); never 2 while nothing can be heard
+	_log.line(Common::String::format("Mixer: mode %u chosen, %u in use", mode, _voiceMode));
+	drawCdMusicMenu();
 }
 
 } // namespace Dune
