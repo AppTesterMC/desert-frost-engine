@@ -17,7 +17,8 @@ is read from the engine's log, its checkpoints and the settings file.
              the same pictures as a game started in that language
   sliders    tap and drag to both ends; a drag that began elsewhere moves nothing
   exits      Done, a tap outside, Escape, the compass, the book, passing time
-  voice      VOICE TEST, and silence with speech muted
+  voice      VOICE TEST on the speech channel, stopped as the panel closes (Done,
+             the book); silence with speech muted
   missing    a language without its files does nothing (a clone of DUNE.DAT
              with the Spanish commands spoilt)
 
@@ -70,8 +71,10 @@ def parse_ini(path):
 
 
 class Run:
-    def __init__(self, args, name, script, stored=None, general=None, data=None, scripted=True):
+    def __init__(self, args, name, script, stored=None, general=None, data=None, scripted=True, disk=False):
         out = args.out / name
+        env = dict(ENV, SDL_AUDIODRIVER='disk', SDL_DISKAUDIOFILE=str(out / 'audio.raw')) if disk else ENV
+        self.audio = out / 'audio.raw'
         self.saves, self.frames = out / 'saves', out / 'frames'
         self.saves.mkdir(parents=True)
         self.frames.mkdir()
@@ -92,7 +95,7 @@ class Run:
         with (out / 'stdout.log').open('w') as stream:
             if scripted:
                 for _ in range(3):
-                    result = subprocess.run(command, cwd=out, env=ENV, stdout=stream, stderr=subprocess.STDOUT,
+                    result = subprocess.run(command, cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT,
                                             timeout=400)
                     if result.returncode == 0 or log_path.is_file():
                         break
@@ -110,7 +113,9 @@ class Run:
                 process.kill()
                 process.wait()
         for audio in out.rglob('audio.raw'):
-            audio.unlink()
+            if not disk:
+                audio.unlink()
+        self.output = (out / 'stdout.log').read_text(errors='replace')
         self.log = log_path.read_text(errors='replace') if log_path.is_file() else ''
         self.stored = parse_ini(self.ini).get('dune', {})
 
@@ -412,10 +417,15 @@ def case_exits(args):
 
 def case_voice(args):
     script = open_panel() + click(TEST) + click(DONE)
-    run = Run(args, 'voice', script)
-    run.logged('Mixer: voice test plays', 'closed (Done)')
+    # Then a second time, cut by the book.
+    run = Run(args, 'voice', script + open_panel() + click(TEST) + click((48, 166)))
+    # a553: PF004 on the speech channel, so the music goes down under it.
+    run.logged('Voice: PF\\PF004', 'Mixer: voice test plays', 'Voice: stopped (panel closed)', 'closed (Done)',
+               'Voice: PF\\PF004', 'Voice: stopped (panel closed)', 'closed (a control)', 'Book: opened')
+    run.expect('Unhandled code' not in run.output, "ScummVM's VOC decoder read the recording")
     muted = Run(args, 'voice-muted', script, stored={'speech_mute': 'true'})
     muted.logged('Mixer: voice test is silent', 'closed (Done)')
+    muted.expect('Voice: PF' not in muted.log, 'a voice with speech muted')
     return run.wrong + muted.wrong
 
 

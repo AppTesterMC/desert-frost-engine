@@ -35,10 +35,8 @@
 #include "dune/mixer.h"
 #include "dune/resource.h"
 #include "dune/scene.h"
-#include "dune/sound.h"
 #include "dune/sprite.h"
 #include "dune/text.h"
-#include "dune/world.h"
 
 namespace Dune {
 namespace Mixer {
@@ -197,15 +195,6 @@ void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint la
 		sheet.drawFrame(kFrameMarks + 2 * (8 + mode), view, kLeft + kListX, kTop + kListY + (kModeRow + mode) * kRowHeight);
 }
 
-bool playVoiceTest(Resource &resources, Sound &sound, const GameState &state) {
-	if (!voicesCanSound())
-		return false;
-	// a8e1-a8fa: the outdoor take by ds:ea, ds:6 and ds:4.
-	const bool outdoor = (int8)state.b(0xea) > 0 || state.b(6) != 0x80 || state.b(4) == 1;
-	Common::Array<byte> voice;
-	return resources.load(outdoor ? "PF\\PF004O.VOC" : "PF\\PF004I.VOC", voice) && sound.playVOC(voice);
-}
-
 } // namespace Mixer
 
 // ---- The panel in the game --------------------------------------------------
@@ -222,7 +211,27 @@ void GameScreen::openMixer() {
 	drawCdMusicMenu();
 }
 
+void GameScreen::playVoiceTest() {
+	// a553: PF\PF004, indoors or outdoors (a8e1-a8fa), on the speech channel
+	// with the music down under it (a564). No mouth. The original then waits
+	// for the file's end (aba9); here a tap goes on, and closing the panel
+	// stops it.
+	bool plays = false;
+	if (voicesOn()) {
+		VoiceLine line;
+		line.speaker = 5; // PF
+		line.number = 4;
+		line.intro = true; // the number is the file's own
+		line.outside = voiceOutsideNow();
+		VoiceClip clip;
+		Common::String name;
+		plays = loadVoice(line, clip, name) && speak(clip, name);
+	}
+	_log.line(Common::String::format("Mixer: voice test %s", plays ? "plays" : "is silent"));
+}
+
 void GameScreen::closeMixer(const char *why) {
+	stopVoice("panel closed");
 	_log.line(Common::String::format("Mixer: closed (%s)", why));
 	_mixerDrag = -1;
 	_menu = kMenuNone;
@@ -376,8 +385,7 @@ void GameScreen::mixerEvent(const Common::Event &event) {
 		return;
 	}
 	case Mixer::kVoiceTest:
-		_log.line(Common::String::format("Mixer: voice test %s",
-				Mixer::playVoiceTest(_resources, _voiceTest, _state) ? "plays" : "is silent"));
+		playVoiceTest();
 		break;
 	case Mixer::kLanguage:
 		setMixerLanguage(hit.value);

@@ -35,8 +35,6 @@ class OSystem;
 namespace Dune {
 
 class Resource;
-class Sound;
-struct GameState;
 
 /**
  * The DOS CD's Mixer Panel (CD seg000:a3f0-a6a0): its picture (MIXR.HSQ at
@@ -93,12 +91,6 @@ void storeMode(byte mode);
 
 /** Draw the panel over the view, with the marks of @p language and @p mode. */
 void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint language, byte mode);
-
-/**
- * VOICE TEST (CD a553): PF\PF004, the indoor (I) or the outdoor (O) take.
- * The one place to change when the voices have their own channel.
- */
-bool playVoiceTest(Resource &resources, Sound &sound, const GameState &state);
 
 } // namespace Mixer
 
