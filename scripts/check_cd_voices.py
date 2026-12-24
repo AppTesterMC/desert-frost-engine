@@ -13,7 +13,7 @@ SDL dummy driver (the audio part with SDL's disk driver). Parts:
   message   a report told in person, with the place's name after it
   water     a line of three pages; the Water of Life waits for Stilgar's voice
             and ignores taps
-  stops     a load, a new game and the game's end stop a voice
+  stops     a load, a new game, the book, the map and the game's end stop a voice
   modes     the same line with no text, in the strip and in a balloon
   starts    the mode a first start gives in English and French, with ScummVM's
             subtitles, speech_mute and mute, and on the floppy
@@ -346,6 +346,15 @@ def part_stops(runner, data):
                      ['dune_cd_voice_mode=2', 'dune_real_time=true'])
     why = [w for w, _, _ in stops(runner.log(run))]
     check(why == ['game closed'], 'the end of the game stops the voice', str(why))
+    # The panel's book and Paul's head (the globe) while the narrator speaks over
+    # the COMM room's list (during a talk the panel takes neither).
+    for what, tap, shown in (('book', '48 166', 'Book: opened'), ('map', '160 155', None)):
+        run = runner.run(what, 'wait 3000\nclick left 160 171\nwait 1700\nclick left %s\nwait 4000\nquit\n' % tap,
+                         ['dune_cd_voice_mode=2', 'dune_rng_seed=1', 'dune_real_time=true', 'dune_story_setup=comm'])
+        lines = runner.log(run)
+        why = [w for w, _, _ in stops(lines)]
+        check(why == [what] and 'Voice: over' not in lines and (shown is None or shown in lines),
+              'the %s stops the voice' % what, str(why))
 
 
 def part_modes(runner, data):

@@ -200,6 +200,7 @@ void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint la
 // ---- The panel in the game --------------------------------------------------
 
 void GameScreen::openMixer() {
+	stopVoice("panel");
 	_menuRowSkip = _roomRowSkip;
 	_mode = kMixer;
 	_menu = kMenuOptions;
