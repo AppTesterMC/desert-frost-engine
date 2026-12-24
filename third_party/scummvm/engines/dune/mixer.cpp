@@ -31,6 +31,7 @@
 
 #include "dune/book.h"
 #include "dune/debug.h"
+#include "dune/harness.h"
 #include "dune/mixer.h"
 #include "dune/resource.h"
 #include "dune/scene.h"
@@ -110,7 +111,31 @@ Hit hitTest(int x, int y) {
 		return hit;
 	}
 
+	// A slider: anywhere near its column (the original takes only the knob
+	// itself, 22 x 5, a685).
+	if (py >= kSliderY - 8 && py < kBalanceY - 1) {
+		for (uint i = 0; i < kSliderCount; ++i) {
+			const int centre = kSliderX[i] + 11;
+			if (px >= centre - 17 && px < centre + 17) {
+				hit.kind = kSlider;
+				hit.value = i;
+			}
+		}
+		return hit;
+	}
+
 	return hit;
+}
+
+byte sliderLevel(int y) {
+	// a61a-a62f: the knob's top stands at 34 + (255 - level) / 4; the finger
+	// is in its middle.
+	const int step = CLIP(y - kTop - kSliderY - 2, 0, 63);
+	return (byte)(255 - 4 * step);
+}
+
+const char *sliderKey(Slider slider) {
+	return kSliderKeys[slider];
 }
 
 byte level(Slider slider) {
@@ -169,6 +194,7 @@ void GameScreen::openMixer() {
 	_menuRowSkip = _roomRowSkip;
 	_mode = kMixer;
 	_menu = kMenuOptions;
+	_mixerDrag = -1;
 	_log.line(Common::String::format("Mixer: open (language %u, mode %u, levels %u %u %u)", _resources.language(),
 			_voiceMode, Mixer::level(Mixer::kVoices), Mixer::level(Mixer::kMusic),
 			Mixer::level(Mixer::kMusicDuringVoices)));
@@ -178,6 +204,7 @@ void GameScreen::openMixer() {
 
 void GameScreen::closeMixer(const char *why) {
 	_log.line(Common::String::format("Mixer: closed (%s)", why));
+	_mixerDrag = -1;
 	_menu = kMenuNone;
 	_mode = kRoom;
 	ConfMan.flushToDisk();
@@ -270,6 +297,19 @@ void GameScreen::cdMusicCommand(int row) {
 }
 
 void GameScreen::mixerEvent(const Common::Event &event) {
+	if (event.type == Common::EVENT_MOUSEMOVE) {
+		// A drag that started on a slider keeps it, wherever the finger goes.
+		if (_mixerDrag >= 0 && (duneMouseButtonBits() & 1))
+			setMixerLevel((Mixer::Slider)_mixerDrag, Mixer::sliderLevel(event.mouse.y));
+		return;
+	}
+	if (event.type == Common::EVENT_LBUTTONUP) {
+		if (_mixerDrag >= 0) {
+			_mixerDrag = -1;
+			ConfMan.flushToDisk();
+		}
+		return;
+	}
 	if (event.type == Common::EVENT_KEYDOWN) {
 		Panel::Action walk = Panel::kActionNone;
 		switch (event.kbd.keycode) {
@@ -297,6 +337,7 @@ void GameScreen::mixerEvent(const Common::Event &event) {
 	}
 	if (event.type != Common::EVENT_LBUTTONDOWN)
 		return;
+	_mixerDrag = -1;
 	const Mixer::Hit hit = Mixer::hitTest(event.mouse.x, event.mouse.y);
 	switch (hit.kind) {
 	case Mixer::kOutside: {
@@ -319,6 +360,11 @@ void GameScreen::mixerEvent(const Common::Event &event) {
 		break;
 	case Mixer::kMode:
 		setMixerMode((byte)hit.value);
+		break;
+	case Mixer::kSlider:
+		_mixerDrag = (int)hit.value;
+		setMixerLevel((Mixer::Slider)hit.value, Mixer::sliderLevel(event.mouse.y));
+		ConfMan.flushToDisk();
 		break;
 	default:
 		_log.line(Common::String::format("Mixer: tap at (%d, %d): nothing", event.mouse.x, event.mouse.y));
@@ -363,6 +409,15 @@ void GameScreen::setMixerMode(byte mode) {
 	g_engine->syncSoundSettings();
 	_voiceMode = defaultVoiceMode(); // at once (a5c5); never 2 while nothing can be heard
 	_log.line(Common::String::format("Mixer: mode %u chosen, %u in use", mode, _voiceMode));
+	drawCdMusicMenu();
+}
+
+void GameScreen::setMixerLevel(Mixer::Slider slider, byte level) {
+	if (ConfMan.hasKey(Mixer::sliderKey(slider)) && Mixer::level(slider) == level)
+		return;
+	ConfMan.setInt(Mixer::sliderKey(slider), level);
+	g_engine->syncSoundSettings();
+	_log.line(Common::String::format("Mixer: %s = %u", Mixer::sliderKey(slider), level));
 	drawCdMusicMenu();
 }
 

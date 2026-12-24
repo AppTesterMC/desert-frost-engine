@@ -56,7 +56,8 @@ enum HitKind {
 	kOutside,   ///< not on the panel: it closes
 	kNothing,   ///< on the panel, on nothing
 	kLanguage,  ///< value: the original's language index (ds:ceeb), dune_language - 1
-	kMode       ///< value: the mode (ds:28e7)
+	kMode,      ///< value: the mode (ds:28e7)
+	kSlider     ///< value: the Slider
 };
 
 struct Hit {
@@ -67,7 +68,12 @@ struct Hit {
 /** What a tap at this screen position hits, with room for a finger. */
 Hit hitTest(int x, int y);
 
-/** The slider's level, 0 to 255; 255, 230 and 140 at first. */
+/** The level a slider takes when the finger is at this screen row: 255 down to 3, in steps of 4. */
+byte sliderLevel(int y);
+
+/** The setting a slider writes (dune_voice_level, dune_music_level, dune_music_voice_level). */
+const char *sliderKey(Slider slider);
+/** The slider's level, 0 to 255; 255, 230 and 140 until the player moves it. */
 byte level(Slider slider);
 
 /** Whether ScummVM's settings let a voice be heard at all. */

@@ -746,6 +746,8 @@ private:
 	void mixerEvent(const Common::Event &event);
 	void setMixerLanguage(uint language);
 	void setMixerMode(byte mode);
+	void setMixerLevel(Mixer::Slider slider, byte level);
+	int _mixerDrag = -1; ///< the slider the finger holds
 	void drawResults();
 	void openTroop(uint troopId, bool fromMap);
 	void drawTroop();
