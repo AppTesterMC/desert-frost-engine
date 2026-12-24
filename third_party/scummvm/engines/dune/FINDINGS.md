@@ -1126,7 +1126,7 @@ Traced in the CD 3.7 executable (capstone on `DNCDPRG.EXE`; the dune-chani names
 
 - **The row.** It is not only the ecology troop's order: it heads all three class menus of CHANGE TROOP OCCUPATION (`menu_map_troop_dialog_change_troop_occupation`, CD `69b3`, floppy `774d`):
   - spice troop ds:216e (floppy 27d4): GO & SEARCH FOR EQUIPMENT, SPECIALIZE IN ARMY, SPECIALIZE IN ECOLOGY, Cancel;
-  - army troop ds:2182 (floppy 27e8): GO & SEARCH, ESPIONAGE (greyed while ds:e2 >= 0x1e), SPECIALIZE IN SPICE, SPECIALIZE IN ECOLOGY, Cancel; on espionage ds:219a (ATTACK, Cancel) instead;
+  - army troop ds:2182 (floppy 27e8): GO & SEARCH, ESPIONAGE (greyed while ds:e2 >= 0x1e), SPECIALIZE IN SPICE, SPECIALIZE IN ECOLOGY, Cancel; on espionage ds:219a (ATTACK, Cancel) instead (ATTACK is the job 6 order of this one troop, see "MODIFY EQUIPMENT and ESPIONAGE on the map");
   - ecology troop ds:21a6 (floppy 280c): GO & SEARCH, ASSEMBLY WIND-TRAP, SPECIALIZE IN SPICE, SPECIALIZE IN ARMY, Cancel.
   - The first entry is greyed below phase 0x10 (`69f6`-`6a02`, floppy `7790`-`779c`), in every class; every SPECIALIZE IN ECOLOGY (entry 0x77) is greyed until Kynes is met, ds:0a bit 5 (`6a07`-`6a23`).
   - The engine's spice menu had "Spice Mining" / "Spice Prospecting" rows, which the original does not have; it now has the original's rows. The army menu's greying arguments were swapped (ESPIONAGE and ECOLOGY were never greyed); fixed.
@@ -3059,7 +3059,20 @@ compared with a picture.
   can still thank Paul for the orni (read; seen in the engine's CD run).
 - **ESPIONAGE** (`77df` [6a45]): the job, the chief's answer (ds:23 = 0x0a,
   which may refuse), then the popup closes to the map's menu (`946a` [8770])
-  and the troop marches. ATTACK closes it too (`7805` [6a6b]; read).
+  and the troop marches.
+- **ATTACK** (`77c9` [6a2f]) is the one row of a spying troop's menu (floppy
+  ds:2800, CD ds:219a; job 5) and is never greyed. It takes the class of the
+  troop's job and adds 2 ((occupation & 0x0c) | 2, so 6) and ends in the usual
+  job order `7823` [6a89] for this one troop: the job is set, the chief
+  answers with ds:23 = 0x0a and may refuse, an accepted order takes the
+  harvester (the army class), and only the sub-menu closes (`cd2b` [d2e2]):
+  the popup stays. The other troops of the place keep their jobs. An earlier
+  note here took `7805` [6a6b] ("ATTACK closes it too") for this row; no menu
+  and no caller leads to that routine. The DOS releases now list ATTACK as a
+  job row; the Amiga and the Sega CD keep theirs, which orders every hired
+  troop of the place to attack. Run: `scripts/check_troop_orders.py`, floppy
+  and CD (the chief's answer in the log, the job 6 and the second troop's
+  job in the save).
 
 ## Save files
 

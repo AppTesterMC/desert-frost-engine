@@ -5,8 +5,14 @@ Floppy CS:89cc-8c37 and 77df-7802 (FINDINGS "MODIFY EQUIPMENT and ESPIONAGE on
 the map"): the popup moves on to the troop's report, the troop's box stands in
 its lower right corner and the place's box below it, a click on a thing in the
 place's box takes it, Done brings the chief's answer (ds:23 = 0x0c), and after
-ESPIONAGE's answer the popup closes to the map's own menu. The engine writes a
-new game's log, and a copy of it is loaded in which troop 1 is a hired army
+ESPIONAGE's answer the popup closes to the map's own menu.
+
+ATTACK (floppy CS:77c9, CD seg000:6a2f, the one row of a spying troop's menu)
+is the ordinary job order 7823 [6a89] with job 6 for this troop alone: the
+chief answers (ds:23 = 0x0a), only the sub-menu closes (cd2b), the popup stays,
+and a second hired troop of the place keeps its job.
+
+The engine writes a new game's log, and a copy of it is loaded in which troop 1 is a hired army
 troop moved to the sietch beside the palace (in the place of troop 3, the
 prospectors, who take no march order), with one knife unused there. No game
 data is kept. On the floppy the troop's icon is clicked; the CD engine draws
@@ -22,8 +28,119 @@ from PIL import Image
 import dune_save_patch
 from check_map_place_panel import RANGE, RELEASES, SIETCH_STATUS, TROOP, click, run
 
+# Place 11's record (ds:100 + 11 * 28) and troop 1's (ds:8aa + 27 k).
+PLACE, TROOP_1 = 0x100 + 11 * 28, 0x8aa
 # Place 11's knives (its record's byte 22).
 KNIVES = SIETCH_STATUS - 10 + 22
+
+
+def new_game(engine, data, out, release):
+    """A new game's save the engine wrote, unpacked; (packed, body, base) or None."""
+    prefix, size, save_row, load_row = RELEASES[release]
+    to_globe = click(160, 163) + click(35, 176)
+    run(engine, data, out, to_globe + click(160, save_row) + click(160, 163), {}, release)
+    start = out / 'saves' / (prefix + '1.SAV')
+    if not start.is_file():
+        return None
+    packed = start.read_bytes()
+    body = dune_save_patch.unpack(packed)
+    return packed, body, len(body) - size
+
+
+def move_troop(body, base, number, place):
+    """Troop @p number leaves its place's chain and heads place @p place's."""
+    mine = base + TROOP_1 + 27 * (number - 1)
+    old = body[mine + 4] | body[mine + 5] << 8
+    if body[base + old + 9] == number:
+        body[base + old + 9] = body[mine + 1]
+    else:
+        other = body[base + old + 9]
+        while body[base + TROOP_1 + 27 * (other - 1) + 1] != number:
+            other = body[base + TROOP_1 + 27 * (other - 1) + 1]
+        body[base + TROOP_1 + 27 * (other - 1) + 1] = body[mine + 1]
+    new = PLACE + 28 * (place - 11)
+    body[mine + 1] = body[base + new + 9]
+    body[base + new + 9] = number
+    body[mine + 4:mine + 6] = bytes((new & 0xff, new >> 8))
+    position = base + new + 2  # longitude and latitude
+    body[mine + 6:mine + 10] = body[position:position + 4]
+
+
+def in_sietch(engine, data, out, release):
+    """A new game in which Paul stands in room 2 of place 11, a sietch, with
+    troops 1 and 2 hired there and within reach of CONTACT FREMEN TROOPS."""
+    start = new_game(engine, data, out, release)
+    if not start:
+        return None
+    packed, body, base = start
+    body[base + PLACE + 10] = (body[base + PLACE + 10] & 0x7f) | 0x10  # visited
+    move_troop(body, base, 3, 40)  # the prospectors far away
+    move_troop(body, base, 2, 11)
+    move_troop(body, base, 1, 11)
+    for number, job in ((1, 4), (2, 0)):
+        body[base + TROOP_1 + 27 * (number - 1) + 3] = job
+    body[base + 0x28] = 2  # two troops work for the Atreides
+    body[base + (0x1174 if release == 'floppy' else 0x1176)] = 0xff
+    body[base + 0x2a] = 5
+    kind = body[base + PLACE + 8]
+    body[base + 4] = body[base + 0x0b] = 2
+    body[base + 5] = body[base + 8] = kind
+    body[base + 7] = 11 + 1
+    body[base + 0x114e] = PLACE & 0xff
+    body[base + 0x114f] = PLACE >> 8
+    return packed, body, base
+
+
+def troop_record(body, base, number):
+    return bytes(body[base + TROOP_1 + 27 * (number - 1):base + TROOP_1 + 27 * number])
+
+
+def saved(shown, release, slot):
+    """The troop records of save @p slot of the run, or None."""
+    prefix, size = RELEASES[release][:2]
+    path = shown / 'saves' / (prefix + slot + '.SAV')
+    if not path.is_file():
+        return None
+    body = dune_save_patch.unpack(path.read_bytes())
+    return body, len(body) - size
+
+
+def contact_run(engine, data, out, release, orders, state):
+    """Load @p state, contact troop 1 from the room's map and click @p orders;
+    then CUT CONTACT and save into Log 2."""
+    prefix, _, save_row, load_row = RELEASES[release]
+    packed, body, _ = state
+    to_globe = click(160, 163) + click(35, 176)
+    # CONTACT FREMEN TROOPS: the first troop by id, troop 1.
+    script = (to_globe + click(160, load_row) + click(160, 163) + click(160, 163) + click(160, 171) + orders
+              + 'checkpoint ordered\n' + click(160, 195) + click(35, 176) + click(160, save_row) + click(160, 171))
+    return run(engine, data, out, script, {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))}, release)
+
+
+def attack(engine, data, out, release):
+    state = in_sietch(engine, data, out / 'new', release)
+    if not state:
+        return ['the engine wrote no start save (see %s)' % (out / 'new')]
+    packed, body, base = state
+    body[base + TROOP_1 + 3] = 5  # spying
+    before = troop_record(body, base, 2)
+    shown = out / 'attack'
+    # CHANGE TROOP OCCUPATION, then ATTACK.
+    log = contact_run(engine, data, shown, release, click(160, 171) + click(160, 163), state)
+    failures = []
+    for line in ('Troop rows (troop 1): [ATTACK]', 'Troops: troop 1 now ATTACK',
+                 'Troops: troop 1 answers (ds:23 = 0xa)', 'Troop command: CUT CONTACT'):
+        if line not in log:
+            failures.append('the log has no "%s" (see %s)' % (line, shown))
+    after = saved(shown, release, '2')
+    if not after:
+        return failures + ['no save was written after the order (see %s)' % shown]
+    if after[0][after[1] + TROOP_1 + 3] != 6:
+        failures.append('troop 1 has job %#x, not 6 (see %s)' % (after[0][after[1] + TROOP_1 + 3], shown))
+    other = troop_record(after[0], after[1], 2)
+    if other[3] != before[3]:
+        failures.append('the second troop\'s job went from %#x to %#x (see %s)' % (before[3], other[3], shown))
+    return failures
 
 
 def check(engine, data, out, release):
@@ -109,8 +226,9 @@ def main():
     releases = [('floppy', args.game_data)] + ([('cd', args.cd_data)] if args.cd_data else [])
     failures = []
     for release, data in releases:
-        failures += ['%s: %s' % (release, f)
-                     for f in check(engine, data.resolve(strict=True), out / release, release)]
+        folder = data.resolve(strict=True)
+        failures += ['%s: %s' % (release, f) for f in check(engine, folder, out / release, release)]
+        failures += ['%s ATTACK: %s' % (release, f) for f in attack(engine, folder, out / (release + '-attack'), release)]
     for failure in failures:
         print('FAIL troop orders:', failure)
     if failures:

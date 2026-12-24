@@ -4917,7 +4917,15 @@ void GameScreen::drawTroop() {
 				// menu ds:2182 (floppy 27e8) for an army troop; on espionage
 				// the troop can attack instead (ds:219a).
 				if (job == Troop::kEspionage) {
-					add(kRowAttack, 0, "ATTACK");
+					// DOS: ATTACK is the ordinary job order with job 6 for
+					// this troop alone (floppy 77c9, CD 6a2f: (occupation &
+					// 0x0c) | 2, then 7823 / 6a89): the chief answers and may
+					// refuse, and the popup stays. Not the Amiga's or the
+					// Sega CD's, whose row orders the place to attack.
+					if (_world.dos())
+						add(kRowSetOccupation, (job & 0x0c) | 2, "ATTACK");
+					else
+						add(kRowAttack, 0, "ATTACK");
 					break;
 				}
 				const int here = _world.troopPlace(_troopId);
@@ -7766,8 +7774,6 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					_world.startAttack((uint)here);
 				drawTroop();
 				dumpScreen(_system, "troop-attack");
-				if (_world.dos())
-					closeTroopForMarch(); // floppy CS:7805, CD 6a6b
 				return false;
 			}
 			case kRowSearchEquipment:
@@ -7795,15 +7801,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				_log.line(Common::String::format("Troops: troop %u now %s", _troopId, _panel.commandText(row)));
 				_troopChoosing = false;
 				if (_troopFromMap) {
-					stageTroopForConditions(_troopId);
-					_state.setB(0x23, 0x0a);
-					_conversation->start(World::kFremenChief, 4, 0x20, true, true); // 7bbe -> 96f1 -> 9f8b: sentence mask 0x20
-					_conversation->armGate();
-					Common::String page;
-					bool newSentence;
-					if (_conversation->next(page, newSentence))
-						_troopLine = page;
-					if (!_conversation->gateHeld()) {
+					if (!troopReaction(0x0a)) {
 						_world.restoreTroopRecord(_troopId, before);
 						_log.line(Common::String::format("Troops: troop %u refuses the order", _troopId));
 					} else if ((_world.troop(_troopId).occupation & 0x0f) >> 2) {

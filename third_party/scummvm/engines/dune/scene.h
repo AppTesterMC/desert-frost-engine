@@ -284,7 +284,7 @@ private:
 		kRowMassiveAttack, ///< MASSIVE ATTACK (seg000:7317)
 		kRowFightDay,   ///< FIGHT FOR A WHOLE DAY (seg000:0fc5)
 		kRowEspionage,  ///< ESPIONAGE (seg000:6a45)
-		kRowAttack,     ///< ATTACK, for a troop on espionage (seg000:6a2f)
+		kRowAttack,     ///< Amiga and Sega CD: ATTACK for a troop on espionage (DOS uses kRowSetOccupation)
 		kRowSearchEquipment, ///< GO & SEARCH FOR EQUIPMENT (seg000:7734 / 775c / 776d)
 		kRowMoveTroop,  ///< MOVE TROOP (seg000:8064): the map, choosing where
 		kRowMoveDone,   ///< "  Done" once the troop's destination is chosen (seg000:8214)
