@@ -932,8 +932,8 @@ release.
   place's own position (floppy `3C5C`). The sand fill starts at y 77, colour
   191.
 - **Not yet done:**
-  - the harvester overlay (`56DE`, partly inferred);
   - the decay of `ds:F4` when time passes.
+- **Harvesters** are drawn over the landscape: see "Harvesters in the desert".
 - **The CD's desert** is not this landscape: see "The CD's open desert" below.
 
 ## The ornithopter: cockpit, steering and sightings
@@ -2089,6 +2089,25 @@ the hour. P = ds:1150, the place last arrived at or left.
   works out a sprite number (ds:196a from ds:196d by the place's kind) that
   no other code reads, the leftover of the floppy's building in the
   landscape (586b).
+
+### Harvesters in the desert (2026-12-24)
+
+The last draw of the open desert on both releases: CD 4d06 after the still,
+floppy 56de after the landscape. The counts come from 4e12/4ded (floppy
+586b/5846). Paul on the longitude and row of ds:1150's place, at fine
+latitude f (south of it):
+
+- nothing unless the place has spare harvesters (byte 0x14) and f is at most
+  their number;
+- else a parked harvester, MOIS.HSQ (resource 0x31) animation 1 at
+  (5 + 4f, 41);
+- and when f is also at most the number of troops there with occupation 0 and
+  equipment 0x80, it works: animation 0, a picture every 0x10 ticks, and
+  sound 5 (SD5 / SN5). ds:f6 is 1 while a harvester is drawn.
+- The floppy's MOIS.HSQ carries colours 113-127; the CD's has none (it uses
+  96-110 of the sky record).
+- `scripts/check_dos_desert_harvesters.py` (a constructed save, both
+  releases). No capture of the original shows a harvester: read, not compared.
 
 ## The map contact's rows and view (2026-09-29)
 

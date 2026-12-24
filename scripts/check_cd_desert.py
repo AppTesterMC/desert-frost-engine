@@ -39,10 +39,13 @@ def run(engine, data, script, out):
                       'dune_input=' + str(script) + '\n')
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log = out / 'saves' / 'dune-ios.log'
-    with (out / 'stdout.log').open('w') as stream:
-        result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
-                                 '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
-                                cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=200)
+    for _ in range(5):  # the dummy video driver sometimes fails before the engine starts
+        with (out / 'stdout.log').open('w') as stream:
+            result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
+                                     '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
+                                    cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=200)
+        if result.returncode == 0 or log.is_file():
+            break
     for audio in out.rglob('audio.raw'):
         audio.unlink()
     return result.returncode, log.read_text(errors='replace') if log.is_file() else ''

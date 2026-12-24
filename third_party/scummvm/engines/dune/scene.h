@@ -367,6 +367,14 @@ private:
 	void drawDesert();
 	/** The CD's open desert: a painted picture for the position (CD 380c). */
 	void drawCdDesert(Graphics::Surface &view);
+	/** The last place's harvesters standing in the desert (CD 4d06, floppy 56de). */
+	void drawDesertHarvesters(Graphics::Surface &view);
+	/** The working harvester's next picture (the frame task at CD 4bb9). */
+	void updateDesertHarvester(uint32 now);
+	Common::Array<byte> _harvesterUnder; ///< the desert view under the working harvester
+	Common::Rect _harvesterRect;         ///< its area in the view; empty when none works
+	uint _harvesterFrame = 0;
+	uint32 _harvesterNext = 0;
 	// ---- The walk out into the desert (desert.cpp, notes/desert-walk-spec.md) ----
 	/** Leave the place on foot through exit @p exit (0xFB-0xFF; floppy 422C). */
 	void walkOut(byte exit);
@@ -877,6 +885,7 @@ private:
 	StartupLog &_log;
 	mutable Panel _panel;
 	Sound _shipmentSound; // the final receiver beep continues as Duncan opens his report
+	Sound _harvesterSound; ///< SN5 (CD) / SD5 (floppy): a working harvester in view
 	Graphics::ManagedSurface _surface;
 	Mode _mode;
 	uint _room;    ///< Current room, 1-based in the place's table.

@@ -379,6 +379,8 @@ void GameScreen::drawWalkView() {
 		_surface.fillRect(Common::Rect(0, kHorizon, 320, 152), kGroundColour);
 		drawLandscape(view, _walkLng, _walkLat, _walkFine, _walkLng, false);
 	}
+	if (_world.dos())
+		drawDesertHarvesters(view);
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);
 	_viewOk = true;

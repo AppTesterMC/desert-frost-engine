@@ -437,7 +437,8 @@ bool drawGlobeSphere(OSystem *system, Graphics::Surface &surface, Resource &reso
 }
 
 GameScreen::GameScreen(OSystem *system, Resource &resources, StartupLog &log) :
-		_system(system), _resources(resources), _log(log), _panel(system, resources), _shipmentSound(system), _mode(kRoom),
+		_system(system), _resources(resources), _log(log), _panel(system, resources), _shipmentSound(system),
+		_harvesterSound(system), _mode(kRoom),
 		_room(kPalaceFirstRoom), _viewOk(false), _world(_state, resources, log), _sentences(nullptr),
 		_dialogue(nullptr), _conditions(nullptr), _conversation(nullptr), _book(nullptr), _map(nullptr),
 		_saves(nullptr), _menu(kMenuNone), _menuStatus(0xffff), _music(nullptr), _musicOn(false), _amigaMusic(2), _musicOrder(0),
@@ -6356,6 +6357,8 @@ void GameScreen::update() {
 	updateSkyBlend(_system->getMillis());
 	if (!isFastCapture())
 		updateNightBattle(_system->getMillis());
+	if (!isFastCapture())
+		updateDesertHarvester(_system->getMillis());
 	if (!isFastCapture()) {
 		uint32 now = _system->getMillis();
 		updateCompanionBlink(now);

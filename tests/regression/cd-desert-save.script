@@ -1,0 +1,11 @@
+# A new game saved into Log 2 from the globe (scripts/check_cd_desert.py).
+wait 2000
+click left 160 163      # SEE DUNE MAP
+wait 2000
+click left 35 176       # the globe
+wait 3000
+click left 160 187      # SAVE GAME
+wait 2000
+click left 160 171      # Log 2
+wait 2000
+quit

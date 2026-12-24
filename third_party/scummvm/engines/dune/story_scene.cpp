@@ -627,6 +627,7 @@ void GameScreen::drawDesert() {
 			_surface.fillRect(Common::Rect(0, 77, 320, 152), 0xbf); // floppy 3AF8: the sand from y 77
 			drawLandscape(view, _walkLng, _walkLat, 0, _walkLng, false);
 		}
+		drawDesertHarvesters(view);
 	}
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);
@@ -706,6 +707,76 @@ void GameScreen::drawCdDesert(Graphics::Surface &view) {
 		_lastBackdrop = what;
 		_log.line(what);
 	}
+}
+
+void GameScreen::drawDesertHarvesters(Graphics::Surface &view) {
+	// CD 4d06 (floppy 56de), the last draw of the open desert. ds:1150's
+	// place, walked south from on its own longitude and row: a parked
+	// harvester for as many fine steps as it has spare harvesters (byte
+	// 0x14; MOIS.HSQ animation 1 at x = 5 + 4 fine, y 41), and on the
+	// first of them, one for each troop mining spice there with a
+	// harvester (4ded: occupation 0, equipment 0x80), it works
+	// (animation 0, a picture every 0x10 ticks, sound 5).
+	_harvesterRect = Common::Rect();
+	_state.setB(0xf6, 0);
+	const Location p = _world.location(_world.currentLocation());
+	if (!p.harvesters || _walkLng != p.longitude || (byte)_walkLat != (byte)p.latitude || _walkFine > p.harvesters)
+		return;
+	Common::Array<byte> data;
+	if (!_resources.load("MOIS.HSQ", data))
+		return;
+	Sprite harvester(_system, data);
+	harvester.setPalette(); // the floppy's sheet carries colours 113-127
+	const int x = 5 + 4 * _walkFine, y = 41;
+	_state.setB(0xf6, 1);
+	harvester.drawAnimationFrame(1, 0, &view, x, y);
+	uint mining = 0;
+	Common::Array<uint> ids;
+	_world.troopsAt(_world.currentLocation(), ids);
+	for (uint i = 0; i < ids.size(); ++i) {
+		const Troop t = _world.troop(ids[i]);
+		if (t.occupation == Troop::kSpiceMining && (t.equipment & 0x80))
+			++mining;
+	}
+	_log.line(Common::String::format("Desert: a harvester at step %u (%u spare, %u mining)%s", _walkFine, p.harvesters, mining,
+			_walkFine <= mining ? ", working" : ""));
+	Common::Rect rect;
+	if (_walkFine > mining || !harvester.animationRect(rect))
+		return;
+	_harvesterRect = rect;
+	_harvesterRect.translate(x, y);
+	_harvesterRect.clip(Common::Rect(0, 0, view.w, view.h));
+	_harvesterUnder.resize(320 * 152);
+	for (int row = 0; row < 152; ++row)
+		memcpy(_harvesterUnder.data() + row * 320, view.getBasePtr(0, row), 320);
+	_harvesterFrame = 0;
+	_harvesterNext = _system->getMillis() + 80;
+	if (!fastCapture() && _resources.load(_world.floppy() ? "SD5.HSQ" : "SN5.VOC", data)) {
+		_harvesterSound.playVOC(data);
+	}
+}
+
+void GameScreen::updateDesertHarvester(uint32 now) {
+	// 4bb9: the saved view back under the harvester, then its next picture.
+	if (_harvesterRect.isEmpty() || !_desert || _mode != kRoom || _menu != kMenuNone || _commList >= 0 ||
+			(int32)(now - _harvesterNext) < 0)
+		return;
+	Common::Array<byte> data;
+	if (!_resources.load("MOIS.HSQ", data))
+		return;
+	Sprite harvester(_system, data);
+	const uint count = harvester.animationFrameCount(0);
+	if (!count)
+		return;
+	_harvesterNext = now + 80;
+	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+	for (int row = _harvesterRect.top; row < _harvesterRect.bottom; ++row)
+		memcpy(view.getBasePtr(_harvesterRect.left, row), _harvesterUnder.data() + row * 320 + _harvesterRect.left,
+				_harvesterRect.width());
+	harvester.drawAnimationFrame(0, (uint16)(_harvesterFrame++ % count), &view, 5 + 4 * _walkFine, 41);
+	_panel.drawHead(_surface); // its top rows lie in the view
+	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+	_system->updateScreen();
 }
 
 // ---- Vision messages ---------------------------------------------------------------

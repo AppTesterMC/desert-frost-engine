@@ -1,0 +1,36 @@
+# The palace's harvesters in the desert (scripts/check_cd_desert.py
+# harvester): Log 1 is a constructed save. Out on foot and south, three
+# steps.
+wait 2000
+click left 160 163      # SEE DUNE MAP
+wait 2000
+click left 35 176       # the globe
+wait 3000
+click left 160 179      # LOAD GAME
+wait 2500
+click left 160 163      # Log 1: back on the globe
+wait 2000
+click left 160 163      # EXIT GLOBE
+wait 2500
+click left 160 163      # EXIT MAPS: Paul's room
+wait 2500
+click left 275 189      # compass, down arrow: Jessica's room
+wait 1000
+click left 275 189
+wait 1000
+click left 275 189
+wait 1000
+click left 275 189      # the palace front
+wait 1000
+click left 275 189      # out on foot: the first step
+wait 1500
+checkpoint step-1
+wait 120
+checkpoint step-1-later
+click left 275 189
+wait 1500
+checkpoint step-2
+click left 275 189
+wait 1500
+checkpoint step-3
+quit
