@@ -826,6 +826,13 @@ private:
 	void turnBookPage(bool forward);
 	void composeBook();
 	bool _bookPastEnd = false; ///< ds:c6 bit 2: turned past the last page
+	/** The floppy's credits behind the book (CS:0a1f, task 0b06). */
+	void startBookCredits();
+	void stopBookCredits();
+	void drawBookCredits();
+	bool _bookCredits = false;
+	uint32 _bookCreditsStart = 0;
+	int _bookCreditsScroll = 0; ///< the last scroll shown, in pixels
 	void playDreamMosaic(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette, bool entry);
 	Common::Array<Common::Event> _panelDeferredInput;
 	Common::Event _panelLastMouseEvent;

@@ -11,7 +11,11 @@ The engine runs in real time with its movie recording on. The book is opened on
 a new game and turned: from the cover, forwards, backwards, to the cover, to a
 topic from the cover and from inside (back to the cover, then forward), by the
 halves of the page, and past the last page (one more turn, after which a
-further Next does nothing). A tap made while a page is turning is not counted.
+further Next does nothing). On the CD that turn keeps the page and the credits
+video follows. On the floppy it uncovers the sky and the dunes, and the
+production credits roll up over them until a page is turned back (floppy
+CS:afb3-afd1, 0a1f, task 0b06). A tap made while a page is turning is not
+counted.
 
 Every recorded step's view must be the one computed here by a transliteration
 of the driver's routine (DUNEVGA 2871-2a65; the CD's code is the same), from
@@ -320,6 +324,7 @@ def main():
             old.unlink()
     script = 'wait 1500\n' + click(*open_book)
     script += click(*next_page) * 12
+    script += 'checkpoint roll1\nwait 4000\ncheckpoint roll2\n'
     script += click(*previous)
     (out / 'input.script').write_text(script + 'quit\n')
     log = run()
@@ -333,10 +338,23 @@ def main():
         if len(found) == len(expected):
             colours = {}
             end = found[-2]
-            if screen_of(end[0], colours)[:VIEW] != screen_of(end[-1], colours)[:VIEW]:
-                wrong.append('past the end: the turn does not keep the last page')
-            if screen_of(end[-1], colours)[:VIEW] != screen_of(found[-1][-1], colours)[:VIEW]:
-                wrong.append('past the end: Previous does not show the last page again')
+            kept = screen_of(end[0], colours)[:VIEW] == screen_of(end[-1], colours)[:VIEW]
+            if cd:
+                if not kept:
+                    wrong.append('past the end: the turn does not keep the last page')
+                if screen_of(end[-1], colours)[:VIEW] != screen_of(found[-1][-1], colours)[:VIEW]:
+                    wrong.append('past the end: Previous does not show the last page again')
+            else:
+                if kept:
+                    wrong.append('past the end: the turn does not uncover the credits picture')
+                roll = [screen_of(out / 'frames' / f'roll{n}.png', colours)[:VIEW] for n in (1, 2)]
+                if roll[0] == roll[1]:
+                    wrong.append('past the end: the credits do not move')
+                for line in ('Book: the credits roll', 'Book: the credits stop'):
+                    if log.count(line) != 1:
+                        wrong.append(f'past the end: "{line}" {log.count(line)} times')
+                if screen_of(found[-3][-1], colours)[:VIEW] != screen_of(found[-1][-1], colours)[:VIEW]:
+                    wrong.append('past the end: Previous does not show the last page again')
 
     # A second tap 100 ms after the first is during the turn: one turn each way.
     for folder in ('movie', 'saves'):

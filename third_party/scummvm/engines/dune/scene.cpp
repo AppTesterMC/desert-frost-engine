@@ -5420,6 +5420,7 @@ bool GameScreen::loadSlot(uint slot) {
 	}
 	if (_conversation)
 		_conversation->stop();
+	stopBookCredits();
 	_battle = _state.b(0x2b) != 0; // Paul in a battle (ds:2b) is saved with the data segment
 	// _viewSky stays: ds:423c (CD ds:46e0) is not part of a save. The first view
 	// presented after a load is compared with the one seen before it, and a sky
@@ -6737,6 +6738,16 @@ void GameScreen::update() {
 			drawMapScreen();
 		}
 	}
+	if (_mode == kBook && _bookCredits) {
+		// 1779 pixels: the last line's gap over, the task ends (CS:0b70).
+		const int scroll = (int)MIN<uint32>((_system->getMillis() - _bookCreditsStart) / 30, 1779);
+		if (scroll != _bookCreditsScroll) {
+			_bookCreditsScroll = scroll;
+			drawBookCredits();
+			_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+			_system->updateScreen();
+		}
+	}
 	if (_mode == kTalk && _visionDream && !isFastCapture()) {
 		const uint32 now = _system->getMillis();
 		if (now >= _dreamUntil) {
@@ -7298,6 +7309,7 @@ void GameScreen::openBook() {
 	headDown("book"); // THE BOOK (CD aee1, floppy ae77)
 	_mode = kBook;
 	_bookPastEnd = false;
+	_bookCredits = false;
 	debugSetScene("book/cover");
 	_log.line("Book: opened");
 	drawBook();
@@ -7313,6 +7325,7 @@ void GameScreen::bookAction(BookAction action, int row) {
 	switch (action) {
 	case kBookTopic:
 		// Inside the book a topic first turns back to the cover.
+		stopBookCredits(); // CS:af28
 		if (!cover) {
 			_book->showCover();
 			turnBookPage(false);
@@ -7325,10 +7338,16 @@ void GameScreen::bookAction(BookAction action, int row) {
 			return; // nothing lies past the end (ds:c6 bit 2)
 		const bool credits = _book->nextPage();
 		if (credits || (_world.dos() && !_world.amiga() && !cover && _book->page() == page)) {
-			// One more turn, over the same page (floppy afbe-afc8, CD
-			// b011-b01b), and the CD's credits.
+			// One more turn (floppy afbe-afc8, CD b011-b01b): the CD curls
+			// over the same page and plays its credits, the floppy curls to
+			// the credits picture and rolls them.
 			_bookPastEnd = true;
+			const bool floppyCredits = _world.floppy() && !_world.amiga();
+			if (floppyCredits)
+				startBookCredits();
 			turnBookPage(true);
+			if (floppyCredits)
+				_bookCreditsStart = _system->getMillis(); // the roll waits out the curl
 			if (credits)
 				playBookVideo("CREDITS.HNM");
 			return;
@@ -7339,6 +7358,7 @@ void GameScreen::bookAction(BookAction action, int row) {
 		forward = false;
 		if (_bookPastEnd) {
 			_bookPastEnd = false; // back to the last page (af80-af87)
+			stopBookCredits();
 			break;
 		}
 		_book->previousPage();
@@ -7462,7 +7482,46 @@ void GameScreen::clickCdBook(int x, int y) {
 	}
 }
 
+void GameScreen::startBookCredits() {
+	// Floppy CS:0a1f: behind the book the hour's sky and INTDS's sunset are
+	// drawn, CREDITS is loaded, song 3 starts if the music plays at all, and a
+	// task (0b06, every 6 ticks, 30 ms) rolls the credits up a pixel at a time.
+	_bookCredits = true;
+	_bookCreditsStart = _system->getMillis();
+	_bookCreditsScroll = 0;
+	Common::Array<byte> song;
+	const bool playing = _musicOn && _music && _resources.load("WORMSUIT.HSQ", song) && _music->play(song);
+	_log.line(Common::String::format("Book: the credits roll, WORMSUIT.HSQ %s", playing ? "started" : "not started"));
+}
+
+void GameScreen::stopBookCredits() {
+	// Turning back (CS:af82-af8a), a topic (af28) and closing (b123) stop the
+	// task; the game's own song comes back.
+	if (!_bookCredits)
+		return;
+	_bookCredits = false;
+	_log.line("Book: the credits stop");
+	if (_musicOn)
+		playCurrentMusic();
+}
+
+void GameScreen::drawBookCredits() {
+	Common::Array<byte> creditsData, intdsData;
+	if (!_resources.load("CREDITS.HSQ", creditsData) || !_resources.load("INTDS.HSQ", intdsData))
+		return;
+	Sprite credits(_system, creditsData), intds(_system, intdsData);
+	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+	// CS:0810: the sky (3b13, its panel colours too), then each sheet's own.
+	drawSky(_system, _resources, view, kSkyNarrow, 320, skyPalette(), true);
+	intds.setPalette();
+	credits.setPalette();
+	intds.drawFrame(0, &view, 0, 60);
+	// One pixel every 30 ms of the roll.
+	drawFloppyProductionCredits(credits, view, (uint32)_bookCreditsScroll * 30);
+}
+
 void GameScreen::closeBook() {
+	stopBookCredits();
 	_panel.setBookOpen(false);
 	_mode = kRoom;
 	_log.line("Book: closed");
@@ -7498,6 +7557,8 @@ void GameScreen::composeBook() {
 		_panel.setNavMode(Panel::kNavRoom, false);
 	const bool exits[4] = { false, false, false, false };
 	_panel.draw(_surface, exits, _book->onCover() && !dosBook ? -1 : (int)_book->topic(), -1, day());
+	if (_bookCredits)
+		drawBookCredits();
 	debugOverlay(*_surface.surfacePtr());
 }
 
