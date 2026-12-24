@@ -5423,3 +5423,20 @@ troops and one that is not, and a day-25 save with 23 figures, `ds:3cbe` beside
 every picture). The engine's icon list equals the original's in both: the same
 troops in the same order with the same scripts and rectangles; a moving
 figure's first step is random in both.
+
+### The ring round the contacted troop
+
+Floppy CS:7716, CD 697c (called when a contact opens and when the map is
+redrawn under a troop's popup). The ring is one more record of the icon list
+with flag 0x40: script ds:1926 (CD ds:18fd), frames ONMAP 0x85-0x8c (19 x 19),
+a random first step, centred on the point the troop's figure is spawned at
+(the marker and slot offset, or the GPS position), not on the rectangle the
+figure has walked to. The animation task (floppy CS:78ce, CD 6b34) runs every
+15 ticks of the 200 Hz timer: three calls of four step the ring alone, the
+fourth every moving record.
+
+The engine used 0x18fd on the floppy too (inside the direction table: a 17x15
+frame and table bytes as steps), stepped the ring every 300 ms and centred it
+on the figure's present rectangle. The floppy's `troops-01-icon-contact` and
+the CD's `c-09-contact1` differ from the engine only in the pointer and the
+ring's phase.

@@ -198,7 +198,7 @@ public:
 	void setTroopInfo(uint id) { _troopInfoTroop = id; }
 	uint troopInfo() const { return _troopInfoTroop; }
 	const Common::Rect &troopInfoRect() const { return _troopInfoPopup; }
-	/** Floppy CS:78ce: every fourth 15-tick task advances the troop scripts. */
+	/** Floppy CS:78ce: a 15-tick task; the ring steps on every one, the figures on every fourth. */
 	bool tickTroopIcons(uint32 now);
 	bool hasTroopIcon(uint id) const;
 	void select(int locationIndex) { _destination = locationIndex; }
@@ -397,9 +397,14 @@ private:
 		uint id = 0;
 		uint16 script = 0, cursor = 0, sprite = 0;
 		int left = 0, top = 0, anchorLeft = 0, anchorTop = 0;
+		int pointX = 0, pointY = 0; ///< the troop's position point it was spawned at
 		uint16 width = 0, height = 0;
 		bool animated = false;
 	};
+	/** A record for script @p script centred on (x, y), at its first step; false if it cannot be drawn. */
+	bool spawnIcon(TroopIcon &icon, uint id, uint16 script, int x, int y);
+	/** Start a moving script at a random step (floppy CS:c4b3). */
+	void animateIcon(TroopIcon &icon);
 	Common::Array<TroopIcon> _troopIcons;
 	uint32 _troopIconsAt = 0;
 	byte _troopIconPhase = 0;

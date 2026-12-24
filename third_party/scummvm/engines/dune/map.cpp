@@ -715,6 +715,48 @@ uint16 MapScreen::iconScript(uint id, const byte *r) const {
 	return script + (slot < 3 ? 0 : slot == 3 ? 10 : slot == 4 ? 20 : 30);
 }
 
+void MapScreen::animateIcon(TroopIcon &icon) {
+	// CS:c4b3 (CD c5cf) keeps the first sprite but starts the script at a
+	// random step. Use a separate animation seed so opening a map cannot
+	// reroll combat.
+	if (!iconData(icon.script + 3))
+		return;
+	uint extra = 0;
+	while (extra < 64 && iconData(icon.script + 3 + 3 * extra))
+		++extra;
+	if (extra >= 64)
+		return;
+	uint16 mask = 0;
+	for (uint v = extra; v; v >>= 1)
+		mask = (mask << 1) | 1;
+	uint step;
+	do {
+		const uint32 product = (uint32)_iconSeed * 0xcbd1;
+		_iconSeed = (uint16)(product + 1);
+		step = (((product >> 16) << 8) | (_iconSeed >> 8)) & mask;
+	} while (step > extra);
+	icon.cursor = icon.script + 3 * step;
+	icon.animated = true;
+}
+
+bool MapScreen::spawnIcon(TroopIcon &icon, uint id, uint16 script, int x, int y) {
+	const uint16 sprite = iconData(script);
+	uint16 w = 0, h = 0;
+	if (script < iconAddress(0x169b) || script + 3 >= iconAddress(0x195f) || !_icons->frameSize(sprite, w, h) || !w || !h)
+		return false;
+	icon = TroopIcon();
+	icon.id = id;
+	icon.script = icon.cursor = script;
+	icon.sprite = sprite;
+	icon.pointX = x;
+	icon.pointY = y;
+	icon.left = icon.anchorLeft = x - w / 2;
+	icon.top = icon.anchorTop = y - h / 2;
+	icon.width = w;
+	icon.height = h;
+	return true;
+}
+
 void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 	if (!_icons || !_renderer || _world.mapTroopIconData().empty()) {
 		_troopIcons.clear();
@@ -722,52 +764,24 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 	}
 	Common::Array<TroopIcon> icons;
 	auto spawn = [&](uint id, const byte *r, int x, int y) {
-		const uint16 script = iconScript(id, r);
-		const uint16 sprite = iconData(script);
-		uint16 w = 0, h = 0;
-		if (script < iconAddress(0x169b) || script + 3 >= iconAddress(0x195f) || !_icons->frameSize(sprite, w, h) || !w || !h)
+		TroopIcon icon;
+		if (!spawnIcon(icon, id, iconScript(id, r), x, y))
 			return;
-		const int left = x - w / 2, top = y - h / 2;
 		for (uint i = 0; i < _troopIcons.size(); ++i) {
 			const TroopIcon &old = _troopIcons[i];
-			if (old.id == id && old.script == script) {
+			if (old.id == id && old.script == icon.script) {
 				TroopIcon kept = old;
-				kept.left += left - kept.anchorLeft;
-				kept.top += top - kept.anchorTop;
-				kept.anchorLeft = left;
-				kept.anchorTop = top;
+				kept.left += icon.left - kept.anchorLeft;
+				kept.top += icon.top - kept.anchorTop;
+				kept.anchorLeft = icon.left;
+				kept.anchorTop = icon.top;
+				kept.pointX = x;
+				kept.pointY = y;
 				icons.push_back(kept);
 				return;
 			}
 		}
-		TroopIcon icon;
-		icon.id = id;
-		icon.script = icon.cursor = script;
-		icon.sprite = sprite;
-		icon.left = icon.anchorLeft = left;
-		icon.top = icon.anchorTop = top;
-		icon.width = w;
-		icon.height = h;
-		// CS:c4b3 keeps the first sprite but randomizes the script cursor.
-		// Use a separate animation seed so opening a map cannot reroll combat.
-		if (iconData(script + 3)) {
-			uint extra = 0;
-			while (extra < 64 && iconData(script + 3 + 3 * extra))
-				++extra;
-			if (extra < 64) {
-				uint16 mask = 0;
-				for (uint v = extra; v; v >>= 1)
-					mask = (mask << 1) | 1;
-				uint step;
-				do {
-					const uint32 product = (uint32)_iconSeed * 0xcbd1;
-					_iconSeed = (uint16)(product + 1);
-					step = (((product >> 16) << 8) | (_iconSeed >> 8)) & mask;
-				} while (step > extra);
-				icon.cursor += 3 * step;
-				icon.animated = true;
-			}
-		}
+		animateIcon(icon);
 		icons.push_back(icon);
 	};
 	// CS:74af walks visible markers' troop chains, then moving troops.
@@ -798,11 +812,11 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 		if (_renderer->project(_latitude, _longitude, (int16)READ_LE_UINT16(r + 8), READ_LE_UINT16(r + 6), x, y, true))
 			spawn(id, r, x, y);
 	}
-	uint16 prevRingCursor = 0;
+	TroopIcon oldRing;
 	bool hadRing = false;
 	for (uint i = 0; i < _troopIcons.size(); ++i)
-		if (_troopIcons[i].id == 0 && _troopIcons[i].script == 0x18fd) {
-			prevRingCursor = _troopIcons[i].cursor;
+		if (_troopIcons[i].id == 0) {
+			oldRing = _troopIcons[i];
 			hadRing = true;
 		}
 	_troopIcons = icons;
@@ -821,43 +835,34 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 		const TroopIcon &icon = icons[order[i]];
 		_icons->drawFrame(icon.sprite, &view, icon.left - 4, icon.top - 4);
 	}
-	// Selected-troop highlight ring (floppy CS:697c).
-	if (_focusedTroop) {
-		bool found = false;
-		int cx = 0, cy = 0;
-		for (uint i = 0; i < icons.size(); ++i)
-			if (icons[i].id == _focusedTroop) {
-				found = true;
-				cx = icons[i].left + icons[i].width / 2;
-				cy = icons[i].top + icons[i].height / 2;
-				break;
-			}
-		if (found) {
-			if (_focusedTroop != _ringFocusedTroop) {
-				hadRing = false;
-				_ringFocusedTroop = _focusedTroop;
-			}
-			TroopIcon ring;
-			ring.id = 0;
-			ring.script = 0x18fd;
-			ring.cursor = hadRing ? prevRingCursor : 0x18fd;
-			uint16 sprite = iconData(ring.cursor);
-			uint16 w = 0, h = 0;
-			if (sprite && _icons->frameSize(sprite, w, h) && w && h) {
-				ring.sprite = sprite;
-				ring.left = ring.anchorLeft = cx - w / 2;
-				ring.top = ring.anchorTop = cy - h / 2;
-				ring.width = w;
-				ring.height = h;
-				ring.animated = iconData(ring.cursor + 3) != 0;
-				_icons->drawFrame(ring.sprite, &view, ring.left - 4, ring.top - 4);
-				_troopIcons.push_back(ring);
-			}
+	// The ring round the contacted troop (floppy CS:7716, CD 697c): only
+	// for a troop with a figure, centred on the point the figure was spawned
+	// at, not on where its steps have taken it. It is drawn last.
+	for (uint i = 0; _focusedTroop && i < icons.size(); ++i) {
+		if (icons[i].id != _focusedTroop)
+			continue;
+		const uint16 script = iconAddress(0x1926);
+		const int x = icons[i].pointX, y = icons[i].pointY;
+		TroopIcon ring;
+		if (hadRing && _ringFocusedTroop == _focusedTroop && oldRing.script == script) {
+			ring = oldRing;
+			ring.left = ring.anchorLeft = x - ring.width / 2;
+			ring.top = ring.anchorTop = y - ring.height / 2;
+			ring.pointX = x;
+			ring.pointY = y;
+		} else if (spawnIcon(ring, 0, script, x, y)) {
+			_ringFocusedTroop = _focusedTroop;
+			animateIcon(ring);
+		} else {
+			break;
 		}
+		_icons->drawFrame(ring.sprite, &view, ring.left - 4, ring.top - 4);
+		_troopIcons.push_back(ring);
+		break;
 	}
 	if (isDuneHarnessRun())
-		for (uint i = 0; i < icons.size(); ++i) {
-			const TroopIcon &ic = icons[i];
+		for (uint i = 0; i < _troopIcons.size(); ++i) {
+			const TroopIcon &ic = _troopIcons[i];
 			_log.line(Common::String::format("Map icon: troop %u script %04x sprite %u rect %d,%d,%d,%d",
 				ic.id, ic.script, ic.sprite, ic.left, ic.top, ic.left + ic.width, ic.top + ic.height));
 		}
@@ -892,13 +897,15 @@ bool MapScreen::tickTroopIcons(uint32 now) {
 	if (!_troopIconsAt || now - _troopIconsAt > 1000)
 		_troopIconsAt = now;
 	bool changed = false;
+	// Floppy CS:78ce, CD 6b34: a task of 15 ticks of the 200 Hz timer. Three
+	// calls of four step the ring alone, the fourth every moving record, so
+	// the ring steps every 75 ms and the figures every 300 ms.
 	while (now - _troopIconsAt >= 75) {
 		_troopIconsAt += 75;
-		if (++_troopIconPhase & 3)
-			continue;
+		const bool figures = !(++_troopIconPhase & 3);
 		for (uint i = 0; i < _troopIcons.size(); ++i) {
 			TroopIcon &ic = _troopIcons[i];
-			if (!ic.animated)
+			if (!ic.animated || (!figures && ic.id != 0))
 				continue;
 			uint16 cursor = ic.cursor;
 			if (!iconData(cursor))
