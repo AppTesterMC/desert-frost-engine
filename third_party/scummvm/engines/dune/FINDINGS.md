@@ -690,9 +690,10 @@ original's captures (captures/cd-explore) or saves; the rest was read only.
 - **Turning** (afb5-b02c): the cover opens at the page last seen (ds:11bf, a
   journal address, saved); a topic row shows its first line and does nothing
   without one; before the first matching line comes the cover (b024); past the
-  last one video 0x14, CREDITS.HNM, plays behind the panel (b006-b01e), and
-  "previous" returns. The engine plays it in front until it ends or is tapped
-  away (read only). Every turn shows the panel's two pictures and the page
+  last one the CD plays video 0x14, CREDITS.HNM, behind the panel
+  (b006-b01e), and "previous" returns. The engine plays it in front until it
+  ends or is tapped away (read only). The floppy instead rolls the production
+  credits over the sky and the dunes (see "A page of the book"). Every turn shows the panel's two pictures and the page
   curl (see "The transitions between pictures").
 - **Film strip** (b103-b122, b254, b1ee): the journal words 8456, 8457, 8459,
   0884, 1939, 845c, 2199, 2a3a, 845d, 3a79, 8461, 08ae (ds:2426) have BOOK
@@ -1448,7 +1449,19 @@ original to compare.
 - **Order.** ds:2 = 0x16c5 (`0dbc`, floppy `110e`). CD: `0e66` plays
   DEAD.HNM (25 frames, 320x152, no sound of its own) through `c8fb` with
   bp = `181e`, Paul's head going down once the first frame shows. Floppy:
-  its own picture routine `11c7`, not built.
+  `11c7` -> `11d0` draws the death over the hour's sky (`3b13`, which also
+  gives the panel its blue; the CD keeps the panel's colours) and DEATH1's
+  frame 0 at (0,44): 25 frames of up to five sprites from DEATH1, 2 or 3, the
+  table being DEATH1's last entry, 0x42 ticks of 5 ms each (`1239`, effect
+  0x30, a plain copy). The last one, sand with Paul's ring, stays behind the
+  plate.
+- **The bright sky (not built).** Before all that the sky fades three times
+  towards a bright record: CD `0db3` calls `0d45` (record 0x28, only if the
+  menu byte ds:fb is clear), floppy `1105` calls `109e`. Read only.
+- **The death song.** Both turn the music to WORMSUIT (floppy `ab1a`, entry
+  0x0d of ds:3330 is song 3; CD `0e66` -> `ad5e`), after a fade of the old
+  one, if ds:33fe lets music play. The engine starts it without the fade and
+  brings the game's own song back with the new or loaded game.
 - **The plate.** Window record ds:2254 (CD) / ds:28ac: (20,3)-(81,64), frame
   253, fill 242, both for every code (`0deb`, floppy `113d`). Head sheet by
   code from ds:225d (floppy ds:28b5): HARK, STIL, FEYD, BARO, EMPR for codes
@@ -1459,15 +1472,19 @@ original to compare.
 - **The menu.** CD ds:20a2, four rows: RESTART GAME (`0e47`), LOAD GAME
   (`b29e`), EXIT GAME (`0e3e`, confirm ds:20b6) and " WHAT ? " (`9ed5`,
   the caption spoken again). Floppy ds:270c: the first three.
-- **RESTART.** CD: ds:46d9 stays 0x80 after the plate, so `0e47` always
-  plays DEAD2.HNM before the new game. Floppy: `1197` runs `11d0`.
+- **The way out.** CD: ds:46d9 stays 0x80 after the plate, so `0e47`
+  (RESTART) always plays DEAD2.HNM before the new game, and LOAD GAME does too
+  (`b3b0` jumps to `0e49` while ds:46d9 is set, then comes back to the load).
+  Floppy: `1197` (RESTART) and `b28d` (LOAD GAME) go through `1199`, which
+  runs `11d0` backwards, 24 frames from the 24th to the first, 0x0a ticks
+  each.
 - **The engine.** `endingMenu`, `emperorEnding`, `playEndingVideo` and
   `drawEnding` (story_scene.cpp). The plate lies over DEAD.HNM's last
   picture (no instruction between the video and the window draws another
   background). A tap during a video goes to its last picture. The engine
   plays no CD voices: `speakEndingCaption` is empty and " WHAT ? " does
-  nothing. The music call `ad5e` before DEAD.HNM is not traced. The Amiga and
-  the Sega CD keep their screens.
+  nothing. A tap during the floppy's animation goes to its last picture. The
+  Amiga and the Sega CD keep their screens.
 - **Check.** `scripts/check_dos_game_over.py ENGINE OUT`.
 
 ## The shipment journey (2026-12-24)
@@ -1526,6 +1543,10 @@ original to compare.
 - **The engine.** Both DOS releases; the CD had no animation, face or sound.
   Capture runs skip the transitions and waits and still draw the folding
   rows' random numbers. The Amiga and the Sega CD are unchanged.
+- **Timing.** The receiver, the dots and the shipment journey go by the clock
+  (`presentByClock`): a step already over is not shown. Waiting the whole
+  step after each screen update made the sender's appearance twice as long,
+  and a tap made where the original takes it was lost in the panel fold.
 
 ### After a message (" Viewed")
 
@@ -5394,7 +5415,9 @@ Inside another transition nothing extra is shown (`30e9-30f0`, CD
 `2e36-2e3d`). A scene keeps the flag over itself (floppy `1ad7`/`1b1c`, CD
 `1742`/`1787`). The CD's arrival video takes the compared value down by one
 (`48d1`), which forces the effect. A village has one room, so no walk there
-dissolves. Scene action 9 (floppy `1835-183a`, CD `148d-1495`) uses effect
+dissolves. The value compared with is not saved: a load from the globe goes
+back to the map (floppy `b2e0` -> `b99d`), and leaving the map compares the
+loaded view with the one seen before the load. Scene action 9 (floppy `1835-183a`, CD `148d-1495`) uses effect
 0x10 whatever the sky, and so does the engine; only the script at cs:128f
 uses it, for its second shot of room 2.
 `scripts/check_dos_view_dissolve.py`.
@@ -5403,9 +5426,10 @@ uses it, for its second shot of room 2.
 
 2x2, 4x4 and 8x8 blocks of the old picture, the new palette, 8x8, 4x4 and 2x2
 blocks of the new one, each pass at least 36 ticks. It brings the dream and
-takes it away again, on both releases. The engine's picture under the effect
-includes the dream's line; the original draws the backdrop through the effect
-and the line after it. `scripts/check_dos_dream_mosaic.py`.
+takes it away again, on both releases. The new picture holds the dream's line
+(floppy `2f54` -> `a195`, CD `2c9a` -> `96d8`), so the line comes through the
+effect and leaves through it; only the voice and the lips start afterwards.
+The engine does the same. `scripts/check_dos_dream_mosaic.py`.
 
 ### The idle glances (effects 0x28 and 0x26)
 
@@ -5428,11 +5452,13 @@ transition or a room present drops the request.
 
 The engine folds when a talk opens, closes or changes its verbs, when a
 troop's menus open, at the ornithopter's cockpit (also the worm's) and its
-Cancel, at LOAD GAME, the game menu's Cancels and the "NO" of EXIT GAME, and
-at the palace plan and its Done. SAVE GAME's push asks for none (`b171`). Not
-traced to the engine, and without a fold there: the other cabin menus of a
-flight, the end of a message in the communication room, the push of the
-options and exit menus, and the remaining callers.
+Cancel, at LOAD GAME, the game menu's Cancels and the "NO" of EXIT GAME, at
+the palace plan and its Done, and in the communication room when the list of
+senders opens (CD `289e` -> `d323`), at its Cancel (CD `29e5-29e8`, floppy
+`2cd6-2cdb`) and after " Viewed" unless somebody speaks up (CD `29c1-29d1`,
+floppy `2c9f-2cdb`). SAVE GAME's push asks for none (`b171`). Not traced to
+the engine, and without a fold there: the other cabin menus of a flight, the
+push of the options and exit menus, and the remaining callers.
 `scripts/check_dos_panel_fold.py`.
 
 ### A page of the book
@@ -5448,7 +5474,15 @@ it turns once more, and nothing turns after that. The engine keeps its own
 division into pages and the taps on the halves of a page, which turn the same
 way. `scripts/check_dos_book_turn.py`.
 
-On the floppy the turn past the last page draws into the next picture first
-(`0a1f`: the sky and sheet 0x2d at row 60), so it appears to uncover an end
-picture and not the same page. Read only, not built: the engine turns the last
-page over itself on both releases.
+On the floppy the turn past the last page is different (`afb3-afd1`): it sets
+the past-the-end bit, draws into the next picture the hour's sky and sheet
+0x2d (INTDS) at row 60 with CREDITS loaded (`0a1f` -> `0a13`, `0810`), starts
+WORMSUIT if music plays and adds a task (`0b06`, every 6 ticks, 30 ms) that
+rolls the production credits up a pixel at a time, then curls: the last page
+uncovers the credits. A topic or a turn back stops them. The engine does the
+same on the floppy.
+
+The book's block of the panel: the two pages (21,161)-(42,186) and
+(43,161)-(63,186) turn back and on (floppy `af74`, `af62`; CD `afc7`,
+`afb5`), and the rest of (0,154)-(92,200) closes the book (floppy `b116`, CD
+`b18b`).
