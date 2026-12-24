@@ -1272,8 +1272,9 @@ void GameScreen::composeView(bool includeOccupants) {
 		else
 			drawDesert();
 		// The love scene's two shots lie over whatever view is up, the desert
-		// too (actions 05 and 06, floppy and CD). The Amiga draws as before.
-		if (_sceneKiss && _world.dos())
+		// too (actions 05 and 06, floppy and CD). The lines between them have
+		// the plain desert behind the speaker. The Amiga draws as before.
+		if (_sceneKiss && _mode != kTalk && _world.dos())
 			drawKiss();
 		return;
 	}

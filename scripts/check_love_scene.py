@@ -9,6 +9,8 @@ engine drew them over rooms only.
 The engine stages the scene in the desert with the developer setup
 love-desert (a constructed state), and the script looks for each sprite, in
 its own colours, in the pictures taken at the scene's " Continue..." steps.
+The pictures of the lines between the shots must show no kiss behind the
+speaker (the original's c11-40-c7 has the plain night desert there).
 The game files are the user's own; the pictures stay in the output folder.
 """
 import argparse
@@ -18,7 +20,7 @@ import shutil
 import subprocess
 import sys
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 import dune_dat
 import dune_sprite_sheet
@@ -87,6 +89,15 @@ def main():
         print('kiss sprite %d: %.2f %% of its pixels shown in the best picture' % (n, 100 * share))
         if share < 0.99:
             failures.append('kiss sprite %d is not drawn over the desert' % n)
+    # The lines after the second and after the first sprite (steps 3 and 7)
+    # have the same plain desert behind the speaker: no kiss stays under her.
+    lines = [out / 'frames' / ('s%d.png' % i) for i in (3, 7)]
+    if all(path.exists() for path in lines):
+        behind = [Image.open(path).convert('RGB').crop((0, 0, 124, 120)) for path in lines]  # above the CD's subtitles
+        box = ImageChops.difference(behind[0], behind[1]).getbbox()
+        print('behind the speaker after either sprite: %s' % ('the same' if box is None else 'differs in %s' % (box,)))
+        if box is not None:
+            failures.append('a kiss stays drawn behind the speaker')
     for failure in failures:
         print('FAIL', failure)
     print('FAIL' if failures else 'PASS')
