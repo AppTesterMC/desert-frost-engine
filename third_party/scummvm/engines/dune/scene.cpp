@@ -62,6 +62,7 @@
 #include "dune/text.h"
 #include "dune/world.h"
 #include "dune/vision_glance.h"
+#include "dune/page_curl.h"
 
 namespace Dune {
 
@@ -7223,6 +7224,7 @@ void GameScreen::openBook() {
 	}
 	headDown("book"); // THE BOOK (CD aee1, floppy ae77)
 	_mode = kBook;
+	_bookPastEnd = false;
 	debugSetScene("book/cover");
 	_log.line("Book: opened");
 	drawBook();
@@ -7232,23 +7234,104 @@ void GameScreen::openBook() {
 void GameScreen::bookAction(BookAction action, int row) {
 	if (_mode != kBook || !_book)
 		return;
+	const bool cover = _book->onCover();
+	const uint page = _book->page();
+	bool forward = true;
 	switch (action) {
 	case kBookTopic:
+		// Inside the book a topic first turns back to the cover.
+		if (!cover) {
+			_book->showCover();
+			turnBookPage(false);
+		}
 		_book->setTopic((uint)row);
+		_bookPastEnd = false;
 		break;
-	case kBookNext:
-		if (_book->nextPage()) {
-			playBookVideo("CREDITS.HNM");
+	case kBookNext: {
+		if (_bookPastEnd)
+			return; // nothing lies past the end (ds:c6 bit 2)
+		const bool credits = _book->nextPage();
+		if (credits || (_world.dos() && !_world.amiga() && !cover && _book->page() == page)) {
+			// One more turn, over the same page (floppy afbe-afc8, CD
+			// b011-b01b), and the CD's credits.
+			_bookPastEnd = true;
+			turnBookPage(true);
+			if (credits)
+				playBookVideo("CREDITS.HNM");
 			return;
 		}
 		break;
+	}
 	case kBookPrevious:
+		forward = false;
+		if (_bookPastEnd) {
+			_bookPastEnd = false; // back to the last page (af80-af87)
+			break;
+		}
 		_book->previousPage();
+		if (_book->onCover() == cover && _book->page() == page)
+			return; // the cover, or a book without one: nothing before it
 		break;
 	}
 	debugSetScene(Common::String::format("book/topic-%u/page-%u", _book->topic(), _book->page() + 1));
-	drawBook();
+	turnBookPage(forward);
 	dumpScreen(_system, Common::String::format("book-topic-%u-page-%u", _book->topic(), _book->page() + 1).c_str());
+}
+
+void GameScreen::turnBookPage(bool forward) {
+	if (!_world.dos() || _world.amiga() || _world.segaCd() || (isFastCapture() && !isRecording()) || _quitRequested) {
+		drawBook();
+		return;
+	}
+	Common::Array<byte> screen;
+	grabScreen(screen);
+	beginBlockingInput();
+	// The open book on the panel flips: ICONES 10 and 11 at (27, 158), ten
+	// ticks each, the other way round going back.
+	for (uint i = 0; i < 2 && !_quitRequested; ++i) {
+		_panel.drawIcon(_surface, forward == (i == 0) ? 10 : 11, 27, 158);
+		_system->copyRectToScreen(_surface.getBasePtr(27, 158), _surface.pitch, 27, 158, 31, 29);
+		_system->updateScreen();
+		recordFrame(_system, 50);
+		waitPanelTransition(10 * 4993 / 1000);
+	}
+	_system->copyRectToScreen(screen.data() + 158 * 320 + 27, 320, 27, 158, 31, 29);
+	composeBook(); // the new page, not shown yet
+	const char *effect = _world.floppy() ? "SD2.HSQ" : "SN2.HSQ";
+	_log.line(Common::String::format("Book: the page turns %s (%s)", forward ? "forward" : "back", effect));
+	Common::Array<byte> sound;
+	if (_resources.load(effect, sound))
+		_pageSound.playVOC(sound);
+
+	Common::Array<byte> view(screen.data(), 320 * 152), target(320 * 152), turned(320 * 152);
+	for (uint y = 0; y < 152; ++y)
+		memcpy(target.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	pageCurlBack(turned.data(), forward ? view.data() : target.data());
+	// One step each retrace; the steps go by the clock.
+	const uint32 start = _system->getMillis();
+	uint done = 0;
+	while (done < kPageCurlSteps && !_quitRequested) {
+		const uint due = MIN<uint>((_system->getMillis() - start) * 70 / 1000 + 1, kPageCurlSteps);
+		bool drawn = false;
+		while (done < due) {
+			pageCurlStep(view.data(), turned.data(), target.data(), pageCurlPosition(done, forward), forward);
+			drawn = true;
+			++done;
+			if (isRecording()) {
+				_system->copyRectToScreen(view.data(), 320, 0, 0, 320, 152);
+				recordFrame(_system, done * 1000 / 70 - (done - 1) * 1000 / 70);
+			}
+		}
+		if (drawn) {
+			_system->copyRectToScreen(view.data(), 320, 0, 0, 320, 152);
+			_system->updateScreen();
+		}
+		waitPanelTransition(2);
+	}
+	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
+	_system->updateScreen();
+	recordFrame(_system, 1); // the new page, for check_dos_book_turn.py
+	endBlockingInput();
 }
 
 void GameScreen::playBookVideo(const char *name) {
@@ -7317,6 +7400,12 @@ void GameScreen::closeBook() {
 }
 
 void GameScreen::drawBook() {
+	composeBook();
+	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
+	_system->updateScreen();
+}
+
+void GameScreen::composeBook() {
 	_book->draw(_surface);
 	// The command box lists the topics; the chosen one shows pressed.
 	uint16 rows[Panel::kCommandRows];
@@ -7337,8 +7426,6 @@ void GameScreen::drawBook() {
 	const bool exits[4] = { false, false, false, false };
 	_panel.draw(_surface, exits, _book->onCover() && !dosBook ? -1 : (int)_book->topic(), -1, day());
 	debugOverlay(*_surface.surfacePtr());
-	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
 }
 
 bool GameScreen::handleEvent(const Common::Event &event) {
@@ -7775,7 +7862,16 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			// The box where the compass stands closes the book too (the
 			// original's explore capture: a click at (275,176), then the room).
 			const bool exitBox = event.mouse.y >= 152 && event.mouse.x >= 236;
-			if (action == Panel::kActionBook || exitBox)
+			// The open book's two pages on the panel turn back and on (floppy
+			// records ds:24b8, 24c6: (21,161)-(42,186) and (43,161)-(63,186));
+			// the rest of its block closes it.
+			const bool floppyBook = _world.dos() && _world.floppy();
+			const Common::Point at(event.mouse.x, event.mouse.y);
+			if (floppyBook && Common::Rect(22, 162, 42, 187).contains(at))
+				bookAction(kBookPrevious);
+			else if (floppyBook && Common::Rect(44, 162, 63, 187).contains(at))
+				bookAction(kBookNext);
+			else if (action == Panel::kActionBook || exitBox)
 				closeBook();
 			else if (action == Panel::kActionCommand && row >= 0)
 				bookAction(kBookTopic, row);

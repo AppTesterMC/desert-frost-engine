@@ -786,6 +786,15 @@ private:
 	void waitForFirstDream();
 	bool dreamMosaic() const;
 	void grabScreen(Common::Array<byte> &frame);
+	/**
+	 * A turn of the book's page (floppy CS:b132-b16e and afd6-afe6, CD
+	 * seg000:b1af-b036): the panel's little book flips a page, the page's
+	 * sound, then driver effect 0x0e curls the old page over to the new one.
+	 * The book is already at the new page.
+	 */
+	void turnBookPage(bool forward);
+	void composeBook();
+	bool _bookPastEnd = false; ///< ds:c6 bit 2: turned past the last page
 	void playDreamMosaic(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette, bool entry);
 	Common::Array<Common::Event> _panelDeferredInput;
 	Common::Event _panelLastMouseEvent;
@@ -929,6 +938,7 @@ private:
 	Resource &_resources;
 	StartupLog &_log;
 	mutable Panel _panel;
+	Sound _pageSound{_system}; ///< SN2 (CD) / SD2 (floppy): a page turns
 	Sound _shipmentSound; // the final receiver beep continues as Duncan opens his report
 	Sound _harvesterSound; ///< SN5 (CD) / SD5 (floppy): a working harvester in view
 	Graphics::ManagedSurface _surface;

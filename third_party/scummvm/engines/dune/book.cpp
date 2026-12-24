@@ -187,10 +187,15 @@ void Book::previousPage() {
 	if (_page) {
 		--_page;
 		rememberPage();
-	} else if (_resources.dosCd()) {
+	} else if (_resources.dosCd() || _resources.dosFloppy()) {
+		// Floppy CS:afd4, CD seg000:b024: before the first page, the cover.
 		_cover = true;
 		_log.line("Book: back to the cover");
 	}
+}
+
+void Book::showCover() {
+	_cover = true;
 }
 
 const char *Book::clip() const {

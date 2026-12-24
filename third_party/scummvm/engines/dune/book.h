@@ -120,8 +120,9 @@ public:
 	 * past its last page, where it plays CREDITS.HNM (seg000:b006-b01e).
 	 */
 	bool nextPage();
-	/** DOS CD: from the first page back to the cover (b024). */
+	/** From the first page back to the cover (floppy CS:afd4, CD seg000:b024). */
 	void previousPage();
+	void showCover();
 	/** DOS CD: the video behind the film strip on this page, or nullptr (table ds:2426). */
 	const char *clip() const;
 
