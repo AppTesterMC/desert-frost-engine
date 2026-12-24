@@ -4890,15 +4890,19 @@ Stilgar travels and his record stayed at the palace.
   a battle on the CD.
 
 **A door a line opens** (2026-12-24). The line's event takes effect as the
-line is shown (floppy `A866-A8B3`, CD `A03F`), and the original's compass
-shows the new way out under the balloon: Jessica's "There is a hidden door on
-the left" (entry 522, action 12, phase 8, ds:122e, floppy ds:123b) lights the
-left arrow at once (capture ch03 c3-27-feel2). The engine drew the talk before
-it applied the event, so a capture run kept the old compass until the next
-step (a running game redrew it with the talking animation). On DOS a talk is
-now drawn again when the event changes its exits.
-`check_floppy_people_drawing.py hidden-door` compares the compass with the
-capture, from a patched save.
+line is shown (floppy `A866-A8B3`, CD `A03F`). Three phase callbacks open a
+door and jump to the compass redraw (CD `2FFB`, floppy `329F`): phase 8 (CD
+`102C`, floppy `13F2`, the passage to room 12), phase 0x1c (CD `10AF`, floppy
+`1476`) and phase 0x54 (CD `1193`, floppy `155C`, the greenhouse). So
+Jessica's "There is a hidden door on the left" (entry 522, action 12) lights
+the left arrow under the balloon (capture ch03 c3-27-feel2). Phase 0xc opens
+the communication room's doors without a redraw, and the compass stays as it
+was (c3-31-talkj). The engine drew the talk before it applied the event, so a
+capture run kept the old compass until the next step (a running game redrew it
+with the talking animation). On DOS a talk is now drawn again after those
+three phases. Phase 8 is compared with the capture
+(`check_floppy_people_drawing.py hidden-door`, from a patched save); 0x1c and
+0x54 are read, not run.
 
 ## How a DOS talk ends (2026-12-24)
 

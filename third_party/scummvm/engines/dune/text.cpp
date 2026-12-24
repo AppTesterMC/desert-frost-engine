@@ -123,7 +123,7 @@ Common::String SentenceBank::text(uint16 id, bool secondPhraseFile, const GameSt
 		return out;
 	}
 	expand(p, length, secondPhraseFile, state, out, 0);
-	return fontPerWord(out);
+	return _resources.dos() ? fontPerWord(out) : out;
 }
 
 Common::String SentenceBank::fontPerWord(const Common::String &text) {

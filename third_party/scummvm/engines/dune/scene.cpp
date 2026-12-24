@@ -5491,19 +5491,14 @@ void GameScreen::advanceConversation() {
 	// final visible segment is presented. A queued chapter must not wait
 	// for another TALK (Kynes's bulb line already puts the game at 0x5c).
 	if (_talkLine + bubbleLines() >= _talkLines.size()) {
-		// A door the line opens lights its arrow under the line, as the
-		// original's compass does (Jessica's hidden door, phase 8). Only a
-		// talk's own compass: scenes and the cockpit keep theirs dark.
-		const bool compass = _world.dos() && _talkKind == kTalkNormal && !_sceneActive && !_cabinView && !_visionDream;
-		bool before[4] = { false, false, false, false }, after[4] = { false, false, false, false }, leave;
-		if (compass)
-			roomNav(before, leave);
+		const byte phase = _state.b(GameState::kPhase);
 		applyStory();
-		if (compass && _mode == kTalk) {
-			roomNav(after, leave);
-			if (memcmp(before, after, sizeof(before)))
-				drawTalk();
-		}
+		// The callbacks of phases 8, 0x1c and 0x54 open a door and draw the
+		// compass again under the line (CD 102c, 10af, 1193; floppy 13f2,
+		// 1476, 155c). The other door callbacks leave the compass alone.
+		const byte now = _state.b(GameState::kPhase);
+		if (_world.dos() && _mode == kTalk && now != phase && (now == 0x08 || now == 0x1c || now == 0x54))
+			drawTalk();
 	}
 	++_talkPage;
 	if (!_deferDreamPresentation)
