@@ -812,10 +812,11 @@ void GameScreen::dissolveSietchExit(uint32 clickTime) {
 
 void GameScreen::passTime(uint slots) {
 	// Floppy CS:90d5-90f3: a hired troop arriving in Paul's place while the
-	// room's rows are up and he stands in room 2 has the room drawn again at
-	// the end of the period (CS:1eee -> 3065 -> 315a), which builds its people.
-	// Nothing else a period does to a troop builds them again, and nothing at
-	// all while a talk or the map is up.
+	// room's rows are up and he stands in room 2, or in room 1 while ds:2b is
+	// set (90e4-90f1), has the room drawn again at the end of the period
+	// (CS:1eee -> 3065 -> 315a), which builds its people. Nothing else a
+	// period does to a troop builds them again, and no arrival does while a
+	// talk or the map is up.
 	auto hiredHere = [&](Common::Array<uint> &hired) {
 		Common::Array<uint> ids;
 		_world.troopsAt(_world.currentLocation(), ids);
@@ -826,7 +827,7 @@ void GameScreen::passTime(uint slots) {
 		}
 	};
 	const bool rowsUp = _world.dosFloppy() && _mode == kRoom && !_desert && !_sceneActive && !_palacePlan &&
-			_commList < 0 && _world.room() == 2;
+			_commList < 0 && _world.room() == (_state.b(0x2b) ? 1u : 2u);
 	Common::Array<uint> before;
 	if (rowsUp)
 		hiredHere(before);
@@ -879,6 +880,12 @@ bool GameScreen::battleCheck() {
 		_battle = true;
 		_room = _world.room();
 		refreshRooms();
+		// Floppy CS:2321 flags a redraw (1eec -> 315a): the room's people
+		// are built with ds:2b set, so its troops stand in room 1.
+		if (_world.dosFloppy()) {
+			_world.buildRoomTroops();
+			_world.captainEnters();
+		}
 		_log.line(Common::String::format("Battle: the Harkonnens attack place %u with Paul there", _world.currentLocation()));
 	}
 	if (_battle && !_world.placeInBattle(_world.currentLocation())) {

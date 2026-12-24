@@ -685,7 +685,7 @@ void World::roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain,
 	// The original reads its tables, it does not classify again: GIVE ORDERS
 	// takes ds:42b4[ds:42c8] (CS:768f-7698) whatever arrived meanwhile.
 	uint prospector = 0;
-	if (_state.b(0x2b) || _builtRoom != (int)roomKey()) {
+	if (_builtRoom != (int)roomKey()) {
 		classifyRoomTroops(chiefs, fremen, captain, prospector);
 	} else {
 		chiefs = _builtChiefs;

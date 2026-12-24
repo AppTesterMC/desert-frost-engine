@@ -1,0 +1,42 @@
+# The held fortress staged as a battle that Paul is not in (the place's status
+# bit 1 and an attacking troop, ds:2b clear). He flies to Carthag-Timin and
+# back, and joins the battle as he lands (floppy CS:503c): the room's people
+# are built with ds:2b set and the chiefs are listed in room 1. The checker
+# runs dune_story_setup=endless-play first, whose only use here is that
+# arrivals then follow the game's rules in a fast capture; the loaded save
+# replaces its state. The game itself was not run.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 150
+click left 130 120      # the sietch Carthag-Timin (place 11)
+wait 450               # fast-capture flight completes
+checkpoint bl-01-away
+click left 160 171      # row 2: TAKE AN ORNITHOPTER
+wait 150
+click left 195 45       # back to the fortress (place 3)
+wait 450
+checkpoint bl-02-landed
+click left 160 195      # row 5: Others...: the people, under the battle's rows
+wait 150
+checkpoint bl-03-people
+click left 160 163      # row 1: Fremen Chief: talk
+wait 300               # his line shows
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 400
+checkpoint bl-04-orders
+quit

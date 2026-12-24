@@ -3858,6 +3858,9 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   raid that moves Paul (`CS:2321`); and a change of the place under him
   (`CS:7b49`). A troop that leaves or is merged away sets nothing, so his
   chief stays listed.
+- **A raid builds the list around Paul.** `CS:2318-2328` moves him to room 1
+  of the sietch, flags the redraw and sets `ds:2b`, so the build that follows
+  puts the sietch's troops in room 1.
 - **A battle's periods keep the tables too.** `CS:1f2f` recounts the battle
   (`5dfb`) and flags a redraw only when that leaves `ds:2b` clear
   (`1f49-1f4e`).
@@ -3871,7 +3874,8 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
 - **An arrival during a talk builds nothing.** The talk menu (`ds:2608`) is
   up, so `CS:90db-90de` flags no redraw. The talk's close builds the people
   again where it did so before (`CS:a278`, above), and a ninth chief then
-  takes the first slot.
+  takes the first slot. In a battle the close builds nothing (`CS:a2d1`), so
+  the last build stays.
 
 `CS:2c89-2cbd`, which also leads to `315a`, closes a message screen with its
 talk; the period handler does not come through it.
@@ -3884,7 +3888,10 @@ which links troop 26 at the end of the chain (the lookup still gives troop 1;
 builder again (one chief, troop 26). It also runs `CS:1f2f` on the captain's
 data with the battle flag set: a battle that goes on leaves `ds:4297` clear,
 one that ends sets it, and the builder after it clears `ds:ee` with Paul put
-in room 3 and leaves it with Paul in room 1.
+in room 3 and leaves it with Paul in room 1. The arrival is also run in a
+battle with Paul in room 1, with the same results, and the end of a raid
+(`CS:2312-232b`) on the eight-chief data, after which the builder lists the
+eight in room 1.
 
 The engine worked the slots out anew at every use. The arrival during the
 first chief's talk then gave troop 26 slot 0, and `GIVE ORDERS` opened its
@@ -3892,14 +3899,19 @@ orders instead of troop 1's. On the DOS floppy the engine now keeps the last
 classification and reads it for the rows, the figures, the portrait and the
 verbs. It builds it where the room is drawn (entry, load, leaving the map, a
 talk that closes and builds the room again), after a rally, after a period in
-which a hired troop arrives while room 2 shows, and at the end of a battle,
-the captain's state with it. In a battle, and in a room nothing was built
-for, it classifies at each use: a troop lost or arriving during a battle can
-change the engine's slots where the original's stay. The CD, the Amiga and
-the Sega CD are unchanged.
+which a hired troop arrives while the rows show (room 2, or room 1 in a
+battle), as a raid begins around Paul, and at the end of a battle, the
+captain's state with it. It classifies at each use only in a room nothing was
+built for. The CD, the Amiga and the Sega CD are unchanged.
 `check_floppy_room_people.py chiefs-period`, `chiefs-arrival`,
 `chiefs-arrival-closed` and `chiefs-arrival-room` walk the constructed states;
 `chiefs-arrival` fails on the engine as it was.
+
+The engine had gone on classifying at every use while Paul was in a battle,
+so a ninth troop arriving during a chief's talk there took his orders too.
+`battle-arrival` and `battle-arrival-kept` fail on that engine.
+`battle-arrival-room`, `battle-raid` and `battle-landing` guard the places
+where the list is now built in a battle; the earlier engine passes them.
 
 The engine had built the room's people at a battle's end without the
 captain's state. `check_floppy_room_people.py captain-battle-end` covers it

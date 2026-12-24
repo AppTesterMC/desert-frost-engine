@@ -12,6 +12,9 @@ The arrival cases go on in the same emulator: the lookup GIVE ORDERS uses
 (CS:9053) for a troop due at the fortress, the lookup again, the builder
 again and the lookup once more. ds:2840 names the menu that is up, the talk's
 or the room's, which the arrival reads before it flags a redraw (ds:4297).
+They run outside a battle with Paul in room 2, and with him in a battle (ds:2b)
+in room 1. A raid's last instructions (CS:2312-232b), which move Paul to room 1
+and begin the battle, run before the builder on the eight-chief data.
 
 The battle cases run what a period does at the end of a battle (CS:1f2f, with
 its recount CS:5dfb) on states with the battle flag (ds:2b) set: one with no
@@ -175,13 +178,18 @@ def main():
             print(f'FAIL {name}: rows, chiefs, Fremen, captain {got}, expected {(rows, slots, fremen, captain)}',
                   file=sys.stderr)
 
-    # Eight chiefs in room 2, the first spoken to (ds:42c8 = 0), and troop 26
-    # arriving while the talk is up or while the room's rows are.
+    # Eight chiefs, the first spoken to (ds:42c8 = 0), and troop 26 arriving
+    # while the talk is up or while the room's rows are: in room 2, or in a
+    # battle in room 1.
     arrival = room_checks.EIGHT_CHIEFS_PATCH + room_checks.ARRIVAL_PATCH
     record = 0x8aa + 27 * (ARRIVING - 1)
     before = (1, 15, 14, 17, 3, 16, 12, 9)
-    for name, menu, flag in (('arrival, talk open', TALK_MENU, 0), ('arrival, room shown', ROOM_MENU, 1)):
-        _, build, lookup, call, read, write = machine('fort', arrival, FORT_PLACE, 2)
+    for name, battle, room, menu, flag in (
+            ('arrival, talk open', (), 2, TALK_MENU, 0),
+            ('arrival, room shown', (), 2, ROOM_MENU, 1),
+            ('arrival in a battle, talk open', room_checks.BATTLE_ON_PATCH, 1, TALK_MENU, 0),
+            ('arrival in a battle, room shown', room_checks.BATTLE_ON_PATCH, 1, ROOM_MENU, 1)):
+        _, build, lookup, call, read, write = machine('fort', arrival + battle, FORT_PLACE, room)
 
         def chain():
             troops, current = [], read(0x100 + 28 * FORT_PLACE + 9, 1)[0]
@@ -209,6 +217,22 @@ def main():
         else:
             failed += 1
             print(f'FAIL {name}: {got}, expected {expected}', file=sys.stderr)
+
+    # A raid begins around Paul in room 1 (CS:2312-232b, after the pops of bx,
+    # the place he is in, and dx, its room 1): nobody is listed there before.
+    data, build, _, call, read, write = machine('fort', room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1)
+    got = (build()[1],)
+    write(0x4297, (0,))
+    call(0x2312, bx=struct.unpack('<H', read(6, 2))[0], dx=(data[0x100 + 28 * FORT_PLACE + 8] << 8) | 1)
+    got += (read(0x2b, 1)[0], read(0x4297, 1)[0], build()[1])
+    expected = ((), 1, 1, before)
+    if got == expected:
+        print(f'PASS a raid begins around Paul: ds:2b {got[1]}, ds:4297 {got[2]}, chiefs before none, '
+              f'after the flagged build {list(got[3])}')
+    else:
+        failed += 1
+        print(f'FAIL a raid begins around Paul: chiefs, ds:2b, ds:4297, chiefs {got}, expected {expected}',
+              file=sys.stderr)
 
     # A period in a battle (CS:1f2f). The captain's threat list holds one
     # speaker (ds:ee 2, ds:ed 0x1d, as after Jessica); his troop's motivation

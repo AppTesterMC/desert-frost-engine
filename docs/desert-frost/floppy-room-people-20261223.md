@@ -40,6 +40,7 @@ releases.
 | A chief's orders go to the troop of his own slot | Memory of the fortress replay: slots of room 2 hold troops 1 and 15, room 3 troop 2, and troop 30 after the rally; code `CS:67b1`, `7685`. The click was not replayed | `held-fort-orders`, `held-fort-rally-orders` |
 | A captain's or smuggler's record kept in a save lists him once | Routine run by itself on an unmodified village save and on the staged captain state with his record in place; code `CS:33d5-33e1` | `village`, `captain-record` |
 | The chiefs' slots last until the room's people are built again: a troop arriving during a talk does not take the chief's orders | Routine run by itself: builder, lookup `768f-7698`, arrival `9053`, builder again, under the talk's and the room's menu; code `CS:315a`, `a323`, `a0e3`, `90c5-90f3`, `1eee-1f12`; clock during a talk: the captain replay's memory. The game was not run for the arrival | `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`, `chiefs-arrival-room` |
+| In a battle too the slots last until the room's people are built again. The builds there are the room's drawing (entry, landing, load), an arrival under room 1's rows, a raid that begins around Paul, a rally and the battle's end; a talk's close is not one | Routine run by itself: arrival `9053` in room 1 with `ds:2b` set, under the talk's and the room's menu, and the end of a raid `2312-232b` followed by the builder; code `CS:90e4-90f1`, `2318-2328`, `a2d1`, `1f49-1f4e`. The game was not run | `battle-arrival`, `battle-arrival-kept`, `battle-arrival-room`, `battle-raid`, `battle-landing` |
 | The end of a battle builds the captain's state with the room's people. It shows in no battle of the game: Paul stands in room 1 there, and no captive does | Routine run by itself: `1f2f` with its recount, then the builder, with Paul in the captain's room and in room 1; code `CS:1f49-1f55`, `346d-348e`, `3417-3423` | `captain-battle-end`, on a state the original cannot make |
 | Nine chiefs: the slot counter wraps | Routine run by itself with eight and nine hired troops in one room; code `CS:344e` | `chiefs-eight`, `chiefs-nine` |
 | Each speaker's threat counts once | Memory of the captain replay: `ds:ee` still `0x0002` after Jessica's talk closed; code `CS:a054`, `a2c5`. The second request was not replayed | `captain-twice` |
@@ -52,7 +53,9 @@ Each engine check fails on the earlier state of the changes and passes after
 the correction. `village` also passes on the engine as it was before DES-250.
 Of the four chief-slot checks only `chiefs-arrival` fails on the earlier
 state; the other three guard the control without an arrival and the two
-places where the room is built again.
+places where the room is built again. Of the five battle checks
+`battle-arrival` and `battle-arrival-kept` fail on the earlier state; the other
+three guard builds that an engine keeping its tables in a battle must make.
 
 ## The original's routine on states of the engine
 
@@ -92,7 +95,9 @@ python3 scripts/check_floppy_room_people_original.py \
 `held-fort-orders`, `held-fort-rally-orders`, `captain`, `captain-record`,
 `captain-twice`, `captain-period`, `captain-fremen`, `chiefs-eight`,
 `chiefs-nine`, `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`,
-`chiefs-arrival-room`, `captain-battle-end`, `page` and `village`. The
+`chiefs-arrival-room`, `battle-arrival`, `battle-arrival-kept`,
+`battle-arrival-room`, `battle-raid`, `battle-landing`, `captain-battle-end`,
+`page` and `village`. The
 fortress save has SHA-256
 `a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447`, the
 village save `5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004`
@@ -111,9 +116,9 @@ and the code segment
   classifier, and nine hired troops brought into one room by play.
 - The arrival of a troop during a talk or in an open room was not played in
   the original. A troop that leaves while Paul stays in a room keeps its
-  chief listed by the code of both, with no check. In a battle the engine
-  classifies at each use; the original keeps its tables there too, as a period
-  that leaves the battle running flags no redraw (`CS:1f49-1f4e`).
+  chief listed by the code of both, with no check; in a battle that includes
+  a troop the battle takes. The close of a talk in a battle (`CS:a2d1`) was
+  read, not run.
 - The engine's blank compass takes clicks during a battle, so Paul can leave
   room 1 there, which the original does not allow. Not changed here.
 - A period of the clock that ends while a later page of room rows shows: the

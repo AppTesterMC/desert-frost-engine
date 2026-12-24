@@ -50,6 +50,17 @@ ARRIVAL_SHA256 = '8bb3e235b6d5e69c5b2b360909908bfdaa7654ac4cfc16de43ec52d0ab9e0a
 BATTLE_PATCH = ((0x2b, (0x01,)),)
 # Paul in room 3 (ds:4 and ds:0b) instead of the front.
 ROOM_3_PATCH = ((0x04, (0x03,)), (0x0b, (0x03,)))
+# A battle that goes on: the fortress's status (ds:015e, 0x18) with bit 1, and
+# troop 31 (Harkonnen) linked after troop 30 as its attacker.
+ATTACK_PATCH = ((0x15e, (0x1a,)), (0xbba, (0x1f,)), (0xbd7, (0x04, 0x54, 0x01)), (0xbee, (0xff,)))
+# The same with Paul in it (ds:2b).
+BATTLE_ON_PATCH = BATTLE_PATCH + ATTACK_PATCH
+BATTLE_ARRIVAL_SHA256 = 'bccb1278483af51d947f28cd0908ed8b4b6285e82a6142dbdb8412e26e974dea'
+# The fortress as a sietch (ds:05, ds:08 and the place's type 3, no longer
+# held), one period before a raid: the clock at day 40 period 3, the rolling
+# word ds:0 with bit 15, no skip left by an attack period (ds:11c9).
+RAID_PATCH = ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02)), (0x05, (0x03,)), (0x08, (0x03,)),
+              (0x15c, (0x03,)), (0x15e, (0x10,)), (0x11c9, (0x00,)))
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -400,6 +411,87 @@ CASES = {
         ),
         'summary': 'a troop arriving while the room shows is listed at once',
     },
+    # In a battle the original keeps its tables as anywhere else: its own
+    # routines were run by themselves on this data
+    # (check_floppy_room_people_original.py); the game was not.
+    'battle-arrival': {
+        'script': 'floppy-room-commands-battle-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'patched_sha256': BATTLE_ARRIVAL_SHA256,
+        'expected': (
+            'Room 1 of place 3 (type 0x2b',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [4th Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: troop 26 arrives',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('Troops: orders for troop 26\n',),
+        'summary': "in a battle a ninth troop arriving during the talk does not take the chief's orders",
+    },
+    'battle-arrival-kept': {
+        'script': 'floppy-room-commands-battle-arrival-kept.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'patched_sha256': BATTLE_ARRIVAL_SHA256,
+        'expected': (
+            'command Fremen Chief',
+            'Troops: troop 26 arrives',
+            'Talk command: STOP TALKING',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('[Fremen Chief] [JESSICA]',),
+        'summary': 'in a battle the close of the talk keeps the eight chiefs as built',
+    },
+    # A guard: the engine before passes too, having classified at every use.
+    'battle-arrival-room': {
+        'script': 'floppy-room-commands-battle-arrival-room.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'patched_sha256': BATTLE_ARRIVAL_SHA256,
+        'expected': (
+            'Room 1 of place 3 (type 0x2b',
+            'Troops: troop 26 arrives',
+            'Room rows: [Fremen Chief] [JESSICA] [CHANI] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'in a battle a troop arriving while the rows show is listed at once',
+    },
+    # Guards: the engine before passes both too. battle-raid fails on an engine
+    # that keeps the tables and does not build them as the battle begins.
+    'battle-raid': {
+        'script': 'floppy-room-commands-battle-raid.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + RAID_PATCH,
+        'patched_sha256': '30f93f394f5731b6da4a4055f83565834dec929ee239d3070f7ef25c4187217c',
+        'expected': (
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [JESSICA] [CHANI]',
+            'Battle: the Harkonnens attack place 3 with Paul there',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [4th Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'summary': 'a raid that begins around Paul lists the chiefs in room 1',
+    },
+    'battle-landing': {
+        'script': 'floppy-room-commands-battle-landing.script',
+        'config': 'dune_story_setup=endless-play\n',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ATTACK_PATCH,
+        'patched_sha256': '58613b27d43b293c3644e495ff77f20df54616d45f0b217317d233b4f399f3a4',
+        'expected': (
+            'Travel: to place 11',
+            'Travel: to place 3',
+            'Arrival: place 3 is in battle, Paul joins it',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [4th Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'summary': 'landing in a battle lists the chiefs in room 1',
+    },
     # After RALLY ME the menu is the new chief's (floppy CS:a0f6-a106 keeps
     # the rallied troop's slot); his orders are that troop's. The original's
     # memory after the rally holds slot 1 = troop 30; the click on GIVE
@@ -471,7 +563,7 @@ def main():
                       'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
                       'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
-                      'dune_input=' + str(script) + '\n')
+                      'dune_input=' + str(script) + '\n' + case.get('config', ''))
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log_path = out / 'saves' / 'dune-ios.log'
     # A headless start sometimes fails before the game is picked while other
