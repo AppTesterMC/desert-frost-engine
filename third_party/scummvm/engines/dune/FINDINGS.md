@@ -1527,6 +1527,22 @@ original to compare.
   Capture runs skip the transitions and waits and still draw the folding
   rows' random numbers. The Amiga and the Sega CD are unchanged.
 
+### After a message (" Viewed")
+
+- **Order** (CD `2999-29c7`, floppy `2c8f-2cc0`): ds:eb = ds:c9; the
+  sender's record byte 15 gets bit 0x20 and loses 0x04 (`97cf`, floppy
+  `a278`); the face is drawn again and the console closes (`28b5`, `28e1`);
+  ds:24 = 0; ds:23 = 6; the rows are rebuilt and the room drawn (`2eb2`,
+  `2dd3`), which runs the room's entry scan (`35ad`).
+- **The unprompted line.** DIALOGUE list 4 has lines with ds:23 == 6 and
+  the sender in ds:e9 (conditions 141-143, Thufir): he says one after a new
+  message, whoever else is there. The scan uses the DOS mask 0x20.
+- **The engine** scanned after a message on the floppy only, and tested the
+  floppy's travel byte (ds:11d6, CD ds:11c9).
+- **Check.** `scripts/check_dos_comm_room.py ENGINE OUT` covers this and the
+  receiver on both releases (`dune_story_setup=comm`, `comm-thufir`,
+  `comm-final`).
+
 ## The palace plan
 
 The red dot in the compass box of the Atreides palace opens a floor plan of the palace over the view (`ui_draw_palace_plan`, CD `seg000:18ee`, `sub_118EE` in `DNCDPRG_RECENT.ASM`). It works from day 1 and needs no story event. It was checked against the original floppy on Spice86: `captures/palace-plan` and `captures/palace-plan-people`, and the fidelity scenarios `palace-plan` and `palace-plan-people`.

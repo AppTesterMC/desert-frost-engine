@@ -6281,7 +6281,7 @@ void GameScreen::stageIllnessNames(uint speaker) {
 
 void GameScreen::endConversation() {
 	_companionResume.valid = false;
-	const bool scanCommRoom = _talkKind == kTalkComm && _world.floppy() && !_world.amiga() && !_world.segaCd();
+	const bool scanCommRoom = _talkKind == kTalkComm && _world.dos();
 	// STOP TALKING.
 	if (_pendingWakeUp) {
 		// Paul cannot walk away from the Water of Life: he passes out first.
@@ -6300,7 +6300,11 @@ void GameScreen::endConversation() {
 	if (_mode == kTalk && _talkKind == kTalkNormal && _conversation)
 		_world.talkEnded(MIN<uint>(_talkWho, World::kFremenChief)); // 2997 -> 97cf
 	if (_mode == kTalk && _talkKind == kTalkComm && _world.dos()) {
-		// The message is closed with the receiver (CD 29a9-29b5).
+		// " Viewed" (CD 2999-29c7, floppy 2c8f-2cc0): the count of unread
+		// messages is noted (ds:eb = ds:c9), the sender's record is marked as
+		// after any talk (97cf), and the console closes.
+		_state.setB(0xeb, _state.b(0xc9));
+		_world.talkEnded(_talkWho);
 		// 28e1: a message of variant 0x0c (the Emperor's last answer) ends
 		// the game; the ending waits for the receiver to close (215f, 0d8e).
 		if (_state.b(0x24) == 0x0c && !_pendingEnding) {
@@ -6438,9 +6442,9 @@ void GameScreen::endConversation() {
 	_keepPortrait = _lingerSheet != nullptr;
 	showRoom(_world.room());
 	_keepPortrait = false;
-	if (scanCommRoom && _mode == kRoom && !_sceneActive && !_state.b(0x11d6)) {
-		// Floppy 384f/3866 redraws and scans present characters after a
-		// COMM message, with pending room action 6. Keep the action context
+	if (scanCommRoom && _mode == kRoom && !_sceneActive && !_state.b(_world.ds(0x11c9))) {
+		// CD 35ad/35d0 (floppy 384f/3866) redraws and scans present
+		// characters after a COMM message, with pending room action 6. Keep the action context
 		// that the original retains after the scan.
 		_state.setB(0x23, 6);
 		// The original's word at ds:0 changes with its main-loop RNG. A
