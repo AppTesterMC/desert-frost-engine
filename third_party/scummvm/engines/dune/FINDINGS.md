@@ -839,7 +839,7 @@ original's captures (captures/cd-explore) or saves; the rest was read only.
   (`9cc3`, the table at ds:28FE), the three descriptors with their random
   step up and the margins above. The engine drew a box of its own,
   (152,17)-(317,102), with the words 159 wide; it now takes the talk's path,
-  and for the saboteurs' chief the balloon is (144,16)-(316,102) with the
+  and for the saboteurs' chief the balloon is (116,16)-(316,102) with the
   text from x 156, 144 wide. The original bends each frame with the dream
   wave; with that wave taken off the engine's frame, the balloon (x 160-311,
   y 17-100) matched sabm-1-message and sabm-2-later pixel for pixel (449 and

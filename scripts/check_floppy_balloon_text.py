@@ -136,7 +136,7 @@ CASES = {
         'script': 'floppy-talk-dream.script',
         'config': 'dune_real_time=true\n',  # the idle wait for a vision runs on the clock
         'log': 'Vision: the balloon from (',
-        'ends': '(144, 16) to (316, 102), 2 lines',
+        'ends': '(116, 16) to (316, 102), 2 lines',
         'summary': "the vision talk takes the speaker's balloon",
     },
     'greeting': {

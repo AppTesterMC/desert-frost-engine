@@ -91,9 +91,11 @@ def main():
             failures.append('kiss sprite %d is not drawn over the desert' % n)
     # The lines after the second and after the first sprite (steps 3 and 7)
     # have the same plain desert behind the speaker: no kiss stays under her.
+    # On the floppy their balloons, which differ in height, start at the
+    # speaker's x (Chani: 104, ds:28fe), so the comparison ends there.
     lines = [out / 'frames' / ('s%d.png' % i) for i in (3, 7)]
     if all(path.exists() for path in lines):
-        behind = [Image.open(path).convert('RGB').crop((0, 0, 124, 120)) for path in lines]  # above the CD's subtitles
+        behind = [Image.open(path).convert('RGB').crop((0, 0, 104, 120)) for path in lines]  # above the CD's subtitles
         box = ImageChops.difference(behind[0], behind[1]).getbbox()
         print('behind the speaker after either sprite: %s' % ('the same' if box is None else 'differs in %s' % (box,)))
         if box is not None:
