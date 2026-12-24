@@ -145,6 +145,8 @@ public:
 	bool voicesOn() const;
 	/** ScummVM's settings changed: the next line follows them (ds:28e8). */
 	void settingsChanged();
+	/** At the start: what the settings give (voices, ds:28e8). */
+	void logVoiceSettings() const;
 	/** A line's recording, named and read; false when there is none (logged). */
 	bool loadVoice(const VoiceLine &line, VoiceClip &clip, Common::String &name, byte *face = nullptr);
 	/** Speak @p clip, then @p then, for the screen that is up: leaving it stops the voice. */

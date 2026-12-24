@@ -2664,7 +2664,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		travelTo((uint)best);
 		return;
 	}
-	if (what == "search-equipment") {
+	if (what == "search-equipment" || what == "voice-orders") {
 		// GO & SEARCH FOR EQUIPMENT (scripts/check_search_equipment.sh):
 		// every step through the troop popup's rows over the map, as a
 		// player's taps. Troop 1 (Carthag-Tuek) in ecology looks for bulbs;
@@ -2759,6 +2759,11 @@ void GameScreen::storySetup(const Common::String &what) {
 		_log.line(Common::String::format("Story setup: troop 1 at place %u (occupation %#x), troop 2 at place %u (occupation %#x)",
 				home1, _world.troop(1).occupation, home2, _world.troop(2).occupation));
 		openMap(MapScreen::kFlat, false);
+		if (what == "voice-orders") {
+			// scripts/check_cd_voices.py: troop 1's popup stays open for the taps of the script.
+			openTroop(1, true);
+			return;
+		}
 		// 1. Below phase 0x10 the row is greyed (seg000:69f6).
 		_state.setB(GameState::kPhase, 0x0f);
 		openTroop(1, true);

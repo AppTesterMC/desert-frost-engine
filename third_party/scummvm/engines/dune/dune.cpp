@@ -204,6 +204,7 @@ Common::Error DuneEngine::run() {
 		log.line("Option: dune_fix_celimyn_tuek on (Celimyn-Tuek can be found from phase 0x58)");
 	}
 	screen.startNewGame();
+	screen.logVoiceSettings();
 	duneDemoGameplay();
 	log.line("Startup complete: throne room displayed");
 	if (ConfMan.hasKey("dune_test_flight")) {

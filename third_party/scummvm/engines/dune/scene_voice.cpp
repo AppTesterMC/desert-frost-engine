@@ -85,6 +85,11 @@ byte GameScreen::defaultVoiceMode() const {
 	return language == 1 || language == 4 ? 2 : balloons;
 }
 
+void GameScreen::logVoiceSettings() const {
+	if (_resources.dosCd())
+		_log.line(Common::String::format("Voice: voices %s, text mode %u", voicesOn() ? "on" : "off", defaultVoiceMode()));
+}
+
 void GameScreen::settingsChanged() {
 	// The line on screen keeps its form; the map keeps its balloons (5a1a).
 	if (_mode != kMap && _mode != kTroop)

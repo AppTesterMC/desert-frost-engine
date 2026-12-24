@@ -457,6 +457,7 @@ GameScreen::GameScreen(OSystem *system, Resource &resources, StartupLog &log) :
 }
 
 GameScreen::~GameScreen() {
+	stopVoice("game closed");
 	endNightBattle();
 	delete _talkSheet;
 	delete _lingerSheet;
