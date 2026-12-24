@@ -45,6 +45,7 @@ private:
 	GUI::PopUpWidget *_language;
 	GUI::CheckboxWidget *_music;
 	GUI::CheckboxWidget *_sound;
+	GUI::CheckboxWidget *_balloons; ///< the DOS CD only
 	GUI::CheckboxWidget *_leto;
 	GUI::CheckboxWidget *_celimyn;
 };
