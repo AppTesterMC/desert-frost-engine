@@ -7740,7 +7740,17 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			// The box where the compass stands closes the book too (the
 			// original's explore capture: a click at (275,176), then the room).
 			const bool exitBox = event.mouse.y >= 152 && event.mouse.x >= 236;
-			if (action == Panel::kActionBook || exitBox)
+			// The open book's two pages on the panel turn back and on (floppy
+			// records ds:24b8, 24c6: (21,161)-(42,186) and (43,161)-(63,186);
+			// CS:af74, af62); the rest of its block, (0,154)-(92,200), closes
+			// it (b116). The closed book's record is off, as on the CD.
+			const bool floppyBook = _world.dos() && _world.floppy();
+			const Common::Point at(event.mouse.x, event.mouse.y);
+			if (floppyBook && Common::Rect(22, 162, 42, 187).contains(at))
+				bookAction(kBookPrevious);
+			else if (floppyBook && Common::Rect(44, 162, 63, 187).contains(at))
+				bookAction(kBookNext);
+			else if (action == Panel::kActionBook || exitBox || (floppyBook && Common::Rect(1, 155, 92, 200).contains(at)))
 				closeBook();
 			else if (action == Panel::kActionCommand && row >= 0)
 				bookAction(kBookTopic, row);
