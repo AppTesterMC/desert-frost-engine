@@ -34,6 +34,12 @@ class OSystem;
 
 namespace Dune {
 
+class Resource;
+class StartupLog;
+
+/** dune_test_voices (voice_test.cpp): name and load the recording of every page of DIALOGUE, and log the count. */
+void checkVoiceFiles(Resource &resources, uint language, StartupLog &log);
+
 /** Small owner for a Dune VOC stream and its mixer handle. */
 class Sound {
 public:

@@ -120,6 +120,10 @@ Common::Error DuneEngine::run() {
 		checkPortraitSheets(_system, resources, log);
 		return Common::kNoError;
 	}
+	if (ConfMan.hasKey("dune_test_voices")) { // developer / regression key
+		checkVoiceFiles(resources, ConfMan.hasKey("dune_language") ? ConfMan.getInt("dune_language") : 1, log);
+		return Common::kNoError;
+	}
 
 	preferDirectTouch(); // Must precede initGraphics(), where the backend reads it.
 	initGraphics(320, 200);
