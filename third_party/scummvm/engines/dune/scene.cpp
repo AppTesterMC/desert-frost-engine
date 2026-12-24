@@ -5339,6 +5339,21 @@ void GameScreen::advanceConversation() {
 		dumpScreen(_system, Common::String::format("talk-%u", _talkPage).c_str());
 }
 
+void GameScreen::talkMore() {
+	// DOS TALK TO ME (floppy CS:9f3f, CD seg000:9472): with no line left in
+	// the speaker's lists the talk closes (9f83-9f8a -> cd2b, CD 94b9-94c0 ->
+	// d2e2). The smuggler starts his list again (Conversation::next).
+	const bool closes = _world.dos() && _talkKind == kTalkNormal && !_visionDream && !_pendingWakeUp;
+	if (_talkEnded && (!closes || _talkWho == World::kSmuggler)) {
+		_talkEnded = false;
+		_conversation->start(MIN<uint>(_talkWho, World::kFremenChief));
+	}
+	if (!_talkEnded)
+		advanceConversation();
+	if (closes && _mode == kTalk && _talkKind == kTalkNormal && _talkEnded && !_talkBargain)
+		endConversation();
+}
+
 void GameScreen::waterOfLifeWakeUp() {
 	// callback_event_dialogue_line_08_Stilgar_drink_Water_of_Life (CD
 	// seg000:2ccf, floppy 2f96), after Stilgar's "Drink it if that's your
@@ -7354,11 +7369,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			_log.line(Common::String::format("Talk command: %s", _panel.commandText(row) ? _panel.commandText(row) : "(none)"));
 			switch (_rowActions[row]) {
 			case kRowTalkMore:
-				if (_talkEnded) {
-					_talkEnded = false;
-					_conversation->start(MIN<uint>(_talkWho, World::kFremenChief));
-				}
-				advanceConversation();
+				talkMore();
 				break;
 			case kRowStopTalking:
 				endConversation();

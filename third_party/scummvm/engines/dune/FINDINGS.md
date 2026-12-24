@@ -4680,3 +4680,18 @@ shipments' random draws and replies) were not reviewed.
   before and after the change (15 forts, 79 reloads).
 - **Not checked.** No battle was run on the Amiga or the Sega CD, and no talk in
   a battle on the CD.
+
+## How a DOS talk ends (2026-12-24)
+
+The rules below are for the DOS floppy and CD. They were read in both
+programs, which were not run for them. `scripts/check_talk_rules.py` walks each
+one in the engine (the cases and their `cd-` twins); all of them fail on the
+engine as it was. The Amiga and the Sega CD keep their behaviour.
+
+### TALK TO ME with no line left
+
+TALK TO ME (`CS:9f3f`, CD `seg000:9472`) walks the speaker's lists on from
+where the talk stands. When there is no further line, only speaker 13, the
+smuggler, starts again (`9f83-9f8a`, CD `94b9-94be`); for everybody else the
+talk closes as STOP TALKING closes it (`cd2b`, CD `d2e2`). The engine kept the
+speaker up and started his list again on the next TALK TO ME.

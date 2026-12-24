@@ -1,0 +1,21 @@
+# As floppy-talk-rules-more, on the CD (CD 94b9-94c0 -> d2e2).
+wait 1000               # the new game's throne room settles
+click left 160 179        # row 3: DUKE LETO ATREIDES: talk
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+click left 160 163        # row 1: TALK TO ME
+wait 3000
+quit

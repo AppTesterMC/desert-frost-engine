@@ -329,6 +329,8 @@ private:
 		kTalkVision  ///< a vision message (the sender speaks, or the dream)
 	};
 	void openTalk(uint character, bool stageFigures = true);
+	/** TALK TO ME: the speaker's next line; DOS closes the talk when there is none. */
+	void talkMore();
 	/** Whether a scan or script stages @p character's troop (seg000:96f1). */
 	bool stagesScannedFigures(uint character) const;
 	/** Present @p character's list @p list, one line, with @p speaker's portrait. */

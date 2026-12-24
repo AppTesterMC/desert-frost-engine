@@ -1,0 +1,22 @@
+# TALK TO ME closes the talk when the speaker has no line left (floppy
+# CS:9f83 -> cd2b, CD 94c0 -> d2e2). A new game: the Duke in the throne room.
+wait 150                # the new game's throne room settles
+click left 160 171      # row 2: DUKE LETO ATREIDES: talk
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+click left 160 163      # row 1: TALK TO ME
+wait 300
+quit
