@@ -432,8 +432,9 @@ void Sprite::parseAnimations() {
 	const uint32 definitionOffset = READ_LE_UINT16(_data.data() + animationOffset + 12);
 	if (!animationWidth || !animationHeight || animationOffset + 14 + 2 > _data.size())
 		return;
-	// The same four words are x0, y0, x1, y1 to the program.
-	if (animationWidth >= (uint16)animationHeader.x && animationHeight >= (uint16)animationHeader.y)
+	// The same four words are x0, y0, x1, y1 to the program. A damaged sheet may
+	// give a far corner that is negative as a signed word: no rectangle then.
+	if ((int16)animationWidth >= animationHeader.x && (int16)animationHeight >= animationHeader.y)
 		_animationRect = Common::Rect(animationHeader.x, animationHeader.y, animationWidth, animationHeight);
 
 	// The first word after the 14-byte header is the size, in bytes, of the
