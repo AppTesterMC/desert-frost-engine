@@ -3192,11 +3192,11 @@ void GameScreen::playDreamMosaic(const Common::Array<byte> &oldFrame, const byte
 byte GameScreen::defaultVoiceMode() const {
 	if (ConfMan.hasKey("dune_cd_voice_mode"))
 		return (byte)CLIP<int>(ConfMan.getInt("dune_cd_voice_mode"), 0, 2);
-	// The CD player's choice (the Mixer Panel, or ScummVM's text and speech
-	// setting): no key "subtitles" means nobody chose.
-	if (!_world.dos() || _world.floppy() || !ConfMan.hasKey("subtitles"))
+	// The CD player's choice (the Mixer Panel, ScummVM's text and speech
+	// setting, the balloons box). No key "subtitles": nobody chose "no text".
+	if (!_world.dos() || _world.floppy())
 		return 0;
-	if (!ConfMan.getBool("subtitles") && Mixer::voicesCanSound())
+	if (ConfMan.hasKey("subtitles") && !ConfMan.getBool("subtitles") && Mixer::voicesCanSound())
 		return 2;
 	return ConfMan.hasKey("dune_speech_balloons") && ConfMan.getBool("dune_speech_balloons") ? 1 : 0;
 }

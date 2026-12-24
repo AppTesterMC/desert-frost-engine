@@ -224,6 +224,12 @@ def case_modes(args):
             run.expect(marks(run, point) == rows, 'marks %s %s, expected %s' % (point, marks(run, point), rows))
         run.logged(line)
         wrong += [name + ': ' + w for w in run.wrong]
+    # The balloons box of the game's options alone, with nothing chosen for
+    # text and speech.
+    boxed = Run(args, 'modes-box', open_panel() + ['checkpoint found'] + click(DONE),
+                stored={'dune_speech_balloons': 'true'})
+    boxed.expect(marks(boxed, 'found') == [0, 11], 'marks %s, expected American and Balloons' % marks(boxed, 'found'))
+    wrong += ['box: ' + w for w in boxed.wrong]
     # The engine follows at once: the Duke speaks in a balloon after the tap,
     # as in a game that starts in that mode.
     talk = ['click left 160 179', 'wait 2500', 'checkpoint talk']
