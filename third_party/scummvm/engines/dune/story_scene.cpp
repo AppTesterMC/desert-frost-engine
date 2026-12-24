@@ -2863,7 +2863,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		showRoom(2);
 		return;
 	}
-	if (what == "water-of-life") {
+	if (what == "water-of-life" || what == "voice-water") {
 		waterOfLifeSetup();
 		return;
 	}
@@ -2974,6 +2974,12 @@ void GameScreen::waterOfLifeSetup() {
 	_state.setB(0x29, 120);
 	_log.line(Common::String::format("Story setup: Stilgar at place %d room 4 (type %#x)", sietch, _world.placeType()));
 	report("start");
+	if (ConfMan.hasKey("dune_story_setup") && ConfMan.get("dune_story_setup") == "voice-water") {
+		// scripts/check_cd_voices.py: the script's taps talk to him and accept.
+		_world.setPosition((uint)sietch, 4);
+		showRoom(4);
+		return;
+	}
 	_log.line("Story setup: case 1, REFUSE");
 	offer(2);
 	report("after REFUSE");

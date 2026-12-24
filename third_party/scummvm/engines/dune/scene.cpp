@@ -5767,7 +5767,8 @@ void GameScreen::advanceConversation() {
 	if (_mode != kTalk || !_conversation || _talkBargain)
 		return; // with the bargaining menu up only its answer goes on (answerQuestion)
 	if (_pendingWakeUp) {
-		if (!_voiceActive)
+		updateVoice();
+		if (!_voiceActive || isFastCapture())
 			waterOfLifeWakeUp(); // else when Stilgar's voice is over (2ccf)
 		return;
 	}
