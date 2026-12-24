@@ -28,6 +28,7 @@
 
 #include "graphics/managed_surface.h"
 
+#include "dune/amiga.h"
 #include "dune/debug.h"
 #include "dune/dialogue.h"
 #include "dune/portraits.h"
@@ -133,6 +134,8 @@ void checkPortraitSheets(OSystem *system, const Resource &resources, StartupLog 
 		log.line(Common::String::format("Sheets: %s groups %u sets %u frames %u images %u bad %u clamped %u",
 				name, sheet.animationGroupCount(), sets, frames, images, bad, sheet.clampedReferences()));
 	}
+	if (amigaRelease())
+		return; // the face rules are the DOS programs'
 	uint faces = 0, missing = 0;
 	auto face = [&](uint person, byte placeName, uint troop, byte phase, bool cuffed) {
 		++faces;

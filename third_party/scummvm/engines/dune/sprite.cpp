@@ -440,7 +440,8 @@ void Sprite::parseAnimations() {
 	// image-group offset table. Every word of it is a group: the DOS programs
 	// take word (b - 2) * 2 for a reference b with no upper bound (floppy
 	// a597-a5be), and every portrait sheet refers to its last one. The Amiga
-	// keeps one group less, as it was: its own reader has not been read.
+	// keeps one group less, as it did, although its code (hunk 0 d692, d7f8)
+	// takes the same word with no bound either; that is left to its own change.
 	const uint32 groupsTable = animationOffset + 14;
 	const uint32 groupsTableSize = READ_LE_UINT16(_data.data() + groupsTable);
 	if (groupsTableSize < 2 || groupsTable + groupsTableSize > animationOffset + blockSize)

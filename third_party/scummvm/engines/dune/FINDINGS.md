@@ -582,8 +582,12 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
   is the prefix of a 16-bit index). Every DOS portrait sheet refers to its
   last group (SMUG's body in set 5, FRM2's and FRM3's set 16, PAUL's sets
   16-17). The engine counted one less and drew the group before. It counts
-  them all on the DOS floppy and CD (2026-12-24); the Amiga keeps the old
-  count, its own reader was not read. `scripts/check_portrait_sheets.py`
+  them all on the DOS floppy and CD (2026-12-24). The Amiga keeps the old
+  count, which looks wrong there too: its code takes the same word with no
+  bound (hunk 0 `d692` and `d7f8`, read), and its sheets' sets name their
+  last group (the sheet walk on the Amiga data counts 2-6 clamped
+  references on nine of them). Not changed, and not compared with an Amiga
+  picture. `scripts/check_portrait_sheets.py`
   walks every set and frame of the 18 sheets on a release (floppy: 144
   sets, 6365 frames; CD: 181 sets, 7066 frames, no image outside its
   sheet), and damaged copies of the floppy sheets.
