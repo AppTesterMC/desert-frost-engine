@@ -2179,6 +2179,8 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			if (!_cockpit) {
 				_wormMap = false;
 				_riding = false;
+			} else if (_wormMap) {
+				narrate(0x2bc); // 4340: PZ2BC, as the worm's window opens
 			}
 			return;
 		case kRowMassiveAttack:

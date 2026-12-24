@@ -356,6 +356,13 @@ void GameScreen::cockpitTap(int x, int y) {
 			return;
 		_map->selectPosition(lng, lat);
 	}
+	if (_wormMap && hit >= 0) {
+		// 450e-4564: a valid place's name (PZ, its number), the mark flashes nine
+		// times (not built), then the wait (aba9) before the departure.
+		const Location l = _world.location((uint)hit);
+		narrate(voicePlaceNumber(l.firstName, l.lastName));
+		waitForNarrator();
+	}
 	_cockpit = false;
 	if (_wormMap) {
 		// map_confirm_travel_and_close in the worm's mode: the departure, the ride.

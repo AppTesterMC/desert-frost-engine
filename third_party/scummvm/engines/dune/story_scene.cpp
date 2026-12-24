@@ -1995,6 +1995,17 @@ void GameScreen::storySetup(const Common::String &what) {
 		presentVision(true);
 		return;
 	}
+	if (what == "voice-worm") {
+		// scripts/check_dos_narrator_voices.py: out in the desert, the worm call
+		// open (phase 0x4f: CALL A WORM is not greyed).
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x4f);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(1);
+		walkOut(0xfd);
+		return;
+	}
 	if (what == "voice-message") {
 		// scripts/check_cd_voices.py: a Fremen's report about Carthag-Tuek
 		// (place 12) delivered in person, whose place name is said after it.

@@ -5557,6 +5557,27 @@ the Sega CD have no voices and were not changed.
 - Check: `scripts/check_dos_narrator_voices.py`, cases `comm` and `comm-cancel`.
   The "no recording" case (a sender of 0 to 5) is not covered by a case yet.
 
+### The narrator on the shipment and the worm (`2619-2633`, `42d7-4340`, `450e-4569`)
+
+- **Which way opens the worm window:** CALL A WORM only. Its row (desert
+  rows, `2faa`) jumps to `42d7` (`jmp 4305`), which sets up the map (`4305`
+  to `433d`) and then says PZ2BC (`4340`, `ab4f` with ax = 0x2bc). The
+  ornithopter's cockpit does not reach these lines.
+- **Which click handler reaches 450e:** the destination handler the window
+  installs (table ds:1AC8, set at `4311`), that is `cockpitTap` in the engine
+  (map_mouse_lmb_select_destination). A tap on the current place is inert.
+  A valid place (`450e-4534`) says its place name (`456c`, the number
+  0x2bc + ((first - 1) << 4 | last), as the travel name), the mark flashes
+  nine times (not built in the engine), then the wait `aba9`, then the ride.
+  A tap in the desert (no place) says nothing.
+- **Shipment** (`2619-2633`): PZ027I after the stars and the projection, then
+  200 ticks (`262d`, interruptible), then `aba9`, then the departure's sound
+  and poses. The engine's shipment waits the same way.
+- Check: `scripts/check_dos_narrator_voices.py`, cases `shipment` and `worm`
+  (the place 11, Carthag-Timin, says PZ2D0 and the ride waits for it).
+- Not covered: a place without a PZ file (the rule says the places 0 and 1 have
+  none for the worm's name): no case yet.
+
 ### The three ways to show the words
 
 - ds:28E7 is the mode of the screen, ds:28E8 the player's: 0 subtitles in the

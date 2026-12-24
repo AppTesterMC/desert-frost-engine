@@ -19,6 +19,8 @@ Cases:
   comm         the COMM room: VIEW NEW MESSAGES, the narrator, a message from the
                Emperor (his narrator line, the wait, his line), a click stops it
   comm-cancel  VIEW NEW MESSAGES and then Cancel (PZ029)
+  shipment     the shipment's narrator (PZ027I) before the departure
+  worm         CALL A WORM (PZ2BC), a click on a place (its name), the ride waits
 
 The game files are the user's own; nothing of them is stored.
 """
@@ -189,8 +191,43 @@ def case_comm_cancel(engine, out, data):
           ' | '.join(names[:3]) or 'no voice')
 
 
+def case_shipment(engine, out, data):
+    # The shipment journey (CD 261c): PZ027I after the stars, before the departure's
+    # sound and poses. Nothing is clicked in the journey itself.
+    script = ['wait 3000', 'click left 275 189', 'wait 3000', 'click left 275 164', 'wait 16000',
+              'checkpoint arrived', 'quit']
+    config = ['dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1', 'dune_real_time=true',
+              'dune_story_setup=shipment', 'dune_cd_voice_mode=1']
+    log, _ = harness.run(engine, out, 'cd', script, config, seconds=200)
+    lines = log.splitlines()
+    said = index_of(log, 'Voice: PZ\\PZ027I.VOC,')
+    departure = index_of(log, 'Shipment: departure, ')
+    check(said >= 0 and (departure < 0 or said < departure),
+          'the shipment says PZ027I before the departure', 'line %d, departure %d' % (said, departure))
+    check(said >= 0 and index_of(log, 'Voice: over', said) >= 0,
+          'the narrator is heard to its end', lines[said] if said >= 0 else 'no voice')
+
+
+def case_worm(engine, out, data):
+    # CALL A WORM (CD 4340): PZ2BC as the window opens; a click on Carthag-Timin (place 11,
+    # name 0x2bc + ((1 << 4) | 4) = 0x2d0) cuts it, says PZ2D0, and the ride waits for it.
+    script = ['wait 4000', 'click left 160 171', 'wait 3000', 'click left 176 86', 'wait 9000',
+              'checkpoint after', 'quit']
+    config = ['dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1', 'dune_real_time=true',
+              'dune_story_setup=voice-worm', 'dune_cd_voice_mode=1']
+    log, _ = harness.run(engine, out, 'cd', script, config, seconds=200)
+    names = [l.split(' ', 1)[1].split(',')[0] for l in log.splitlines() if l.startswith('Voice: PZ')]
+    check(names[:2] == ['PZ\\PZ2BCI.VOC', 'PZ\\PZ2D0I.VOC'], 'the worm window says PZ2BC, then the place PZ2D0',
+          ' | '.join(names[:3]) or 'no voice')
+    cut = index_of(log, 'Voice: stopped (another voice)')
+    picked = index_of(log, 'Worm map: destination place 11')
+    check(cut >= 0 and picked > cut, 'a click on the place cuts PZ2BC and the ride waits for PZ2D0',
+          'cut %d, destination %d' % (cut, picked))
+
+
 CASES = {'dream': case_dream, 'dream-text': case_dream_text, 'game-over': case_game_over,
-         'comm': case_comm, 'comm-cancel': case_comm_cancel}
+         'comm': case_comm, 'comm-cancel': case_comm_cancel, 'shipment': case_shipment,
+         'worm': case_worm}
 
 
 def main():
