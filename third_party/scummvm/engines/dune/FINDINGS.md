@@ -1626,7 +1626,7 @@ The Dune wiki says tribes from both hemispheres in one sietch "quarrel and refus
 - **`periods N`** passes N game periods. The harness's clock is stopped, so a march or prospection needs it.
 - **`dune_real_time`** keeps a harness run at the original's speed (`isDuneFastHarness`): intros, flights and the clock. The fidelity report's CD flight scenarios use it.
 - **The CD intro's ESC.** ESC ends the whole intro, the story after TITLE included, as in the original: ESC at 8.0 s, the throne room at 8.2 s (Spice86, `captures/cd-flight`). A click or Return skips only the current video.
-- **The CD's Mixer Panel row.** CD rooms end their verbs with Mixer Panel (CD `sub_4DCB`, `loc_4E73`): after the ornithopter, messages or mirror, and before the people. So in the CD throne room Leto is row 3. The panel itself (`seg000:a3f0`: volume sliders, subtitle buttons) is not built.
+- **The CD's Mixer Panel row.** CD rooms end their verbs with Mixer Panel (CD `sub_4DCB`, `loc_4E73`): after the ornithopter, messages or mirror, and before the people. So in the CD throne room Leto is row 3. The panel is built; see "The DOS CD's Mixer Panel".
 
 ## The speedrun check
 
@@ -5733,3 +5733,30 @@ Where the engine differs:
   talk or popup.
 - **Check:** `scripts/check_cd_mouths.py`. It composes the expected faces from
   the game files itself.
+
+## The DOS CD's Mixer Panel (2026-12-24)
+
+Offsets are in the CD's seg000 and data segment. The floppy has no such panel.
+
+### The original
+
+- **The verb.** ds:21f4 holds {string 0x9e, `a3f0`}: COMMAND's "Mixer Panel" (these ids count from 1).
+- **Opening (`a3f0`).** `d95e` installs the mouse handlers at ds:1ad6 (move `0f66`, press `a576`, release `a5aa`, drag `a5df`). MIXR.HSQ (sheet 0x55) frame 0 is drawn at ds:2886 = (40, 1), then the sliders (`a4c6`), the balance knobs (`a47d`), the language mark (`a42c`) and the mode mark (`a44c`); `ac3a` sets up the rows below. The room's picture stays behind the panel.
+- **Closing (`a541`).** ds:28e8 = ds:28e7: the mode chosen becomes the default. The rectangle under the panel is restored.
+- **MIXR.HSQ.** Frame 0 is the panel with every label; 1 a slider's track (21x69); 2 its knob (22x5); 3 to 27 the balance knob; 28 to 41 the lit and dark language names (28 + 2 * ds:ceeb, then one more for dark); 44 to 49 the three modes (28 + 2 * (8 + mode)). It has no palette.
+- **A press (`a576`).** Outside (40, 1)-(250, 144) it closes the panel (`d2e2`). Inside, relative to the panel: the rectangle (31, 122)-(90, 132) is VOICE TEST (`a553`); (134, 39)-(200, 130) is the list (`a5b0`); else a slider's knob (`a672`, 22x5) or a balance knob (`a69f`, 13x11) starts a drag.
+- **The list (`a5b0`).** Row = (y - 39) / 7, looked up in ds:28cf = `00 03 01 02 04 05 06 07 07 07 08 09 0A`. Rows 0 to 6 are the languages American, English, French, German, Italian, Spanish and Fremen (ds:ceeb = 0, 3, 1, 2, 4, 5, 6); rows 7 to 9 are nothing; rows 10 to 12 are Subtitles, Balloons and No Subtitles (ds:28e7 = 0, 1, 2).
+- **A language (`a5ca`).** The one in use: nothing. Another: ds:28e7 &= 0xfd (No Subtitles becomes Subtitles), ds:ceeb = it, `cfe4` loads its texts at once, and the panel is drawn again.
+- **Sliders.** Records at ds:288e (voices, x 12), ds:2896 (music, x 50) and ds:289e (music during voices, x 88): value, drawn flag, x, y. The track is at y 0x22, the knob at 0x22 + ((~value) >> 2). A drag (`a61a`) stores ~(p * 4) for the 64 places p. The first values are 255, 230 and 140 (the data holds 180 for the third; `021c` writes 140 at every start).
+- **Balance.** Records at ds:28a6, ds:28ae and ds:28b6 (x 17, 55, 93; y 0x67): frame = value / 10 + 3, centre 120, moved in steps of 10.
+- **What the drivers allow (ds:dbc8).** Bit 1 voices, 4 their volume, 8 their balance (DNSBP reports 0xf); 0x100 music, 0x400 its volume, 0x800 its balance (DNADP and DNADG report 0xf00, DNADL and DNMID 0x500). The usual run line (`ADP220 SBP2227`) loads DNADP and DNSBP, so all three balance knobs are there and move. A driver without a volume leaves its slider drawn but fixed (`a4d9`, `a4f7`).
+
+### The engine
+
+- **Where.** `mixer.h`, `mixer.cpp` (the picture, the hit zones, VOICE TEST, and `GameScreen`'s part). The picture matches `captures/cd-explore/explore-16-leto-1.png` to `explore-19`.
+- **Settings, saved at once.** A language: `dune_language` = ds:ceeb + 1; the panel's words, the sentence banks and the book are loaded again. A language whose files are missing does nothing. A mode: `subtitles` (false for No Subtitles only), `dune_speech_balloons` (Subtitles, Balloons), `speech_mute` = false with No Subtitles. A slider: `dune_voice_level`, `dune_music_level`, `dune_music_voice_level` (0 to 255), then `syncSoundSettings`, which is where the sound code has to read them.
+- **The mode in use.** `GameScreen::defaultVoiceMode`: the dev key `dune_cd_voice_mode` if set, else these two settings. No Subtitles is in use only when voices can sound (not `dune_no_sound`, not muted speech).
+- **Fingers.** The list's rows are 7 lines high: a tap in the list takes the nearest row, and a tap anywhere on a slider's column (35 pixels wide) sets it and starts a drag. A drag needs the button held: a phone's plain swipe sends only pointer moves, a tap sets the level as well.
+- **Ways out.** Done, a press outside, Escape, the compass (which also walks), the book, a head or the plan dot, a game period passing, a load and an ending. That the original lets the command rows, the book, the heads and the compass act through the panel is read in part only (`d820`, `d6b7`, `d694`); the compass is seen in `explore-20`.
+- **Left out.** The balance knobs are drawn in the middle and do not move: ScummVM's mixer has no balance for a sound type, and the music's OPL stream has no channel to set. The game's clock stands while the panel is open, as with the engine's other menus; the original's clock pausers read so far (`0ea6`, `177e`, `2c5d`, `aeec`, `b2aa`) do not name the panel.
+- **Check.** `scripts/check_cd_mixer_panel.py`.

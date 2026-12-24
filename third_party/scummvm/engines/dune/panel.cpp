@@ -38,16 +38,24 @@
 namespace Dune {
 
 Panel::Panel(OSystem *system, Resource &resources)
-	: _system(system), _leftPanel(kLeftBook), _disabledInk(resources.amiga() ? 246 : 245) {
+	: _system(system), _resources(resources), _leftPanel(kLeftBook), _disabledInk(resources.amiga() ? 246 : 245) {
 	for (uint i = 0; i < kCommandRows; ++i) {
 		_commandRows[i] = 0xffff;
 		_rowDisabled[i] = false;
 	}
 	resources.load("ICONES.HSQ", _icons);
 	resources.load("PERS.HSQ", _characters);
-	if (!resources.load("DNCHAR.BIN", _font))
-		resources.load("DUNECHAR.HSQ", _font);
+	loadText();
+}
 
+void Panel::loadText() {
+	// The font and the command words of the text language, again after the
+	// Mixer Panel changes it (CD cfe4). Resource picks the files.
+	_font.clear();
+	_commandStrings.clear();
+	_commandKeys.clear();
+	if (!_resources.load("DNCHAR.BIN", _font))
+		_resources.load("DUNECHAR.HSQ", _font);
 	auto readCommands = [](const Common::Array<byte> &data, Common::Array<Common::String> &strings) {
 		if (data.size() < 2)
 			return;
@@ -66,12 +74,12 @@ Panel::Panel(OSystem *system, Resource &resources)
 		}
 	};
 	Common::Array<byte> commands;
-	if (resources.load("COMMAND1.HSQ", commands))
+	if (_resources.load("COMMAND1.HSQ", commands))
 		readCommands(commands, _commandStrings);
 	// Engine callers currently identify a command by its English wording.
 	// Its index is the same in every language: translate the display, not
 	// the identifier, or non-English map/save/troop rows disappear.
-	if (resources.language() != 1 && resources.loadUntranslated("COMMAND1.HSQ", commands))
+	if (_resources.language() != 1 && _resources.loadUntranslated("COMMAND1.HSQ", commands))
 		readCommands(commands, _commandKeys);
 }
 

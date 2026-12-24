@@ -44,7 +44,8 @@ static const ADGameDescription gameDescriptions[] = {
 		Common::EN_ANY,
 		Common::kPlatformDOS,
 		ADGF_NO_FLAGS,
-		GUIO6(GAMEOPTION_FIX_LETO_LOOP, GAMEOPTION_FIX_CELIMYN_TUEK, GAMEOPTION_ORIGINAL_OPTIONS, GUIO_MIDIADLIB, GUIO_NOLANG, GUIO_NOMIDI)
+		// The floppy has no voices: no switch for text and speech.
+		GUIO7(GAMEOPTION_FIX_LETO_LOOP, GAMEOPTION_FIX_CELIMYN_TUEK, GAMEOPTION_ORIGINAL_OPTIONS, GUIO_MIDIADLIB, GUIO_NOLANG, GUIO_NOMIDI, GUIO_NOSPEECH)
 	},
 
 	// English CD version. This is the DUNE.DAT currently present in the

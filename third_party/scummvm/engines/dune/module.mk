@@ -19,6 +19,7 @@ MODULE_OBJS := \
 	intro.o \
 	intro_first.o \
 	map.o \
+	mixer.o \
 	mouth.o \
 	intro_scenes.o \
 	metaengine.o \
