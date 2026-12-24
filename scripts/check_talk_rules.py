@@ -48,6 +48,19 @@ CASES = {
         'count': {'stays behind': 1},
         'summary': 'as Paul flies off, Jessica says she stays, and leaves him',
     },
+    # A worm called from the open desert: constructed (ds:2a = 0x4f, so that a
+    # worm answers, with the chapter 3 save's Jessica following).
+    'desert-departure': {
+        'script': 'floppy-talk-rules-desert-departure.script',
+        'sha256': CHAPTER_3,
+        'patch': ((0x2a, (0x4f,)),),
+        'config': 'dune_real_time=true\n',
+        'expected': ('Desert: Paul walks out of place 0', 'Travel: riding a worm to -2', 'condition 85,',
+                     'Characters: character 1 stays in the desert', 'Travel: character 1 stays behind',
+                     'Desert: Paul lands'),
+        'count': {'stays behind': 1},
+        'summary': 'as Paul calls a worm in the desert, Jessica says she stays, and is left there',
+    },
     'scene': {
         'script': 'floppy-talk-rules-scene.script',
         'sha256': CHAPTER_2,
@@ -133,7 +146,7 @@ def main():
                       'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
                       'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
-                      'dune_input=' + str(script) + '\n' + ('dune_skip_cd_story=1\n' if cd else ''))
+                      'dune_input=' + str(script) + '\n' + ('dune_skip_cd_story=1\n' if cd else '') + case.get('config', ''))
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log_path = out / 'saves' / 'dune-ios.log'
     # A headless start sometimes fails before the game is picked while other
@@ -142,7 +155,7 @@ def main():
         with (out / 'stdout.log').open('w') as stream:
             result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
                                      '--no-fullscreen', '--path=' + str(data), 'dune' if cd else 'dune:dune'],
-                                    cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+                                    cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=300)
         if result.returncode == 0 or log_path.is_file():
             break
     for audio in out.rglob('audio.raw'):

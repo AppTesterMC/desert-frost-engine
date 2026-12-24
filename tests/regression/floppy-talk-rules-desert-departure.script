@@ -1,0 +1,32 @@
+# A worm called from the open desert is a departure too (floppy CS:4f5b ->
+# 432f, CD 474b -> 40d5): Jessica, who cannot travel, stays in the desert.
+# As floppy-talk-rules-departure (chapter 3's save), then out on foot; ds:2a
+# is patched to 0x4f so that a worm answers. In real time: a fast capture
+# run would end a desert flight at the nearest place.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # row 4: LOAD GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the save)
+wait 150
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 300                # the room draws
+checkpoint tr-00-room
+click left 275 189      # compass, down arrow: the hidden room (12)
+wait 300
+click left 291 176      # compass, right arrow: the equipment room (2)
+wait 300
+click left 275 189      # compass, down arrow: the palace front
+wait 300
+click left 275 189      # compass, down arrow: out on foot, into the desert
+wait 1200
+click left 160 171      # row 2: CALL A WORM
+wait 3000
+click left 95 60        # the worm's map: a point in the desert
+wait 20000              # the departure and the start of the flight
+quit                    # ends the flight: Paul lands

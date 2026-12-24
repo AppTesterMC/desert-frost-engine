@@ -5329,11 +5329,14 @@ CD `74a2`). Duncan has no such line.
 
 The line waits for no click: it is up while the talk's rows fold in (`cce4`,
 about 0.6 s on the floppy) and the flight then takes the view. The engine
-shows it for 650 ms. The original also runs the routine when a worm is called
-from the open desert, which would leave the companion at a point of the desert
-for good. There the engine keeps him with Paul; this is a departure from the
-original, made so that nobody is lost. On foot they follow him, as in the
-original. The engine flew them all away with Paul.
+shows it for 650 ms. The routine runs for a worm called from the open desert
+too: the companion's record keeps that position, and the next arrival walks a
+record that is not travelling to the nearest place (floppy `4279 -> 2488`,
+`2506-2535`; CD `221d`), where Paul can find him again. The engine does the
+same. It had kept him with Paul, which took him to places the original never
+brings him to. On foot they follow Paul. Run: `scripts/check_talk_rules.py
+desert-departure` and `cd-desert-departure` (a constructed state, both
+releases).
 
 ## DOS CD: rules the floppy already has (2026-12-24)
 
