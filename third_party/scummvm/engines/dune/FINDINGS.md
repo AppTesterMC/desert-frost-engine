@@ -3878,10 +3878,13 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   (`CS:7b90-7baf`, CD `seg000:6e28-6e47`) `7b23` (CD `6dbb`) moves him to
   room 1 or 2 where he is there, and sets bit 7 of `ds:4297` (`7b49`, CD
   `6de1`). With that bit the period's end asks for no room menu and no room
-  number (`CS:1eec-1ef1 -> 1f15`, CD `1ba9-1bae -> 1bd2`): unless the map is
-  up or several periods are being passed, the room is drawn and its people
-  are built. By the code that redraw first pops the open menus (`CS:cd06`,
-  CD `d2bd`), a talk's with them; that was not run.
+  number (`CS:1eec-1ef1 -> 1f15`, CD `1ba9-1bae -> 1bd2`): the room is drawn
+  and its people are built. Two cases go elsewhere: with `ds:fb` negative
+  another screen is redrawn instead (`CS:1f2c`, CD `1be9`), and while the
+  loop that passes several periods holds `ds:4236` (CD `ds:46da`) it draws
+  the room itself at its end (CD `0fc5-0fd7`, `0fd9-100a`). By the code the redraw first
+  pops the open menus (`CS:cd06`, CD `d2bd`), a talk's with them; that was
+  not run.
 - **A battle's periods keep the tables too.** `CS:1f2f` recounts the battle
   (`5dfb`) and flags a redraw only when that leaves `ds:2b` clear
   (`1f49-1f4e`).
