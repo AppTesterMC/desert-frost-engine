@@ -186,7 +186,12 @@ void GameScreen::drawCockpit() {
 	// markers, the grid (ORNYPAN 2) over them, Paul's blinking ornithopter.
 	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
 	_panel.applyPalette();
-	_map->applyPalette();
+	// The CD does not load ONMAP.HSQ for this window (439f opens ORNYPAN.HSQ,
+	// whose 20..31 colour the map): the rest of the DAC, the caption's 0x61
+	// and the panel's 240..255 with it, stays as the outdoor view left it.
+	const bool cdDos = _world.dos() && !_world.floppy();
+	if (!cdDos)
+		_map->applyPalette();
 	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
 	Common::Array<byte> ornypanData;
 	Sprite *ornypan = nullptr;
@@ -199,7 +204,8 @@ void GameScreen::drawCockpit() {
 		for (int y = 0; y < 152; ++y)
 			memcpy(_surface.getBasePtr(0, y), _wormBackdrop.data() + y * 320, 320);
 		_panel.applyPalette();
-		_map->applyPalette();
+		if (!cdDos)
+			_map->applyPalette();
 		// One palette for both: the colours the view shows round the window
 		// (and the border's 0xf5-0xfc) keep the view's values.
 		bool used[256] = { false };
@@ -209,9 +215,15 @@ void GameScreen::drawCockpit() {
 					used[_wormBackdrop[y * 320 + x]] = true;
 		for (uint i = 0xf5; i <= 0xfc; ++i)
 			used[i] = true;
+		// The panel stands below the window in its hour's colours (240..255,
+		// the tail of the sky's record): the DOS captures keep them.
+		for (uint i = 0xf0; i <= 0xff && _world.dos(); ++i)
+			used[i] = true;
 		for (uint i = 1; i < 256; ++i)
 			if (used[i])
 				_system->getPaletteManager()->setPalette(_wormBackdropPalette + 3 * i, i, 1);
+		if (cdDos && _resources.load("ORNYPAN.HSQ", ornypanData))
+			Sprite(_system, ornypanData).setPalette(); // over the view's too (one DAC)
 		for (int k = 0; k < 4; ++k) {
 			const Common::Rect ring(kWindow.left - 1 - k, kWindow.top - 1 - k, kWindow.right + 1 + k, kWindow.bottom + 1 + k);
 			_surface.frameRect(ring, (byte)(0xfc - 2 * k));
@@ -274,20 +286,29 @@ void GameScreen::drawCockpit() {
 			}
 			shown += caption[i];
 		}
-		byte pal[256 * 3];
-		_system->getPaletteManager()->grabPalette(pal, 0, 256);
-		uint red = 0, best = 0xffffffff;
-		for (uint i = 1; i < 256; ++i) {
-			const int dr = pal[3 * i] - (_world.amiga() ? 252 : 232);
-			const int dg = pal[3 * i + 1] - (_world.amiga() ? 252 : 16);
-			const int db = pal[3 * i + 2] - (_world.amiga() ? 252 : 16);
-			const uint d = (uint)(dr * dr + dg * dg + db * db);
-			if (d < best) {
-				best = d;
-				red = i;
+		uint colour = 0;
+		if (_world.dos()) {
+			// The typed caption in colour 0x61 (CD 4676, floppy 4e8f), the
+			// name under the pointer in 0xfe (CD 45f1, floppy 4e0a).
+			colour = _cockpitLabel.empty() ? 0x61 : 0xfe;
+		} else {
+			byte pal[256 * 3];
+			_system->getPaletteManager()->grabPalette(pal, 0, 256);
+			uint best = 0xffffffff;
+			for (uint i = 1; i < 256; ++i) {
+				const int dr = pal[3 * i] - (_world.amiga() ? 252 : 232);
+				const int dg = pal[3 * i + 1] - (_world.amiga() ? 252 : 16);
+				const int db = pal[3 * i + 2] - (_world.amiga() ? 252 : 16);
+				const uint d = (uint)(dr * dr + dg * dg + db * db);
+				if (d < best) {
+					best = d;
+					colour = i;
+				}
 			}
 		}
-		_panel.drawText(_surface, shown.c_str(), kCaptionX, kCaptionY, (byte)red, true);
+		// The pen is 4 lower in the cockpit than in the worm's window (CD 4681).
+		const int captionY = _world.dos() && _wormMap ? kCaptionY - 4 : kCaptionY;
+		_panel.drawText(_surface, shown.c_str(), kCaptionX, captionY, (byte)colour, true);
 	}
 
 	// menu_multiple_cancel (floppy ds:2794): one row, "  Cancel".

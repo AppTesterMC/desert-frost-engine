@@ -1,7 +1,8 @@
 # A worm ride to a point of the desert (scripts/check_dos_worm_flight.py): Log
 # 1 is a constructed save at phase 0x4f. Out on foot from the palace, CALL A
 # WORM, a point of the worm map, a turn of the steering arrows, TOWARDS
-# NEAREST PLACE and on to the arrival. In real time.
+# NEAREST PLACE and on to the arrival. In real time. The pictures of the worm
+# map and of the ride are checked for their colours and the caption's rows.
 wait 2000
 click left 160 163      # SEE DUNE MAP
 wait 2000
@@ -27,6 +28,7 @@ click left 275 189      # out on foot
 wait 1500
 click left 160 171      # row 2: CALL A WORM
 wait 2500
+checkpoint map
 click left 95 60        # the worm map: a point to the north-west
 wait 14000              # the call, the worm, the ride
 checkpoint riding

@@ -849,8 +849,9 @@ seg000:4ec6): MNT1 sand, MNT2 sand to rock, MNT3 rock, MNT4 rock to sand, the
 next chosen at each clip's end from the terrain six cells ahead (low nibble
 >= 8 is rock); the arrival plays the place's approach clip (SIET, PALACE,
 FORT; travel_arrival_landing_sequence, seg000:488a). None of these videos has
-a palette: the SKYDN.HSQ record of the hour colours them, over ONMAP's for the
-minimap (`drawCdFlightView`, `playArrivalVideo`). The original also waits
+a palette: the SKYDN.HSQ record of the hour colours them (its last 16 colours
+at 240, the panel's frame), and ORNYPAN.HSQ's 20..31 colour the minimap; the
+CD loads no ONMAP.HSQ here (`drawCdFlightView`, `playArrivalVideo`). The original also waits
 for MNT1 to come round before the approach clip; built 2026-09-30 (see "The
 CD flight's clips").
 
@@ -944,6 +945,8 @@ Details are in `notes/orni-cockpit-spec.md` and `notes/orni-flight-spec.md`. The
   - ORNYPAN 0 and 1, then the flat map in the window (81,45)–(241,134), then ORNYPAN 2's green grid on top;
   - "SELECT DESTINATION ON MAP" typed out one glyph per 0x18 ticks (the capture's "0" is the O of ON);
   - the blinking ICONES 0x4c ornithopter, the orange scroll pad, and a single Cancel row.
+
+  The DOS releases print it in colour 0x61 and the name under the pointer in 0xfe, at pen (0x55, 0x22), 4 lower in the cockpit (CD 45e8-45fe and 4670-468a, floppy 4e04-4e17 and 4e89-4ea3). What 0x61 shows follows the DAC: the floppy has ONMAP.HSQ loaded (227,0,0), the CD the sky record of the view (215,109,97 by day). The CD opens ORNYPAN.HSQ and not ONMAP.HSQ for this window, so ORNYPAN's 20..31 colour its map, here and in the worm's window (439f; captures/worm-ride-cd cdw-02, cdw-12; 2026-12-24). The panel below the worm's window keeps the hour's 240..255 on both.
 
   A tap in the window takes off at once; the GO THERE step is gone. Cancel returns to the pad or to the desert. CHANGE DESTINATION reopens the same screen during a flight and re-aims the flight.
 - **Route** (IDA `sub_7E87`, seg000 `5FB7`; `World::travelStep`, `compassAngle`, `unitsPerCell`). It was checked step by step against the original's memory.

@@ -9,12 +9,19 @@ in the capture worm-ride-cd/cdw-12-t12): the free flight's three rows while
 the ride can be steered, TOWARDS NEAREST PLACE homes on a place with SKIP TO
 DESTINATION and CHANGE DESTINATION, and the ride ends there.
 
+In the worm map's picture the typed caption stands at pen row 0x22 (CD 4679,
+floppy 4e92). On the CD the map in that window and in the ride's small map
+takes its colours from ORNYPAN.HSQ's 20..31 (439f), not from ONMAP.HSQ.
+
 --data takes the CD folder or a floppy folder.
 """
 import argparse
 from pathlib import Path
 import sys
 
+from PIL import Image
+
+from dune_dat import Dat
 import dune_save_patch
 from check_dos_desert_harvesters import run
 
@@ -27,6 +34,46 @@ LINES = (
     'Flight: place 0 -> 0',
     'checkpoint arrived',
 )
+
+
+def ornypan_map_colours(data):
+    d = Dat(data / 'DUNE.DAT').load('ORNYPAN.HSQ')
+    colours, p = {}, 2
+    while not (d[p] == 0xff and d[p + 1] == 0xff):
+        first, count = d[p], d[p + 1]
+        for i in range(count):
+            colours[first + i] = tuple(v << 2 for v in d[p + 2 + 3 * i:p + 5 + 3 * i])
+        p += 2 + 3 * count
+    return [colours[i] for i in range(20, 32)]
+
+
+def share(picture, box, colours):
+    """The share of the box's pixels within one DAC step of the colours."""
+    pixels = [colour for n, colour in picture.crop(box).getcolors(64000) for _ in range(n)]
+    return sum(any(max(abs(a - b) for a, b in zip(p, c)) <= 3 for c in colours) for p in pixels) / len(pixels)
+
+
+def pictures(out, data, cd):
+    wrong = []
+    paths = [out / 'frames' / f'{name}.png' for name in ('map', 'riding')]
+    if not all(p.is_file() for p in paths):
+        return ['no pictures of the map and the ride']
+    worm_map, riding = (Image.open(p).convert('RGB') for p in paths)
+    # The caption strip (77,33)-(245,41) is one colour but for the glyphs.
+    strip = worm_map.getpixel((243, 33))
+    rows = [y for y in range(33, 45) if any(worm_map.getpixel((x, y)) != strip for x in range(85, 150))]
+    if not rows or min(rows) > 35 or worm_map.getpixel((80, 34)) != strip:
+        wrong.append(f'the caption is not at pen row 0x22 (rows {rows[:12]})')
+    elif any(worm_map.getpixel((x, y)) != strip for x in range(82, 240) for y in range(41, 45)
+             if worm_map.getpixel((x, y)) == worm_map.getpixel((86, min(rows)))):
+        wrong.append('the caption runs below its strip')
+    if cd:
+        colours = ornypan_map_colours(data)
+        for name, picture, box in (('worm map', worm_map, (90, 50, 230, 125)), ('small map', riding, (205, 6, 315, 56))):
+            found = share(picture, box, colours)
+            if found < 0.75:
+                wrong.append(f'the {name} is not in ORNYPAN colours ({found:.0%})')
+    return wrong
 
 
 def main():
@@ -73,6 +120,7 @@ def main():
                 wrong.append(f'missing or out of order: {part}')
                 break
             position = found + len(part)
+        wrong += pictures(out, data, cd)
     if wrong:
         print('FAIL worm flight: ' + '; '.join(wrong) + f'; artifacts: {out}', file=sys.stderr)
         return 1

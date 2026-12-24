@@ -512,9 +512,13 @@ void GameScreen::drawCdFlightView(byte terrainAhead) {
 	}
 	// The flight clips carry no palette: the CD's SKYDN.HSQ record of the hour
 	// colours them, as it does the approach clips and the exterior backdrops.
-	if (_map)
-		_map->applyPalette(); // the minimap's colours first; the sky's record over them
-	setVideoSkyPalette();
+	// ORNYPAN.HSQ's colours, still loaded from the take-off, colour the
+	// minimap (20..31; no ONMAP.HSQ on the CD, 439f); the sky's record goes
+	// over them, its last 16 colours to 240 for the panel's frame (398c).
+	Common::Array<byte> ornypanData;
+	if (_resources.load("ORNYPAN.HSQ", ornypanData))
+		Sprite(_system, ornypanData).setPalette();
+	setSkyPalette(true);
 	_panel.applyPalette();
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);
