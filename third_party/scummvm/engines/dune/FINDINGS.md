@@ -2244,6 +2244,10 @@ releases unless stated.
   pass on the CD, and on the floppy all but seed 5, which ends with four
   fortresses left (troops removed at two of its places; not traced further).
   The engine before passed all but CD seed 2. The full game was not run.
+  The call-back is for the DOS releases only, as the rule is: it first ran on
+  the Amiga too and changed its runs (seeds 1, 3, 4 and 6 ended differently).
+  `check_amiga_campaign_bot.py` pins the ending of seed 4 as the engine before
+  played it.
 
 ### The troop walk
 

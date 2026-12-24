@@ -410,8 +410,9 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 	// 75af) until it gets a new job, and a ninth Fremen troop arriving at its
 	// place makes it leave the game (85cc). Where more than eight would be,
 	// it goes back to training first, as a player does in the troop's popup.
+	// The Amiga's rule is another, and its bot plays as before.
 	auto makeRoom = [&](int place, uint coming) {
-		if (place < 0 || !_world.friendlyPlace((uint)place) || _world.placeInBattle((uint)place))
+		if (!_world.dos() || place < 0 || !_world.friendlyPlace((uint)place) || _world.placeInBattle((uint)place))
 			return;
 		uint there = coming;
 		for (uint id = 1; id <= World::kTroops; ++id)
