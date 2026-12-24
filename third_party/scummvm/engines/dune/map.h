@@ -124,6 +124,16 @@ public:
 	int destination() const { return _destination; }
 
 	void centreOn(uint locationIndex);
+	/** The flat map's centre button and its opening (floppy CS:68fb): the view round Paul. */
+	void centreOnPaul();
+	/** Paul in the open desert (ds:8 = 0xff): his own position (ds:4, ds:6) instead of a place's. */
+	void setPaulInDesert(bool desert, uint16 longitude, int16 latitude) {
+		_paulInDesert = desert;
+		_paulLongitude = longitude;
+		_paulLatitude = latitude;
+	}
+	/** Paul's map position (floppy CS:42d8, CD 407e): the flight's, the open desert's, else his place's. */
+	void paulPosition(uint16 &longitude, int16 &latitude) const;
 	/**
 	 * The globe's centre-on-player (CD seg000:ba9e: the centre button, and
 	 * after LOAD GAME): the rotation phase and the tilt of Paul's place,
@@ -297,6 +307,10 @@ private:
 	byte iconData(uint16 offset) const;
 	uint16 iconScript(uint id, const byte *record) const;
 	bool placeOnScreen(const Location &l, int &x, int &y) const;
+	/** The DOS flat map's point for a map position (floppy CS:7076); false outside its window. */
+	bool pointOnScreen(uint16 longitude, int16 latitude, int &x, int &y) const;
+	/** Paul's own sign on the DOS flat map (floppy CS:70b4). */
+	void drawPaulSign(Graphics::ManagedSurface &surface, const Panel &panel);
 	void drawFlight(Graphics::ManagedSurface &surface, const Panel &panel);
 	void drawVegetation(Graphics::ManagedSurface &surface, const Panel &panel);
 	void drawLocationPopup(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint index);
@@ -351,6 +365,9 @@ private:
 	uint32 _captionStart = 0;
 	uint16 _pointLongitude = 0;
 	int16 _pointLatitude = 0;
+	bool _paulInDesert = false;
+	uint16 _paulLongitude = 0;
+	int16 _paulLatitude = 0;
 	bool _flying;
 	uint16 _flightLongitude;
 	int16 _flightLatitude;

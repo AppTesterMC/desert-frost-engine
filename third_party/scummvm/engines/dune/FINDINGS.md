@@ -2954,6 +2954,24 @@ The engine drew them the other way round on the DOS releases until
 Sega CD keep the frame they had. Run: `scripts/check_map_place_panel.py`
 (floppy and CD).
 
+**Paul on the flat map.** Paul's position (floppy CS:42d8, CD 407e) is ds:4
+and ds:6, in the open desert and in flight, or the place's (ds:114e) while
+the byte of ds:6 is 0x80. The map opens and its centre button lands round it
+(CS:68fb, into ds:2144/2146), and after the places and before the troops
+CS:70b4-70d8 (CD 6314-6338) draws "you are here": ICONES 0x4c at (x - 13,
+y - its height, 10), if (x, y) lies in the map's window, clipped to the
+window. The height is subtracted from the low byte of y alone (70d0), so a
+point in the top nine rows draws nothing (read, not run). The density window
+uses the same routine (6309). The engine drew no sign on the flat map, and
+opened the map outdoors round the place last left. DOS releases only; while
+the engine's CD flight keeps the flat map up, the flight's own mark stands
+for Paul. Run: `scripts/check_map_place_panel.py` (palace, sietch, desert and
+the window's edges).
+
+**Open:** the original holds the map view's centre row within 75 rows of the
+equator (floppy CS:b5c0-b5f2); the engine limits the view's top row instead,
+so it can centre no further north than row 57.
+
 **SEE RESULTS: the globe's colours (built 2026-09-29).** Research, addresses
 and captures: `notes/globe-results.md`. The VGA driver draws each globe pixel
 from the live map cell through one of two paths, chosen by the results flag

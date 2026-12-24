@@ -406,7 +406,10 @@ bool MapScreen::open(Mode mode, bool selectDestination, bool fromFlatView) {
 		return false;
 	if (mode == kFlat && !loadFlat())
 		return false;
-	centreOn(_world.currentLocation());
+	if (_world.dos())
+		centreOnPaul();
+	else
+		centreOn(_world.currentLocation());
 	if (seedFromView) {
 		_longitude = viewLongitude;
 		_latitude = (int16)(viewLatitude - 18);
@@ -436,6 +439,29 @@ void MapScreen::centreOn(uint locationIndex) {
 	_latitude = CLIP<int16>((int16)(l.latitude - 18), -75, 75);
 	_longitude = l.longitude;
 	seedGlobe(l.longitude, (int16)l.latitude);
+}
+
+void MapScreen::paulPosition(uint16 &longitude, int16 &latitude) const {
+	if (_flying) {
+		longitude = _flightLongitude;
+		latitude = _flightLatitude;
+	} else if (_paulInDesert) {
+		longitude = _paulLongitude;
+		latitude = _paulLatitude;
+	} else {
+		const Location l = _world.location(_world.currentLocation());
+		longitude = l.longitude;
+		latitude = (int16)l.latitude;
+	}
+}
+
+void MapScreen::centreOnPaul() {
+	uint16 longitude;
+	int16 latitude;
+	paulPosition(longitude, latitude);
+	_latitude = CLIP<int16>((int16)(latitude - 18), -75, 75);
+	_longitude = longitude;
+	seedGlobe(longitude, latitude);
 }
 
 void MapScreen::seedGlobe(uint16 longitude, int16 latitude) {
@@ -526,13 +552,17 @@ int MapScreen::hitArrow(int x, int y) const {
 	return -1;
 }
 
+bool MapScreen::pointOnScreen(uint16 longitude, int16 latitude, int &x, int &y) const {
+	return _renderer && _renderer->project(_latitude, _longitude, latitude, longitude, x, y, true) &&
+			x >= 4 && x < 316 && y >= 4 && y < 148;
+}
+
 bool MapScreen::placeOnScreen(const Location &l, int &x, int &y) const {
 	if (_mode == kFlat && _world.dos()) {
 		// The DOS programs put a place where they put a troop (floppy CS:7069
 		// -> b544), not on its map cell, and list those inside the window
 		// (ds:423f-4245).
-		return _renderer && _renderer->project(_latitude, _longitude, l.latitude, l.longitude, x, y, true) &&
-				x >= 4 && x < 316 && y >= 4 && y < 148;
+		return pointOnScreen(l.longitude, (int16)l.latitude, x, y);
 	}
 	if (_mode == kFlat)
 		return _renderer && _renderer->project(_latitude, _longitude, l.latitude, l.longitude, x, y);
@@ -582,6 +612,23 @@ void MapScreen::drawIcons(Graphics::ManagedSurface &surface) {
 				if (_index[py * 320 + px] == 0xff)
 					_index[py * 320 + px] = (byte)i;
 	}
+}
+
+void MapScreen::drawPaulSign(Graphics::ManagedSurface &surface, const Panel &panel) {
+	// Floppy CS:70b4-70d8 (CD 6314-6338): after the places and before the
+	// troops, "you are here": ICONES 0x4c at (x - 13, y - its height), (x, y)
+	// being Paul's position (42d8), if that lies in the map's window (7076),
+	// and clipped to it. The height is taken from the low byte of y alone
+	// (70d0: sub bl), so a sign that would start above the screen wraps to
+	// below it and is not seen. A flight marks its own position instead.
+	int x, y;
+	uint16 longitude, width, height;
+	int16 latitude;
+	paulPosition(longitude, latitude);
+	if (_flying || !pointOnScreen(longitude, latitude, x, y) || !panel.iconSize(0x4c, width, height) || y < height)
+		return;
+	Graphics::ManagedSurface window(surface, Common::Rect(4, 4, 316, 148));
+	panel.drawIcon(window, 0x4c, x - 13 - 4, y - height - 4);
 }
 
 // ---- DOS floppy troop icons (CS:74af-7715, 78ce-7923, c4b3-c52f) --------------
@@ -1127,10 +1174,12 @@ void MapScreen::drawDensityOverlay(Graphics::ManagedSurface &surface, const Pane
 	drawZoomedWindow(surface, window, _longitude, centreLatitude, true);
 	drawWindowMarkers(surface, window, _longitude, centreLatitude, panel);
 	// map_draw_player_position_sprite: ICONES 0x4C (the red ornithopter) at (x - 13, y - h).
-	const Location here = _world.location(_world.currentLocation());
+	uint16 hereLongitude;
+	int16 hereLatitude;
+	paulPosition(hereLongitude, hereLatitude);
 	int hx, hy;
 	uint16 iw, ih;
-	if (!_densityTroop && windowProject(window, _longitude, centreLatitude, here.longitude, here.latitude, hx, hy) &&
+	if (!_densityTroop && windowProject(window, _longitude, centreLatitude, hereLongitude, hereLatitude, hx, hy) &&
 			panel.iconSize(0x4c, iw, ih)) {
 		Graphics::ManagedSurface clip;
 		clip.create(window.width(), window.height(), Graphics::PixelFormat::createFormatCLUT8());
@@ -1618,6 +1667,8 @@ void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, cons
 	if (_mode == kFlat) {
 		drawVegetation(surface, panel);
 		drawIcons(surface);
+		if (_world.dos())
+			drawPaulSign(surface, panel);
 		drawTroopIcons(surface);
 	}
 	_placePopup = Common::Rect();

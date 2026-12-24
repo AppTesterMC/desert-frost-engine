@@ -314,6 +314,8 @@ private:
 	void drawSceneText(const char *text, int y, uint32 colour);
 	void panelAction(Panel::Action action, int row, int arrow);
 	void drawMapScreen();
+	/** Tell the map where Paul stands, for its "you are here" sign and its sietch markers. */
+	void syncMapPaul();
 	void leaveMap();
 	/** Bring ds:fb in step with the screen: at each event, and before talk conditions are tested. */
 	void syncScreenByte();

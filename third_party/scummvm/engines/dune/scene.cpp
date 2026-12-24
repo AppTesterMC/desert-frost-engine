@@ -2380,6 +2380,7 @@ void GameScreen::openMap(MapScreen::Mode mode, bool selectDestination, bool from
 	loadDialogue(); // the sentences: place names and the box text
 	if (!_map)
 		_map = new MapScreen(_system, _resources, _log, _world);
+	syncMapPaul();
 	if (!_map->open(mode, selectDestination, fromFlatView)) {
 		showStatus("Dune: map data missing");
 		return;
@@ -2396,12 +2397,17 @@ void GameScreen::openMap(MapScreen::Mode mode, bool selectDestination, bool from
 	dumpScreen(_system, mode == MapScreen::kFlat ? (selectDestination ? "map-select" : "map-flat") : "map-globe");
 }
 
+void GameScreen::syncMapPaul() {
+	_map->setPaulInDesert(_desert, _walkLng, _walkLat);
+}
+
 void GameScreen::drawMapScreen() {
 	if (_cockpit) {
 		drawCockpit();
 		return;
 	}
 	_map->setDensityForMap();
+	syncMapPaul();
 	_map->draw(_surface, _panel, _sentences, _state.b(GameState::kFremenTroops));
 	if (_map->mode() == MapScreen::kGlobe && _map->results() >= 100)
 		drawResults();
@@ -4789,6 +4795,7 @@ void GameScreen::drawTroop() {
 		// panel, then sub_80B0 the popup), so the map is drawn without it.
 		const bool overlay = _map->density();
 		_map->setDensity(false);
+		syncMapPaul();
 		_map->draw(_surface, _panel, _sentences, _state.b(GameState::kFremenTroops));
 		_map->setDensity(overlay);
 		// map_draw_troop_contact_popup (seg000:79ee): the panel at the top
@@ -6953,6 +6960,7 @@ void GameScreen::drawPlaceInset(uint place) {
 	Common::Array<byte> plan;
 	if (_resources.load("PALPLAN.HSQ", plan))
 		Sprite(_system, plan).drawFrame(7, _surface.surfacePtr(), 168, 23);
+	syncMapPaul();
 	const Common::Rect window(176, 32, 288, 88);
 	const Location l = _world.location(place);
 	_map->drawZoomedWindow(_surface, window, l.longitude, l.latitude, false);
@@ -7411,6 +7419,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				static const int dx[5] = { 0, 1, 0, -1, 0 }, dy[5] = { -1, 0, 1, 0, 0 };
 				if (arrow == 4 && _map->mode() == MapScreen::kGlobe)
 					_map->centreOnPlayer(); // sprite 53, CD seg000:ba9e
+				else if (arrow == 4 && _world.dos())
+					_map->centreOnPaul(); // floppy CS:68fb
 				else if (arrow == 4)
 					_map->centreOn(_world.currentLocation());
 				else if (_map->mode() == MapScreen::kFlat)

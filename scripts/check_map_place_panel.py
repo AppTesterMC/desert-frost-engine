@@ -7,19 +7,27 @@ visited sietch with GO THERE FLYING AN ORNI and Cancel in the command box,
 30 rows for the palace with the map's own menu, a second click on the same
 place closes it, and so does SEE SPICE DENSITY. The palaces' names take a space, not "-". A rallied
 troop's talk box has its head box filled as the box record says (floppy
-ds:1925, colour 6; floppy only). The engine
-writes a new game's log, a copy of it with the sietch beside the palace
+ds:1925, colour 6; floppy only).
+
+The map's frame is dark outside and light inside (floppy CS:6907-692a, CD
+5b69). Paul's own sign (ICONES 0x4c, floppy CS:70b4, CD 6314) stands on the
+map at (x - 13, y - 10) of his position: in the palace, in the sietch after
+the flight and in the open desert, where the map also opens round him; the
+arrows move it with the map and the window cuts it off at its edges. The
+engine writes a new game's log, a copy of it with the sietch beside the palace
 shown and visited is loaded, and the map is clicked. No game data is kept.
 """
 import argparse
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 
 from PIL import Image
 
 import dune_save_patch
+import dune_sprite_sheet
 
 # Save prefix, data segment length, the globe's SAVE GAME and LOAD GAME rows.
 RELEASES = {'floppy': ('DUNE21S', 4718, 179, 187), 'cd': ('DUNE37S', 4705, 187, 179)}
@@ -36,6 +44,39 @@ FRAME = ((20, 28, 37), (26, 34, 44), (33, 41, 50), (41, 48, 56))
 
 def click(x, y):
     return 'click left %d %d\nwait 1000\n' % (x, y)
+
+
+# The map's arrows and its centre button.
+LEFT, RIGHT, DOWN, CENTRE = click(260, 177), click(291, 177), click(275, 188), click(275, 177)
+
+
+def paul_sign(floppy):
+    """ICONES frame 0x4c from the floppy's files: width, height, palette indices."""
+    packed = (floppy / 'ICONES.HSQ').read_bytes()
+    return dune_sprite_sheet.sprites(dune_sprite_sheet.unhsq(packed))[1][0x4c]
+
+
+def sign_at(image, sign, left, top):
+    """The pixels of the sign with its corner at (left, top) that show in the
+    map's window, or 0 when the picture does not hold it there: each palette
+    index must show one colour, the sign's three reds three different ones."""
+    width, height, pixels = sign
+    seen, count = {}, 0
+    for j in range(height):
+        for i in range(width):
+            x, y = left + i, top + j
+            if not pixels[j][i] or not (4 <= x < 316 and 4 <= y < 148):
+                continue
+            if seen.setdefault(pixels[j][i], image.getpixel((x, y))) != image.getpixel((x, y)):
+                return 0
+            count += 1
+    reds = [seen[index] for index in (0x61, 0x62, 0x66) if index in seen]
+    return count if len(set(reds)) == len(reds) else 0
+
+
+def signs(image, sign):
+    """Where the window shows at least 30 pixels of the sign."""
+    return [(x, y) for y in range(4, 148) for x in range(-17, 316) if sign_at(image, sign, x, y) >= 30]
 
 
 def run(engine, data, out, script, seeds, release):
@@ -60,7 +101,7 @@ def run(engine, data, out, script, seeds, release):
     return log.read_text(errors='replace') if log.is_file() else ''
 
 
-def check_release(engine, data, out, release):
+def check_release(engine, data, out, release, sign):
     prefix, size, save_row, load_row = RELEASES[release]
     to_globe = click(160, 163) + click(35, 176)
     run(engine, data, out / 'new', to_globe + click(160, save_row) + click(160, 163), {}, release)
@@ -83,10 +124,11 @@ def check_release(engine, data, out, release):
               + click(158, 75) + 'checkpoint palace\n' + click(158, 75) + 'checkpoint closed\n'
               # The palace's panel, then SEE SPICE DENSITY, which closes it.
               + click(158, 75) + click(160, 179) + 'checkpoint density\n' + click(160, 179)
-              + click(236, 76) + click(160, 163),
+              # The flight to the sietch, and the map from there.
+              + click(236, 76) + click(160, 163) + 'wait 3000\n' + click(160, 163) + 'checkpoint arrived\n',
               {prefix + '1.SAV': seed}, release)
     frames = {}
-    for name in ('sietch', 'cancelled', 'palace', 'closed', 'density'):
+    for name in ('sietch', 'cancelled', 'palace', 'closed', 'density', 'arrived'):
         path = shown / 'frames' / (name + '.png')
         if not path.is_file():
             return ['the map was not clicked through (see %s)' % shown]
@@ -99,6 +141,43 @@ def check_release(engine, data, out, release):
         seen = {tuple(c >> 2 for c in im.getpixel(p)) for p in ((k, 100), (319 - k, 100), (10, k), (10, 151 - k))}
         if seen != {colour}:
             failures.append('outline %d of the map frame is %s, not %s (see %s)' % (k, sorted(seen), colour, shown))
+
+    # "You are here": Paul in the middle, so the sign at (160 - 13, 76 - 10).
+    for name, place in (('cancelled', 'the palace'), ('arrived', 'the sietch')):
+        if sign_at(frames[name], sign, 147, 66) != 144:
+            failures.append('no sign of Paul at (147,66) in %s (see %s)' % (place, shown))
+
+    # Paul alone in the desert, 66 rows south: the map opens round him; three
+    # steps of an arrow take him to the right and the left edge, one step down
+    # takes the sign near the top, a second one takes Paul out of the window.
+    desert = bytearray(body)
+    struct.pack_into('<HH', desert, base + 4, 6422, 66)
+    struct.pack_into('<H', desert, base + 8, 0xffff)
+    struct.pack_into('<H', desert, base + 0x114e, 0)
+    desert[base + 0x0b] = 6422 & 0xff
+    away = out / 'desert'
+    away_log = run(engine, data, away,
+              to_globe + click(160, load_row) + click(160, 163) + click(160, 163) + 'checkpoint open\n'
+              + LEFT * 3 + 'checkpoint right\n' + CENTRE + 'checkpoint back\n' + RIGHT * 3 + 'checkpoint left\n'
+              + CENTRE + DOWN + 'checkpoint top\n' + DOWN + 'checkpoint off\n',
+              {prefix + '1.SAV': bytes(dune_save_patch.pack(desert, packed))}, release)
+    if 'Desert: the save stands at 6422/66' not in away_log:
+        return failures + ['the desert log did not load (see %s)' % away]
+    for name, x, y, count in (('open', 147, 66, 144), ('right', 297, 66, 136), ('back', 147, 66, 144),
+                              ('left', -4, 66, 98), ('top', 147, 18, 144)):
+        path = away / 'frames' / (name + '.png')
+        if not path.is_file():
+            return failures + ['the desert map was not clicked through (see %s)' % away]
+        im = Image.open(path).convert('RGB')
+        if sign_at(im, sign, x, y) != count:
+            failures.append('the sign is not at (%d,%d) on the desert map "%s" (see %s)' % (x, y, name, away))
+        # The window cuts it off: the frame beside it stays.
+        if any(tuple(c >> 2 for c in im.getpixel((edge, y + 4))) != colour
+               for k, colour in enumerate(FRAME) for edge in (k, 319 - k)):
+            failures.append('the frame beside the sign is painted over on "%s" (see %s)' % (name, away))
+    off = away / 'frames' / 'off.png'
+    if not off.is_file() or signs(Image.open(off).convert('RGB'), sign):
+        failures.append('a sign shows although Paul is above the window (see %s)' % away)
 
     def panel(name, x, y, height):
         # One colour round the box and its black fill just inside.
@@ -159,10 +238,11 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     releases = [('floppy', args.game_data)] + ([('cd', args.cd_data)] if args.cd_data else [])
+    sign = paul_sign(args.game_data.resolve(strict=True))
     failures = []
     for release, data in releases:
         failures += ['%s: %s' % (release, f)
-                     for f in check_release(engine, data.resolve(strict=True), out / release, release)]
+                     for f in check_release(engine, data.resolve(strict=True), out / release, release, sign)]
     for failure in failures:
         print('FAIL place panel:', failure)
     if failures:
