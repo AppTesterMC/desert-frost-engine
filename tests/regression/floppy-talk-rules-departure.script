@@ -1,0 +1,29 @@
+# Jessica follows with flags 0x40 and 0x02: as Paul sets out from the palace
+# she says she stays and leaves him (floppy CS:4f5b -> 432f, CD 474b ->
+# 40d5). The state: the COMM room after the gathering (chapter 3's save).
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # row 4: LOAD GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the save)
+wait 150
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 300                # the room draws
+checkpoint tr-00-room
+click left 275 189      # compass, down arrow: the hidden room (12)
+wait 300
+click left 291 176      # compass, right arrow: the equipment room (2)
+wait 300
+click left 275 189      # compass, down arrow: the palace front
+wait 300
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 300
+click left 236 72       # the cockpit map: a point in the desert, the flight starts
+wait 3000
+checkpoint tr-01-flown
+quit

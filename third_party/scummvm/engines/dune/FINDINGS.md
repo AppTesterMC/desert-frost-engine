@@ -4721,3 +4721,23 @@ view draws the room, which builds its people (`9efb -> 3065`), and then
 counts. This rests on the code; that the portrait's area is still hit there is
 inferred: of the routines that switch areas off (`a346`, `a389`, `9875`), the
 close in a battle runs only the balloon's.
+
+### Companions who stay behind
+
+Two bits of a character's record byte `0x0f` matter as Paul sets out from a
+place by ornithopter or worm (`CS:4f5b -> 432f`, CD `474b -> 40d5`; not when he
+is already travelling, `4f47` tests `ds:11d6`): `0x40` follows him, `0x02` does
+not travel. With `ds:23` set to 7 the people here are asked for a line
+(condition 85, "I'm staying here"), and every character with both bits then
+leaves him (`4340-4352`, CD `40e6-40f8`). Leto, Jessica, Thufir and Duncan
+hold bit `0x02` from the start, Harah from chapter 0x40; Chani loses it at
+chapter 0x48, and Jessica and Thufir when the final attack begins (`8206`,
+CD `74a2`). Duncan has no such line.
+
+The line waits for no click: it is up while the talk's rows fold in (`cce4`,
+about 0.6 s on the floppy) and the flight then takes the view. The engine
+shows it for 650 ms. The original also runs the routine when a worm is called
+from the open desert, which would leave the companion at a point of the desert
+for good. There the engine keeps him with Paul; this is a departure from the
+original, made so that nobody is lost. On foot they follow him, as in the
+original. The engine flew them all away with Paul.

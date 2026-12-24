@@ -971,6 +971,8 @@ void GameScreen::rideWormTo(int destination) {
 	wormRideSetup();
 	if (destination != (int)_world.currentLocation() || _desert) {
 		headForDeparture();
+		if (!_desert)
+			leaveCompanionsBehind();
 		wormDeparture();
 	}
 	if (destination == -2)
@@ -1057,6 +1059,7 @@ void GameScreen::travelToward(uint16 longitude, int16 latitude) {
 	headForDeparture();
 	_headTravel = true;
 	if (!fromDesert && !_riding) {
+		leaveCompanionsBehind();
 		if (_world.room() != 1 && parkedOrnis())
 			_world.setPosition(from, 1);
 		_room = _world.room();
@@ -1110,6 +1113,7 @@ void GameScreen::travelTo(uint locationIndex) {
 		headForDeparture();
 	_headTravel = true;
 	if (from != locationIndex && !fromDesert && !_riding) {
+		leaveCompanionsBehind();
 		// play_travel_departure_transition: Paul's orni takes off from the pad
 		// (seen from the place's first room), then leaves it (map_confirm_travel).
 		if (_world.room() != 1 && parkedOrnis())
@@ -1166,6 +1170,66 @@ void GameScreen::travelTo(uint locationIndex) {
 	// A travel arrival reaches the room-entry scan too (seg000:35b4).
 	if (_mode == kRoom)
 		roomEntryScan();
+}
+
+void GameScreen::leaveCompanionsBehind() {
+	// Floppy CS:4f5b -> 432f, CD 474b -> 40d5: as Paul sets out from a place
+	// (not while already travelling: 4f47 tests ds:11d6), by ornithopter or
+	// worm, ds:23 = 7 and the people here are asked for a line (condition 85,
+	// "I'm staying here"); then every follower (record byte 0x0f bit 6) who
+	// does not travel (bit 1) leaves him (4340-4352, CD 40e6-40f8). The
+	// original also does it for a worm called from the open desert, which
+	// would leave him there for good: there the engine keeps him with Paul.
+	if (!_world.dos())
+		return;
+	Common::Array<uint> leaving;
+	for (uint c = 0; c < World::kCharacters; ++c)
+		if ((_state.b(World::kCharacterTable + c * World::kCharacterSize + 15) & 0x42) == 0x42)
+			leaving.push_back(c);
+	if (leaving.empty())
+		return;
+	_state.setB(0x23, 7);
+	Common::Array<byte> people;
+	_world.peopleInRoom(people);
+	for (uint i = 0; i < people.size() && loadDialogue(); ++i) {
+		const uint who = people[i];
+		bool leaves = false;
+		for (uint k = 0; k < leaving.size(); ++k)
+			leaves |= leaving[k] == who;
+		if (!leaves || !_conversation->hasLine(who, 4, 0x20))
+			continue;
+		// The cockpit or the map gives the view back to the room, the line
+		// comes up and the flight takes it away again: nothing waits for a
+		// click. It stays up about as long as the floppy takes to fold the
+		// talk's rows in (cce4, 19 steps).
+		_mode = kRoom;
+		_menu = kMenuNone;
+		_panel.setLeftPanel(Panel::kLeftBook);
+		drawRoom();
+		presentLine(who, who, 4, 0x20, kTalkNormal);
+		dumpScreen(_system, "departure-stays");
+		if (_mode == kTalk) {
+			if (!isRecording() && !isDumpRun() && !isDuneFastHarness())
+				waitPumping(kDepartureLineMillis, true);
+			_world.talkEnded(who);
+			_conversation->stop();
+			delete _talkSheet;
+			_talkSheet = nullptr;
+			_talkLines.clear();
+			_talkAnimating = false;
+			_state.setW(GameState::kPersonsTalkingTo, 0);
+			_mode = kRoom;
+		}
+		break;
+	}
+	_state.setB(0x23, 0);
+	for (uint k = 0; k < leaving.size(); ++k) {
+		_world.setTravelling(leaving[k], false);
+		_world.settleCharacter(leaving[k]);
+		_world.removeCompanion(leaving[k]);
+		_log.line(Common::String::format("Travel: character %u stays behind", leaving[k]));
+	}
+	_panel.setCompanions(_world.companion(0), _world.companion(1));
 }
 
 void GameScreen::setRows(const RowAction *actions, const int *arguments, const uint16 *commands, uint count) {

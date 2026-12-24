@@ -333,6 +333,8 @@ private:
 	void talkMore();
 	/** DOS: start the scene the line now up has brought, over that line. */
 	void startSceneOverTalk();
+	/** DOS: the companions who stay behind leave Paul as he sets out (floppy CS:432f, CD 40d5). */
+	void leaveCompanionsBehind();
 	/** Whether a scan or script stages @p character's troop (seg000:96f1). */
 	bool stagesScannedFigures(uint character) const;
 	/** Present @p character's list @p list, one line, with @p speaker's portrait. */
@@ -768,7 +770,8 @@ private:
 		kCdFlightStepMillis = 3834, ///< 0x300 ticks: the CD's travel step (travel_pump 4f2e)
 		kSkyStepMillis = 80,   ///< 0x10 ticks of the 200.3 Hz timer (CD 3901, floppy 3b9e)
 		kFloppyWaitPrepareMillis = 54, ///< ceil of the original 53.320 ms WAIT preparation at 12 MIPS
-		kSpiralStepMillis = 11 ///< transition 0x2a's step (segvga 2572: 3 counts after the previous stamp, 2-3 ticks; fitted to captures/evening)
+		kSpiralStepMillis = 11, ///< transition 0x2a's step (segvga 2572: 3 counts after the previous stamp, 2-3 ticks; fitted to captures/evening)
+		kDepartureLineMillis = 650 ///< a companion's "I'm staying here" before the flight takes the view
 	};
 	void passTime(uint slots);
 	bool ensureSaves();

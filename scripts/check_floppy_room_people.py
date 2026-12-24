@@ -683,7 +683,7 @@ CASES = {
             'Travel: to place 11',
             'Travel: to place 3',
             'Arrival: place 3 is in battle, Paul joins it',
-            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [4th Fremen Chief] [  Others...]',
+            'Room rows: [JESSICA] [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [  Others...]',
             'command Fremen Chief',
             'Troops: orders for troop 1\n',
         ),

@@ -23,6 +23,7 @@ import dune_save_patch
 from check_floppy_room_people import FORT, cd_save
 
 CHAPTER_2 = '287b3fd5cf8cb3a3abb5a67c963a15addeb684835a7c1ab041e697ddd4672add'
+CHAPTER_3 = 'c48e0da37b65384098dcaf679459f31d062c01a1e754ee331b6a4719e393a78a'
 CHAPTER_5 = 'c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266'
 # Chapter 2's save with Paul (ds:4, ds:0b) and Jessica (record ds:0fe8, its
 # flags ds:0ff7: following; ds:1152 and ds:10) in the COMM room at phase 8.
@@ -37,6 +38,14 @@ CASES = {
                      'command SEE DUNE MAP'),
         'count': {'Conversation: character 0, list 0': 1},
         'summary': 'the talk closes when TALK TO ME finds no line any more',
+    },
+    'departure': {
+        'script': 'floppy-talk-rules-departure.script',
+        'sha256': CHAPTER_3,
+        'expected': ('Cockpit: destination the desert', 'condition 85,', 'Travel: character 1 stays behind',
+                     'checkpoint tr-01-flown'),
+        'count': {'stays behind': 1},
+        'summary': 'as Paul flies off, Jessica says she stays, and leaves him',
     },
     'scene': {
         'script': 'floppy-talk-rules-scene.script',

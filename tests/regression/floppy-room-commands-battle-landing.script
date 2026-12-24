@@ -4,7 +4,9 @@
 # are built with ds:2b set and the chiefs are listed in room 1. The checker
 # runs dune_story_setup=endless-play first, whose only use here is that
 # arrivals then follow the game's rules in a fast capture; the loaded save
-# replaces its state. The game itself was not run.
+# replaces its state. Jessica cannot travel (record byte 0x0f bit 1), so
+# she stays at the fort as Paul takes off (floppy CS:4f5b -> 432f) and is
+# listed first when he lands again. The game itself was not run.
 wait 150                # the new game's throne room settles
 click left 160 163      # row 1: SEE DUNE MAP: the flat map
 wait 150               # the map draws
@@ -34,7 +36,7 @@ checkpoint bl-02-landed
 click left 160 195      # row 5: Others...: the people, under the battle's rows
 wait 150
 checkpoint bl-03-people
-click left 160 163      # row 1: Fremen Chief: talk
+click left 160 171      # row 2: Fremen Chief: talk
 wait 300               # his line shows
 click left 160 171      # row 2: GIVE ORDERS TO TROOP
 wait 400
