@@ -364,6 +364,11 @@ private:
 	void drawCommFace(uint sender);
 	void revealCommSender(uint sender);
 	void closeCommSender(uint sender, bool animate);
+	/**
+	 * One step of an effect that goes by the clock: @view is shown until
+	 * @millis after @due; a slow host drops pictures, not time.
+	 */
+	bool presentByClock(const Graphics::Surface &view, uint millis, uint32 &due, bool interruptible = false);
 	void rollCommSignalRows();
 	void playShipmentJourney();
 	void drawCommReceiver(Sprite &console, uint glow, uint panelFrame);

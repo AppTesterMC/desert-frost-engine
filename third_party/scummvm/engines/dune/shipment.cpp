@@ -112,6 +112,24 @@ const char *commSound(bool cd, uint id) {
 
 } // namespace
 
+bool GameScreen::presentByClock(const Graphics::Surface &view, uint millis, uint32 &due, bool interruptible) {
+	if (_quitRequested)
+		return false;
+	const uint32 start = due;
+	due += millis;
+	// A step already over is not shown: showing every one of the dots'
+	// 162 ticks made the sender's appearance twice as long on a slow host.
+	if ((int32)(due - _system->getMillis()) > 0 || isRecording()) {
+		_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+	}
+	const int32 rest = due - _system->getMillis();
+	if (waitPumping(rest > 0 ? (uint32)rest : 0, interruptible))
+		due = _system->getMillis();
+	recordFrame(_system, due - start);
+	return !_quitRequested;
+}
+
 void GameScreen::revealCommSender(uint sender) {
 	// CD 28a1-28de (floppy 2bad-2be7): after the connection, transition 8
 	// shows the sender's face in the console, with sound 0x0a.
@@ -130,13 +148,8 @@ void GameScreen::revealCommSender(uint sender) {
 	}
 	const Common::Point at = commFacePosition(sender);
 	_log.line(Common::String::format("COMM: sender %u appears at (%d, %d)", sender, at.x, at.y));
-	scatterTo(view, *face.surfacePtr(), [&](uint millis) {
-		_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
-		_system->updateScreen();
-		waitPumping(millis);
-		recordFrame(_system, millis);
-		return !_quitRequested;
-	});
+	uint32 due = _system->getMillis();
+	scatterTo(view, *face.surfacePtr(), [&](uint millis) { return presentByClock(view, millis, due); });
 	_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
 	_system->updateScreen();
 	dumpScreen(_system, "comm-sender");
@@ -165,13 +178,8 @@ void GameScreen::closeCommSender(uint sender, bool animate) {
 		}
 	};
 	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
-	auto present = [&](uint millis) {
-		_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
-		_system->updateScreen();
-		waitPumping(millis);
-		recordFrame(_system, millis);
-		return !_quitRequested;
-	};
+	uint32 due = _system->getMillis();
+	auto present = [&](uint millis) { return presentByClock(view, millis, due); };
 	Graphics::ManagedSurface room(320, 152, Graphics::PixelFormat::createFormatCLUT8());
 	composeView(true);
 	copyView(view, *room.surfacePtr());
@@ -231,17 +239,11 @@ void GameScreen::playShipmentJourney() {
 	};
 	uint32 deadline = _system->getMillis();
 	auto present = [&](uint millis, bool interruptible = false) {
-		if (_quitRequested)
-			return false;
+		return presentByClock(view, millis, deadline, interruptible);
+	};
+	auto showView = [&]() {
 		_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
 		_system->updateScreen();
-		const uint32 start = deadline;
-		deadline += millis;
-		const int32 remaining = deadline - _system->getMillis();
-		if (waitPumping(remaining > 0 ? (uint32)remaining : 0, interruptible))
-			deadline = _system->getMillis();
-		recordFrame(_system, deadline - start);
-		return !_quitRequested;
 	};
 	auto signal = [&](uint glow, uint frame) {
 		rollCommSignalRows();
@@ -278,6 +280,7 @@ void GameScreen::playShipmentJourney() {
 	_log.line("Shipment: the projection");
 	sound(projectionSound, 6000);
 	scatterTo(view, *projection.surfacePtr(), present);
+	showView();
 	dumpScreen(_system, "shipment-projection");
 	if (!present(505, true))
 		return;

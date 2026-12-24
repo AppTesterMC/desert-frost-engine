@@ -2082,6 +2082,7 @@ void GameScreen::animateCommReceiver(bool incoming) {
 	Sprite console(_system, bytes);
 	const uint frames = incoming ? 20 : 13;
 	_log.line(Common::String::format("COMM: %s, %u frames", incoming ? "incoming signal" : "connecting", frames));
+	uint32 due = _system->getMillis();
 	// The floppy sounds the console as each begins (2b30, 2aa9); the CD's
 	// two loops are silent (281c, 2795).
 	Common::Array<byte> voc;
@@ -2096,13 +2097,17 @@ void GameScreen::animateCommReceiver(bool incoming) {
 		const uint step = frame & 7;
 		const uint glow = incoming ? 2 : 2 + MIN<uint>(step, 8 - step);
 		drawCommReceiver(console, glow, frame & 3);
-		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
-		_system->updateScreen();
-		recordFrame(_system, 45);
+		// Nine 200 Hz DOS timer ticks a frame.
+		if (!isFastCapture()) {
+			const Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+			presentByClock(view, 45, due);
+		} else {
+			_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+			_system->updateScreen();
+			recordFrame(_system, 45);
+		}
 		if (frame == 4)
 			dumpScreen(_system, incoming ? "comm-incoming-signal" : "comm-connecting");
-		if (!isFastCapture())
-			_system->delayMillis(45); // nine 200 Hz DOS timer ticks
 	}
 }
 
