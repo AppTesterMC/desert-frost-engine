@@ -318,6 +318,41 @@ void GameScreen::startPreparedVoice() {
 	}
 }
 
+/** The portrait that says each game-over request 0-7 (CD ds:225d), -1 for none. */
+static int endingPortrait(byte request) {
+	static const int kPortraits[8] = { -1, -1, 12, 5, 10, -1, 9, 11 };
+	return request < 8 ? kPortraits[request] : -1;
+}
+
+void GameScreen::startEndingVoice() {
+	// 0e1f (9efd with bx = -1): the file is P<portrait>FFF<I or O><take>, its
+	// number 0xfff is not a sentence. Each call takes the other take: none,
+	// then B, for the whole run (a6d1 changes itself).
+	const int portrait = endingPortrait(_endingCode);
+	if (portrait < 0 || !voicesOn() || _world.floppy())
+		return;
+	stopVoice("WHAT ?");
+	VoiceLine line;
+	line.speaker = (byte)portrait;
+	line.number = 0xfff;
+	line.intro = true;
+	line.take = _endingVoiceTake ? 1 : 0;
+	_endingVoiceTake = !_endingVoiceTake;
+	line.outside = voiceOutsideNow();
+	VoiceClip clip;
+	Common::String name;
+	if (loadVoice(line, clip, name))
+		speak(clip, name);
+}
+
+void GameScreen::speakEndingCaption() {
+	// 9ed5: " WHAT ? " says the caption again, with the other take (ds:47c4 is
+	// still -1, so the same routine runs as at the first showing).
+	if (!_ending)
+		return;
+	startEndingVoice();
+}
+
 void GameScreen::applySpeechRow() {
 	// d617: the talk menu's first row (ds:1f7e) has command 0x90 while a
 	// voice runs. The row does the same, and the menu does not fold for it:

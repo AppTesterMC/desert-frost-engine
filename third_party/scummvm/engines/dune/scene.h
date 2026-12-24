@@ -484,8 +484,10 @@ private:
 	 * The last picture stays behind the game-over window.
 	 */
 	void playEndingVideo(const char *name);
-	/** The CD speaks the game-over caption (9efd); for the voices to fill. */
-	void speakEndingCaption() {}
+	/** " WHAT ? " on the game over (9ed5): the caption's voice again, with the other take. */
+	void speakEndingCaption();
+	/** The caption's voice when the game-over plate is up (0e1f, 9efd with bx = -1). */
+	void startEndingVoice();
 	int endingRowAt(int x, int y) const;
 	void endingCreditsSlideshow();
 	void floppyEndingCreditsSlideshow();
@@ -781,6 +783,7 @@ private:
 	int _voiceBaseState = 0;    ///< 0 not built yet, 1 built, -1 no data
 	VoiceLine _lastVoice;       ///< the line " WHAT ? " says again
 	bool _lastVoiceValid = false;
+	bool _endingVoiceTake = false; ///< the game-over caption's take (a6d1): none, then B, alternately
 	VoiceClip _nextClip, _nextPlaceClip; ///< prepared, not yet started
 	Common::String _nextName, _nextPlaceName;
 	uint _placeNumber = 0;      ///< ds:dc30: the place name after the line (a28e)

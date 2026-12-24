@@ -14,6 +14,8 @@ Cases:
                with the generic numbers, a click ends the dream and the voice
   dream-text   the same dream in the three text modes: the strip at the foot in
                mode 0, the balloon in mode 1, no text in mode 2
+  game-over    the Water of Life's ending (CD): the caption's voice with the
+               take none, WHAT ? says it again with B and stops the first
 
 The game files are the user's own; nothing of them is stored.
 """
@@ -123,7 +125,24 @@ def dream_config(mode):
             'dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1']
 
 
-CASES = {'dream': case_dream, 'dream-text': case_dream_text}
+def case_game_over(engine, out, data):
+    # Water of Life (ending 3): Stilgar says the caption (PF, folder F). WHAT ? says it
+    # again with the other take; the first call has none, the second B.
+    script = ['wait 15000', 'checkpoint plate', 'click left 160 187', 'wait 1500', 'checkpoint what', 'quit']
+    config = ['dune_cd_voice_mode=2', 'dune_story_setup=water-of-life', 'dune_real_time=true',
+              'dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1']
+    log, _ = harness.run(engine, out, 'cd', script, config, seconds=200)
+    shown = index_of(log, 'Ending: DEAD.HNM shown')
+    voices = [l for l in log.splitlines()[shown:] if l.startswith(('Voice', 'Ending: WHAT'))] if shown >= 0 else []
+    names = [l for l in voices if l.startswith('Voice: PF\\PF')]
+    check(len(names) >= 2 and names[0].startswith('Voice: PF\\PFFFFI.VOC,') and names[1].startswith('Voice: PF\\PFFFFIB.VOC,'),
+          'the caption is said as PFFFF and then, by WHAT ?, PFFFFIB', ' | '.join(names[:3]) or 'no voice')
+    what = index_of('\n'.join(voices), 'Ending: WHAT ?')
+    stopped = index_of('\n'.join(voices), 'Voice: stopped (WHAT ?)')
+    check(what >= 0 and stopped > what and names[:2] and not any(l.startswith('Voice: over') for l in voices[:what]),
+          'WHAT ? stops the caption in the middle', 'WHAT ? line %d, stop line %d' % (what, stopped))
+
+CASES = {'dream': case_dream, 'dream-text': case_dream_text, 'game-over': case_game_over}
 
 
 def main():

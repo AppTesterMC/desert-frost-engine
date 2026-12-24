@@ -1096,6 +1096,8 @@ void GameScreen::emperorEnding() {
 		headDown("game over");
 	}
 	drawEnding();
+	if (endingMenu())
+		startEndingVoice(); // 0e1f: the caption is said once the plate is drawn
 	dumpScreen(_system, "emperor-ending");
 	if (_endingText.empty() && !endingMenu() && ConfMan.hasKey("dune_exit_after_ending")) {
 		const uint seconds = (uint)MAX(0, ConfMan.getInt("dune_exit_after_ending"));

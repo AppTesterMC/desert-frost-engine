@@ -5516,6 +5516,24 @@ the Sega CD have no voices and were not changed.
   strip for dreams in mode 1 (no balloon); that was not what `8d62` does.
 - Check: `scripts/check_dos_narrator_voices.py`, cases `dream` and `dream-text`.
 
+### The game over (`0d8e-0e74`)
+
+- The request is the old ds:46D9 (2, 3, 4, 6 or 7); the caption is COMMAND
+  0xBA + request (`0ddc`), the speaker's portrait is `xlatb` of ds:225D = F2 FF
+  0C 05 0A FF 09 0B (captain 12, Stilgar 5, Feyd 10, Baron 9, Emperor 11; the
+  requests 0, 1 and 5 have none, `0df8` jumps past the voice).
+- `0ddc-0e1f`: ds:47C4 = 0xFFFF, the caption, the head, then `9efd` at `0e1f`
+  after the DEAD.HNM plate (`0e6c`). With bx = -1 the file is
+  P<portrait letter>FFF<I or O><take>: the number 0xFFF is not a sentence, and
+  each call (the first one, and " WHAT ? " at `9ed5`, which runs `9efd` again)
+  takes the other take, none then B, for the whole run (`a6d1` changes
+  itself). In the engine the take is `_endingVoiceTake`.
+- The engine says the caption's voice in `startEndingVoice` (after
+  `drawEnding`) and `speakEndingCaption` (" WHAT ? "); the voice files are PF,
+  PJ, PK, PL, PM, and the outside letter follows `voiceOutsideNow`.
+- Check: `scripts/check_dos_narrator_voices.py`, case `game-over` (the Water of
+  Life, ending 3: PFFFFI, then PFFFFIB after " WHAT ? ").
+
 ### The three ways to show the words
 
 - ds:28E7 is the mode of the screen, ds:28E8 the player's: 0 subtitles in the
