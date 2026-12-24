@@ -311,7 +311,8 @@ are documented in `engines/dune/debug.h`:
 | `dune_test_cockpit=<n>` | open the ornithopter cockpit for a scripted real-time test |
 | `dune_no_raids=1` | suppress Harkonnen raids in deterministic test setups |
 | `dune_room_scans=1` | keep room-entry and room-leave dialogue scans enabled during scripted runs |
-| `dune_cd_voice_mode=<0\|1\|2>` | CD: the voice mode the original keeps in ds:28E8 (0 text, 2 digital voices); in text mode Paul's head turns away during a character's line |
+| `dune_cd_voice_mode=<0\|1\|2>` | CD: how a line's words are shown, as the original keeps it in ds:28E8: 0 subtitles at the foot, 1 balloons, 2 no text. The voices sound in all three. A run with `dune_input`, `dune_speedrun` or a `dune_test_` key has no voices unless this is set |
+| `dune_test_voices=1` | CD: load every recording DIALOGUE can ask for, write to the log how many pages have one, and quit |
 | `dune_room_rotations=<n,n,...>` | replay given room-rotation bytes, one per landing, instead of random ones (for comparing with a run of the original) |
 | `dune_setup_save=1` | with a story setup, save that state as Log 1 (DOS files can be loaded in the matching original; engine Amiga files cannot) |
 | `dune_globe_dump=<dir>` | write every globe frame's palette indices, live map and tilt to `<dir>` (read by `scripts/globe_ref.py`) |
