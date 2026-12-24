@@ -115,7 +115,9 @@ bool GameScreen::voiceBase() {
 
 bool GameScreen::voiceOutsideNow() const {
 	// The desert has no place byte of its own here (ds:6 stays 0x80 on the walk).
-	return _desert || voiceOutside(_state.b(0xea), _state.b(6), _state.b(4));
+	// A vision's line is spoken once ds:EA is 0xff again (2b1a).
+	const byte vision = _talkKind == kTalkVision ? 0xff : _state.b(0xea);
+	return _desert || voiceOutside(vision, _state.b(6), _state.b(4));
 }
 
 VoiceLine GameScreen::conversationVoice(byte speaker) const {
@@ -208,10 +210,11 @@ void GameScreen::waitForVoice(uint32 minimum, bool interruptible) {
 
 bool GameScreen::talkLineVoiced() const {
 	// a0aa-a0d3: not on the map or globe, a speaker below 16, ds:EA not
-	// positive. The dream, the flight and the receiver have voices of their
-	// own to come.
+	// positive; a message delivered in person is spoken by its own routine
+	// once ds:EA is 0xff (2b1a, 9ef1). The dream, the flight and the receiver
+	// have voices of their own to come.
 	return voicesOn() && _mode == kTalk && !_visionDream && !_cabinView && _talkKind != kTalkComm &&
-			(int8)_state.b(0xea) <= 0 && _conversation;
+			(_talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
 }
 
 void GameScreen::prepareLineVoice() {

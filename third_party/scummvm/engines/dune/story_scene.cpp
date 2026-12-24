@@ -1965,6 +1965,17 @@ void GameScreen::storySetup(const Common::String &what) {
 		presentVision(true);
 		return;
 	}
+	if (what == "voice-message") {
+		// scripts/check_cd_voices.py: a Fremen's report about Carthag-Tuek
+		// (place 12) delivered in person, whose place name is said after it.
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_world.queueVision(0x0f06, World::placeOffset(12));
+		presentVision(false);
+		return;
+	}
 	if (what == "harvester-vision-rng" || what == "arrival-vision-rng" || what == "reminder-vision-rng") {
 		// Regression fixtures: reproduce captured floppy vision messages and
 		// their original masked RNG words, supplied by the test config.
