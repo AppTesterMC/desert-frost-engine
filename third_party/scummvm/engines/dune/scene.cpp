@@ -4473,16 +4473,25 @@ void GameScreen::searchForEquipment() {
 	}
 	drawTroop();
 	dumpScreen(_system, "troop-search");
-	if (_troopFromMap) {
-		if (_map) _map->setFocusedTroop(0);
-		_mode = kMap;
-		drawMapScreen();
-	}
+	closeTroopForMarch();
+}
+
+void GameScreen::closeTroopForMarch() {
+	// A troop sent off leaves the popup for the map's own menu (floppy
+	// CS:946a, CD 8770).
+	if (!_troopFromMap)
+		return;
+	if (_map)
+		_map->setFocusedTroop(0);
+	_mode = kMap;
+	drawMapScreen();
 }
 
 bool GameScreen::nextTroopLine() {
 	Common::String page;
 	bool newSentence;
+	if (_world.dos())
+		_conversation->armGate(); // to see the line's event 7
 	if (!_conversation->next(page, newSentence)) {
 		// ASK FOR MORE INFORMATION starts the list over.
 		stageTroopForConditions(_troopId);
@@ -4491,6 +4500,8 @@ bool GameScreen::nextTroopLine() {
 			return false;
 	}
 	_troopLine = page;
+	if (_world.dos() && _conversation->gateShowsKit())
+		_troopKitLine = page;
 	// A contact line's action 12 moves the story at once (the floppy's
 	// "Oh! Chani isn't with you..." brings phase 0x64 while it shows).
 	if (_pendingPhase) {
@@ -4615,7 +4626,12 @@ void GameScreen::drawTroop() {
 			_system->getPaletteManager()->setPalette(black, 0, 1);
 		}
 		if (_troopEquipment) {
-			drawEquipmentPanel(Common::Rect(panel.left + 0x49, panel.top + 3, panel.left + 0x49 + 153, panel.top + 3 + 63));
+			if (dos) {
+				drawContactLine(panel.left + 0x49, panel.top + 3, 63);
+				drawEquipmentBoxes(panel);
+			} else {
+				drawEquipmentPanel(Common::Rect(panel.left + 0x49, panel.top + 3, panel.left + 0x49 + 153, panel.top + 3 + 63));
+			}
 			RowAction a[1] = { kRowEquipDone };
 			int g[1] = { 0 };
 			uint16 c[1] = { _panel.findCommand("Done", true) }; // "  Done" on the CD, "Done" on the floppy
@@ -4631,6 +4647,9 @@ void GameScreen::drawTroop() {
 		}
 		if (dos) {
 			drawContactLine(panel.left + 0x49, panel.top + 3, overlay ? 0x19 : 63);
+			// Floppy 8951: every popup line with that event draws the kit.
+			if (!overlay && !_troopLine.empty() && _troopLine == _troopKitLine)
+				drawTroopKit(panel);
 		} else {
 			Common::Array<Common::String> lines;
 			_panel.wrapText(_troopLine, 153 - 8, false, lines);
@@ -7292,6 +7311,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				return false;
 			case kRowEquipment:
 				_troopEquipment = true; // seg000:7cbb
+				_equipBefore = _world.troop(_troopId).equipment;
+				// DOS: up to three contact lines on to the report with
+				// "Equipment:" (floppy 89dd-89ff).
+				if (_world.dos()) {
+					for (uint i = 0; i < 3 && _troopLine != _troopKitLine; ++i)
+						nextTroopLine();
+				}
 				drawTroop();
 				dumpScreen(_system, "troop-equipment");
 				return false;
@@ -7301,6 +7327,17 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				if ((_world.troop(_troopId).occupation & 0x0f) == Troop::kIrrigation)
 					_state.vars[World::kTroopTable + (_troopId - 1) * World::kTroopSize + 3] &= (byte)~Troop::kStopped;
 				stageTroopForConditions(_troopId);
+				if (_world.dos()) {
+					// Floppy 8a92-8ad0: what was added and removed, then the
+					// chief's answer (ds:23 = 0x0c).
+					const byte after = _world.troop(_troopId).equipment;
+					const byte changed = _equipBefore ^ after;
+					const bool orni = (after & changed & 0x40) && _world.troopPlace(_troopId) == (int)_world.currentLocation();
+					_state.setB(0x3d, after & changed);
+					_state.setB(0x3e, _equipBefore & changed);
+					_state.setB(0x3f, orni ? 0x40 : 0);
+					troopReaction(0x0c);
+				}
 				drawTroop();
 				return false;
 			case kRowComeWithMe:
@@ -7340,7 +7377,24 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				return false;
 			case kRowEspionage:
 				_troopChoosing = false;
-				if (_world.startEspionage(_troopId))
+				if (_world.dos()) {
+					// Floppy CS:77df-7802, CD 6a45: the job, the chief's answer
+					// (ds:23 = 0x0a; an event there refuses), then the march with
+					// the popup shut.
+					byte record[World::kTroopSize];
+					_world.saveTroopRecord(_troopId, record);
+					const int target = _world.prepareEspionage(_troopId);
+					if (target >= 0 && !troopReaction(0x0a)) {
+						_world.restoreTroopRecord(_troopId, record);
+						_log.line(Common::String::format("Troops: troop %u refuses to spy", _troopId));
+					} else if (target >= 0 && _world.issueMoveOrder(_troopId, (uint)target)) {
+						_log.line(Common::String::format("Troops: troop %u goes spying", _troopId));
+						drawTroop();
+						dumpScreen(_system, "troop-espionage");
+						closeTroopForMarch();
+						return false;
+					}
+				} else if (_world.startEspionage(_troopId))
 					_log.line(Common::String::format("Troops: troop %u goes spying", _troopId));
 				drawTroop();
 				dumpScreen(_system, "troop-espionage");
@@ -7352,6 +7406,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					_world.startAttack((uint)here);
 				drawTroop();
 				dumpScreen(_system, "troop-attack");
+				if (_world.dos())
+					closeTroopForMarch(); // floppy CS:7805, CD 6a6b
 				return false;
 			}
 			case kRowSearchEquipment:

@@ -3458,6 +3458,83 @@ void GameScreen::drawEquipmentPanel(const Common::Rect &area) {
 	}
 }
 
+void GameScreen::drawTroopKit(const Common::Rect &popup) {
+	// Floppy 8b2f / CD 7e1e: the columns from (popup + 0x80, + 0x2d) down to
+	// the popup's bottom, or "none".
+	const byte kit = _world.troop(_troopId).equipment;
+	const int top = popup.top + 0x2d;
+	int x = popup.left + 0x80;
+	if (!_map)
+		return;
+	if (!(kit & 0xfe)) {
+		const uint16 none = _panel.findCommand("none");
+		if (none != 0xffff)
+			_panel.drawText(_surface, _panel.commandString(none).c_str(), x + 0xc, top + 5, 0xf0, false);
+		return;
+	}
+	for (uint k = 0; k < 7; ++k) {
+		if (!(kit & (0x80 >> k)))
+			continue;
+		const int step = _map->drawEquipmentColumn(_surface, k, 1, x, top, popup.bottom);
+		_equipRects[0][k] = Common::Rect(x, top, x + step, popup.bottom);
+		x += step;
+	}
+}
+
+void GameScreen::drawEquipmentBoxes(const Common::Rect &popup) {
+	// Floppy 8aea (the boxes from the popup's record), 8a1d (their contents);
+	// CD 7dd9, 7d0c. A click in the troop's box leaves a thing, one in the
+	// place's box takes it (8ba8-8bef).
+	for (uint r = 0; r < 2; ++r)
+		for (uint k = 0; k < 7; ++k)
+			_equipRects[r][k] = Common::Rect();
+	const Troop t = _world.troop(_troopId);
+	if (!t.id || !_map || t.location < Location::kTableOffset)
+		return;
+	const Common::Rect own(popup.left + 0x7d, popup.top + 0x2b, popup.right, popup.bottom);
+	_surface.fillRect(own, 0xfb);
+	_surface.frameRect(own, 0xf5);
+	drawTroopKit(popup);
+	// The place's box goes under the popup, or above a popup at the bottom.
+	int top = popup.bottom + 1;
+	if (top >= 0x70)
+		top -= 0x6d;
+	const Common::Rect place(popup.left + 0x30, top, popup.right, top + 0x28);
+	_surface.fillRect(place, 0x1e);
+	_surface.frameRect(place, 0x19);
+	const uint16 title = _panel.findCommand("Sietch:\r", true); // past its two spaces
+	if (title != 0xffff) {
+		const Common::String text = _panel.commandString(title);
+		Common::String line;
+		int y = place.top + 4;
+		for (uint i = 0; i <= text.size(); ++i) {
+			if (i == text.size() || text[i] == '\r') {
+				_panel.drawText(_surface, line.c_str(), place.left + 8, y, 0x19, false);
+				line.clear();
+				y += 10;
+			} else {
+				line += text[i];
+			}
+		}
+	}
+	byte free[7];
+	_world.placeFreeEquipment((t.location - Location::kTableOffset) / Location::kRecordSize, free);
+	int x = place.left + 0x50;
+	const int row = place.top + 4;
+	bool any = false;
+	for (uint k = 0; k < 7; ++k) {
+		if (!free[k])
+			continue;
+		any = true;
+		const int step = _map->drawEquipmentColumn(_surface, k, free[k], x, row, place.bottom);
+		_equipRects[1][k] = Common::Rect(x, place.top, x + step, place.bottom);
+		x += step;
+	}
+	const uint16 none = _panel.findCommand("none");
+	if (!any && none != 0xffff)
+		_panel.drawText(_surface, _panel.commandString(none).c_str(), place.left + 0x5c, row + 5, 0x19, false);
+}
+
 bool GameScreen::equipmentTap(int x, int y) {
 	for (uint k = 0; k < 7; ++k) {
 		if (_equipRects[0][k].contains(x, y) && _world.giveEquipment(_troopId, k)) {

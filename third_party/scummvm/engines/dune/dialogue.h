@@ -257,6 +257,8 @@ public:
 	 */
 	void armGate() { _gate = 0xff; }
 	bool gateHeld() const { return _gate == 0xff; }
+	/** The line's event 7 shows the troop's equipment (floppy a9bd). */
+	bool gateShowsKit() const { return _gate == 0x80; }
 	/** Apply the line on screen's action now (a verb's answer, seg000:95e2-95f7). */
 	void finishPending();
 

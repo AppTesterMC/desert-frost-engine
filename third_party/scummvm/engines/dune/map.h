@@ -307,6 +307,12 @@ public:
 	/** Draw ONMAP sprite @p sprite at (x, y) (the equipment icons, ds:192f). */
 	void drawOnmap(Graphics::ManagedSurface &surface, uint sprite, int x, int y) const;
 	uint onmapWidth(uint sprite) const;
+	/**
+	 * One equipment kind (0 harvesters .. 6 bulbs) as a column of count
+	 * pieces between top and bottom (floppy 6f73). Returns the step to the
+	 * next column, 0 when nothing was drawn.
+	 */
+	int drawEquipmentColumn(Graphics::ManagedSurface &surface, uint kind, uint count, int x, int top, int bottom) const;
 	/** ONMAP's palette (the map colours, for the flight's minimap). */
 	void applyPalette() const;
 private:

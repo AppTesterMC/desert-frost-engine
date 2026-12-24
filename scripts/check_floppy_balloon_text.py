@@ -19,8 +19,8 @@ troop-report and troop-line: the popup over the map lays out and draws the
 contacted troop's line as the balloons do (CS:8768-8777, then 99d3), in ink
 0xf0 from the popup's x + 0x49: the report with its empty lines and the lines
 a carriage return ends left unjustified (c8-10-ask2), and a justified answer
-(c8-10-ask1). The report's "none", drawn with the equipment, is outside the
-compared area: the engine does not draw it.
+(c8-10-ask1). The report's "none" stands for the equipment the troop does not
+carry, drawn beside "Equipment:" (CS:8951, 8b2f).
 german-letters: with the German text the letters below the space (0x15-0x1f,
 drawn by CS:97e0) stay in a sentence. The engine's log shows such a byte as a
 space: a word with a u umlaut reads "W ste", not "Wste".
@@ -65,7 +65,7 @@ CHAPTER7_SAVE_SHA256 = 'd8f88cf2010b78723589dc66c601a98861828898ab04fbdc60ba143e
 EMPTY_LINE_ROWS = ((31, 39, 136, 285), (51, 59, 136, 286), (61, 69, 136, 286), (71, 77, 136, 205))
 EMPTY_LINE_BOX = ((100, 16, 300, 102), 'c234e4d804512b205d22741aba435c756e61a4555d714b5643c6a0f26b850133')
 # From the original's captures c8-10-ask2.png and c8-10-ask1.png.
-REPORT_ROWS = ((9, 15, 78, 198), (19, 27, 78, 151), (49, 57, 78, 123), (62, 62, 78, 124))
+REPORT_ROWS = ((9, 15, 78, 198), (19, 27, 78, 151), (49, 62, 78, 163))
 REPORT_BOX = ((72, 4, 232, 57), '34a90f09f6a592f873029a0d3dc0eef81683d5a353ea04ad08c947205ed7b21c')
 LINE_ROWS = ((19, 27, 78, 224), (29, 37, 78, 224), (39, 47, 78, 224), (49, 57, 78, 193))
 LINE_BOX = ((72, 4, 232, 72), '1ad9c63d84285484ebef81b880e3561905dc94c155fd43cf83ee1764585d297e')

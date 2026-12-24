@@ -630,6 +630,10 @@ private:
 	bool _troopEquipment = false;   ///< the MODIFY EQUIPMENT panel is up (seg000:7cbb)
 	Common::Rect _equipRects[2][7]; ///< hit zones: the troop's items, the place's free ones
 	void drawEquipmentPanel(const Common::Rect &area);
+	/** DOS: what the troop carries, beside "Equipment:" in the popup's report. */
+	void drawTroopKit(const Common::Rect &popup);
+	/** DOS MODIFY EQUIPMENT: the troop's box and the place's box. */
+	void drawEquipmentBoxes(const Common::Rect &popup);
 	bool equipmentTap(int x, int y);
 	/** A rallied Fremen troop stationed at @p location. */
 	bool hiredTroopAt(uint location) const;
@@ -829,6 +833,8 @@ private:
 	bool troopReaction(byte action);
 	/** GO & SEARCH FOR EQUIPMENT for the open troop (CD seg000:7734-77d4, floppy 8498-852f). */
 	void searchForEquipment();
+	/** Back to the map after an order that sends the troop off. */
+	void closeTroopForMarch();
 	bool nextTroopLine();
 	void troopSceneStep();
 	uint16 _troopScene = 0;      ///< a scripted scene running over the troop popup (the prospector's lesson)
@@ -913,6 +919,8 @@ private:
 	/** The person whose figure is under a view position, or -1. */
 	int personAt(int x, int y) const;
 	Common::String _troopLine;    ///< the troop contact popup's current line
+	Common::String _troopKitLine; ///< the line whose event shows the kit (action 7)
+	byte _equipBefore = 0;        ///< the kit when MODIFY EQUIPMENT opened (ds:3d)
 	uint _talkLine;      ///< First line of _talkLines on screen.
 	uint _talkPage;      ///< Pages shown so far (dump names, animation choice).
 	uint _talkAnimation;

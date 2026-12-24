@@ -1432,32 +1432,36 @@ void MapScreen::drawPlacePanel(Graphics::ManagedSurface &surface, const Panel &p
 	text("Equipment:", x + 4, row, kindInk, false);
 	row += 10;
 	const byte counts[7] = { l.harvesters, l.ornithopters, l.knives, l.guns, l.modules, l.atomics, l.bulbs };
-	static const byte kSprites[7] = { 0x63, 0x68, 0x71, 0x72, 0x73, 0x74, 0x77 };
 	bool any = false;
 	int column = x + 4;
 	for (uint k = 0; k < 7; ++k) {
 		if (!counts[k])
 			continue;
 		any = true;
-		uint16 w = 0, h = 0;
-		if (!_icons || !_icons->frameSize(kSprites[k], w, h))
-			continue;
-		uint count = counts[k];
-		const uint room = box.bottom - row;
-		uint step = h + 2;
-		if (room / count < step) {
-			step = (room - step) / count;
-			if (step < 2) {
-				step = 2;
-				count = (room - h - 2) / 2;
-			}
-		}
-		for (uint i = 0; i < count; ++i)
-			drawOnmap(surface, kSprites[k], column, row + (int)(i * step));
-		column += w + 1;
+		column += drawEquipmentColumn(surface, k, counts[k], column, row, box.bottom);
 	}
 	if (!any)
 		text("none", x + 16, row + 5, kindInk, false);
+}
+
+int MapScreen::drawEquipmentColumn(Graphics::ManagedSurface &surface, uint kind, uint count, int x, int top, int bottom) const {
+	// The ONMAP sprite of each kind (ds:1958 on the floppy).
+	static const byte kSprites[7] = { 0x63, 0x68, 0x71, 0x72, 0x73, 0x74, 0x77 };
+	uint16 w = 0, h = 0;
+	if (kind >= 7 || !count || !_icons || !_icons->frameSize(kSprites[kind], w, h))
+		return 0;
+	const uint room = bottom - top;
+	uint step = h + 2;
+	if (room / count < step) {
+		step = (room - step) / count;
+		if (step < 2) {
+			step = 2;
+			count = (room - h - 2) / 2;
+		}
+	}
+	for (uint i = 0; i < count; ++i)
+		drawOnmap(surface, kSprites[kind], x, top + (int)(i * step));
+	return w + 1;
 }
 
 void MapScreen::drawOnmap(Graphics::ManagedSurface &surface, uint sprite, int x, int y) const {

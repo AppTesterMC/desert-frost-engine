@@ -631,9 +631,10 @@ once per character because it is not repeatable in the data.
   `check_map_place_panel.py`).
   `check_floppy_balloon_text.py troop-report` and `troop-line` compare the
   text with the captures c8-10-ask2 and c8-10-ask1. In the whole popup the
-  differences left are the chief's eyes and mouth, and the word "none" (or
-  the icons) the original draws beside "Equipment:" in a report, which the
-  engine does not draw. The CD popup was read, not compared with a capture.
+  differences left are the chief's eyes and mouth. The word "none" or the
+  icons beside "Equipment:" come with the line's event 7 (next section) and
+  are drawn since 2026-12-24. The CD popup was run, not compared with a
+  capture.
 
 - **Where the box stands** (floppy `9cc3-9ccf`, `9ada-9b30`). The speaker's x
   in the table at ds:28fe is stored into all three descriptors at ds:2884. The
@@ -2790,6 +2791,34 @@ recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
   the floppy captures, where the panel matches pixel for pixel. The water,
   equipment columns and battle gauge are read, not compared with a capture;
   the CD panel is read, not compared.
+
+## MODIFY EQUIPMENT and ESPIONAGE on the map (2026-12-24)
+
+Floppy addresses, CD in brackets. Run with `scripts/check_troop_orders.py`
+(floppy, CD) and against the floppy chapter 9 captures; the CD was run, not
+compared with a picture.
+
+- **The kit in a report.** A dialogue line's event 7 (`a9bd`, byte 42fc =
+  0x80) makes the popup draw what the troop carries (`8951`, `8b2f` [7e1e]):
+  one column a kind from the popup's x + 0x80, y + 0x2d, ONMAP sprites of
+  ds:1958, or "none".
+- **Opening** (`89cc`-`89ff`). Unless the report shows, up to three contact
+  lines are said to reach it. A troop whose conditions give another report
+  keeps that line, and the boxes go over it.
+- **The boxes** (`8aea`, `8a1d` [7dd9, 7d0c]). The popup is ds:1912
+  (5,5)-(232,72). The troop's box is (130,48)-(232,72), fill 0xfb, frame
+  0xf5. The place's box is (53,73)-(232,113), fill 0x1e, frame 0x19, with
+  "Sietch: (unused eqp.)" and the free stock from x 133; under a popup at
+  the bottom of the screen it stands above it. A click on a column of the
+  place's box takes the thing if the troop lacks it, one in the troop's box
+  leaves it (`8ba8`-`8bef`; the columns' x ranges are ds:47a7 and ds:47c3).
+- **Done** (`8a92`-`8ad0` [7dbd]): ds:3d = what was added, ds:3e = what was
+  removed, ds:3f = 0x40 for an orni taken where Paul is, then the chief's
+  line with ds:23 = 0x0c. ds:3d-3f are written only here, so a later answer
+  can still thank Paul for the orni (read; seen in the engine's CD run).
+- **ESPIONAGE** (`77df` [6a45]): the job, the chief's answer (ds:23 = 0x0a,
+  which may refuse), then the popup closes to the map's menu (`946a` [8770])
+  and the troop marches. ATTACK closes it too (`7805` [6a6b]; read).
 
 ## Save files
 

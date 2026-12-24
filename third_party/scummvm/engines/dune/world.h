@@ -738,6 +738,8 @@ public:
 	void finalBattleForTest(uint count, Common::Array<uint> &ids);
 	/** ESPIONAGE (seg000:6a45): march to the nearest hidden fort within 30 cells. */
 	bool startEspionage(uint id);
+	/** The espionage job without its march; the fort to march to, or -1. */
+	int prepareEspionage(uint id);
 	/** seg000:5274's distance between two places: max(|dlng| >> 8, |dlat|). */
 	uint placeDistance(uint a, uint b) const;
 	/** The nearest hidden fortress or palace (the ds:e2/e4 part of seg000:5274). */
