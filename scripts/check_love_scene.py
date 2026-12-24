@@ -11,6 +11,10 @@ love-desert (a constructed state), and the script looks for each sprite, in
 its own colours, in the pictures taken at the scene's " Continue..." steps.
 The pictures of the lines between the shots must show no kiss behind the
 speaker (the original's c11-40-c7 has the plain night desert there).
+
+The compass stays lit under the first line and both kisses (c11-40-c4 to c6)
+and is dark from the next line on (c7), after the scene's action 02 draws the
+room with its panel.
 The game files are the user's own; the pictures stay in the output folder.
 """
 import argparse
@@ -22,6 +26,7 @@ import sys
 
 from PIL import Image, ImageChops
 
+from check_floppy_battle_compass import box_state
 import dune_dat
 import dune_sprite_sheet
 
@@ -100,6 +105,11 @@ def main():
         print('behind the speaker after either sprite: %s' % ('the same' if box is None else 'differs in %s' % (box,)))
         if box is not None:
             failures.append('a kiss stays drawn behind the speaker')
+    boxes = [box_state(out / 'frames' / ('s%d.png' % i)) if (out / 'frames' / ('s%d.png' % i)).exists() else 'none'
+             for i in range(steps)]
+    print('compass at the steps: %s' % ' '.join(boxes))
+    if boxes[:3] != ['arrows'] * 3 or boxes[3:] != ['uniform'] * (steps - 3):
+        failures.append('the compass is not lit for the first three steps and dark after them')
     for failure in failures:
         print('FAIL', failure)
     print('FAIL' if failures else 'PASS')

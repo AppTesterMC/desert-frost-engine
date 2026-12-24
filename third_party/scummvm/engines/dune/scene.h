@@ -598,6 +598,7 @@ private:
 	Common::Array<byte> _scene;     ///< the running scripted scene's bytes
 	uint _sceneCursor = 0;
 	bool _sceneActive = false;
+	bool _sceneCompassDrawn = false;    ///< the scene has drawn a room with its panel
 	uint32 _sceneBlinkStart = 0;
 	bool _sceneContinueLit = false;
 	/** World::addCompanion for a companion who joins in play: his box blinks (DOS). */
@@ -841,6 +842,8 @@ private:
 	void updatePortraitIdle(uint32 now);
 	void startTalkAnimation();
 	int highlightedTalkRow() const;
+	/** A scripted scene's compass is dark by now. */
+	bool sceneCompassDark() const;
 	void drawTalk();
 	void setTalkRows();
 	bool usesDialogueStrip() const;

@@ -159,6 +159,7 @@ void GameScreen::startScene(uint16 cdOffset, bool holdLine) {
 	_scene = bytes;
 	_sceneCursor = 0;
 	_sceneActive = true;
+	_sceneCompassDrawn = false;
 	_sceneBlinkStart = _system->getMillis();
 	_sceneContinueLit = false;
 	_sceneReturnRoom = _room;
@@ -253,9 +254,13 @@ void GameScreen::sceneStep() {
 			refreshRooms();
 			updateRoomVars();
 			_sceneKiss = 0;
+			_sceneCompassDrawn = true;
 			break; // falls into action 02: redraw and step on
 		}
 		case 0x04: // action 02: redraw, step on
+			// The room is drawn with its panel (CD 13db -> 2db1); the talks
+			// (13e4) and the kiss's shots (1422, 1442) draw no compass.
+			_sceneCompassDrawn = true;
 			break;
 		case 0x02: { // action 01 [speaker]: the speaker's next topic-7 line (seg000:9761)
 			const byte who = arg();

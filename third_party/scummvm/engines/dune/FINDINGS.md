@@ -5306,7 +5306,18 @@ from the chapter callbacks at `1408`, `150a` and `1567` and from dialogue
 action 3, `a9fe`): the line stays up, " Continue..." is the row and the
 speaker's other lines are not offered. The engine waited for one more press on
 TALK TO ME. The routine draws no panel, so the compass stays as the talk had it
-until the scene's first step (`c3-31-talkj` of the chapter captures).
+(`c3-31-talkj` of the chapter captures).
+
+It stays so through the scene until a step draws a room with its panel: a shot
+(action 00, or 09 through its transition) or action 02 (CD `13db -> 2db1`).
+A talk (`13e4`) and the kiss's two shots (`1422`, `1442`, which draw the view
+through `37b2`) draw no compass. The gathering scene starts with a shot, so it
+goes dark at once; the love scene starts with Chani's line, and the compass is
+lit under it and both kisses and dark from the next line on (`chapters/ch11`,
+c11-40-c4 to c11-40-c7). The engine had blanked it from the first step. The
+routines of actions 07 and 08 were not read; their scene has had its shots by
+then. The Amiga and the Sega CD blank it for the whole scene, as before. Run:
+`scripts/check_love_scene.py`, floppy and CD.
 
 ### After a talk in a battle
 

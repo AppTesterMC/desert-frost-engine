@@ -1947,13 +1947,14 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 		_lastRoomRows = rowsLine;
 		_log.line(rowsLine);
 	}
-	if (_sceneActive || (_desert && !_walking) || (kNightBattleView && _battle))
+	const bool sceneKeeps = _sceneActive && !sceneCompassDark();
+	if (sceneCompassDark() || (_desert && !_walking && !sceneKeeps) || (kNightBattleView && _battle))
 		for (uint d = 0; d < 4; ++d)
 			exits[d] = false;
 	_panel.setLeftPanel(Panel::kLeftBook);
 	_panel.setCompanions(_world.companion(0), _world.companion(1));
 	// In a battle (ds:2b) the compass box is blank (floppy 329f -> 32be).
-	if (_sceneActive || (kNightBattleView && _battle))
+	if (sceneCompassDark() || (kNightBattleView && _battle))
 		_panel.setNavMode(Panel::kNavBlank);
 	if (_sceneActive && _sceneContinueLit && _rowActions[0] == kRowContinue && pressedRow < 0)
 		pressedRow = 0;
@@ -6607,7 +6608,10 @@ void GameScreen::update() {
 			const bool lit = ((now - _sceneBlinkStart) / 499) % 2 == 0;
 			if (lit != _sceneContinueLit) {
 				_sceneContinueLit = lit;
-				const bool exits[4] = { false, false, false, false };
+				bool exits[4] = { false, false, false, false };
+				bool canLeave = false;
+				if (!sceneCompassDark())
+					roomNav(exits, canLeave);
 				_panel.draw(_surface, exits, lit ? 0 : -1, -1, day());
 				_system->copyRectToScreen(_surface.getBasePtr(0, 152), _surface.pitch, 0, 152, 320, 48);
 				_system->updateScreen();
@@ -6852,13 +6856,11 @@ void GameScreen::drawTalk() {
 	}
 	setTalkRows();
 	// The recordings keep the room's exits lit while someone talks; a
-	// scripted scene's lines show the compass dark. On DOS the line a scene
-	// starts over keeps it as it was until the scene's first step (floppy
-	// CS:1b06 draws no panel).
+	// scripted scene's lines show the compass dark (sceneCompassDark()).
 	bool exits[4] = { false, false, false, false };
 	bool canLeave = false;
 	roomNav(exits, canLeave);
-	if (_sceneActive && (_sceneCursor || !_world.dos()))
+	if (sceneCompassDark())
 		_panel.setNavMode(Panel::kNavBlank);
 	if (_cabinView) {
 		// menu_go_towards_this_place (floppy ds:2618, CD ds:1f92): GO TOWARDS
@@ -6899,6 +6901,14 @@ void GameScreen::drawTalk() {
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	presentDreamWave();
 	_system->updateScreen();
+}
+
+bool GameScreen::sceneCompassDark() const {
+	// The DOS programs draw the compass dark only when the scene draws a room
+	// with its panel, so the line it starts over (floppy CS:1b06), a talk
+	// that is its first step and the kiss's shots leave it as it was. The
+	// Amiga and the Sega CD blank it for the whole scene, as before.
+	return _sceneActive && (_sceneCompassDrawn || !_world.dos());
 }
 
 int GameScreen::highlightedTalkRow() const {
