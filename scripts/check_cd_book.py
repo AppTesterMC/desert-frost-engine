@@ -173,13 +173,13 @@ def original(path, sha, parser_error):
 
 def journal_lines(log):
     """The words the book listed, in order, at its last opening."""
-    words = []
+    listed, words = [], []
     for line in log.splitlines():
         if line.startswith('Book: journal '):
             words.append(int(line.split()[2].rstrip(','), 16))
         elif line.startswith('Book: ') and line.endswith(' line(s)'):
             listed, words = words, []
-    return listed if 'listed' in locals() else []
+    return listed
 
 
 def load_and_save(args, name, content, wrong, before=''):
@@ -319,9 +319,9 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'clip': check_clip, 'turn': check_turn, 'older': check_older, 'order': check_order, 'page': check_page, 'panel': check_panel,
-         'read': check_read, 'record': check_record, 'rows': check_rows,
-         'save': check_save}
+CASES = {'clip': check_clip, 'older': check_older, 'order': check_order, 'page': check_page,
+         'panel': check_panel, 'read': check_read, 'record': check_record, 'rows': check_rows,
+         'save': check_save, 'turn': check_turn}
 
 
 def main():
