@@ -442,6 +442,8 @@ public:
 	bool friendlyPlace(uint index) const;
 	/** Harkonnen troops at a place, and Fremen troops attacking it (seg000:5082). */
 	void countHostiles(uint index, uint &harkonnen, uint &attacking) const;
+	/** The place panel's battle gauge (floppy CS:6e98): 128 even, more for the attackers. */
+	byte battleBalance(uint index) const;
 	/** compute_area_controlled_percentages (seg000:bfe3): ds:a2 Atreides, ds:a4 Harkonnen. */
 	void computeAreas();
 	/** The SEE RESULTS figures and their arrows; @p page when the page is drawn. */

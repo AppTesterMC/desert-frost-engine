@@ -405,8 +405,10 @@ Common::String World::locationName(uint index, const SentenceBank &sentences) co
 	if (!l.firstName)
 		return "";
 	// Sietch names pair a first name (COMMAND 0-11) with a second one (12-22);
-	// the palaces show "(Atreides)" and "(Harkonnen)".
-	return sentences.command(l.firstName - 1) + "-" + sentences.command(11 + l.lastName);
+	// the palaces show "(Atreides)" and "(Harkonnen)". The DOS programs put a
+	// space before those two instead of "-" (floppy CS:7050-705a, CD 62b0).
+	const char *join = dos() && l.lastName < 3 ? " " : "-";
+	return sentences.command(l.firstName - 1) + join + sentences.command(11 + l.lastName);
 }
 
 uint World::currentLocation() const {

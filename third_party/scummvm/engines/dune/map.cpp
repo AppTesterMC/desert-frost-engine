@@ -527,6 +527,13 @@ int MapScreen::hitArrow(int x, int y) const {
 }
 
 bool MapScreen::placeOnScreen(const Location &l, int &x, int &y) const {
+	if (_mode == kFlat && _world.dos()) {
+		// The DOS programs put a place where they put a troop (floppy CS:7069
+		// -> b544), not on its map cell, and list those inside the window
+		// (ds:423f-4245).
+		return _renderer && _renderer->project(_latitude, _longitude, l.latitude, l.longitude, x, y, true) &&
+				x >= 4 && x < 316 && y >= 4 && y < 148;
+	}
 	if (_mode == kFlat)
 		return _renderer && _renderer->project(_latitude, _longitude, l.latitude, l.longitude, x, y);
 	// sub_1B647 in globe mode: four screen pixels per unit, the row
@@ -1309,6 +1316,10 @@ void MapScreen::drawLocationPopup(Graphics::ManagedSurface &surface, const Panel
 		return;
 	const char *kinds[4] = { "Sietch: ", "Palace: ", "Village: ", "Fort: " };
 	const uint kind = l.type < 0x20 ? 0 : l.type == 0x20 || l.type == 0x30 ? 1 : l.type < 0x28 ? 2 : 3;
+	if (_world.dos()) {
+		drawPlacePanel(surface, panel, sentences, index, kind, mx, my);
+		return;
+	}
 	const uint16 kindId = panel.findCommand(kinds[kind]);
 	const Common::String kindText = kindId != 0xffff ? panel.commandString(kindId) : Common::String(kinds[kind]);
 	// The popup's colours, found in the palette on screen.
@@ -1339,6 +1350,114 @@ void MapScreen::drawLocationPopup(Graphics::ManagedSurface &surface, const Panel
 	surface.frameRect(box, green);
 	panel.drawText(surface, kindText.c_str(), x + 10, y + 5, yellow, false);
 	panel.drawText(surface, _world.locationName(index, *sentences).c_str(), x + 4, y + 16, white, false);
+}
+
+void MapScreen::drawPlacePanel(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences,
+		uint index, uint kind, int mx, int my) {
+	// The DOS panel (floppy CS:6d50-6ffx, CD 5fb0-627e): 106 wide, filled with
+	// 0x10 in a frame of 0x0a (CD 0xf8). What it holds goes by the class of the place
+	// (floppy 6ff2): 0, a sietch or a fort that Paul's side holds, is 88 high;
+	// 1, a village or a place being fought over, 60; 2, the palaces, a sietch
+	// not visited and a fort still Harkonnen, 30.
+	const Location l = _world.location(index);
+	const bool enemy = l.type >= Location::kFortressMin && !(l.status & 0x08);
+	uint harkonnen = 0, attacking = 0;
+	_world.countHostiles(index, harkonnen, attacking);
+	const bool battle = (l.status & 0x02) || (enemy && attacking);
+	uint level = 2;
+	if (battle)
+		level = 1;
+	else if (!enemy && (l.status & 0x10))
+		level = l.type < Location::kPalace || (kind == 3) ? 0 : kind == 2 ? 1 : 2;
+	static const int kHeight[3] = { 88, 60, 30 };
+	const int height = kHeight[level];
+	int x = mx + 15;
+	if (x >= 210)
+		x -= 130;
+	const int y = CLIP(my - height / 2, 4, 148 - height);
+	const Common::Rect box(x, y, x + 106, y + height);
+	_placePopup = box;
+	// The original fills with 0x10, black in its palette; 0 is black here.
+	surface.fillRect(box, 0);
+	surface.frameRect(box, _world.floppy() ? 0x0a : 0xf8); // the box record's byte 8
+
+	const bool floppy = _world.floppy();
+	const byte kindInk = floppy ? 0x0e : 0x9a, nameInk = floppy ? 0x0f : 0x96, waterInk = floppy ? 0x06 : 0x90;
+	auto text = [&](const char *key, int tx, int ty, byte ink, bool small) {
+		const uint16 id = panel.findCommand(key, true);
+		const Common::String line = id != 0xffff ? panel.commandString(id) : Common::String(key);
+		panel.drawText(surface, line.c_str(), tx, ty, ink, small);
+	};
+	static const char *const kKinds[4] = { "Sietch:", "Palace:", "Village:", "Fort:" };
+	text(kKinds[kind], x + 12, y + 4, kindInk, false);
+	panel.drawText(surface, _world.locationName(index, *sentences).c_str(), x + 4, y + 13, nameInk, false);
+	if (level == 2)
+		return;
+
+	int row = y + 13;
+	// Water, for a place of class 0 once Paul's events have bit 0x20 (floppy
+	// 6de6-6df2): the wind-trap's stock as drops, or "No wind-trap".
+	if (level == 0 && (_world.state().b(World::kPaulEvents) & 0x20)) {
+		text("water:", x + 4, row + 10, waterInk, true);
+		row += 17;
+		if (l.status & 0x20) {
+			uint count = l.water;
+			uint16 w = 0, h = 0;
+			if (count && _icons && _icons->frameSize(0x75, w, h)) {
+				// Side by side, closed up to fit the box (floppy 6f1a).
+				const uint room = box.right - (x + 4);
+				uint step = w + 2;
+				if (room / count < step) {
+					step = (room - step) / count;
+					if (step < 2) {
+						step = 2;
+						count = (room - w - 2) / 2;
+					}
+				}
+				for (uint i = 0; i < count; ++i)
+					drawOnmap(surface, 0x75, x + 4 + (int)(i * step), row);
+			}
+		} else {
+			text("No wind-trap", x + 10, row, waterInk, true);
+		}
+	}
+	row += 12;
+	if (battle) {
+		text("Battle:", x + 4, row, kindInk, false);
+		drawOnmap(surface, 0x8e + ((_world.battleBalance(index) + 15) >> 5), x + 51, row + 6);
+		return;
+	}
+	// The place's equipment, one column a kind, its pieces stacked and closed
+	// up to fit above the box's bottom (floppy 8b4e, 6f73).
+	text("Equipment:", x + 4, row, kindInk, false);
+	row += 10;
+	const byte counts[7] = { l.harvesters, l.ornithopters, l.knives, l.guns, l.modules, l.atomics, l.bulbs };
+	static const byte kSprites[7] = { 0x63, 0x68, 0x71, 0x72, 0x73, 0x74, 0x77 };
+	bool any = false;
+	int column = x + 4;
+	for (uint k = 0; k < 7; ++k) {
+		if (!counts[k])
+			continue;
+		any = true;
+		uint16 w = 0, h = 0;
+		if (!_icons || !_icons->frameSize(kSprites[k], w, h))
+			continue;
+		uint count = counts[k];
+		const uint room = box.bottom - row;
+		uint step = h + 2;
+		if (room / count < step) {
+			step = (room - step) / count;
+			if (step < 2) {
+				step = 2;
+				count = (room - h - 2) / 2;
+			}
+		}
+		for (uint i = 0; i < count; ++i)
+			drawOnmap(surface, kSprites[k], column, row + (int)(i * step));
+		column += w + 1;
+	}
+	if (!any)
+		text("none", x + 16, row + 5, kindInk, false);
 }
 
 void MapScreen::drawOnmap(Graphics::ManagedSurface &surface, uint sprite, int x, int y) const {

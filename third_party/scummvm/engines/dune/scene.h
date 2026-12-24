@@ -295,6 +295,7 @@ private:
 		kRowEquipDone,  ///< "  Done" under the equipment panel
 		kRowCockpitCancel, ///< "  Cancel" on the orni cockpit (menu_multiple_cancel)
 		kRowPlanDone,   ///< "Done" under the palace plan (menu ds:2012)
+		kRowPlaceCancel, ///< Cancel under GO THERE: the place panel closes (floppy CS:6d31)
 		kRowStatus      ///< anything not implemented: shows its name
 	};
 
@@ -320,6 +321,7 @@ private:
 	void travelToward(uint16 longitude, int16 latitude);
 	/** Ornithopters parked on the place's pad (location byte 21; Paul's at the palace). */
 	uint parkedOrnis() const;
+	bool freeOrnis() const;
 
 	// ---- The story's screens (story_scene.cpp) ----
 	enum TalkKind {

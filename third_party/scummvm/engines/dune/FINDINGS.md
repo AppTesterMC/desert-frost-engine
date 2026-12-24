@@ -2350,9 +2350,8 @@ losses").
     62 before.
 - Check `scripts/check_raids.sh` (raid, raid-paul, troop-rules, captain,
   characters) on both releases.
-- **Not built:**
-  - the map place popup's "Battle:" panel (160ac: ICONES 0x8e + (gauge +
-    15) / 32) and its spice, water and equipment lines;
+- **Not built** (the place panel's "Battle:", water and equipment lines are
+  built since 2026-12-24, see "The place panel on the flat map"):
   - the map's troop icons (6827, 68d2: the icon scripts at ds:1672-1935,
     about 800 lines in dune-re's troop_icons.rs);
   - the density panel's TROOP OCCUPATION overlay (ds:4722, 563e/57b5): built. The panel's footer toggles between spice density and troop occupation; fields are coloured by the class mix of troops at or travelling to each place (0x55 spice, 0xaa military, 0xff ecology, mixed shades), with the title "TROOP OCCUPATION"; hovering a place shows its name and per-class counts, as in the original floppy.
@@ -2750,6 +2749,40 @@ greening (`scripts/check_globe_results.sh`, `scripts/globe_ref.py`).
 
 **Open:** what gfx vtable function 9 does for the frieze flag 0x40 (the
 recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
+
+**The place panel on the flat map (2026-12-24).**
+
+- Click: floppy CS:6a55-6a68. A place within 20 pixels opens its panel; a
+  second click on the same place, or a click elsewhere, closes it.
+- Menu (floppy 6d50-6dab, CD 5fb0-600b): none for Paul's own place outdoors
+  of the desert, except the panel. Otherwise, out of the desert, GO THERE
+  FLYING AN ORNI and Cancel from room 1 or 2 or a place of type below 0x20,
+  greyed without a free ornithopter; in the desert (ds:8 = 0xff) GO THERE
+  RIDING A WORM and Cancel once ds:0a has bit 0x40. The menu takes the map
+  menu's place.
+- Box: 106 wide; 88, 60 or 30 high (table floppy ds:11dd, CD 11d0). x =
+  marker + 15, less 130 from 210 on; y = marker - height/2 within [4, 148 -
+  height]. Fill 0x10 (black), frame 0x0a on the floppy and 0xf8 on the CD
+  (bytes 8 and 9 of the box record, floppy ds:1691, CD 1668).
+- Class (floppy 6ff2, CD 6252): 1 (60 high) for a place in battle (status
+  bit 1, or a Harkonnen fort with attacking Fremen); else 2 (30) for a
+  Harkonnen fort, a sietch or village not visited and the palaces; else a
+  sietch or a taken fort 0 (88), a village 1.
+- Lines: the kind at (12,4) and the name at (4,13), with a space before the
+  last names below 3, "(Atreides)" and "(Harkonnen)" (floppy 7050-705a, CD
+  62b0-62ba). Class 0 with ds:0a bit 0x20: "water:" in the small font, then
+  the place's byte 0x1b as drops (ONMAP 0x75) or, without status bit 0x20,
+  "No wind-trap". Then "Equipment:" and "none", or one column a kind (ONMAP
+  0x63, 0x68, 0x71, 0x72, 0x73, 0x74, 0x77) with a piece per unit, closed up
+  to fit. In a battle, "Battle:" and the gauge ONMAP 0x8e + (balance + 15) / 32
+  at (51,31), the balance from floppy 6e98-6ee3.
+- Place markers sit where troop icons do (CS:7069 -> b544), not on their map
+  cell: the engine had drawn them a pixel left and two low.
+- Engine: `MapScreen::drawPlacePanel`, `GameScreen::drawMapScreen` (DOS only).
+  Run: `scripts/check_map_place_panel.py` (floppy and CD); map-popup against
+  the floppy captures, where the panel matches pixel for pixel. The water,
+  equipment columns and battle gauge are read, not compared with a capture;
+  the CD panel is read, not compared.
 
 ## Save files
 

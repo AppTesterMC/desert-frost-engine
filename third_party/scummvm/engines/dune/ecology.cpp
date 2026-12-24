@@ -247,6 +247,30 @@ void World::countHostiles(uint index, uint &harkonnen, uint &attacking) const {
 	}
 }
 
+byte World::battleBalance(uint index) const {
+	// Floppy CS:6e98-6ee3, its callback 6ef5: the attacking Fremen's men
+	// against their words +0x0e, the Harkonnens' men against the Fremen's
+	// words +0x0c.
+	uint32 fremen = 0, harkonnen = 0, sumC = 0, sumE = 0;
+	Common::Array<uint> ids;
+	troopsAt(index, ids);
+	for (uint i = 0; i < ids.size(); ++i) {
+		const byte *r = _state.vars + kTroopTable + (ids[i] - 1) * kTroopSize;
+		if (r[16] & 0x80)
+			harkonnen += r[26];
+		else if (r[3] == 6) {
+			fremen += r[26];
+			sumC += READ_LE_UINT16(r + 12);
+			sumE += READ_LE_UINT16(r + 14);
+		}
+	}
+	const int a = fremen + sumE ? (int)(256 * fremen / (fremen + sumE)) : 0;
+	const int b = harkonnen + sumC ? (int)(256 * harkonnen / (harkonnen + sumC)) : 0;
+	const int larger = MAX(a, b);
+	const int share = larger ? 256 * (a - b) / larger : 0;
+	return (byte)(128 + (share >> 1));
+}
+
 void World::runEcologyJob(uint id, uint index) {
 	byte *t = _state.vars + kTroopTable + (id - 1) * kTroopSize;
 	byte *l = _state.vars + Location::kTableOffset + index * Location::kRecordSize;

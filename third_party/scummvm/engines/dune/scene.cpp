@@ -2385,7 +2385,27 @@ void GameScreen::drawMapScreen() {
 			++count;
 		}
 	};
-	if (_map->mode() == MapScreen::kFlat) {
+	// The DOS place panel brings its own menu (floppy CS:6d50-6dab, CD
+	// 5fb0-600e): outdoors the worm ride once Paul can call one; indoors the
+	// ornithopter from a sietch or the first two rooms, to another place.
+	RowAction placeRow = kRowStatus;
+	if (_world.dos() && _map->mode() == MapScreen::kFlat && !_map->selecting() && _map->destination() >= 0) {
+		if (_desert || _state.b(World::kCurrentScene) == 0xff) {
+			if (_state.b(World::kPaulEvents) & 0x40)
+				placeRow = kRowWormTravel;
+		} else if (_map->destination() != (int)_world.currentLocation() &&
+				(_world.room() <= 2 || _world.placeType() < Location::kPalace)) {
+			placeRow = kRowFly;
+		}
+	}
+	if (placeRow == kRowWormTravel) {
+		add(kRowWormTravel, _map->destination(), "GO THERE RIDING A WORM");
+		add(kRowPlaceCancel, 0, "Cancel", true);
+	} else if (placeRow == kRowFly) {
+		// Greyed when the place has no ornithopter free (floppy 6d78-6d94).
+		add(kRowFly, _map->destination(), "GO THERE FLYING AN ORNI", false, parkedOrnis() == 0 || !freeOrnis());
+		add(kRowPlaceCancel, 0, "Cancel", true);
+	} else if (_map->mode() == MapScreen::kFlat) {
 		// map_setup_main_menu (seg000:878c), menu_map_main (ds:20f2): EXIT
 		// MAPS, the contact slot, SEE SPICE DENSITY, TAKE AN ORNITHOPTER and
 		// FIND PROSPECTORS. Within a contact range under 2 cells (ds:1176) the
@@ -2403,10 +2423,9 @@ void GameScreen::drawMapScreen() {
 				add(kRowWormTravel, _map->destination(), "GO THERE RIDING A WORM");
 			else
 				add(kRowFly, _map->destination(), "GO THERE FLYING AN ORNI");
-		} else if (!_map->selecting() && _map->destination() >= 0 && (_state.b(World::kPaulEvents) & 0x40) &&
+		} else if (!_world.dos() && !_map->selecting() && _map->destination() >= 0 &&
+				(_state.b(World::kPaulEvents) & 0x40) &&
 				((_resources.amiga() || _resources.segaCd()) || _state.b(World::kCurrentScene) == 0xff)) {
-			// DOS floppy 6d5c and CD 5fbc require ds:08 == 0xff (desert)
-			// before the worm-riding flag exposes this destination command.
 			add(kRowWormTravel, _map->destination(), "GO THERE RIDING A WORM");
 		}
 		if (_world.contactRange() < 2)
@@ -2515,6 +2534,11 @@ void GameScreen::mapTap(int x, int y) {
 		return;
 	}
 	_map->setTroopInfo(0);
+	if (_world.dos() && !_map->selecting() && hit == _map->destination()) {
+		_map->select(-1); // a second click closes the panel (floppy CS:6a5f-6a68)
+		drawMapScreen();
+		return;
+	}
 	_map->select(hit);
 	_log.line(Common::String::format("Map: place %u (%s) selected", hit,
 			_sentences ? _world.locationName((uint)hit, *_sentences).c_str() : "?"));
@@ -2580,6 +2604,14 @@ uint GameScreen::parkedOrnis() const {
 	const Location l = _world.location(_world.currentLocation());
 	const uint count = l.ornithopters + (l.type == Location::kPalace && !l.ornithopters ? 1 : 0);
 	return MIN<uint>(count, 3);
+}
+
+bool GameScreen::freeOrnis() const {
+	byte counts[7];
+	_world.placeFreeEquipment(_world.currentLocation(), counts);
+	const Location l = _world.location(_world.currentLocation());
+	// The palace's pad keeps one ornithopter (parkedOrnis).
+	return counts[1] || (l.type == Location::kPalace && !l.ornithopters);
 }
 
 void GameScreen::drawOrni(Graphics::Surface &target, int x, int y, uint frame) {
@@ -6972,6 +7004,10 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					break;
 				case kRowWormTravel:
 					rideWormTo(_rowArguments[row]);
+					break;
+				case kRowPlaceCancel:
+					_map->select(-1);
+					drawMapScreen();
 					break;
 				case kRowMoveDone: {
 					// seg000:8214: the troop acknowledges and marches.

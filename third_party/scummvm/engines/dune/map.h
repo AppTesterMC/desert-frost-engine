@@ -300,6 +300,8 @@ private:
 	void drawFlight(Graphics::ManagedSurface &surface, const Panel &panel);
 	void drawVegetation(Graphics::ManagedSurface &surface, const Panel &panel);
 	void drawLocationPopup(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint index);
+	void drawPlacePanel(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint index,
+			uint kind, int mx, int my);
 	void drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint troopId);
 public:
 	/** Draw ONMAP sprite @p sprite at (x, y) (the equipment icons, ds:192f). */
