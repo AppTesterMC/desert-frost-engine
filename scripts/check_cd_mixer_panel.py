@@ -272,6 +272,11 @@ def case_restart(args):
     return wrong
 
 
+# Leto's mouth in his talk: a voiced face keeps the line's last mouth, a silent one
+# shows its talking set.
+MOUTH = (64, 56, 104, 80)
+
+
 def case_talks(args):
     """What the panel marks is what the next talk shows, and still after a new start."""
     wrong = []
@@ -305,6 +310,9 @@ def case_talks(args):
             run.expect(marks(run, 'found') == [0, 10 + mode],
                        '%s: marks %s, expected mode %d' % (when, marks(run, 'found'), mode))
             left = differing(run.picture('talk'), forced[mode], (0, 0, 320, 152))
+            if name.startswith('speech-muted'):
+                left = [(x, y) for x, y in left
+                        if not (MOUTH[0] <= x < MOUTH[2] and MOUTH[1] <= y < MOUTH[3])]
             run.expect(not left, '%s: %d pixels of the talk differ from mode %d' % (when, len(left), mode))
         second.logged('Text: language 1, mode %d at the start' % mode)
         wrong += [name + ': ' + w for w in first.wrong + second.wrong]
@@ -405,7 +413,7 @@ def case_exits(args):
         left = differing(run.picture(name), room)
         run.expect(not left, 'after %s: %d pixels differ from the room' % (name, len(left)))
     for name in ('inside', 'order', 'quit', 'stayed'):
-        run.expect(marks(run, name) == [0, 10], 'the panel is gone at ' + name)
+        run.expect(marks(run, name) == [0, 12], 'the panel is gone at ' + name)  # first start: no text
     for name in ('walked', 'book', 'closed', 'back', 'later'):
         run.expect(marks(run, name) == [], 'the panel is left on the screen at ' + name)
     run.expect(len(differing(run.picture('walked'), room)) > 2000, 'the compass did not walk')
