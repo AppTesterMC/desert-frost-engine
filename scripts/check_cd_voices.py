@@ -11,7 +11,8 @@ SDL dummy driver (the audio part with SDL's disk driver). Parts:
   takes     a troop's line with an inserted name chooses its take letter
   orders    "Show me where ..." (PO15E) and the answer
   message   a report told in person, with the place's name after it
-  water     the Water of Life waits for Stilgar's voice and ignores taps
+  water     a line of three pages; the Water of Life waits for Stilgar's voice
+            and ignores taps
   stops     a load, a new game and the game's end stop a voice
   modes     the same line with no text, in the strip and in a balloon
   starts    the mode a first start gives in English and French, with ScummVM's
@@ -321,6 +322,11 @@ def part_water(runner, data):
     run = runner.run('water', script, ['dune_cd_voice_mode=2', 'dune_rng_seed=1', 'dune_real_time=true',
                                        'dune_story_setup=voice-water'])
     lines = runner.log(run)
+    paged = [v for v in voices(lines) if v[2].startswith('PF\\')][:3]
+    offset = paged[0][0] if paged else None
+    check(offset is not None and [v[2] for v in paged] == [data.name(offset, 5, page=k) for k in range(3)] and
+          len(data.phrase(offset).split(b'\xfe')) == 3,
+          'each of the three pages of a line has its own recording', str([v[2] for v in paged]))
     drinks = next((i for i, l in enumerate(lines) if l.startswith('Story: Paul drinks')), None)
     wakes = next((i for i, l in enumerate(lines) if l.startswith('Story: Paul comes to')), None)
     check(drinks is not None and wakes is not None, 'Paul drinks and comes to')
