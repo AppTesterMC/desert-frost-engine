@@ -40,6 +40,14 @@ it does not mix another language into the session. These options apply to the
 DOS releases. Amiga options and their limits are described below; Sega CD
 retains its existing handling.
 
+On the CD the rooms also offer **Mixer Panel**, as the original does. It
+changes the language and the way the text is shown while the game runs, and
+keeps both for this game (`dune_language`, `subtitles`,
+`dune_speech_balloons`). Its sliders are kept in `dune_voice_level`,
+`dune_music_level` and `dune_music_voice_level`. The CD's Game Options also
+have a **Speech balloons** box. The floppy has no voices, so ScummVM's switch
+between text and speech is not offered for it.
+
 ## Binary evidence
 
 The offsets below refer to the unpacked executable code segment unless marked
