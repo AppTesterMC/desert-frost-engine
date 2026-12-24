@@ -578,6 +578,24 @@ bool MapScreen::placeOnScreen(const Location &l, int &x, int &y) const {
 	return (x - 160) * (x - 160) + (y - 76) * (y - 76) <= 76 * 76;
 }
 
+bool MapScreen::farSietch(const Location &l) const {
+	// How far Paul's mind reaches. Floppy CS:6bbe-6bcb (CD 5e1e-5e2b), in the
+	// routine that draws the places of the map and of its small windows: the
+	// distance from Paul (89a0, CD 7c8f: the longitude by the cell of his
+	// latitude, ds:43C7, against the rows) is greater than the contact range
+	// (floppy ds:1174, CD ds:1176); at the range itself the sietch is near.
+	if (!_world.dos()) {
+		const Location here = _world.location(_world.currentLocation());
+		return _world.cellDistance(here.longitude, here.latitude, l.longitude, l.latitude) >= _world.contactRange();
+	}
+	uint16 longitude;
+	int16 latitude;
+	paulPosition(longitude, latitude);
+	const uint along = (uint)ABS((int)(int16)(l.longitude - longitude)) / _world.unitsPerCell(latitude);
+	const uint across = (uint)ABS((int16)l.latitude - latitude);
+	return MAX(along, across) > _world.contactRange();
+}
+
 void MapScreen::drawIcons(Graphics::ManagedSurface &surface) {
 	memset(_index, 0xff, sizeof(_index));
 	if (!_icons)
@@ -595,8 +613,8 @@ void MapScreen::drawIcons(Graphics::ManagedSurface &surface) {
 			continue;
 		// ONMAP 122-126: the sietch mound, the red Atreides palace, a village,
 		// a fortress, the blue Harkonnen palace (58-70 are the troops' green
-		// ornithopters). The far-sietch variant (127, +5) needs the distance
-		// threshold the executable keeps at 0x1176, not decoded.
+		// ornithopters). On the DOS releases a sietch out of Paul's reach is
+		// 127, five on (floppy CS:6bb5-6bcb, CD 5e15-5e2b).
 		const uint16 frame = (uint16)(122 + kind);
 		uint32 offset;
 		uint16 width, height;
@@ -605,8 +623,12 @@ void MapScreen::drawIcons(Graphics::ManagedSurface &surface) {
 		if (!_icons->getFrameInfo(frame, offset, width, height, compressed, paletteOffset))
 			continue;
 		const int left = x - width / 2, top = y - height / 2;
-		_icons->drawFrame(frame, target, left, top);
-		// Hit map: the icon's box, first come first served.
+		uint16 farWidth, farHeight;
+		if (_world.dos() && kind == 0 && farSietch(l) && _icons->frameSize(frame + 5, farWidth, farHeight))
+			_icons->drawFrame(frame + 5, target, x - farWidth / 2, y - farHeight / 2);
+		else
+			_icons->drawFrame(frame, target, left, top);
+		// Hit map: the near icon's box, first come first served.
 		for (int py = MAX(0, top); py < MIN(152, top + (int)height); ++py)
 			for (int px = MAX(0, left); px < MIN(320, left + (int)width); ++px)
 				if (_index[py * 320 + px] == 0xff)
@@ -1061,11 +1083,10 @@ void MapScreen::drawWindowMarkers(Graphics::ManagedSurface &surface, const Commo
 		int16 latitude, const Panel &panel) const {
 	// loc_05dce: ICONES 0x3A + the place's kind (sietch, palace, village,
 	// fortress, Harkonnen palace); a sietch beyond the contact range
-	// (ds:1176) shows the distant variant, +5.
+	// shows the distant variant, +5.
 	Graphics::ManagedSurface clip; // drawn through a copy of the window so that they are clipped to it
 	clip.create(window.width(), window.height(), Graphics::PixelFormat::createFormatCLUT8());
 	clip.blitFrom(surface, window, Common::Point(0, 0));
-	const Location here = _world.location(_world.currentLocation());
 	for (uint i = 0; i < _world.locationCount(); ++i) {
 		const Location l = _world.location(i);
 		if (l.hidden())
@@ -1075,7 +1096,7 @@ void MapScreen::drawWindowMarkers(Graphics::ManagedSurface &surface, const Commo
 			continue;
 		const uint kind = l.type < 0x20 ? 0 : l.type < 0x21 ? 1 : l.type < 0x28 ? 2 : l.type < 0x30 ? 3 : 4;
 		uint frame = 0x3a + kind;
-		if (kind == 0 && _world.cellDistance(here.longitude, here.latitude, l.longitude, l.latitude) >= _world.contactRange())
+		if (kind == 0 && farSietch(l))
 			frame += 5;
 		uint16 width, height;
 		if (!panel.iconSize((uint16)frame, width, height))

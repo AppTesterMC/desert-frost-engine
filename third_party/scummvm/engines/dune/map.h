@@ -99,7 +99,7 @@ private:
 
 /**
  * The map screens: the flat map with the location icons of ONMAP.HSQ
- * (frames 58 + place kind, +5 for sietches out of reach, as the executable's
+ * (frames 122 + place kind, +5 for sietches out of reach, as the executable's
  * sub_15DCE draws them) and the globe of FRESK.HSQ with live territory
  * colours in results mode. Only the flat map has place icons and hit boxes.
  */
@@ -302,6 +302,7 @@ private:
 	void seedGlobe(uint16 longitude, int16 latitude);
 	bool loadFlat();
 	bool loadGlobe();
+	bool farSietch(const Location &l) const;
 	void drawIcons(Graphics::ManagedSurface &surface);
 	void drawTroopIcons(Graphics::ManagedSurface &surface);
 	byte iconData(uint16 offset) const;

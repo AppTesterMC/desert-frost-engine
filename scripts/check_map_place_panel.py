@@ -13,8 +13,11 @@ The map's frame is dark outside and light inside (floppy CS:6907-692a, CD
 5b69). Paul's own sign (ICONES 0x4c, floppy CS:70b4, CD 6314) stands on the
 map at (x - 13, y - 10) of his position: in the palace, in the sietch after
 the flight and in the open desert, where the map also opens round him; the
-arrows move it with the map and the window cuts it off at its edges. The
-engine writes a new game's log, a copy of it with the sietch beside the palace
+arrows move it with the map and the window cuts it off at its edges. A
+sietch farther from Paul than the contact range (floppy CS:6bb5-6bcb, CD
+5e15-5e2b) is ONMAP 127 instead of 122 on the map and ICONES 0x3f instead of
+0x3a in the density window; at the range itself it is near, and Paul's own
+position counts in the open desert. The engine writes a new game's log, a copy of it with the sietch beside the palace
 shown and visited is loaded, and the map is clicked. No game data is kept.
 """
 import argparse
@@ -31,6 +34,8 @@ import dune_sprite_sheet
 
 # Save prefix, data segment length, the globe's SAVE GAME and LOAD GAME rows.
 RELEASES = {'floppy': ('DUNE21S', 4718, 179, 187), 'cd': ('DUNE37S', 4705, 187, 179)}
+# The contact range's word (the CD's data lies two bytes further).
+CONTACT = {'floppy': 0x1174, 'cd': 0x1176}
 # Place 11, a sietch east of the palace: the status byte of its record.
 SIETCH_STATUS = 0x100 + 11 * 28 + 10
 # Troop 3's record (at that sietch), and the contact range's byte.
@@ -50,10 +55,85 @@ def click(x, y):
 LEFT, RIGHT, DOWN, CENTRE = click(260, 177), click(291, 177), click(275, 188), click(275, 177)
 
 
+def sheet(floppy, name):
+    """A sprite sheet of the floppy's files: its palette and its frames."""
+    return dune_sprite_sheet.sprites(dune_sprite_sheet.unhsq((floppy / name).read_bytes()))
+
+
 def paul_sign(floppy):
-    """ICONES frame 0x4c from the floppy's files: width, height, palette indices."""
-    packed = (floppy / 'ICONES.HSQ').read_bytes()
-    return dune_sprite_sheet.sprites(dune_sprite_sheet.unhsq(packed))[1][0x4c]
+    """ICONES frame 0x4c: width, height, palette indices."""
+    return sheet(floppy, 'ICONES.HSQ')[1][0x4c]
+
+
+def share_drawn(image, palette, sprite, left, top):
+    """The share of the sprite's opaque pixels that stand at (left, top), in the VGA's six bits."""
+    width, height, pixels = sprite
+    same = [tuple(c >> 2 for c in image.getpixel((left + i, top + j))) ==
+            tuple(c >> 2 for c in palette[pixels[j][i]])
+            for j in range(height) for i in range(width) if pixels[j][i]]
+    return sum(same) / len(same)
+
+
+def distance(floppy, body, base, place, other):
+    """Floppy CS:89a0 from one place's record to another's."""
+    record = lambda index: struct.unpack_from('<Hh', body, base + 0x100 + 28 * index + 2)
+    (longitude, latitude), (there, row) = record(place), record(other)
+    tablat = (floppy / 'TABLAT.BIN').read_bytes()
+    cells = 2 * struct.unpack_from('>H', tablat, 8 * abs(latitude) + 2)[0]
+    unit = (131072 + cells) // (2 * cells)  # ds:43C7
+    along = abs((there - longitude + 0x8000) % 0x10000 - 0x8000) // unit
+    return max(along, abs(row - latitude))
+
+
+def check_far(engine, data, out, release, floppy, body, base, packed):
+    """The sietch beside the palace, on either side of the contact range."""
+    prefix, _, _, load_row = RELEASES[release]
+    palette, frames = sheet(floppy, 'ONMAP.HSQ')
+    near, far = frames[122], frames[127]
+    reach = distance(floppy, body, base, 0, 11)
+    load = click(160, 163) + click(35, 176) + click(160, load_row) + click(160, 163) + click(160, 163)
+
+    def seeded(value, changes=()):
+        copy = bytearray(body)
+        struct.pack_into('<H', copy, base + CONTACT[release], value)
+        for offset, word in changes:
+            struct.pack_into('<H', copy, base + offset, word)
+        return {prefix + '1.SAV': bytes(dune_save_patch.pack(copy, packed))}
+
+    failures, windows = [], {}
+    for name, value in (('below', reach - 1), ('at', reach), ('above', reach + 1)):
+        away = out / name
+        run(engine, data, away, load + 'checkpoint map\n' + click(160, 179) + 'checkpoint window\n', seeded(value),
+            release)
+        if not (away / 'frames' / 'window.png').is_file():
+            return ['the map was not clicked through (see %s)' % away]
+        im = Image.open(away / 'frames' / 'map.png').convert('RGB')
+        # The marker's middle is at (236,76), the sprites are 27 x 14.
+        wanted, other = (far, near) if name == 'below' else (near, far)
+        if share_drawn(im, palette, wanted, 223, 69) < 1 or share_drawn(im, palette, other, 223, 69) == 1:
+            failures.append('the sietch %d cells away is not %s with the range %d (see %s)'
+                            % (reach, 'far' if name == 'below' else 'near', value, away))
+        windows[name] = Image.open(away / 'frames' / 'window.png').convert('RGB').crop((80, 22, 240, 111))
+    if windows['at'].tobytes() != windows['above'].tobytes():
+        failures.append('the density window shows a sietch at the range as far (see %s)' % (out / 'at'))
+    if windows['at'].tobytes() == windows['below'].tobytes():
+        failures.append('the density window has no far mark (see %s)' % (out / 'below'))
+
+    # Eight rows from the sietch in the open desert, a range of 10: near,
+    # though the palace Paul left is out of reach of it. The map opens round
+    # Paul, so the marker is 32 rows above the middle; a troop's figure covers
+    # part of it.
+    longitude, latitude = struct.unpack_from('<Hh', body, base + 0x100 + 28 * 11 + 2)
+    away = out / 'beside'
+    run(engine, data, away, load + 'checkpoint map\n', seeded(10, (
+        (4, longitude), (6, (latitude + 8) & 0xff), (8, 0xffff), (0x114e, 0))), release)
+    path = away / 'frames' / 'map.png'
+    if not path.is_file():
+        return failures + ['the desert map did not open (see %s)' % away]
+    im = Image.open(path).convert('RGB')
+    if max(share_drawn(im, palette, near, x, y) for x in range(140, 155) for y in range(30, 45)) < 0.75:
+        failures.append('the sietch beside Paul in the desert is not near (see %s)' % away)
+    return failures
 
 
 def sign_at(image, sign, left, top):
@@ -101,7 +181,7 @@ def run(engine, data, out, script, seeds, release):
     return log.read_text(errors='replace') if log.is_file() else ''
 
 
-def check_release(engine, data, out, release, sign):
+def check_release(engine, data, out, release, floppy):
     prefix, size, save_row, load_row = RELEASES[release]
     to_globe = click(160, 163) + click(35, 176)
     run(engine, data, out / 'new', to_globe + click(160, save_row) + click(160, 163), {}, release)
@@ -133,7 +213,8 @@ def check_release(engine, data, out, release, sign):
         if not path.is_file():
             return ['the map was not clicked through (see %s)' % shown]
         frames[name] = Image.open(path).convert('RGB')
-    failures = []
+    sign = paul_sign(floppy)
+    failures = check_far(engine, data, out / 'far', release, floppy, body, base, packed)
 
     # Floppy CS:6907-692a, CD 5b69: the frame's four outlines, dark outside.
     im = frames['cancelled']
@@ -238,11 +319,11 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=False)
     releases = [('floppy', args.game_data)] + ([('cd', args.cd_data)] if args.cd_data else [])
-    sign = paul_sign(args.game_data.resolve(strict=True))
+    floppy = args.game_data.resolve(strict=True)
     failures = []
     for release, data in releases:
         failures += ['%s: %s' % (release, f)
-                     for f in check_release(engine, data.resolve(strict=True), out / release, release, sign)]
+                     for f in check_release(engine, data.resolve(strict=True), out / release, release, floppy)]
     for failure in failures:
         print('FAIL place panel:', failure)
     if failures:

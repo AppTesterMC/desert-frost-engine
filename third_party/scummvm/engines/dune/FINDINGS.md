@@ -2968,9 +2968,23 @@ the engine's CD flight keeps the flat map up, the flight's own mark stands
 for Paul. Run: `scripts/check_map_place_panel.py` (palace, sietch, desert and
 the window's edges).
 
+**Far sietches.** The routine that draws the places of the map and of its
+small windows (floppy CS:6bb5-6bcb, CD 5e15-5e2b) gives a sietch (type below
+0x20) the frame five further on, ONMAP 127 on the map and ICONES 0x3f in a
+window, when its distance from Paul is greater than the contact range (floppy
+ds:1174, CD ds:1176); at the range itself it is near. The distance (89a0, CD
+7c8f) is max(|longitude difference| / ds:43C7 of Paul's latitude, |rows|),
+from the position of CS:42d8, so from where he stands in the desert. The
+engine drew every sietch near on the map, and in the windows marked a sietch
+at the range itself far, from the last place and with a distance that could
+be one cell larger (the palace and the sietch beside it: 19 for 18). DOS
+releases only; `World::cellDistance`, which other rules use, is unchanged.
+Run: `scripts/check_map_place_panel.py`.
+
 **Open:** the original holds the map view's centre row within 75 rows of the
 equator (floppy CS:b5c0-b5f2); the engine limits the view's top row instead,
-so it can centre no further north than row 57.
+so it can centre no further north than row 57. `World::cellDistance` divides
+by the exact row length where 89a0 divides by ds:43C7.
 
 **SEE RESULTS: the globe's colours (built 2026-09-29).** Research, addresses
 and captures: `notes/globe-results.md`. The VGA driver draws each globe pixel
