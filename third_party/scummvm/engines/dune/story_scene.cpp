@@ -435,6 +435,7 @@ bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
 	// Water of Life's wake-up).
 	if ((fastCapture() && !always && !ConfMan.hasKey("dune_room_scans")) || _sceneActive || !loadDialogue())
 		return false;
+	syncScreenByte();
 	Common::Array<byte> people;
 	_world.peopleInRoom(people);
 	for (uint i = 0; i < people.size(); ++i) {

@@ -2294,6 +2294,7 @@ bool GameScreen::roomLeaveScan(uint room) {
 	if (((isFastCapture() || isDumpRun() || isDuneHarnessRun()) && !ConfMan.hasKey("dune_room_scans")) || _sceneActive ||
 			!loadDialogue())
 		return true;
+	syncScreenByte();
 	_state.setB(0x0c, (byte)room);
 	_state.setB(0x23, 1);
 	Common::Array<byte> people;
@@ -2580,6 +2581,21 @@ void GameScreen::mapTap(int x, int y) {
 			_sentences ? _world.locationName((uint)hit, *_sentences).c_str() : "?"));
 	drawMapScreen();
 	dumpScreen(_system, "map-selected");
+}
+
+void GameScreen::syncScreenByte() {
+	// DOS ds:fb is negative while the map, the globe or a troop's orders are on
+	// screen; 17 talk conditions of the floppy and 21 of the CD read it. The map
+	// and the way back negate it (floppy 1bc2, CD 186e); GIVE ORDERS in a room,
+	// which the original shows over the map, inverts it (floppy 67bb, CD 5a10)
+	// and so leaves the number one higher. In the cockpit and in flight it is
+	// positive; what opens over a screen (the book, the mixer) leaves it alone.
+	if (!_world.dos() || _mode == kBook || _mode == kMixer)
+		return;
+	const bool map = _mode == kTroop || (_mode == kMap && !_cockpit && !_flying);
+	const byte screen = _state.b(0xfb);
+	if (map != (screen >= 0x80))
+		_state.setB(0xfb, _mode == kTroop ? (byte)~screen : (byte)-screen);
 }
 
 void GameScreen::leaveMap() {
@@ -3342,6 +3358,13 @@ uint GameScreen::flyTo(uint locationIndex) {
 }
 
 uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int target) {
+	// Set until any return below, for syncScreenByte.
+	struct Flying {
+		explicit Flying(bool &flag) : _flag(flag), _before(flag) { flag = true; }
+		~Flying() { _flag = _before; }
+		bool &_flag;
+		const bool _before;
+	} flying(_flying);
 	// The ornithopter flight as the executable runs it (travel_pump,
 	// seg000:4f0c): a step of one map cell every 0x300 PIT ticks (3.83 s),
 	// one time period every 16 steps (seg000:4b3b), the view following Paul's
@@ -4285,6 +4308,7 @@ void GameScreen::openTroop(uint troopId, bool fromMap) {
 	_troopFromMap = fromMap;
 	_troopChoosing = false;
 	_mode = kTroop;
+	syncScreenByte();
 	_log.line(Common::String::format("Troops: orders for troop %u", troopId));
 	if (fromMap) {
 		// map_setup_troop_contact_popup: the chief's contact lines (DIALOGUE
@@ -5176,6 +5200,7 @@ bool GameScreen::loadSlot(uint slot) {
 	// CS:b2aa/b2da preserves DS:00fb: a globe load stays on the globe;
 	// the room/mirror branch (CS:b2f5) rebuilds the room.
 	const bool fromGlobe = _menu == kMenuLoad && _mode == kMap && _map && _map->mode() == MapScreen::kGlobe;
+	const byte screenByte = _state.b(0xfb);
 	if (!_saves->load(slot)) {
 		_menuStatus = _panel.findCommand("*** SAVE ERROR", true);
 		if (_mode == kMap)
@@ -5184,6 +5209,8 @@ bool GameScreen::loadSlot(uint slot) {
 			drawMirror();
 		return false;
 	}
+	if (_world.dos())
+		_state.setB(0xfb, screenByte); // floppy b2aa and b2db
 	// An empty native journal is valid, so only reconstruct an older engine
 	// save when the user explicitly enables the recovery option.
 	const bool recoverLegacy = _resources.dosFloppy() && _state.notebook.empty() &&
@@ -5509,6 +5536,7 @@ void GameScreen::openTalk(uint character, bool stageFigures) {
 	else
 		_log.line(Common::String::format("Conversation: no portrait sheet for character %u", character));
 	_mode = kTalk;
+	syncScreenByte();
 	_talkWho = character;
 	_talkFace.frame = 0; // until a line is spoken
 	_talkCompanionWasFollowing = character < 16 && (_state.w(GameState::kPersonsWith) & (1 << character));
@@ -7154,6 +7182,7 @@ void GameScreen::drawBook() {
 }
 
 bool GameScreen::handleEvent(const Common::Event &event) {
+	syncScreenByte();
 	if (duneDemoPlayback() && ConfMan.hasKey("dune_trace_demo_input") && ConfMan.getBool("dune_trace_demo_input") &&
 			(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP ||
 			 event.type == Common::EVENT_RBUTTONDOWN || event.type == Common::EVENT_RBUTTONUP))

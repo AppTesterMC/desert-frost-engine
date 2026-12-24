@@ -1,0 +1,87 @@
+# Fast-capture walk of the first day in a new game, without loading a save: the
+# palace, Carthag-Tuek and its chief, who agrees to work for Paul (the clicks of
+# the original's chapter 1 replay). Then the same troop reports on the map and,
+# back in the sietch, in the room.
+wait 500                # the new game's throne room settles
+click left 160 171      # row 2: DUKE LETO ATREIDES: “I'm the Duke Leto Atreides, your father”
+wait 1000               # the line shows
+click left 160 80       # view: next line “My son, we must mine the spice as soon…”
+wait 1000               # the line shows
+click left 160 80       # view: next line “We've spotted three troops of Fremen…”
+wait 1000               # the line shows
+click left 160 80       # view, after the last line: closes the talk
+wait 1000               # back to the room
+checkpoint sp-01-leto-done
+click left 275 189      # compass, down arrow
+wait 1200               # the room draws
+click left 160 171      # row 2: JESSICA: “I'm your mother, Jessica. The Duke has…”
+wait 1200               # the line shows
+click left 160 80       # view, after the last line: closes the talk
+wait 1200               # back to the room
+checkpoint sp-02-jessica-done
+click left 275 189      # compass, down arrow
+wait 1200               # the room draws
+click left 275 189      # compass, down arrow
+wait 1200               # the room draws
+click left 275 189      # compass, down arrow
+wait 1500               # the room draws
+checkpoint sp-03-palace-front
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 1500               # the cockpit opens
+click left 181 102      # cockpit map: Carthag-Tuek, the flight starts
+wait 26000              # the take-off, the flight and the landing
+checkpoint sp-04-carthag-tuek
+click left 275 164      # compass, up arrow: into the sietch
+wait 2000               # the room draws
+checkpoint sp-05-sietch
+# Carthag-Tuek: Gurney (row 2) comes along, the Fremen chief works for us
+click left 160 171      # row 2: Gurney HALLECK: “I'm Gurney Halleck. I've served the…”
+wait 1200               # the line shows
+click left 160 171      # row 2: " COME WITH ME ": “Ok, Paul, I'm going with you”
+wait 1200               # the line shows
+click left 160 80       # view, after the last line: closes the talk
+wait 1200               # back to the room
+click left 160 80       # view: a safety click in case a line is still up (else nothing)
+wait 1200               # nothing to wait for
+click left 160 80       # view: a safety click in case a line is still up (else nothing)
+wait 1200               # nothing to wait for
+checkpoint sp-06-gurney-joined
+click left 160 171      # row 2: Fremen (the chief): “We Fremen are the first inhabitants of…”
+wait 1200               # the line shows
+click left 160 171      # row 2: " WORK FOR ME ": “Yes, I agree to let my troop work for…”
+wait 1200               # the line shows
+checkpoint sp-07-tuek-troop-works
+click left 160 179      # row 3: STOP TALKING
+wait 1200               # back to the room
+checkpoint mr-01-room
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 1500               # the map and its DUNE MAP popup draw
+click left 160 80       # view: dismisses the DUNE MAP popup
+wait 1000               # the popup goes
+checkpoint mr-02-map
+click left 160 90       # map: troop 1's figure under Carthag-Tuek: contact
+wait 1500               # the chief's popup
+checkpoint mr-03-contact
+click left 160 171      # row 2: SELECT TROOP OCCUPATION: the specialities
+wait 1200               # the choices show
+click left 160 163      # row 1: SPECIALIZE IN SPICE: "On trial in spice" in the report
+wait 1200               # his answer shows
+click left 160 163      # row 1: ASK FOR MORE INFORMATION
+wait 1200               # the line shows
+click left 160 163      # row 1: ASK FOR MORE INFORMATION
+wait 1200               # the line shows
+checkpoint mr-04-map-report
+click left 160 195      # row 5: NO MORE ORDERS
+wait 1200               # back to the map
+checkpoint mr-05-map
+click left 160 163      # row 1: EXIT MAPS
+wait 1500               # the room draws
+checkpoint mr-06-room
+click left 160 171      # row 2: Fremen Chief
+wait 1200               # the line shows
+click left 160 163      # row 1: " TALK TO ME "
+wait 1200               # the line shows
+click left 160 163      # row 1: " TALK TO ME "
+wait 1200               # the line shows
+checkpoint mr-07-room-report
+quit

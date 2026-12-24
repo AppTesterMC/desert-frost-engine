@@ -315,6 +315,8 @@ private:
 	void panelAction(Panel::Action action, int row, int arrow);
 	void drawMapScreen();
 	void leaveMap();
+	/** Bring ds:fb in step with the screen: at each event, and before talk conditions are tested. */
+	void syncScreenByte();
 	/** Fly to a place; returns where the flight ended (a sietch found on the way may be chosen). */
 	uint flyTo(uint locationIndex);
 	/** Fly toward a map position (a place, or the desert when @p target < 0). */
@@ -408,6 +410,7 @@ private:
 	void updateCockpit(uint32 now);
 	bool cockpitPlayer(int &x, int &y) const;
 	bool _cockpit = false;          ///< the map is shown in the cockpit's window
+	bool _flying = false;           ///< flyToward runs: kMap is the flight, not the map
 	bool _cockpitChanging = false;  ///< opened by CHANGE DESTINATION during a flight
 	uint32 _cockpitStart = 0;
 	uint32 _cockpitDrawn = 0;

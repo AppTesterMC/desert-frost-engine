@@ -5175,3 +5175,34 @@ original. The engine flew them all away with Paul.
 - **The idle timer on the DOS CD: release and held button (CD `db4c-db66`, `d87d-d897`).** The floppy restamps the room's idle time on a button change, release included (`d532-d54f` change flags, `d26a-d284` restamp), and refreshes it on every poll while a button is held (`d26e-d287`). The CD's change flags (`db4c`) and restamp (`d87d`, `d893-d897` stores the clock in `ds:dc5a`) are the same, so the engine now uses `dos()` for both (`scene.cpp` `dosMouseEdge`, `story_scene.cpp` `checkIdle`). The Amiga and the Sega CD keep theirs. Run: `DUNE_DATA_FLOPPY=<CD folder> sh scripts/check_floppy_vision_input_idle.sh left` (and `held-left`, `right`): a queued dream from an absent sender must start after the release (the threshold is 2247 ms). On the CD before the change the dream came at about 2.7 s, before the checkpoint at 2.9 s, and failed; after it the dream comes after the release and the check passes. The floppy's runs are unchanged by the edit (same expression) and were not repeated here.
 - **TAKE AN ORNITHOPTER on the DOS CD's flat map (CD `8795-87c3`, floppy `948f-94bd`).** Both greys the row when `ds:08` is `0xff` (the desert), or when `ds:08` is 0x20 or more (a palace or village) and `ds:0b` (the room) is 3 or more. The CD's tests are the floppy's; the engine had them on the floppy only, so the throne room's map (room 10 of the palace) offered a takeoff the original refuses. Now `dos()` decides, and the Amiga and the Sega CD keep theirs. Run: `scripts/check_cd_map_takeoff.py` on the CD's new game, the map opened from the throne room, compared with the original's picture `cd-regression-original/cd-after-touch.png` on the row only (96-224 x 183-191, at VGA's 6-bit colours, since the engine's palette differs by one unit in 8 bits): 564 of 3072 bytes differed before the change and none after. The rest of that picture (its map colours and the signs' places) is another job and was not compared.
 - **Troop popup ids (map.cpp, both DOS releases).** The original's popup asks for 1-based COMMAND ids and the engine's table is 0-based, so every id it passed was one too high. The CD's popup (seg000:7919-7983) asks for 0x3A "Settled in" or 0x3B "Going to" for a moving troop, then the job line (0x3C, the template), and the status 0x3F "Repairing" (bit 0x200 of word 0x10) or 0x40 "Inactive" (bit 0x100 clear, or speech bits 0x30). The floppy's popup (863f-86da) asks for 0x30, 0x31, 0x35 and 0x36. The CD's table in DUNE.DAT, 0-based: Settled in 0x39, Going to 0x3A, template 0x3B, Repairing 0x3E, Inactive 0x3F, Captured 0x40. The floppy's COMMAND1.HSQ: Settled in 0x2F, Going to 0x30, template 0x31, Repairing 0x34, Inactive 0x35, Captured 0x36. The engine now uses these 0-based indices on the two DOS releases; the Amiga and the Sega CD keep theirs (not checked). Run: `scripts/check_troop_popup_ids.py` reads the strings from the data and the ids from map.cpp (it fails on the old source and passes now). No picture of the popup was found in the captures, so the emulator was not run for it.
+
+## Which screen is up: `ds:fb` (2026-12-24)
+
+- **The byte.** `ds:fb` is negative (0x80-0xff) while the map, the globe or a
+  troop's orders are on screen, and positive in a room, the cockpit and the
+  flight. SEE DUNE MAP and the way back negate it (floppy `CS:1bc2`, then `jns` to
+  the room or `67c5`, the map; CD `seg000:186e`). GIVE ORDERS in a room opens the
+  map with the orders over it and inverts the byte (floppy `67bb`, CD `5a10`), so
+  each of them leaves the number one higher. The original's captures of chapters
+  1, 2 and 8 show both: 1, 0xff, 1 for the map and 1, 0xfe, 2, 0xfd, 3 for orders.
+  A load keeps the byte of the screen it was made from (floppy `b2aa`, `b2db`).
+- **Who reads it.** Besides the code, 17 talk conditions on the floppy: 530-536 and
+  624 need the map, 537-543, 621 and 622 a room. 21 on the CD: 532-538 and 626
+  need the map; 539-545, 600-602, 607, 623 and 624 a room. A troop's report ends in
+  "Equipment:" and a row of dashes with the first group and before it with the
+  second. "There is a sietch not far from here", " very near" and, on the CD, four
+  lines of a chief in a battle ("we have nearly routed the Harkonnens already",
+  "the battle has been very close", "our troops are suffering severe losses" and
+  "My men are highly motivated") need a room.
+- **The engine** never wrote the byte, and a new game starts with it negative. So a
+  troop gave the map's report in a room, with an empty equipment list, the chiefs
+  never told Paul of a hidden sietch nearby ("Would you like me to repeat what I
+  said" came instead), and the other lines that need a room could not be spoken
+  either. The DOS releases now keep it as the original does. The number behind the sign was not compared with the original
+  over a whole game. The Amiga and the Sega CD are unchanged and were not looked at.
+- **Run:** `check_floppy_balloon_text.py room-report` (a save made on the globe; the
+  balloon equals the original's capture c2-07-talk4 in every pixel, and the hint
+  "There is a sietch not far from here eastwards" is the original's text at
+  c2-09-talk6), `map-report` and `cd-map-report` (a new game; the same troop on the
+  map, then in the room). All three fail on the engine before. The CD's battle lines
+  were found in the conditions; no walk hears them yet.

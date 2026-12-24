@@ -1,0 +1,57 @@
+# Fast-capture walk from the original's save at the start of chapter 2 (the
+# chapters run's ch01/saves/DUNE21S1.SAV, Log 1), made on the globe, to the
+# Fremen chief of Carthag-Tuek and the report he gives in the room. The clicks
+# are those of the original's chapter 2 replay (capture c2-07-talk4).
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch02-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch02-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint ch02-00-room
+click left 275 189      # compass, down arrow: out of the throne room
+wait 2500               # the room draws
+click left 275 189      # compass, down arrow
+wait 2500               # the room draws
+click left 275 189      # compass, down arrow
+wait 2500               # the room draws
+click left 275 189      # compass, down arrow: the palace front (the ornithopter)
+wait 3000               # the front draws
+checkpoint c2-01-front
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 3000               # the cockpit opens
+click left 179 101      # cockpit map: Carthag-Tuek, where this mode lands at once
+wait 8000               # the landing
+checkpoint c2-02-tuek
+click left 275 164      # compass, up arrow: into the sietch
+wait 4000               # the room draws
+checkpoint c2-03-inside
+click left 160 171      # row 2: Fremen Chief: “I was sure you would ask me about my stillsuit…”
+wait 2500               # his line shows
+checkpoint c2-04-talk1
+click left 160 80       # view: next line “Yes, I know a stillsuit maker… fly eastwards…”
+wait 2500               # the line shows
+checkpoint c2-05-talk2
+click left 160 80       # view: next line “My troop is settled in Carthag-Tuek, awaiting your orders”
+wait 2500               # the line shows
+checkpoint c2-06-talk3
+click left 160 80       # view: next line “1900 men. Motivation 28%”
+wait 2500               # the line shows
+checkpoint c2-07-talk4
+click left 160 80       # view: next line
+wait 2500               # the line shows
+click left 160 80       # view: next line
+wait 2500               # the line shows
+click left 160 80       # view: next line
+wait 2500               # the line shows
+checkpoint rr-01-last-line
+quit

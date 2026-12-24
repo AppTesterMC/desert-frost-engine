@@ -31,6 +31,13 @@ and margins (floppy CS:9947-99ab). Its save is patched (tests/fidelity
 saboteurs-message). The original's frame is shifted row by row by the dream
 wave, so the case reads the balloon from the engine's log; the wave removed,
 the engine's balloon matched the original's pixels when this was measured.
+room-report, map-report and cd-map-report: a troop's report has its equipment
+part only while the map is on screen (ds:fb negative, conditions 530-536; CD
+532-538). In a room the same troop's report ends before it (conditions 537-543;
+CD 539-545). room-report loads a save made on the globe, compares the balloon
+with the original's capture c2-07-talk4 and goes on to the hint about a sietch
+nearby, which needs a room too (621; the text of capture c2-09-talk6); the other
+two start a new game and ask the same troop on the map and then in the room.
 
 Each case also compares a strip at the balloon's left edge with the same strip
 of the original's capture, in the six bits a colour channel the DOS game has:
@@ -78,6 +85,11 @@ LINE_ROWS = ((19, 27, 78, 224), (29, 37, 78, 224), (39, 47, 78, 224), (49, 57, 7
 LINE_BOX = ((72, 4, 232, 72), '1ad9c63d84285484ebef81b880e3561905dc94c155fd43cf83ee1764585d297e')
 # The chapters run's save at the start of chapter 8 (ch07/saves/DUNE21S1.SAV).
 CHAPTER8_SAVE_SHA256 = '5469b02acea5c5adf9dd87e08c9828bec513b44cc5073a2eeb0ed5fe3761fe2a'
+# The chapters run's save at the start of chapter 2 (ch01/saves/DUNE21S1.SAV),
+# and the original's capture c2-07-talk4.png.
+CHAPTER2_SAVE_SHA256 = '9d2ce9ca9c4850c4b4ea9859c99b615e61e78f0929cc5eb34f18bf08c934936b'
+ROOM_REPORT_ROWS = ((49, 55, 157, 276), (59, 67, 156, 229))
+ROOM_REPORT_BOX = ((190, 16, 316, 102), '93d386c0ed9e0215439b14ca8b117b19922a8f4d434a97f3765a5c6de156fc57')
 # DUNE21S1.SAV, the fortress save the captain's case stages (see
 # check_floppy_room_people.py). Its captain greets Paul in room 3.
 # The original's balloon for the greeting: 44-52, 54-62 and 66-72 are its
@@ -99,6 +111,9 @@ STILLSUIT_ROWS = ((11, 19, 130, 280), (21, 29, 130, 280), (31, 39, 130, 280), (4
 THOUGHT_SAVE_SHA256 = 'a91fba05925cd2996f41ccced6c7e69ee5718d1e3574d092a0185fb9622f8b3e'
 THOUGHT_ROWS = ((36, 44, 154, 299), (46, 52, 154, 299), (56, 63, 154, 233), (66, 72, 154, 284))
 DREAM_SAVE_SHA256 = '512c72505075530e2c8a58597e0f43d0c185d50d001577d5ba61e71096476747'
+
+# The report on the map, the walk's checkpoint there, then the report in the room.
+REPORT_LINES = ('On trial in spice     Equipment: ..."', 'checkpoint mr-04-map-report', 'On trial in spice"')
 
 CASES = {
     'small-thought': {
@@ -211,6 +226,36 @@ CASES = {
         'log': 'von W ste bedeckt',
         'summary': 'the German sentences keep their letters below the space',
     },
+    'room-report': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': CHAPTER2_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-room-report.script',
+        'frame': 'c2-07-talk4',
+        'ink': (16, 0, 0),
+        'window': (154, 296, 16, 104),
+        'rows': ROOM_REPORT_ROWS,
+        'edge': ROOM_REPORT_BOX,
+        'log': ('On trial in spice"', 'There is a sietch not far from here eastwards"'),
+        'summary': "a troop's report in a room has no equipment part, as the original shows it",
+    },
+    'map-report': {
+        'save': None,
+        'patch': (),
+        'script': 'floppy-map-report.script',
+        'frame': 'mr-07-room-report',
+        'log': REPORT_LINES,
+        'summary': "a troop's report has its equipment part on the map only",
+    },
+    'cd-map-report': {
+        'save': None,
+        'patch': (),
+        'script': 'cd-map-report.script',
+        'frame': 'mr-07-room-report',
+        'log': REPORT_LINES,
+        'summary': "a troop's report has its equipment part on the map only (--game-data: the CD's folder)",
+    },
 }
 
 
@@ -301,12 +346,19 @@ def main():
               file=sys.stderr)
         return 1
     if 'log' in case:
-        if result.returncode or case['log'].encode() not in log_path.read_bytes():
-            print(f'FAIL {args.case}: engine exit {result.returncode}; the log has no "{case["log"]}"; artifacts: {out}',
+        lines = case['log'] if isinstance(case['log'], tuple) else (case['log'],)
+        text, position = log_path.read_bytes(), 0
+        for line in lines:  # in this order
+            position = text.find(line.encode(), position)
+            if position < 0:
+                break
+        if result.returncode or position < 0:
+            print(f'FAIL {args.case}: engine exit {result.returncode}; the log has no "{line}"; artifacts: {out}',
                   file=sys.stderr)
             return 1
-        print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
-        return 0
+        if 'window' not in case:
+            print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
+            return 0
     left, right, top, bottom = case['window']
     rows = ink_rows(frame, case['ink'], left, right, top, bottom)
     box, expected = case['edge']
