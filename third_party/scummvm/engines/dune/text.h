@@ -87,8 +87,11 @@ public:
 	 */
 	Common::String text(uint16 id, bool secondPhraseFile, const GameState &state) const;
 
-	/** The 0-based command string, or "" when it does not exist. */
-	Common::String command(uint index) const;
+	/**
+	 * The 0-based command string, or "" when it does not exist. With
+	 * @p keepBreaks its carriage returns stay.
+	 */
+	Common::String command(uint index, bool keepBreaks = false) const;
 
 	/**
 	 * sub_1d03c + sub_1e2e3 (floppy likewise): write @p value (at most 999)

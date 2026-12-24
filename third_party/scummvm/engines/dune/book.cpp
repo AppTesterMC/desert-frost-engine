@@ -248,7 +248,9 @@ void Book::collect() {
 			// seg000:b157-b171: only bits 2-4 choose the topic.
 			paragraph.topic = (entry.flags2 & 0x1c) >> 2;
 			// seg000:b05c-b05f, b135: a header that begins with a space is none.
-			paragraph.header = _sentences.command(kCdJournalHeaderBase + character);
+			// Its carriage return stays (88f1, 8944; b13d overwrites only the
+			// terminator), so the speaker stands on a line of his own.
+			paragraph.header = _sentences.command(kCdJournalHeaderBase + character, true);
 			if (paragraph.header.hasPrefix(" "))
 				paragraph.header.clear();
 		} else if (!_resources.dosFloppy() || character != kEncyclopediaCharacter) {

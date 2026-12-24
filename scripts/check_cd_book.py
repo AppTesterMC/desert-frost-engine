@@ -15,6 +15,9 @@ first page), so no game picture is kept here.
 - page: the first page of a new game's book is the original's: one line to a
   page between x 60 and 270, black letters, the capital, the ornament, the
   number (b039-b103).
+- header: a spoken line's header ("And the Duke said to Paul:") stands on a
+  line of its own: its carriage return stays in the text (88f1, b13d). The
+  day-one save's third line. From the code; no capture has such a page.
 - panel: the open book's panel is the original's: no companion boxes, the
   compass box with its empty frame.
 - turn: the cover's and the pages' clicks: the two halves of the open book
@@ -275,6 +278,29 @@ def check_page(args, wrong):
     return "the first page is the original's"
 
 
+def check_header(args, wrong):
+    packed, _ = original(args.day_save, DAY_SAVE_SHA256, args.error)
+    script = NEW_GAME + LOAD + OPEN_BOOK + click(*NEXT) * 3 + PICTURE.format('page')
+    run = Run(args.engine, args.cd_data, args.out / 'header', script, [(LOAD_SLOT, packed)])
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    in_order(run.log, ('Saves: slot 0 loaded', 'Book: page of line 3\n'), wrong)
+    if not run.picture('page').is_file():
+        wrong.append('no picture')
+        return
+    with Image.open(run.picture('page')) as image:
+        picture = image.convert('RGB')
+
+    def ink(x0, x1):
+        return sum(sum(picture.getpixel((x, y))) < 60 for x in range(x0, x1) for y in range(55, 65))
+
+    if not ink(100, 200):
+        wrong.append('no first line where the page has one')
+    elif ink(232, 280):
+        wrong.append('the sentence runs on in the header\'s line')
+    return "the speaker's header has its own line"
+
+
 def check_panel(args, wrong):
     run = Run(args.engine, args.cd_data, args.out / 'panel', NEW_GAME + OPEN_BOOK + click(160, 171) + PICTURE.format('page'))
     if run.code:
@@ -326,7 +352,7 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'clip': check_clip, 'older': check_older, 'order': check_order, 'page': check_page,
+CASES = {'clip': check_clip, 'header': check_header, 'older': check_older, 'order': check_order, 'page': check_page,
          'panel': check_panel, 'read': check_read, 'record': check_record, 'rows': check_rows,
          'save': check_save, 'turn': check_turn}
 

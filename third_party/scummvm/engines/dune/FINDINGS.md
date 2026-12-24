@@ -689,7 +689,10 @@ original's captures (captures/cd-explore) or saves; the rest was read only.
   from: the engine adds the said lines that are missing, and with no journal
   at all the true encyclopedia paragraphs, which it used to show.
 - **Page** (b039-b103): one journal line a page, header and sentence set as a
-  balloon (8e16) between x 60 and 270 (descriptor ds:2265), 10 rows a line,
+  balloon (8e16) between x 60 and 270 (descriptor ds:2265), 10 rows a line. A
+  speaker's header ends in a carriage return, which stays (88f1 and 8944 copy
+  it, b13d-b140 overwrite only the terminator with a space), so the header
+  stands on its own line (read; no capture has such a page),
   centred in rows 10-142, colour 100; the first letter is a capital from the
   sheet if it is one of ADELOPSTU (d0ff; the pen moves by cs:d0da: 33, 30,
   28, 33, 25, 24, 24, 23, 31); the ornament halfway to row 140; the line's

@@ -84,13 +84,13 @@ const byte *SentenceBank::raw(uint16 id, bool secondPhraseFile, uint &length) co
 	return entry(_commands, index, length);
 }
 
-Common::String SentenceBank::command(uint index) const {
+Common::String SentenceBank::command(uint index, bool keepBreaks) const {
 	uint length;
 	const byte *p = entry(_commands, index, length);
 	Common::String out;
 	const byte first = !_resources.amiga() && !_resources.segaCd() ? 0x15 : 0x20; // as expand()
 	for (uint i = 0; p && i < length; ++i)
-		if (p[i] >= first && p[i] < 0x80)
+		if ((p[i] >= first && p[i] < 0x80) || (keepBreaks && p[i] == 0x0d))
 			out += (char)p[i];
 	return out;
 }
