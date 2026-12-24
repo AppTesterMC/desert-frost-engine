@@ -710,7 +710,25 @@ once per character because it is not repeatable in the data.
   either. Each drawn line takes 10 from ds:42e4 (`984d`), which is therefore
   0 after a whole page, so `9701-9705` never keeps the old balloon: `9875`
   closes it and `96e3` starts again with the whole text.
-- **Not established.** The DOS floppy dream (its own 85-row box,
+- **Small letters inside a sentence.** Dialogue code 0x06 selects the 7-row
+  font and 0x08 the 9-row one, for measuring (floppy `9abf-9ad5`, CD
+  `8f0d-8f23`) and for drawing (floppy `97e8-9810`, CD `8bf6-8c17`); the glyphs
+  are top-aligned in the 10-row line. The font holds until the next code or
+  until a line is said again (floppy `a792` selects the large one). Only
+  asides use them: "(Could he be the One?)" and the like, 12 sentences of
+  PHRASE11 and 5 of PHRASE12 on the floppy, three of which return with 0x08.
+  `SentenceBank` keeps the codes on DOS and starts every small word with one.
+  Compared: ch09 c09-01 and `check_floppy_balloon_text.py small-thought` (the
+  four rows of the original's balloon). The CD was read, not compared.
+- **The other codes below 0x15.** The floppy takes one as an ink colour
+  (`9801-9806`); the CD draws 0x09 and above as glyphs (`8edf-8eeb`). No
+  English, French or German sentence has one, except a tab in COMMAND3 entry
+  49 (German troop line), which the engine drops. CD languages 5 and 6 use
+  them; they were not looked at.
+- **Not established.** The measuring font is not reset between the two
+  layout passes (`995d`, `99a7`), so a page that ends small and is stepped up
+  to the next balloon is measured partly small in the original; read, not
+  run, and not reproduced. The DOS floppy dream (its own 85-row box,
   `layoutTalkPage` with `_visionDream`) still shows at most eight lines: it
   is not a balloon in the same code path and was not checked. The German
   ten-line page is laid out whole, but no capture of it was made.

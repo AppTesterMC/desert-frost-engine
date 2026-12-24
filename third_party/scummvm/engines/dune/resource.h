@@ -63,6 +63,8 @@ public:
 
 	bool amiga() const { return _amiga; }
 	bool dosFloppy() const { return !_useArchive && !_amiga && !_segaCd; }
+	/** A DOS release, floppy or CD. */
+	bool dos() const { return !_amiga && !_segaCd; }
 
 private:
 	/** The Amiga release: its own file names, converted to the DOS layouts (amiga.cpp). */

@@ -123,6 +123,31 @@ Common::String SentenceBank::text(uint16 id, bool secondPhraseFile, const GameSt
 		return out;
 	}
 	expand(p, length, secondPhraseFile, state, out, 0);
+	return fontPerWord(out);
+}
+
+Common::String SentenceBank::fontPerWord(const Common::String &text) {
+	// The original keeps the font it switched to until the next switch or
+	// the next line said; the engine lays out and draws word by word.
+	Common::String out;
+	bool small = false, wordStart = true;
+	for (uint i = 0; i < text.size(); ++i) {
+		const byte c = (byte)text[i];
+		if (c == kSmallFont || c == kLargeFont) {
+			small = c == kSmallFont;
+			out += (char)c;
+			wordStart = false; // the word has its font
+			continue;
+		}
+		if (c == ' ' || c == '\r' || c == kPageBreak) {
+			wordStart = true;
+		} else if (wordStart) {
+			if (small)
+				out += (char)kSmallFont;
+			wordStart = false;
+		}
+		out += (char)c;
+	}
 	return out;
 }
 
@@ -139,8 +164,11 @@ void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, con
 				// The DOS game draws every byte from 0x15 (floppy 97e0, and
 				// 9a99 counts its width): the German letters are among them.
 				out += (char)c;
-			// 0x06, 0x08 and the other control bytes are layout hints of the
-			// original renderer.
+			else if ((c == kSmallFont || c == kLargeFont) && _resources.dos())
+				out += (char)c;
+			// The other control bytes are layout hints of the original
+			// renderer; no sentence of the English, French or German text
+			// uses one.
 			continue;
 		}
 		if (c == 0x80) {

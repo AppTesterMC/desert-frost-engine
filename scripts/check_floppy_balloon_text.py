@@ -24,6 +24,8 @@ carry, drawn beside "Equipment:" (CS:8951, 8b2f).
 german-letters: with the German text the letters below the space (0x15-0x1f,
 drawn by CS:97e0) stay in a sentence. The engine's log shows such a byte as a
 space: a word with a u umlaut reads "W ste", not "Wste".
+small-thought: the thought that ends a Fremen's greeting is in the 7-row font
+(dialogue code 0x06, floppy CS:97e8-9810).
 
 Each case also compares a strip at the balloon's left edge with the same strip
 of the original's capture, in the six bits a colour channel the DOS game has:
@@ -87,7 +89,24 @@ STILLSUIT_ROWS = ((11, 19, 130, 280), (21, 29, 130, 280), (31, 39, 130, 280), (4
                   (51, 59, 130, 210), (61, 67, 130, 280), (71, 79, 130, 280), (81, 89, 130, 280),
                   (91, 99, 130, 192))
 
+# c09-01.png from the reference captures: the fourth row is the thought, 7 rows
+# high and ending at x 284.
+THOUGHT_SAVE_SHA256 = 'a91fba05925cd2996f41ccced6c7e69ee5718d1e3574d092a0185fb9622f8b3e'
+THOUGHT_ROWS = ((36, 44, 154, 299), (46, 52, 154, 299), (56, 63, 154, 233), (66, 72, 154, 284))
+
 CASES = {
+    'small-thought': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': THOUGHT_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-talk-thought.script',
+        'frame': 'th-01-thought',
+        'ink': (16, 0, 0),
+        'window': (150, 300, 8, 104),
+        'rows': THOUGHT_ROWS,
+        'summary': 'the thought in brackets is in the small font',
+    },
     'greeting': {
         'save': None,
         'patch': (),

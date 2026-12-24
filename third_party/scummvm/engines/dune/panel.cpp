@@ -33,6 +33,7 @@
 #include "dune/panel.h"
 #include "dune/resource.h"
 #include "dune/sprite.h"
+#include "dune/text.h"
 
 namespace Dune {
 
@@ -140,11 +141,15 @@ Common::Rect Panel::arrowRect(uint arrow) {
 // small set at 1408. That is 2304 bytes, the
 // size of both DNCHAR.BIN and DUNECHAR.HSQ.
 void Panel::drawText(Graphics::ManagedSurface &surface, const char *text, int x, int y, byte colour, bool small) const {
-	const uint rows = small ? 7 : 9;
-	const uint32 base = small ? 1408 : 256;
-	if (_font.size() < base + 128 * rows)
-		return;
 	for (; *text; ++text) {
+		if (*text == SentenceBank::kSmallFont || *text == SentenceBank::kLargeFont) {
+			small = *text == SentenceBank::kSmallFont;
+			continue;
+		}
+		const uint rows = small ? 7 : 9;
+		const uint32 base = small ? 1408 : 256;
+		if (_font.size() < base + 128 * rows)
+			return;
 		const byte c = (byte)*text & 0x7f;
 		const uint32 glyph = base + (uint32)c * rows;
 		for (uint row = 0; row < rows; ++row) {
@@ -162,6 +167,10 @@ int Panel::textWidth(const char *text, bool small) const {
 	int width = 0;
 	if (_font.size() >= 256)
 		for (; *text; ++text) {
+			if (*text == SentenceBank::kSmallFont || *text == SentenceBank::kLargeFont) {
+				small = *text == SentenceBank::kSmallFont;
+				continue;
+			}
 			const byte c = (byte)*text & 0x7f;
 			width += _font[(small ? 128 : 0) + c];
 		}
