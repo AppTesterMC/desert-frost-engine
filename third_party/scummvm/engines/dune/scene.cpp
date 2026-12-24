@@ -1029,8 +1029,7 @@ void GameScreen::rideWormTo(int destination) {
 	wormRideSetup();
 	if (destination != (int)_world.currentLocation() || _desert) {
 		headForDeparture();
-		if (!_desert)
-			leaveCompanionsBehind();
+		leaveCompanionsBehind();
 		wormDeparture();
 	}
 	if (destination == -2)
@@ -1115,6 +1114,8 @@ void GameScreen::travelToward(uint16 longitude, int16 latitude) {
 	const uint from = _world.currentLocation();
 	_log.line(Common::String::format("Travel: toward the desert at %u/%d", longitude, latitude));
 	const bool fromDesert = _desert;
+	if (fromDesert && !_riding)
+		leaveCompanionsBehind();
 	_desert = false;
 	_walking = false;
 	headForDeparture();
@@ -1168,6 +1169,8 @@ void GameScreen::travelTo(uint locationIndex) {
 	_log.line(Common::String::format("Travel: to place %u (type %#x)", locationIndex, _world.location(locationIndex).type));
 	const uint from = _world.currentLocation();
 	const bool fromDesert = _desert;
+	if (fromDesert && !_riding)
+		leaveCompanionsBehind();
 	_desert = false;
 	_walking = false;
 	if (from != locationIndex || fromDesert)
@@ -1240,13 +1243,13 @@ void GameScreen::travelTo(uint locationIndex) {
 }
 
 void GameScreen::leaveCompanionsBehind() {
-	// Floppy CS:4f5b -> 432f, CD 474b -> 40d5: as Paul sets out from a place
-	// (not while already travelling: 4f47 tests ds:11d6), by ornithopter or
-	// worm, ds:23 = 7 and the people here are asked for a line (condition 85,
-	// "I'm staying here"); then every follower (record byte 0x0f bit 6) who
-	// does not travel (bit 1) leaves him (4340-4352, CD 40e6-40f8). The
-	// original also does it for a worm called from the open desert, which
-	// would leave him there for good: there the engine keeps him with Paul.
+	// Floppy CS:4f5b -> 432f, CD 474b -> 40d5: as Paul sets out (not while
+	// already travelling: 4f47 tests ds:11d6), by ornithopter or worm, from a
+	// place or from the open desert, ds:23 = 7 and the people here are asked
+	// for a line (condition 85, "I'm staying here"); then every follower
+	// (record byte 0x0f bit 6) who does not travel (bit 1) leaves him
+	// (4340-4352, CD 40e6-40f8). One left in the desert is taken to the
+	// nearest place's room 1 at the next arrival (CD 221d).
 	if (!_world.dos())
 		return;
 	Common::Array<uint> leaving;
@@ -1297,6 +1300,8 @@ void GameScreen::leaveCompanionsBehind() {
 	for (uint k = 0; k < leaving.size(); ++k) {
 		_world.setTravelling(leaving[k], false);
 		_world.settleCharacter(leaving[k]);
+		if (_desert) // the record keeps the desert position (ds:4, ds:6)
+			_world.settleCharacterInDesert(leaving[k], _walkLng, _walkLat, _walkFine);
 		_world.removeCompanion(leaving[k]);
 		_log.line(Common::String::format("Travel: character %u stays behind", leaving[k]));
 	}
@@ -2381,6 +2386,13 @@ bool GameScreen::roomLeaveScan(uint room) {
 		if (const uint troop = _world.troopForPerson(who))
 			if (stagesScannedFigures(who))
 				stageTroopForConditions(troop);
+		// A follower who cannot travel (flags 0x40 and 0x02) is dropped at
+		// every departure, so outside the palace he is only there from a
+		// save of an engine that took him along on a worm from the desert:
+		// his "stay here" line would hold Paul in that room for good.
+		if (who < World::kCharacters && _world.placeType() != Location::kPalace && _world.dos() &&
+				(_state.b(World::kCharacterTable + who * World::kCharacterSize + 15) & 0x42) == 0x42)
+			continue;
 		if (!_conversation->hasLine(group, 4, roomScanMask()))
 			continue;
 		_log.line(Common::String::format("Room: character %u speaks as Paul leaves for room %u", who, room));

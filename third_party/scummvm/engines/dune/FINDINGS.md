@@ -2769,7 +2769,8 @@ Queue leftovers.
   set it only when somebody stayed behind, so an arrival's entry scan could
   still see a map contact's code and repeat a chief's troop answer.
 - Check `scripts/check_dos_room_line_again.py ENGINE OUT` (entry 728 on two
-  visits to the equipment room).
+  visits to the equipment room, and the follower cases below under
+  "Companions who stay behind").
 
 ### Whose figures a scan stages
 
@@ -5311,11 +5312,18 @@ CD `74a2`). Duncan has no such line.
 
 The line waits for no click: it is up while the talk's rows fold in (`cce4`,
 about 0.6 s on the floppy) and the flight then takes the view. The engine
-shows it for 650 ms. The original also runs the routine when a worm is called
-from the open desert, which would leave the companion at a point of the desert
-for good. There the engine keeps him with Paul; this is a departure from the
-original, made so that nobody is lost. On foot they follow him, as in the
-original. The engine flew them all away with Paul.
+shows it for 650 ms. The routine also runs when a worm is called from the open
+desert (`4709-4730` skips it only while Paul is already travelling). The
+followers' records move with Paul (`40c3`), so one left there is left at a
+point of the desert, and the arrival shuffle of the next landing puts him in
+room 1 of the nearest place (CD `221d`, floppy `2488-2511`), which after a walk
+out is the place they walked out of. An earlier engine kept him with Paul on
+such a call ("he would be lost for good"), which the original does not do: it
+could carry Jessica to a sietch, where her "Wait Paul, I want to stay here."
+(entry 756, room 3, mask 0x20) then held Paul for good. A save made that way
+still loads, so outside the palace the engine's leave scan passes over a
+follower who cannot travel. On foot they follow him, as in the original. Check:
+`scripts/check_dos_room_line_again.py`, both releases.
 
 ## DOS CD: rules the floppy already has (2026-12-24)
 
