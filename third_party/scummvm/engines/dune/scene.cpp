@@ -7058,12 +7058,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 	if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
 		return true;
 	// Floppy d532/d26e-d287 also re-arms the room's idle timer on mouse
-	// button changes, including release. Keep other editions unchanged until
+	// button changes, including release; the DOS CD does the same (CD
+	// db4c-db66, d87d-d897). Keep the Amiga and the Sega CD unchanged until
 	// their input loops have been compared.
-	const bool floppyMouseEdge = _world.floppy() && !_world.amiga() && !_world.segaCd() &&
+	const bool dosMouseEdge = _world.dos() &&
 			(event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
 			 event.type == Common::EVENT_RBUTTONUP);
-	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN || floppyMouseEdge)
+	if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN || dosMouseEdge)
 		_idleStart = _system->getMillis();
 	if (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
 			event.type == Common::EVENT_RBUTTONDOWN) {

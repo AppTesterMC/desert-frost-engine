@@ -1,5 +1,7 @@
 #!/bin/sh
 # A processed mouse release resets the original floppy's vision idle timer.
+# DUNE_DATA_FLOPPY may also name the DOS CD folder (DUNE.DAT and DNCDPRG.EXE): the CD
+# keeps the same idle rule (CD db4c-db66, d87d-d897), and this check fails on the CD before it.
 set -u
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd)

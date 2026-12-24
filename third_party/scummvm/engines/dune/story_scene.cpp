@@ -827,8 +827,9 @@ void GameScreen::checkIdle(uint32 now, bool pendingFoldCallback) {
 		return;
 	}
 	// Floppy d532/d26e-d287 refreshes the idle stamp on every input poll
-	// while either mouse button remains down, not just on its initial edge.
-	if (!pendingFoldCallback && _world.floppy() && !_world.amiga() && !_world.segaCd() && duneMouseButtonsHeld()) {
+	// while either mouse button remains down, not just on its initial edge;
+	// the DOS CD does too (CD db4c, d87d).
+	if (!pendingFoldCallback && _world.dos() && duneMouseButtonsHeld()) {
 		_idleStart = now;
 		return;
 	}
