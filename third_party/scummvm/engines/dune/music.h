@@ -59,6 +59,17 @@ public:
 	void stop();
 	bool isPlaying() const { return _playing; }
 
+	/**
+	 * The DOS CD's music level (the driver's 0 to 255) at rest and while a
+	 * voice sounds (CD ade0 / aded, DNADL 224). The driver takes away
+	 * ((255 - level) >> 2)^2 / 63 steps of 0.75 dB from every operator, one
+	 * step every 2 ticks on the way down and every 8 on the way up. 255, 255
+	 * (the start) leaves the song as it is.
+	 */
+	static void setLevels(byte rest, byte voice);
+	/** The steps of 0.75 dB of a driver level. */
+	static int attenuation(byte level) { return ((255 - level) >> 2) * ((255 - level) >> 2) / 63; }
+
 private:
 	enum {
 		kVoices = 9,
@@ -103,6 +114,9 @@ private:
 	void macroOutput(uint c, bool carrier, int8 sensitivity, byte level);
 	void macroFeedback(uint c, int8 sensitivity, byte level);
 	void macroSlide(uint c);
+	/** An operator's level register: kept, and written less the duck's steps. */
+	void writeLevel(byte reg, byte value);
+	void rampLevel();
 
 	const bool _amiga;
 	Audio::SoundHandle _amigaHandle;
@@ -121,6 +135,12 @@ private:
 	Common::Array<Track> _tracks;
 	Common::Array<Track> _loopTracks;
 	Channel _channels[kVoices];
+
+	enum { kLevelRegisters = 0x16 };
+	byte _levels[kLevelRegisters]; ///< 0x40 + slot as the song set it
+	int _attenuation;
+	uint _rampTicks;
+	static int s_restAttenuation, s_voiceAttenuation;
 };
 
 } // namespace Dune
