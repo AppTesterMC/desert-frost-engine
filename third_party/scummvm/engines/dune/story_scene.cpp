@@ -191,6 +191,39 @@ bool GameScreen::maybeStartScene() {
 	return true;
 }
 
+void GameScreen::startSceneOverTalk() {
+	// DOS: the line that brings a scripted scene (event 3, or event 12 whose
+	// chapter has one) starts it at once, the line still up and " Continue..."
+	// as the row; the speaker's other lines are not offered (floppy CS:1b06,
+	// called from a9fe, 1408, 150a and 1567; CD 1771). The next press runs
+	// the scene's first step.
+	if (!_world.dos() || !_pendingScene || _sceneActive || _mode != kTalk || _talkKind != kTalkNormal ||
+			_talkBargain || _talkEnded || _pendingWakeUp || _pendingEnding)
+		return;
+	if (_talkLine + bubbleLines() < _talkLines.size() || _conversation->hasMorePages())
+		return;
+	if (fastCapture() && !ConfMan.hasKey("dune_scene_scripts"))
+		return; // ordinary capture runs skip scenes (maybeStartScene)
+	const uint16 script = _pendingScene;
+	_pendingScene = 0;
+	_conversation->stop();
+	_companionResume.valid = false;
+	_wakeResume.valid = false;
+	// The talk is over: what its close does (endConversation).
+	_world.talkEnded(MIN<uint>(_talkWho, World::kFremenChief));
+	if (_seatCompanionOnClose) {
+		_seatCompanionOnClose = false;
+		const int home = _world.addCompanion(_talkWho);
+		if (home >= 0 && home < 16) {
+			_world.setTravelling(home, false);
+			_world.settleCharacter(home);
+			_log.line(Common::String::format("Talk: character %d goes home", home));
+		}
+		_panel.setCompanions(_world.companion(0), _world.companion(1));
+	}
+	startScene(script, true);
+}
+
 void GameScreen::sceneStep() {
 	// menu_callback_choice_continue (seg000:171a): the next action byte, a
 	// byte offset into the table at cs:1475; 0xff ends the scene.

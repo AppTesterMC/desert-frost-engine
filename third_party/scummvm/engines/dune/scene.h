@@ -331,6 +331,8 @@ private:
 	void openTalk(uint character, bool stageFigures = true);
 	/** TALK TO ME: the speaker's next line; DOS closes the talk when there is none. */
 	void talkMore();
+	/** DOS: start the scene the line now up has brought, over that line. */
+	void startSceneOverTalk();
 	/** Whether a scan or script stages @p character's troop (seg000:96f1). */
 	bool stagesScannedFigures(uint character) const;
 	/** Present @p character's list @p list, one line, with @p speaker's portrait. */

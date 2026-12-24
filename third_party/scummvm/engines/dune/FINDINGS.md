@@ -4705,3 +4705,11 @@ dialogue file, and nothing that pages a longer message was found. The engine
 shows the rest of a text that does not fit one balloon first, then takes the
 click as " Viewed". It answered the click as a page turn and left the message
 screen with its rows.
+
+### A line that brings a scene
+
+A scene is started by the line that brings it (`CS:1b06`, CD `1771`, called
+from the chapter callbacks at `1408`, `150a` and `1567` and from dialogue
+action 3, `a9fe`): the line stays up, " Continue..." is the row and the
+speaker's other lines are not offered. The engine waited for one more press on
+TALK TO ME.

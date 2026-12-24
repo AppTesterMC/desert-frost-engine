@@ -22,7 +22,12 @@ import sys
 import dune_save_patch
 from check_floppy_room_people import cd_save
 
+CHAPTER_2 = '287b3fd5cf8cb3a3abb5a67c963a15addeb684835a7c1ab041e697ddd4672add'
 CHAPTER_5 = 'c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266'
+# Chapter 2's save with Paul (ds:4, ds:0b) and Jessica (record ds:0fe8, its
+# flags ds:0ff7: following; ds:1152 and ds:10) in the COMM room at phase 8.
+GATHERING = ((0x04, (0x08,)), (0x0b, (0x08,)), (0x10, (0x12,)), (0x2a, (0x08,)), (0xfe8, (0x08,)),
+             (0xff7, (0x62,)), (0x1152, (0x04, 0x01)))
 CASES = {
     # TALK TO ME with no line left closes the talk (CS:9f83 -> cd2b): the
     # same place then shows SEE DUNE MAP again.
@@ -32,6 +37,15 @@ CASES = {
                      'command SEE DUNE MAP'),
         'count': {'Conversation: character 0, list 0': 1},
         'summary': 'the talk closes when TALK TO ME finds no line any more',
+    },
+    'scene': {
+        'script': 'floppy-talk-rules-scene.script',
+        'sha256': CHAPTER_2,
+        'patch': GATHERING,
+        'expected': ('command JESSICA', 'Talk command: " TALK TO ME "', 'Story: chapter -> phase 0xc',
+                     'Scene: script 0x1321 starts', 'checkpoint tr-01-line'),
+        'count': {'Talk command: " TALK TO ME "': 1},
+        'summary': 'the line that brings the gathering scene starts it at once',
     },
     'comm': {
         'script': 'floppy-talk-rules-comm.script',

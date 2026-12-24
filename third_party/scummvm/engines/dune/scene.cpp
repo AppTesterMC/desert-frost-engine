@@ -5337,6 +5337,7 @@ void GameScreen::advanceConversation() {
 	++_talkPage;
 	if (!_deferDreamPresentation)
 		dumpScreen(_system, Common::String::format("talk-%u", _talkPage).c_str());
+	startSceneOverTalk();
 }
 
 void GameScreen::talkMore() {

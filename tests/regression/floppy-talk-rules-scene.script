@@ -1,0 +1,26 @@
+# Jessica's line about the communication room brings the gathering scene
+# (dialogue event 12, chapter 0xc): it starts at once, over that line, with
+# Continue... as the row (floppy CS:1b06, CD 1771). The state is constructed:
+# chapter 2's save with Paul and Jessica in the COMM room at phase 8.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # row 4: LOAD GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the save)
+wait 150
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 300                # the room draws
+checkpoint tr-00-room
+click left 160 171      # row 2: JESSICA: talk
+wait 300
+click left 160 80       # view: her next line
+wait 300
+click left 160 163      # row 1: TALK TO ME: "It looks like a communication room..."
+wait 300
+checkpoint tr-01-line
+quit
