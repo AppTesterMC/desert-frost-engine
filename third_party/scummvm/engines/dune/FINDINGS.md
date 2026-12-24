@@ -1434,6 +1434,42 @@ Queue item 3, traced in the CD 3.7 executable (capstone on `DNCDPRG.EXE`, `scrip
 - **Checks.** `scripts/check_endless_play.sh` (dune_story_setup=final-battle: stage 7, the world stops, the Baron's hall ends it; =endless-play: MASSIVE ATTACK, stage 6 -> 1, a sietch two days later, room 2 no ending, the prisoners, Kynes, no demand) and the fidelity scenario `endless-play` (an engine-written save, captured in captures/endgame/endless-play; the data match, the pictures do not: the original shows the night battle, which the engine does not draw).
 - **Not built / seen on the way.** The night battle view (known gap). On the floppy, Kynes's topic-5 "OK!" shows as "Stop it, now!" and his other lines look like other characters' (sentence 110 / 295): the floppy's phrase-file split for characters from 6 on may be off; to check.
 
+## The DOS game over (2026-12-24)
+
+Read in the code of both releases; the CD's screen has no capture of the
+original to compare.
+
+- **Routines.** CD `0d8e-0e3b` (called from the main loop, `d848`, while
+  ds:46d9 != 0); floppy `10e7-118d` (ds:4235). The endings are the deaths
+  and the Emperor's: codes 2, 3, 4, 6 and 7.
+- **The receiver (CD only).** `0d8e` returns while ds:47a9 != 0 (a COMM
+  sender is on the receiver), so the ending waits for it to close. The
+  floppy's routine has no such test.
+- **Order.** ds:2 = 0x16c5 (`0dbc`, floppy `110e`). CD: `0e66` plays
+  DEAD.HNM (25 frames, 320x152, no sound of its own) through `c8fb` with
+  bp = `181e`, Paul's head going down once the first frame shows. Floppy:
+  its own picture routine `11c7`, not built.
+- **The plate.** Window record ds:2254 (CD) / ds:28ac: (20,3)-(81,64), frame
+  253, fill 242, both for every code (`0deb`, floppy `113d`). Head sheet by
+  code from ds:225d (floppy ds:28b5): HARK, STIL, FEYD, BARO, EMPR for codes
+  2, 3, 4, 6, 7. At (21,4) the third frame from the end and the one after it
+  (`0e13`, `0e18`; floppy `1162`, `1167`). Caption: COMMAND 0xba + code
+  (CD, one-based; `0ddc`), 0xae + code (floppy, `112e`). The CD also speaks
+  it (`9efd` at `0e1f`, a voice P?\P?FFF?.VOC by the head).
+- **The menu.** CD ds:20a2, four rows: RESTART GAME (`0e47`), LOAD GAME
+  (`b29e`), EXIT GAME (`0e3e`, confirm ds:20b6) and " WHAT ? " (`9ed5`,
+  the caption spoken again). Floppy ds:270c: the first three.
+- **RESTART.** CD: ds:46d9 stays 0x80 after the plate, so `0e47` always
+  plays DEAD2.HNM before the new game. Floppy: `1197` runs `11d0`.
+- **The engine.** `endingMenu`, `emperorEnding`, `playEndingVideo` and
+  `drawEnding` (story_scene.cpp). The plate lies over DEAD.HNM's last
+  picture (no instruction between the video and the window draws another
+  background). A tap during a video goes to its last picture. The engine
+  plays no CD voices: `speakEndingCaption` is empty and " WHAT ? " does
+  nothing. The music call `ad5e` before DEAD.HNM is not traced. The Amiga and
+  the Sega CD keep their screens.
+- **Check.** `scripts/check_dos_game_over.py ENGINE OUT`.
+
 ## The palace plan
 
 The red dot in the compass box of the Atreides palace opens a floor plan of the palace over the view (`ui_draw_palace_plan`, CD `seg000:18ee`, `sub_118EE` in `DNCDPRG_RECENT.ASM`). It works from day 1 and needs no story event. It was checked against the original floppy on Spice86: `captures/palace-plan` and `captures/palace-plan-people`, and the fidelity scenarios `palace-plan` and `palace-plan-people`.

@@ -444,9 +444,20 @@ private:
 	void checkIdle(uint32 now, bool pendingFoldCallback = false);
 	void presentVision(bool dream);
 	void emperorEnding();
-	/** The DOS floppy's game-over screen (seg000:10e7): portrait plate and RESTART/LOAD/EXIT menu. */
-	bool floppyEndingMenu() const;
-	int floppyEndingRowAt(int x, int y) const;
+	/**
+	 * The DOS game-over screen (floppy 10e7, CD 0d8e): a speaker's window, a
+	 * caption and RESTART / LOAD / EXIT, on the CD also " WHAT ? ".
+	 */
+	bool endingMenu() const;
+	/**
+	 * The CD's DEAD.HNM (at the death) or DEAD2.HNM (at RESTART) in the game
+	 * area (e6c -> c8fb), Paul's head going down once its first frame shows.
+	 * The last picture stays behind the game-over window.
+	 */
+	void playEndingVideo(const char *name);
+	/** The CD speaks the game-over caption (9efd); for the voices to fill. */
+	void speakEndingCaption() {}
+	int endingRowAt(int x, int y) const;
 	void endingCreditsSlideshow();
 	void floppyEndingCreditsSlideshow();
 	void waterOfLifeWakeUp();
@@ -649,6 +660,9 @@ private:
 	byte _endingCode = 0;         ///< pending_room_screen_request of the death ending (2, 3, 4, 6, 7)
 	int _endingHoverRow = -2;     ///< panel row lit on the game-over screen, or -1
 	const char *_pendingEnding = nullptr; ///< an ending waiting for the talk to close
+	bool _endingWaits = false;    ///< CD 0d8e: an ending waiting for the COMM receiver to close
+	Common::Array<byte> _endingPicture; ///< the CD's game over: DEAD.HNM's last picture (320x152)
+	Common::Array<byte> _endingColours; ///< and the palette it was shown with
 	byte _pendingEndingCode = 0;  ///< pending_room_screen_request behind _pendingEnding
 	bool _pendingWakeUp = false; ///< Paul drank the Water of Life: he comes to after Stilgar's line (seg000:2d1e)
 	uint32 _wakeUpAt = 0;        ///< when, in real play (the line's 600 ticks)

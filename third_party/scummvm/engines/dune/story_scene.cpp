@@ -985,12 +985,13 @@ void GameScreen::presentVision(bool dream) {
 
 // ---- The Emperor's ending -------------------------------------------------------------
 
-bool GameScreen::floppyEndingMenu() const {
-	// The floppy game-over routine (seg000:10e7) serves every pending death
+bool GameScreen::endingMenu() const {
+	// The game-over routine (floppy 10e7, CD 0d8e) serves every pending death
 	// (2 shot down, 3 the Water of Life, 4 shot on arrival, 6 killed in
-	// battle, 7 the Emperor's patience) with COMMAND code + 0xae, the head
-	// at DS:28b5[code] and the RESTART/LOAD/EXIT menu at DS:270c.
-	if (!_ending || !_world.floppy() || _world.amiga() || _world.segaCd())
+	// battle, 7 the Emperor's patience): the caption is COMMAND code + 0xae
+	// (CD 0xba, one-based), the head DS:28b5[code] (CD ds:225d), the menu
+	// DS:270c (CD ds:20a2, with a fourth row, " WHAT ? ").
+	if (!_ending || !_world.dos())
 		return false;
 	switch (_endingCode) {
 	case 2:
@@ -1004,7 +1005,7 @@ bool GameScreen::floppyEndingMenu() const {
 	}
 }
 
-int GameScreen::floppyEndingRowAt(int x, int y) const {
+int GameScreen::endingRowAt(int x, int y) const {
 	// Native accepted (228,162) while the normal panel's right edge is
 	// exclusive. Extend only the game-over menu; other edge coordinates
 	// and other rows at x=228 have not been independently measured.
@@ -1014,27 +1015,83 @@ int GameScreen::floppyEndingRowAt(int x, int y) const {
 	return _panel.hitTest(x, y, row, arrow) == Panel::kActionCommand ? row : -1;
 }
 
+void GameScreen::playEndingVideo(const char *name) {
+	Common::Array<byte> video;
+	HnmPlayer player(_system);
+	if (!_resources.load(name, video) || !player.begin(video)) {
+		headDown("game over");
+		return;
+	}
+	_log.line(Common::String::format("Ending: %s", name));
+	// The video's palette chunks set only their own ranges; the panel keeps
+	// its colours.
+	byte keep[256 * 3], colours[256 * 3];
+	_system->getPaletteManager()->grabPalette(keep, 0, 256);
+	bool fast = fastCapture() || isDuneFastHarness() || isRecording() ||
+			(ConfMan.hasKey("dune_speedrun") && !ConfMan.hasKey("dune_speedrun_watch"));
+	uint frames = 0;
+	while (!_quitRequested && player.step()) {
+		memcpy(colours, keep, sizeof(colours));
+		player.mergePalette(colours);
+		for (int y = 0; y < 152; ++y)
+			memcpy(_surface.getBasePtr(0, y), player.screen() + 320 * y, 320);
+		_system->getPaletteManager()->setPalette(colours, 0, 256);
+		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+		if (++frames == 1)
+			headDown("game over"); // bp = 181e
+		if (fast)
+			continue;
+		_system->delayMillis(83);
+		Common::Event event;
+		while (pollDuneEvent(_system, event)) {
+			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+				_quitRequested = true;
+			else if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN)
+				fast = true; // a tap goes to the last picture
+		}
+	}
+	if (!frames)
+		return;
+	_endingPicture.resize(320 * 152);
+	for (int y = 0; y < 152; ++y)
+		memcpy(_endingPicture.data() + 320 * y, _surface.getBasePtr(0, y), 320);
+	_endingColours = Common::Array<byte>(colours, sizeof(colours));
+	_log.line(Common::String::format("Ending: %s shown, %u frames", name, frames));
+}
+
 void GameScreen::emperorEnding() {
 	// pending_room_screen_request 7 (seg000:215f): COMMAND "As Paul Atreides
 	// failed to respond to my spice demands..." and the game is over.
+	// CD 0d8e: while a sender is on the receiver the ending waits.
+	if (_world.dos() && !_world.floppy() && _mode == kTalk && _talkKind == kTalkComm) {
+		if (!_endingWaits)
+			_log.line("Story: the ending waits for the receiver to close");
+		_endingWaits = true;
+		return;
+	}
+	_endingWaits = false;
 	_ending = true;
-	if (floppyEndingMenu()) {
+	if (endingMenu()) {
 		_menu = kMenuNone;
 		_endingHoverRow = -2;
 	}
 	_log.line(Common::String::format("Story: the ending \"%s...\"", _endingText.c_str()));
-	// The CD's game over plays DEAD.HNM with the head going down as its
-	// first frame shows (0dc2 -> 0e66 -> 0e6c, bp = 181e); the floppy's has
-	// no such call.
-	if (!_world.floppy())
-		headDown("game over");
-	else if (floppyEndingMenu())
-		// seg000:110e: the game time becomes 0x16c5 (day 365 on the panel,
-		// sky record 17) before the plate is drawn.
+	// The game time becomes 0x16c5 (day 365 on the panel, sky record 17)
+	// before the plate is drawn (floppy 110e, CD 0dbc). The CD then plays
+	// DEAD.HNM with the head going down as its first frame shows (0dc2 ->
+	// 0e66 -> 0e6c, bp = 181e); the floppy's has no such call.
+	if (endingMenu())
 		_state.setW(GameState::kGameTime, 0x16c5);
+	if (endingMenu() && !_world.floppy()) {
+		_endingPicture.clear();
+		playEndingVideo("DEAD.HNM");
+	} else if (!_world.floppy()) {
+		headDown("game over");
+	}
 	drawEnding();
 	dumpScreen(_system, "emperor-ending");
-	if (_endingText.empty() && !floppyEndingMenu() && ConfMan.hasKey("dune_exit_after_ending")) {
+	if (_endingText.empty() && !endingMenu() && ConfMan.hasKey("dune_exit_after_ending")) {
 		const uint seconds = (uint)MAX(0, ConfMan.getInt("dune_exit_after_ending"));
 		const uint32 until = _system->getMillis() + seconds * 1000;
 		while (_system->getMillis() < until && !_quitRequested) {
@@ -1053,7 +1110,7 @@ void GameScreen::emperorEnding() {
 void GameScreen::drawEnding() {
 	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
 	_panel.applyPalette();
-	if (_endingText.empty() && !floppyEndingMenu()) {
+	if (_endingText.empty() && !endingMenu()) {
 		// The final credits (seg000:167c): the cast, COMMAND "Paul Atreides"
 		// on. (The original shows each over its own scene.)
 		// The cast runs from "Paul Atreides" to "Liet Kynes" (COMMAND
@@ -1071,27 +1128,30 @@ void GameScreen::drawEnding() {
 		_system->updateScreen();
 		return;
 	}
-	if (floppyEndingMenu()) {
-		// The floppy plate (seg000:10e7): the sky record of the ending clock
-		// under the dunes, the speaker's window (20,3)-(81,64) with
-		// its head frame, the COMMAND caption beside it in ink 240, and
-		// the panel menu (DS:270c, with DS:26f4/271c pushed over it).
-		drawSky(_system, _resources, *_surface.surfacePtr(), kSkyNarrow, 320, skyPalette(), true);
-		// DEATH1 frame 0 visually matches the original's dune landmarks at
-		// (0,44). The native asset open is not yet traced, and palette/pose
-		// details remain to be compared independently.
-		Common::Array<byte> deathData;
-		if (_resources.load("DEATH1.HSQ", deathData)) {
-			Sprite death(_system, deathData);
-			death.setPalette();
-			death.drawFrame(0, _surface.surfacePtr(), 0, 44);
+	if (endingMenu()) {
+		// The plate: the speaker's window (20,3)-(81,64) with two head
+		// frames, the COMMAND caption beside it in ink 240, and the panel
+		// menu. Behind it the floppy has the sky record of the ending clock
+		// and the dunes, the CD DEAD.HNM's last picture.
+		if (_world.floppy()) {
+			drawSky(_system, _resources, *_surface.surfacePtr(), kSkyNarrow, 320, skyPalette(), true);
+			// DEATH1 frame 0 visually matches the original's dune landmarks
+			// at (0,44). The native asset open is not yet traced, and
+			// palette/pose details remain to be compared independently.
+			Common::Array<byte> deathData;
+			if (_resources.load("DEATH1.HSQ", deathData)) {
+				Sprite death(_system, deathData);
+				death.setPalette();
+				death.drawFrame(0, _surface.surfacePtr(), 0, 44);
+			}
+		} else if (_endingPicture.size() == 320 * 152) {
+			for (int y = 0; y < 152; ++y)
+				memcpy(_surface.getBasePtr(0, y), _endingPicture.data() + 320 * y, 320);
+			_system->getPaletteManager()->setPalette(_endingColours.data(), 0, 256);
 		}
+		// Fill 242 and frame 253 for every ending (floppy 113d, CD 0deb).
+		_surface.fillRect(Common::Rect(21, 4, 80, 63), 242);
 		_surface.frameRect(Common::Rect(20, 3, 81, 64), 253);
-		// In the observed Emperor failure frame, the window behind the
-		// portrait is flat sky-palette colour 242, not transparent to the
-		// sky and dunes. Other ending portraits are not yet compared.
-		if (_endingCode == 7)
-			_surface.fillRect(Common::Rect(21, 4, 80, 63), 242);
 		static const char *const kEndingSheets[] = {
 			nullptr, nullptr, "HARK.HSQ", "STIL.HSQ", "FEYD.HSQ", nullptr, "BARO.HSQ", "EMPR.HSQ"
 		};
@@ -1102,16 +1162,23 @@ void GameScreen::drawEnding() {
 			head.setPalette();
 			const byte black[3] = { 0, 0, 0 };
 			_system->getPaletteManager()->setPalette(black, 0, 1);
+			// The third frame from the end and the one after it (floppy
+			// 1162/1167, CD 0e13/0e18).
 			const uint frames = head.frameCount();
-			if (frames > 3)
+			if (frames > 3) {
 				head.drawFrame((uint16)(frames - 3), _surface.surfacePtr(), 21, 4);
+				head.drawFrame((uint16)(frames - 2), _surface.surfacePtr(), 21, 4);
+			}
 		}
 		// The sheets above wrote their own colours at 240-254; the plate's
 		// panel tail is the sky record's (240 is the caption ink), restored
 		// as set_sky_palette leaves it.
 		{
 			byte rgb6[256 * 3];
-			if (loadSkyRecord(skyPalette(), false, rgb6)) {
+			if (!_world.floppy()) {
+				if (_endingColours.size() == 256 * 3)
+					_system->getPaletteManager()->setPalette(_endingColours.data() + 240 * 3, 240, 15);
+			} else if (loadSkyRecord(skyPalette(), false, rgb6)) {
 				byte tail[15 * 3];
 				for (uint i = 0; i < 15 * 3; ++i) {
 					const byte v = rgb6[240 * 3 + i];
@@ -1123,7 +1190,8 @@ void GameScreen::drawEnding() {
 		// 112e passes code + 0xae to the native one-based COMMAND getter;
 		// Panel::commandString uses zero-based indexes. Selecting by code
 		// also works when the visible text is not English.
-		const uint16 captionId = (uint16)(_endingCode + 0xad);
+		// The CD's table is 0xba + code (0ddc).
+		const uint16 captionId = (uint16)(_endingCode + (_world.floppy() ? 0xad : 0xb9));
 		if (!_panel.commandString(captionId).empty()) {
 			// The caption setter (seg000:9583/caf9) breaks at '\r', wraps at
 			// 200 px from x=88 (right edge 288), advances a space by the
@@ -1203,9 +1271,11 @@ void GameScreen::drawEnding() {
 			add(kRowRestart, "RESTART GAME");
 			add(kRowLoadMenu, "LOAD GAME");
 			add(kRowExitGame, "EXIT GAME");
+			if (!_world.floppy())
+				add(kRowWhat, "\" WHAT ? \"");
 			setRows(actions, arguments, commands, count);
 		}
-		const int hoverRow = floppyEndingRowAt(_talkPointer.x, _talkPointer.y);
+		const int hoverRow = endingRowAt(_talkPointer.x, _talkPointer.y);
 		_endingHoverRow = hoverRow;
 		_panel.setLeftPanel(Panel::kLeftBook);
 		_panel.setCompanions(_world.companion(0), _world.companion(1));

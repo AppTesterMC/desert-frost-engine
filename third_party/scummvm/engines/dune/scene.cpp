@@ -485,6 +485,7 @@ void GameScreen::drawSceneText(const char *text, int y, uint32 colour) {
 void GameScreen::startNewGame() {
 	_sceneActive = false;
 	_pendingScene = 0;
+	_endingWaits = false;
 	_cast.clear();
 	_finalPicture = 0;
 	_desert = false;
@@ -5346,6 +5347,7 @@ bool GameScreen::loadSlot(uint slot) {
 			drawMirror();
 		return false;
 	}
+	_endingWaits = false;
 	if (_world.dos())
 		_state.setB(0xfb, screenByte); // floppy b2aa and b2db
 	// An empty native journal is valid, so only reconstruct an older engine
@@ -6380,6 +6382,10 @@ void GameScreen::endConversation() {
 		emperorEnding();
 		return;
 	}
+	if (_endingWaits) {
+		emperorEnding(); // CD 0d8e again, now that the receiver is closed
+		return;
+	}
 	if (_desert) {
 		// Talking to a traveller does not take Paul back to the place he left.
 		applyStory();
@@ -6562,7 +6568,7 @@ void GameScreen::update() {
 	// passTime here: no harvest, battles, scene callbacks or redraws run.
 	// A retained 70-second original idle shows one tick; the initial timer
 	// phase and continuous RNG behavior are not yet matched.
-	if (floppyEndingMenu()) {
+	if (endingMenu()) {
 		uint periods = takeDuneHarnessPeriods();
 		const uint32 now = _system->getMillis();
 		if (!_clockStart)
@@ -6586,9 +6592,9 @@ void GameScreen::update() {
 	// Never in dump or harness runs, whose pictures must not depend on time.
 	if (const uint periods = takeDuneHarnessPeriods()) {
 		_log.line(Common::String::format("Harness: %u periods pass", periods));
-		for (uint n = 0; n < periods && !_quitRequested && !floppyEndingMenu(); ++n)
+		for (uint n = 0; n < periods && !_quitRequested && !endingMenu(); ++n)
 			passTime(1);
-		if (floppyEndingMenu())
+		if (endingMenu())
 			return;
 		if (_mode == kRoom) {
 			_keepRowSkip = _keepPortrait = _world.dos(); // passTime has started again where the original does
@@ -6635,13 +6641,13 @@ void GameScreen::update() {
 			const Mode before = _mode;
 			const bool wasEnding = _ending, wasBattle = _battle;
 			passTime(1);
-			if (floppyEndingMenu())
+			if (endingMenu())
 				return;
 			if (floppyRoomTalk && (_quitRequested || _mode != before || _ending != wasEnding || _battle != wasBattle))
 				return;
 		}
 		checkIdle(now);
-		if (floppyEndingMenu())
+		if (endingMenu())
 			return;
 		now = _system->getMillis(); // the floppy glance can block for several ticks
 		updateCockpit(now);
@@ -7454,18 +7460,18 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		_idleStart = _system->getMillis();
 	if (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
 			event.type == Common::EVENT_RBUTTONDOWN) {
-		const int previousRow = _mode == kTalk && !floppyEndingMenu() ? highlightedTalkRow() : -1;
+		const int previousRow = _mode == kTalk && !endingMenu() ? highlightedTalkRow() : -1;
 		_talkPointer = event.mouse;
-		if (event.type == Common::EVENT_MOUSEMOVE && _mode == kTalk && !floppyEndingMenu() && previousRow != highlightedTalkRow())
+		if (event.type == Common::EVENT_MOUSEMOVE && _mode == kTalk && !endingMenu() && previousRow != highlightedTalkRow())
 			drawTalk();
 	}
 	if (_ending) {
-		if (floppyEndingMenu()) {
+		if (endingMenu()) {
 			// The floppy game-over menu (DS:270c): only a tap on a row acts;
 			// a tap elsewhere leaves the plate up (the retained staged pair:
 			// a click at (160,80) keeps it displayed). The lit row follows
 			// the pointer, as the task menu redraws it (cecc).
-			const int hover = floppyEndingRowAt(_talkPointer.x, _talkPointer.y);
+			const int hover = endingRowAt(_talkPointer.x, _talkPointer.y);
 			if (event.type == Common::EVENT_MOUSEMOVE) {
 				if (hover != _endingHoverRow) {
 					_endingHoverRow = hover;
@@ -7474,12 +7480,16 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				return false;
 			}
 			if (event.type == Common::EVENT_LBUTTONDOWN) {
-				const int row = floppyEndingRowAt(event.mouse.x, event.mouse.y);
+				const int row = endingRowAt(event.mouse.x, event.mouse.y);
 				if (row >= 0) {
 					_endingHoverRow = row;
 					switch (_rowActions[row]) {
 					case kRowRestart:
 						_log.line("Ending: RESTART GAME");
+						// CD 0e47: DEAD2.HNM first, then the new game.
+						if (!_world.floppy())
+							playEndingVideo("DEAD2.HNM");
+						_endingPicture.clear();
 						_ending = false;
 						_endingCode = 0;
 						_menu = kMenuNone;
@@ -7513,6 +7523,10 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						// cd2b pops back to the game-over menu (DS:270c).
 						_menu = kMenuNone;
 						drawEnding();
+						break;
+					case kRowWhat:
+						_log.line("Ending: WHAT ?");
+						speakEndingCaption(); // 9ed5 -> 9efd
 						break;
 					case kRowConfirmExit:
 						_log.line("Ending: exit confirmed");
