@@ -229,6 +229,7 @@ void GameScreen::startSceneOverTalk() {
 void GameScreen::sceneStep() {
 	// menu_callback_choice_continue (seg000:171a): the next action byte, a
 	// byte offset into the table at cs:1475; 0xff ends the scene.
+	stopVoice("scene goes on");
 	auto arg = [&]() -> byte { return _sceneCursor < _scene.size() ? _scene[_sceneCursor++] : 0xff; };
 	if (_finalPicture == 1) {
 		// seg000:14f7: the second FINAL picture follows the first.
@@ -313,6 +314,7 @@ void GameScreen::sceneStep() {
 
 void GameScreen::endScene() {
 	// seg000:11736: back to the room the scene started in.
+	stopVoice("scene over");
 	_sceneActive = false;
 	_cast.clear();
 	_sceneKiss = 0;
@@ -2065,6 +2067,27 @@ void GameScreen::storySetup(const Common::String &what) {
 		presentVision(true);
 		return;
 	}
+	if (what == "voice-load") {
+		// scripts/check_cd_voices.py: the Duke's line, a save loaded while it
+		// is spoken, the line again and a new game while it is spoken.
+		saveSlot(2);
+		startConversation(0);
+		loadSlot(2);
+		startConversation(0);
+		startNewGame();
+		return;
+	}
+	if (what == "voice-message") {
+		// scripts/check_cd_voices.py: a Fremen's report about Carthag-Tuek
+		// (place 12) delivered in person, whose place name is said after it.
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_world.queueVision(0x0f06, World::placeOffset(12));
+		presentVision(false);
+		return;
+	}
 	if (what == "harvester-vision-rng" || what == "arrival-vision-rng" || what == "reminder-vision-rng") {
 		// Regression fixtures: reproduce captured floppy vision messages and
 		// their original masked RNG words, supplied by the test config.
@@ -2753,7 +2776,31 @@ void GameScreen::storySetup(const Common::String &what) {
 		travelTo((uint)best);
 		return;
 	}
-	if (what == "search-equipment") {
+	if (what == "voice-talk") {
+		// scripts/check_cd_mouths.py: a talk with character dune_test_person
+		// (0 Leto .. 11 the Emperor) in the palace.
+		_world.setPosition(0, 10);
+		showRoom(10);
+		startConversation(ConfMan.hasKey("dune_test_person") ? CLIP(ConfMan.getInt("dune_test_person"), 0, 11) : 0);
+		return;
+	}
+	if (what == "voice-contact" || what == "voice-captive") {
+		// scripts/check_cd_mouths.py: contact with troop dune_test_troop (1
+		// without the key) over the map. voice-captive: taken prisoner
+		// (occupation byte 0x25), so its captor answers, in the Fremen's
+		// folder and with his own face (a71f).
+		const uint id = ConfMan.hasKey("dune_test_troop") ? CLIP(ConfMan.getInt("dune_test_troop"), 1, 32) : 1;
+		setGamePhase(0x14);
+		_world.setPosition(0, 10);
+		_world.rallyTroop(id);
+		if (what == "voice-captive")
+			_world.troopByteForTest(id, 3) = 0x25;
+		openMap(MapScreen::kFlat, false);
+		_map->setCaption(false); // no DUNE MAP popup over the head
+		openTroop(id, true);
+		return;
+	}
+	if (what == "search-equipment" || what == "voice-orders") {
 		// GO & SEARCH FOR EQUIPMENT (scripts/check_search_equipment.sh):
 		// every step through the troop popup's rows over the map, as a
 		// player's taps. Troop 1 (Carthag-Tuek) in ecology looks for bulbs;
@@ -2848,6 +2895,11 @@ void GameScreen::storySetup(const Common::String &what) {
 		_log.line(Common::String::format("Story setup: troop 1 at place %u (occupation %#x), troop 2 at place %u (occupation %#x)",
 				home1, _world.troop(1).occupation, home2, _world.troop(2).occupation));
 		openMap(MapScreen::kFlat, false);
+		if (what == "voice-orders") {
+			// scripts/check_cd_voices.py: troop 1's popup stays open for the taps of the script.
+			openTroop(1, true);
+			return;
+		}
 		// 1. Below phase 0x10 the row is greyed (seg000:69f6).
 		_state.setB(GameState::kPhase, 0x0f);
 		openTroop(1, true);
@@ -2947,7 +2999,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		showRoom(2);
 		return;
 	}
-	if (what == "water-of-life") {
+	if (what == "water-of-life" || what == "voice-water") {
 		waterOfLifeSetup();
 		return;
 	}
@@ -3058,6 +3110,12 @@ void GameScreen::waterOfLifeSetup() {
 	_state.setB(0x29, 120);
 	_log.line(Common::String::format("Story setup: Stilgar at place %d room 4 (type %#x)", sietch, _world.placeType()));
 	report("start");
+	if (ConfMan.hasKey("dune_story_setup") && ConfMan.get("dune_story_setup") == "voice-water") {
+		// scripts/check_cd_voices.py: the script's taps talk to him and accept.
+		_world.setPosition((uint)sietch, 4);
+		showRoom(4);
+		return;
+	}
 	_log.line("Story setup: case 1, REFUSE");
 	offer(2);
 	report("after REFUSE");

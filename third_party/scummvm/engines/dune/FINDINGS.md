@@ -560,8 +560,11 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
   (phase & ~3) + 4, 14 counter 0xC2 + 1 (each once); 1/2/7 set the answer
   flag 0x47A5, 3 a scripted scene, 4/5 the bargaining menu (Duncan and
   the Emperor's spice / a smuggler: ARGUE, ACCEPT, REFUSE, WHAT ?; the talk
-  waits for the choice), 13 the map, 8/9/15 speaker effects, 10 the CD
-  voice's lip-sync record (no effect without speech). Event 8 (seg000:a125, disassembled from the raw
+  waits for the choice), 13 the map, 8/9/15 speaker effects, 10 an extra
+  portrait set: `a25b` looks the line's number up in the table `ds:197c` and
+  arms a set that `9ab4` plays, with or without a sound driver. It is not the
+  lips of a voice, which come from the recording itself ("The mouths" below).
+  The engine does nothing with action 10. Event 8 (seg000:a125, disassembled from the raw
   bytes after the table at cs:a107) switches on the speaker ds:47c4:
   Jessica (1) raises Paul's contact range ds:1176 (1 -> 30 with charisma
   + 10, then + 20 per line; ds:0a bit 1 set: charisma + 40 and no limit;
@@ -609,7 +612,7 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
     with a variant, & 0xf38 without), 8 frames of the silent set from the
     low byte (a multiple of 8), and it keeps the last one.
   - On the CD, the sets after these serve the voices (`9ab4-9b07`, only with
-    a voice playing; the engine plays none).
+    a voice playing; not built, see "The CD's voices").
 - **The mirror** (floppy `129d-12dc` and `12df-131c` with `7a6`, CD
   `0edb-0f45`; read). MIRROR sprites 0 and 1, the portrait or portraits,
   then sprite 2, the gilt frame, over them. Paul's sheet is shifted by
@@ -1404,12 +1407,12 @@ Queue item 3, traced in the CD 3.7 executable (capstone on `DNCDPRG.EXE`, `scrip
 - **Event 8** (`callback_event_dialogue_line_08_Stilgar_drink_Water_of_Life`, CD `seg000:2ccf`, floppy `2f96`):
   - always sets ds:0a bit 3 ("has heard of it"; Jessica's lines 92-94 read it);
   - with ds:9f != 1 that is all;
-  - with ACCEPT it waits for the voice (CD `1abcc`/`1abd5`) or 600 ticks (`0x258`, floppy only);
+  - with ACCEPT it waits for the voice (CD `1abcc`/`1abd5`) or, without a voice, 600 ticks (`0x258`);
   - charisma (ds:29) below 100: pending_room_screen_request = 3 (CD ds:46d9, floppy ds:4235), the ending "Paul Atreides died as he tried to drink the Water of Life";
   - 100 or more: ds:0a bit 1 (has drunk), ds:d5 = 0xff, transition 0x38, 1000 ticks, transition 0x36 (on Spice86 the screen is black), three periods pass (`0fd9`, cx = 3), ds:23 = 0x11 and the room scan (`jmp 35ad`). The scan finds Stilgar's topic-4 line of condition 344 (`ds:23 == 0x11`): "Ah, he is coming to. You gave us such a fright, Muad'Dib! You've been unconscious for three hours." (floppy: "Aaah, here he goes again! ... unconscious three hours."). The talk then goes on where the answer left it: "I don't know what the Water of Life has done to you..." (condition 62, `ds:0a & 2`).
 - **What it gives.** ds:d5 (`contact_distance_related_ds_d5`) above 0x80 opens Jessica's lines 76-78 ("Believe me Paul! I can sense that your powers have increased."), whose event 8 is her lesson (CD `a186`, floppy `a967`). With ds:0a bit 1 the lesson gives charisma + 40 (through `6f78`, the troops' motivation moving with it) and the contact range (ds:1176) 0xffce + 0x14 = 0xffe2: the whole planet ("You are now able to contact Fremens on the entire planet."). ds:d5 becomes 0 (range >= 100).
 - **ds:d5 on a new day** (CD `1c62`, floppy `1fa5`, before the stage-7 gate): `d5 + 1` is stored when it is 2 or more, so 0 stays 0, 0xff stays 0xff, and a lesson's 0x80 - range / 6 climbs a step a day until Jessica offers the next lesson. The engine never grew it, so Jessica never offered a second lesson.
-- **Engine changes.** `World::runPeriod` grows ds:d5 on the new day; `raiseContactRange` uses `changeCharisma` (6f78); Stilgar's event 8 with drink 1 arms `_pendingWakeUp`: after the line's 600 ticks (at once in capture runs) `GameScreen::waterOfLifeWakeUp` blacks the screen (5 s in real play), shows the room, sets ds:23 = 0x11 and runs the room scan (`roomEntryScan(true)`, which capture runs otherwise skip); after the wake-up line the talk goes on from the interrupted walk (`Conversation::position` / `resumeAt`). Closing the talk before the wake-up runs it first.
+- **Engine changes.** `World::runPeriod` grows ds:d5 on the new day; `raiseContactRange` uses `changeCharisma` (6f78); Stilgar's event 8 with drink 1 arms `_pendingWakeUp`: after Stilgar's voice, or after the line's 600 ticks without one (at once in capture runs) `GameScreen::waterOfLifeWakeUp` blacks the screen (5 s in real play), shows the room, sets ds:23 = 0x11 and runs the room scan (`roomEntryScan(true)`, which capture runs otherwise skip); after the wake-up line the talk goes on from the interrupted walk (`Conversation::position` / `resumeAt`). Closing the talk before the wake-up runs it first.
 - **Not the same yet.** The transitions 0x38 / 0x36 are a plain black screen. (ARGUE / ACCEPT / REFUSE now come with the question line, as in the original: see "The smugglers' trade".)
 - **Checks.** `scripts/check_water_of_life.sh` (dune_story_setup=water-of-life: REFUSE, ACCEPT at charisma 120 with Jessica's lesson after it, ACCEPT at 50) and the fidelity scenario `water-of-life` (a patched chapter 20 save, original captured in captures/endgame/water-of-life: ds:0a 0x51 -> 0x5b, ds:d5 0x7e -> 0xff, game time 88 -> 91).
 
@@ -1481,10 +1484,10 @@ original to compare.
 - **The engine.** `endingMenu`, `emperorEnding`, `playEndingVideo` and
   `drawEnding` (story_scene.cpp). The plate lies over DEAD.HNM's last
   picture (no instruction between the video and the window draws another
-  background). A tap during a video goes to its last picture. The engine
-  plays no CD voices: `speakEndingCaption` is empty and " WHAT ? " does
-  nothing. A tap during the floppy's animation goes to its last picture. The
-  Amiga and the Sega CD keep their screens.
+  background). A tap during a video goes to its last picture. The game
+  over's voice is not built: `speakEndingCaption` is empty and " WHAT ? "
+  does nothing. A tap during the floppy's animation goes to its last
+  picture. The Amiga and the Sega CD keep their screens.
 - **Check.** `scripts/check_dos_game_over.py ENGINE OUT`.
 
 ## The shipment journey (2026-12-24)
@@ -1507,7 +1510,7 @@ original to compare.
   receiver loops (`2b30`, `2aa9`) and on the way back; the CD only on the
   way back.
 - **Not built.** The CD speaks PZ027I.VOC before the departure (`2619`) and
-  waits for it (`2633`, `aba9`); the engine plays no CD voices.
+  waits for it (`2633`, `aba9`); this voice is not built.
 - **The engine.** `GameScreen::playShipmentJourney` (shipment.cpp) on both
   DOS releases; the floppy had no sound before the first twenty frames.
 - **Check.** `scripts/check_dos_shipment_journey.py ENGINE OUT`
@@ -2053,7 +2056,7 @@ Queue item F8. The head above the command box is ICONES 0x10 + ds:E8 at 150,137,
 
 - **The voice mode.** `cfa0` sets ds:28E8 (the default) to 2 when DNCDPRG finds digital voices and the language is 0 or 3; otherwise it stays 0 (text). The room view copies it into ds:28E7 (`1877`); the globe/map view forces 1 (`5a1a`). So the CD lowers the head for a character's line in text mode, and not with voices or over the map.
 - **The originals, captured.** Floppy, captures/explore (ds:E8 in the memory dumps): 10 in the rooms, the talks, the map and the globe; 0 in the book, the mirror and its menus, the take-off and the flight (ds:11D6 = 5); 10 again at the exterior. CD, captures/cd-speedrun-day1: every character's line shows the head turned away, and it faces the player again after the talk. The floppy's dream (captures/saboteurs/message-memdump) keeps ds:E8 = 10.
-- **Built.** `Panel` draws ICONES 0x10 + its head index last and keeps what lies under it; `Panel::redrawHead` steps it in place. `GameScreen::headUp`, `headDown`, `headFold` and `setHead` keep ds:E8 (`GameState::kHeadIndex`, so it is saved) and step 40 ms a frame; capture runs set the last frame at once, so a harness run always ends on it. `headForDeparture` follows the release; `_headTravel` keeps the head from coming up between the departure and the arrival; `lineHeadDown` is the CD's `1803`; the CD's game over lowers it. RESTART needs no call of its own: the mirror has lowered the head, and the new game's first room raises it from 0. `_voiceMode` models ds:28E7: the engine plays no CD voices, so its default is 0, and the dev key `dune_cd_voice_mode` (0 to 2) models the voiced modes. The take-off animation draws the head over the view.
+- **Built.** `Panel` draws ICONES 0x10 + its head index last and keeps what lies under it; `Panel::redrawHead` steps it in place. `GameScreen::headUp`, `headDown`, `headFold` and `setHead` keep ds:E8 (`GameState::kHeadIndex`, so it is saved) and step 40 ms a frame; capture runs set the last frame at once, so a harness run always ends on it. `headForDeparture` follows the release; `_headTravel` keeps the head from coming up between the departure and the arrival; `lineHeadDown` is the CD's `1803`; the CD's game over lowers it. RESTART needs no call of its own: the mirror has lowered the head, and the new game's first room raises it from 0. `_voiceMode` models ds:28E7: it comes from the player's choice (see "The CD's voices"); a scripted run without the key `dune_cd_voice_mode` (0 to 2) keeps 0 and has no voices. The take-off animation draws the head over the view.
 - **Check.** `scripts/check_head.sh`: real-time runs on both releases, and on the CD with `dune_cd_voice_mode=2` (the mirror, the room after it, the palace front, the cockpit, the take-off, the flight, the exterior, Gurney's first line), the head read from the pictures; capture runs of the same script must end on the same frames.
 - **Goldens.** `cd/cd-leto-1..3` were replaced (the head turned away while Leto speaks, as the CD capture sp-20 to sp-22 shows). The other checkpoints whose head changed (`story-scene/scene-*`, `story-stillsuit/*`) stay within the tolerance and keep their goldens: no capture of those moments exists.
 
@@ -2137,10 +2140,10 @@ and its limits are recorded in
 - **The waves.** The same effect 0x0a also moves rows over the rectangle (8,0)-(312,148) (ds:1478 on the CD, ds:1485 on the floppy; DNVGA 3500 with the table at 3487, DUNEVGA 3356 with 32dd; both read). The table is 116 signed bytes, a wave of five pixels each way (runs of shift by rows: 1x9 2x7 3x6 4x6 5x9 4x7 3x6 2x5 1x4 0x3 -1x3 -2x4 -3x5 -4x6 -5x9 -4x6 -3x6 -2x7 -1x8). At each step the wave starts one row lower, in a period of the 148 rows (about 4.4 s): the row it left is put back and each row of the wave is copied from the clean picture, shifted right by its entry. Sky, speaker, balloon or subtitle and map window all move. With the wave taken out, the map window and the speaker's face differ from the captures by under 0.2 per cent (cd-dream cdd-1-dream at phase 117, the floppy's sabm-1-message at 135). The engine did not draw it until 2026-12-24 (`scripts/check_dos_dream_wave.py`); capture runs without real time still show the flat picture. The pixels at the two sides of the rectangle are not kept as the original leaves them.
 - **The floppy's line** is in the talk balloon (ICONES 0x1c tiles, blue under VIS's palette) at 152,17 to 316,101, in colour 240, which VIS's palette makes light.
 - **The CD's line.** In text mode (ds:28E7 = 0) it sits at the foot of the view: the 9-row font, white with a dark one-pixel outline, from x 15, the last line's top at y 136.
-- **The CD's map window.** The line carries dialogue action 13 (`callback_event_dialogue_line_0d`, `a28e`). Unless the voices speak alone (ds:28E7 == 1) or the place is Paul's own, it draws PALPLAN.HSQ sprite 7 at 168,23, the map window 176,32 to 288,88 centred on the place (`5b55`, `map_draw_zoomed_globe`), the markers (`5dce`) and ICONES 0x36 over the place (`62fe`). The floppy's capture has no window.
+- **The CD's map window.** The line carries dialogue action 13 (`callback_event_dialogue_line_0d`, `a28e`). Unless the words stand in a balloon (ds:28E7 == 1) or the place is Paul's own, it draws PALPLAN.HSQ sprite 7 at 168,23, the map window 176,32 to 288,88 centred on the place (`5b55`, `map_draw_zoomed_globe`), the markers (`5dce`) and ICONES 0x36 over the place (`62fe`). The floppy's capture has no window.
 - **Evidence.** The floppy dream is built to match its capture (captures/saboteurs/message; message-memdump adds the memory: ds:E8 = 10, speaker 0x0e). The CD dream is built from the code above (and madmoose's annotations and ports), not from a capture, as the user asked. A CD capture had been taken before that change of plan (captures/cd-dream: a patched day-1 CD save, tests/fidelity/saves/cd-dream; series/ holds one frame a second). It shows the same screen: the dream about 3 s after the load, for 16 s, ds:E8 = 0, ds:47C4 = 0x0e, ds:28E7 = 0, then the palace front with ds:E8 = 10.
 - **What was wrong.** The engine drew VIS sprite 0 alone (on the floppy a sparse layer, so the clouds came out mostly black), deleted the portrait, showed " Continue..." and waited for a click. It also spoke the report through the troop at Paul's place, not the one at the message's place.
-- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). The mosaic into and out of the dream (transition 6) is built on both releases; see "The transitions between pictures". The CD voice is not built (the engine plays no CD voices).
+- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). The mosaic into and out of the dream (transition 6) is built on both releases; see "The transitions between pictures". The dream's voice is not built.
 - **Checks.** `scripts/check_dream.sh` (both releases, real time: the troop, the portrait, clouds not black, blank verbs, the head, the end by itself). Fidelity `saboteurs-message` (floppy) and the new `cd-dream`. `scripts/dune_fidelity.py` now also copies a scenario's CD saves (DUNE37Sn.SAV).
 
 ## The light of the hour and WAIT FOR EVENING (2026-09-29)
@@ -2870,7 +2873,7 @@ skips desertCollapse() on floppy, matching the absence of DEAD3.HNM.
 ### Action 13 in person (CD)
 
 The CD's action 13 (a28e) draws the map window on the line's place (ds:47e6)
-whenever it is not Paul's place and the voices do not speak alone.
+whenever it is not Paul's place and the words are not in a balloon (ds:28E7 == 1).
 
 - The line's place is a vision message's place when a chief delivers it in
   person, and the ill place for "We have to go to - to stem the epidemic".
@@ -5110,7 +5113,7 @@ accepted or refused recruitment and after a threat, and after COME WITH ME and
 STAY HERE, whose callbacks (`9533-956c`, `95e2-961a`) do not write it either.
 The CD also counts
 `ds:47dc` for the threat's line (`95b7`); its readers number the line's voice
-(`a6f1`), and the engine plays no voices.
+(`a6f1`); the engine's voice takes that numbering from the line's group, 16.
 
 What the engine did on the CD before: it listed at most four chiefs in a
 sietch, listed troops in a battle that the original does not show, left a taken
@@ -5486,3 +5489,168 @@ The book's block of the panel: the two pages (21,161)-(42,186) and
 (43,161)-(63,186) turn back and on (floppy `af74`, `af62`; CD `afc7`,
 `afb5`), and the rest of (0,154)-(92,200) closes the book (floppy `b116`, CD
 `b18b`).
+
+## The CD's voices (2026-12-24)
+
+Read from DNCDPRG.EXE and DUNE.DAT. The engine side is `voices.cpp` (the names,
+plain values only), `scene_voice.cpp` (when a line is spoken and how its words
+are shown) and `Speech` in `sound.cpp` (the channel). The floppy, the Amiga and
+the Sega CD have no voices and were not changed.
+
+### The file of a line
+
+- **Name** (`a6cc-a75b`, `a8bc-a90a`): `P<L>\P<L><hhh><I or O><take>.VOC`.
+  `<L>` is `A` plus the speaker, at most 14 (the chiefs, 15, use the Fremen's
+  folder). `<hhh>` is the sentence's number, counted from one, less the base of
+  that speaker's group; a line of group 16 (the messages among them)
+  is its number less group 16's base plus 999, in the sender's folder.
+- **Bases** (`cfb9-cfe2`, at start): for each of the 17 groups, the number of
+  the first entry of its first list that is not empty, less one. From the CD's
+  DIALOGUE: 0, 49, 136, 201, 286, 381, 0, 20, 94, 139, 146, 155, 173, 186,
+  210, 242, 437.
+- **Indoors or outdoors** (`a8e1-a8fa`): `O` when ds:EA is positive, the place
+  byte ds:6 is not 0x80 or the room is 1, else `I`. When the file is missing
+  the other letter is tried (`a74a`).
+- **Take** (`88b6`, `8944-89e3`, `8a3b-8b0e`): no letter for 0, else B, C, D
+  and on. Page k of a sentence has take k. An entry with bit 0x10 in its third
+  byte takes the letter from the word or number put into the sentence (the text
+  codes 0x83 to 0x8c and the variables 0xcf, 0x55, 0x61 and 0x44), and when
+  nothing does, one of four at random. " WHAT ? " says the same take again.
+- **Count**, with the developer key `dune_test_voices`: 999 of the 1001 pages
+  of the groups 0 to 15 have a recording (the Emperor's sentences 156 and 157
+  have none), all 19 pages of the lists 4 and 5 of group 16 have one in their
+  senders' folders, and 1307 files were read.
+
+### Playing
+
+- **The line** (`9f9e`, `a03f-a0ef`): the voice starts after the line is drawn
+  (`9efd` at `a0d3`, the lip task `a75c-a811`), for every page (`947f-94f1`).
+  It is spoken on the room screen for a speaker below 16 while ds:EA is not
+  positive; a message delivered in person is spoken by `2b00-2b29` once ds:EA
+  is 0xff. The next click stops it (`a7a5`) and starts the next one; nothing
+  goes on when a voice ends.
+- **While it sounds** the talk menu's first row reads ">>>> TALK TO ME <<<<"
+  (command 0x90 for 0x9f, `d617-d621`) and no sampled effect is started
+  (`ab15-ab18`). An effect that is already sounding is not stopped.
+- **The place's name** (`a28e-a29d`, `a789-a7a3`, `456c-4585`): a line with
+  action 13 by a speaker of 14 or 15 queues PO number
+  0x2bc + ((((first name - 1) << 4) | second name) & 0xff), which is played
+  when the sentence ends.
+- **The troop popup**: its lines are spoken in the Fremen's folder, and the two
+  prompts of the move order (`80df`) as PO number COMMAND id + 0x10a.
+- **The Water of Life** (`abcc`, `abd5`): Paul passes out when Stilgar's voice
+  has ended, or after 600 ticks without one.
+- The engine also lets an eviction's goodbye, a follower's line as Paul leaves
+  and the line that stops Paul at a door be heard to their end before it goes
+  on (the original waits at `abd5`; the engine's three places were not traced
+  to its callers).
+
+### The three ways to show the words
+
+- ds:28E7 is the mode of the screen, ds:28E8 the player's: 0 subtitles in the
+  strip at the foot, 1 balloons, 2 no text. The draw test (`88da`) leaves out
+  the text when the mode is 2 or more and ds:46D9 is 0 (`8888`). ds:46D9 is set
+  only by the game's endings (2 to 7), so an ending shows its words in mode 2.
+  A line of an entry with bit 0x10 in its third byte has a balloon in mode 2
+  (`a0f1-a104`). The room view copies ds:28E8 into ds:28E7, the map forces 1.
+  Pages go on by clicks in every mode.
+- **The first start** (`cfa0`): no text in the languages 0 and 3, subtitles in
+  the others. The engine follows that until the player chooses: ScummVM's
+  "subtitles" off is no text, on is the strip, or balloons with
+  `dune_speech_balloons`. Without a voice (speech muted, mute, no mixer) it
+  never hides the text. `dune_cd_voice_mode` overrides the mode.
+- A scripted run (`dune_input`, `dune_speedrun`, any `dune_test_` key) without
+  `dune_cd_voice_mode` has no voices and mode 0, so that the older checks and
+  pictures stay as they were.
+
+### Volumes
+
+ScummVM's speech and sound volumes are scaled by `dune_voice_level` (255) and
+its music by the AdLib levels `dune_music_level` (230) and, under a voice,
+`dune_music_voice_level` (140, the value the start writes to ds:289E at
+`021c`). The driver takes ((255 - level) >> 2) squared over 63 steps of
+0.75 dB from every note's total level, one step every 2 ticks on the way down
+(`ade0`) and every 8 ticks on the way back (`aded`), at 200 ticks a second.
+With the defaults that is 0 steps and 12 steps, 9 dB; a recording of the
+mixer's output showed 8.9 dB.
+
+### Where the engine differs, and what is missing
+
+- A line without a recording (the Emperor's two sentences, or a file that
+  cannot be read) shows its words at the foot in mode 2. The original shows
+  nothing there. This difference is deliberate.
+- A queued place name is dropped when its sentence is cut off. The original
+  keeps it in ds:DC30 until `a789` takes it (read, not run).
+- The CD's balloon in mode 1 is not the original's: the original puts its left
+  edge by the speaker from the table ds:22A8 (`91ce`), with margins of its own
+  (`9f6a-9f7c`), and the engine places it by the speaker's mouth as before.
+- Not built yet: the voices of the dreams, the prologue and intro, the COMM
+  room, the shipment, the worm, the flight and the endings.
+- **Check:** `scripts/check_cd_voices.py` (its parts are listed at its top).
+
+### The mouths
+
+Read from DNCDPRG.EXE (`9123-9179`, `91a0-920e`, `99be`, `9c79-9cc5`,
+`9de3-9e75`, `9efd-9f2c`, `a72e-a73c`, `a7c2-a811`) and DUNE.DAT. The engine
+side is `scene_voice.cpp` (when) and `VoiceFace` in `mouth.cpp` (the picture).
+
+- **The codes.** A recording's VOC block of type 5 holds, after two bytes, one
+  mouth code (0 to 17) for each step, ended by 0xff. A step is 882 samples of
+  the voice (39.7 ms at 22222 Hz): the program times `FREQ.HSQ` once at its
+  start and keeps the 32nd part (`ds:2882`). Code 0 is drawn as the voice
+  starts. Late steps are passed over, only the newest is drawn, and only when
+  it differs from the last one (`ds:dc2a`, 0xff at each new recording, `a740`).
+  At 0xff the task goes and `ds:dc2b` is cleared (`a7a5`): the last mouth stays
+  on the face. The stream is not as long as the sound.
+- **The picture** (`9de3`) is a frame of the last animation set of the
+  speaker's sheet (`ds:47d2`), drawn at the sheet's origin and clipped to the
+  speaker's rectangle, one of 17 at `ds:27fa` (x0, y0, x1, y1; `a72e-a73c`).
+  Portraits 0 to 12 are the speakers, 13 the smugglers, 14 to 16 the heads
+  FRM1-3 (troop number modulo 3). With the face's variant v (`ds:47d0`, 0 for a
+  named person) code c is frame c, or c + 4 (v - 1), and for a smuggler
+  c + 5 (v - 1).
+- **Frames in the mouth sets**: LETO 14, JESS 13, HAWA 10, IDAH 13, GURN 14,
+  STIL 13, KYNE 14, CHAN 17, HARA 16, BARO 12, FEYD 17, EMPR 20, HARK 11,
+  SMUG 30 (6 faces), FRM1 60 (15), FRM2 and FRM3 68 (17). Every code of the
+  2172 recordings with a stream has a frame.
+- **The captain.** The Fremen's lines 0x2c and 0x2d (`PO02C?`, `PO02D?`) are
+  spoken by the captain who holds them: `ds:47c4` becomes 12, so his portrait,
+  rectangle and frames are used (`a6cc`, `a71f`). Their codes go up to 8, which
+  fits HARK's 11 frames. All other Fremen recordings use codes 0 to 3.
+- **The troop popup and the flat map** (`9e75`, `ds:46eb` bit 7): the frame is
+  clipped to the 59x59 head box only, at the head's anchor (`ds:22b9`); the
+  smugglers' term and, for the captain, the variant are left out.
+- **The face during a voice** (`9efd-9f2c`): no talking set. The rest set keeps
+  its idle movements (`99be`: one at once, then a 1 in 16 chance every 16
+  ticks). An idle picture draws again only the rectangle round the sprites
+  that changed (`9c2d-9d15`), down to row 0x98 at most and, while `ds:dc2b` is
+  set and the speaker is not the Baron (9) or the captain (12), only above the
+  mouth rectangle's top (`9c79-9cc5`; the table's row, not moved by the
+  sheet's origin). A recording without a stream keeps this face with its mouth
+  still; without a recording the talking sets play.
+- **Against the original's captures** the mouth rectangle equals a frame the
+  sheet composes, point for point: `cd-leto-1` (LETO, code 2),
+  `cd-menu-save` and `probe-0022s` of `cd-flight-long` (code 12),
+  `explore-27-hall` (2), `explore-28-jessica` (3, the picture shows the Duke),
+  `sp-20` to `sp-22` of `cd-speedrun-day1` (3, 2, 5), `sp-07` (FRM2, 2) and
+  `sp-11` (FRM3, 2). No capture shows a mouth in motion, so the timing has not
+  been compared on screen.
+
+Where the engine differs:
+
+- A recording that is longer than its mouth stream keeps the talk row
+  ">>>> TALK TO ME <<<<" until the sound ends; the original clears `ds:dc2b`
+  at the stream's end.
+- The popup's head for a captured troop is the captain's only while his line
+  has a voice. The original shows HARK's head by the troop's state (`7a6a`);
+  without voices the engine shows the Fremen's, as before.
+- A code past the end of a sheet's set draws nothing (no recording has one).
+- Test runs take no pictures by the clock. A fast-capture run shows the face as
+  after the last code; `dune_test_mouth_step=N` as after step N of the line
+  (on the clock's own run too); `dune_test_face_idle=F` draws one idle picture,
+  frame F of the rest set, after the mouth. Harness and dump runs have no idle
+  movement by chance. `dune_story_setup=voice-talk` (with `dune_test_person`),
+  `voice-contact` and `voice-captive` (with `dune_test_troop`) open a voiced
+  talk or popup.
+- **Check:** `scripts/check_cd_mouths.py`. It composes the expected faces from
+  the game files itself.

@@ -59,6 +59,19 @@ uint portraitVariant(uint person, byte placeName, uint troop, byte phase);
 const char *portraitSheet(uint person, uint troop, byte phase);
 
 /**
+ * ds:22a6, the portrait whose mouth the DOS CD moves (9123-9178): the speaker
+ * himself for 0-13, 14 + troop % 3 for a Fremen or a chief. 14-16 are the
+ * three Fremen heads.
+ */
+uint portraitIndex(uint person, uint troop, byte phase);
+
+/**
+ * The frame of the sheet's last animation set that shows mouth code @p code
+ * (CD 9e16-9e31): each variant has its own four, a smuggler's five.
+ */
+uint mouthFrame(uint portrait, uint variant, uint code);
+
+/**
  * While the line is spoken (floppy a3e3-a418, CD 994f-9981): a face with a
  * variant plays its own set from frame 32 on; a named face one of the sets
  * 0-3 (@p pick), five on while the captain's hands are cuffed.
@@ -101,6 +114,11 @@ struct PortraitAnimator {
 		frame = first;
 		_next = first + 1;
 		_end = end;
+	}
+	/** An idle movement starts now, as when a voice takes the talking set's place (9f24-9f29). */
+	void move(Common::RandomSource &random) {
+		_next = _end = 8 * random.getRandomNumber(_starts - 1);
+		_left = 8;
 	}
 	/** One step; true when another frame is shown. @p restFrames: the silent set's length. */
 	bool step(Common::RandomSource &random, uint restFrames) {

@@ -35,6 +35,7 @@
 
 #include "common/algorithm.h"
 #include "common/endian.h"
+#include "common/random.h"
 
 #include "dune/debug.h"
 #include "dune/resource.h"
@@ -342,7 +343,13 @@ bool Conversation::findEntry() {
 				_searchOffset = offset + 4;
 				_pendingFinish = true;
 				const uint16 id = (uint16)((entry.sentence + 1) | SentenceBank::kPhraseFlag);
-				const Common::String text = _sentences.text(id, _dialogue.secondPhraseFile(offset), _state);
+				// ds:47de: only an entry with bit 0x10 lets its words choose a take.
+				_take = VoiceTake();
+				_take.wanted = (entry.flags & 0x10) != 0;
+				_take.action = entry.action();
+				const Common::String text = _sentences.text(id, _dialogue.secondPhraseFile(offset), _state, &_take);
+				if (_take.random && _voiceRandom)
+					_take.value = (byte)_voiceRandom->getRandomNumber(3);
 				_pages.clear();
 				_pageIndex = 0;
 				Common::String current;

@@ -29,6 +29,7 @@
 #include "dune/debug.h"
 #include "dune/dialogue.h"
 #include "dune/resource.h"
+#include "dune/voices.h"
 
 namespace Dune {
 
@@ -117,7 +118,7 @@ void SentenceBank::patchCommandNumber(uint index, uint value) {
 	s[i - 1] = (byte)('0' + ones);
 }
 
-Common::String SentenceBank::text(uint16 id, bool secondPhraseFile, const GameState &state) const {
+Common::String SentenceBank::text(uint16 id, bool secondPhraseFile, const GameState &state, VoiceTake *take) const {
 	Common::String out;
 	uint length;
 	const byte *p = raw(id, secondPhraseFile, length);
@@ -126,7 +127,9 @@ Common::String SentenceBank::text(uint16 id, bool secondPhraseFile, const GameSt
 				((id - 1) & kPhraseFlag) ? "phrase" : "command"));
 		return out;
 	}
-	expand(p, length, secondPhraseFile, state, out, 0);
+	expand(p, length, secondPhraseFile, state, out, 0, take);
+	if (take)
+		voiceTakePageEnd(*take);
 	return _resources.dos() ? fontPerWord(out) : out;
 }
 
@@ -156,7 +159,7 @@ Common::String SentenceBank::fontPerWord(const Common::String &text) {
 }
 
 void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, const GameState &state,
-		Common::String &out, uint depth) const {
+		Common::String &out, uint depth, VoiceTake *take) const {
 	if (depth > 4)
 		return;
 	for (uint i = 0; i < length;) {
@@ -184,7 +187,7 @@ void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, con
 			uint nestedLength;
 			const byte *nested = raw(id, secondPhraseFile, nestedLength);
 			if (nested)
-				expand(nested, nestedLength, secondPhraseFile, state, out, depth + 1);
+				expand(nested, nestedLength, secondPhraseFile, state, out, depth + 1, take);
 			continue;
 		}
 		if (c < 0x90) {
@@ -192,8 +195,12 @@ void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, con
 			const uint16 id = state.w(state.nameTable + 2 * (c & 0x0f));
 			uint nestedLength;
 			const byte *nested = id ? raw(id, secondPhraseFile, nestedLength) : nullptr;
-			if (nested)
-				expand(nested, nestedLength, secondPhraseFile, state, out, depth + 1);
+			if (nested) {
+				// The name chooses the take of the recording (8a3b).
+				if (take)
+					voiceTakeName(*take, c, id);
+				expand(nested, nestedLength, secondPhraseFile, state, out, depth + 1, take);
+			}
 			continue;
 		}
 		if (c < 0xa0) {
@@ -203,6 +210,8 @@ void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, con
 			const byte variable = p[i++];
 			const uint value = c == 0x92 ? state.w(variable) : state.b(variable);
 			out += Common::String::format("%u", value);
+			if (take)
+				voiceTakeNumber(*take, variable, value);
 			continue;
 		}
 		if (c < 0xd0) {
@@ -217,6 +226,8 @@ void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, con
 		}
 		if (c == kPageBreak) {
 			out += (char)kPageBreak;
+			if (take)
+				voiceTakePageEnd(*take);
 			continue;
 		}
 		break; // 0xF0-0xFD end a nested sentence, 0xFF the text

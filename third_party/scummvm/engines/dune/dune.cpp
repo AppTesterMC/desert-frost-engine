@@ -52,6 +52,11 @@ namespace Dune {
 
 DuneEngine::DuneEngine(OSystem *syst, const ADGameDescription *gameDescription) :
 		Engine(syst), _gameDescription(gameDescription) {
+	// The DOS CD's text choice and its Mixer Panel's three sliders.
+	ConfMan.registerDefault("dune_speech_balloons", false);
+	ConfMan.registerDefault("dune_voice_level", 255);
+	ConfMan.registerDefault("dune_music_level", 230);
+	ConfMan.registerDefault("dune_music_voice_level", 140);
 }
 
 DuneEngine::~DuneEngine() {
@@ -104,6 +109,15 @@ Common::Error DuneEngine::run() {
 		}
 		log.line(Common::String::format("Option: text language %u (%s)", language, originalLanguageName(language)));
 	}
+	// The CD starts without text in English and with it elsewhere (cfa0):
+	// what ScummVM's options show before anyone chose.
+	if (isCD) {
+		const int language = ConfMan.hasKey("dune_language") ? ConfMan.getInt("dune_language") : 1;
+		ConfMan.registerDefault("subtitles", language != 1 && language != 4);
+	}
+	struct SubtitlesDefaultGuard {
+		~SubtitlesDefaultGuard() { ConfMan.registerDefault("subtitles", false); } // ScummVM's own
+	} subtitlesDefaultGuard;
 	syncSoundSettings();
 
 	// Fail early, with a clear message, when the data is not where we look.
@@ -118,6 +132,10 @@ Common::Error DuneEngine::run() {
 
 	if (ConfMan.hasKey("dune_test_sheets")) { // developer / regression key
 		checkPortraitSheets(_system, resources, log);
+		return Common::kNoError;
+	}
+	if (ConfMan.hasKey("dune_test_voices")) { // developer / regression key
+		checkVoiceFiles(resources, ConfMan.hasKey("dune_language") ? ConfMan.getInt("dune_language") : 1, log);
 		return Common::kNoError;
 	}
 
@@ -168,6 +186,11 @@ Common::Error DuneEngine::run() {
 	startSong(music, resources, log, isAmiga ? "M2.HSQ" : "ARRAKIS.HSQ", musicEnabled);
 	showGameCursor(); // The intro runs without a pointer, as in the original.
 	GameScreen screen(_system, resources, log);
+	_screen = &screen;
+	struct ScreenGuard {
+		GameScreen *&screen;
+		~ScreenGuard() { screen = nullptr; }
+	} screenGuard{ _screen };
 	// As in the original, the game lands in the throne room; there is no
 	// start menu. Saving, loading and options belong to the book.
 	screen.setMusic(&music, musicEnabled);
@@ -181,6 +204,7 @@ Common::Error DuneEngine::run() {
 		log.line("Option: dune_fix_celimyn_tuek on (Celimyn-Tuek can be found from phase 0x58)");
 	}
 	screen.startNewGame();
+	screen.logVoiceSettings();
 	duneDemoGameplay();
 	log.line("Startup complete: throne room displayed");
 	if (ConfMan.hasKey("dune_test_flight")) {
@@ -289,8 +313,25 @@ void DuneEngine::syncSoundSettings() {
 	// volume here as well, so ScummVM's Music volume actually controls it.
 	_mixer->muteSoundType(Audio::Mixer::kPlainSoundType, musicMute);
 	_mixer->setVolumeForSoundType(Audio::Mixer::kPlainSoundType, ConfMan.getInt("music_volume"));
-	_mixer->muteSoundType(Audio::Mixer::kSFXSoundType,
-		mute || (ConfMan.hasKey("dune_no_sound") && ConfMan.getBool("dune_no_sound")));
+	const bool noSound = ConfMan.hasKey("dune_no_sound") && ConfMan.getBool("dune_no_sound");
+	_mixer->muteSoundType(Audio::Mixer::kSFXSoundType, mute || noSound);
+	// The DOS CD: its Mixer Panel's levels scale ScummVM's volumes, the voices
+	// and the effects share the first, and the music goes down under a voice.
+	const bool cd = (_gameDescription->flags & ADGF_CD) != 0 && _gameDescription->platform == Common::kPlatformDOS;
+	auto level = [](const char *key) { return (byte)CLIP<int>(ConfMan.getInt(key), 0, 255); };
+	if (cd) {
+		const int voices = level("dune_voice_level");
+		_mixer->muteSoundType(Audio::Mixer::kSpeechSoundType,
+				mute || noSound || (ConfMan.hasKey("speech_mute") && ConfMan.getBool("speech_mute")));
+		_mixer->setVolumeForSoundType(Audio::Mixer::kSpeechSoundType, ConfMan.getInt("speech_volume") * voices / 255);
+		_mixer->setVolumeForSoundType(Audio::Mixer::kSFXSoundType, ConfMan.getInt("sfx_volume") * voices / 255);
+		// The driver never goes below 4 (ade0).
+		Music::setLevels(MAX<byte>(4, level("dune_music_level")), MAX<byte>(4, level("dune_music_voice_level")));
+	} else {
+		Music::setLevels(255, 255);
+	}
+	if (_screen)
+		_screen->settingsChanged();
 }
 
 bool DuneEngine::hasFeature(EngineFeature feature) const {

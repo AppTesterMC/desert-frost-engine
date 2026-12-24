@@ -29,6 +29,12 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 
+#include "dune/voices.h"
+
+namespace Common {
+class RandomSource;
+}
+
 namespace Dune {
 
 class Resource;
@@ -273,6 +279,21 @@ public:
 	/** Apply the line on screen's action now (a verb's answer, seg000:95e2-95f7). */
 	void finishPending();
 
+	/**
+	 * The CD's voice of the page next() last returned (voices.h): the entry's
+	 * sentence number, 1-based, whether it is a line of group 16, and the
+	 * take (page number | ds:47e0).
+	 */
+	uint16 voiceNumber() const { return (uint16)(_current.sentence + 1); }
+	bool voiceGeneric() const { return _character == kVoiceGenericGroup; }
+	byte voiceTake() const { return (byte)((_pageIndex ? _pageIndex - 1 : 0) | _take.value); }
+	byte voiceTakeValue() const { return _take.value; } ///< ds:47e0 alone
+	byte lineAction() const { return _current.action(); }
+	/** Byte 2 bit 0x10: with no text chosen, this line still shows its balloon (a0f1). */
+	bool lineForcesBalloon() const { return (_current.flags2 & 0x10) != 0; }
+	/** Draws the random takes (89d3); the host's own source, so the story's chances stay as they are. */
+	void setVoiceRandom(Common::RandomSource *random) { _voiceRandom = random; }
+
 private:
 	void stageSpeakerForConditions(uint character);
 	bool findEntry();
@@ -297,6 +318,8 @@ private:
 	byte _mask;
 	Common::Array<Common::String> _pages;
 	uint _pageIndex;
+	VoiceTake _take;
+	Common::RandomSource *_voiceRandom = nullptr;
 };
 
 } // namespace Dune

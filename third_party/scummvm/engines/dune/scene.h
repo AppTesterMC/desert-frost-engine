@@ -30,15 +30,18 @@
 #include "common/random.h"
 #include "common/scummsys.h"
 #include "common/str.h"
+#include "common/system.h"
 
 #include "graphics/managed_surface.h"
 
 #include "dune/dialogue.h"
 #include "dune/hnm.h"
 #include "dune/map.h"
+#include "dune/mouth.h"
 #include "dune/panel.h"
 #include "dune/portraits.h"
 #include "dune/sound.h"
+#include "dune/voices.h"
 #include "dune/world.h"
 
 class OSystem;
@@ -133,6 +136,28 @@ public:
 	void lookInMirror() { openMirror(); }
 	/** STOP TALKING. */
 	void stopTalking() { endConversation(); }
+
+	// ---- The DOS CD's voices (scene_voice.cpp) ----
+	/**
+	 * Whether a voice can sound: the DOS CD, the mixer ready, none of
+	 * ScummVM's mute, speech_mute and dune_no_sound, and not a test run that
+	 * names no dune_cd_voice_mode.
+	 */
+	bool voicesOn() const;
+	/** ScummVM's settings changed: the next line follows them (ds:28e8). */
+	void settingsChanged();
+	/** At the start: what the settings give (voices, ds:28e8). */
+	void logVoiceSettings() const;
+	/** A line's recording, named and read; false when there is none (logged). */
+	bool loadVoice(const VoiceLine &line, VoiceClip &clip, Common::String &name, byte *face = nullptr);
+	/** Speak @p clip, then @p then, for the screen that is up: leaving it stops the voice. */
+	bool speak(const VoiceClip &clip, const Common::String &name, const VoiceClip *then = nullptr,
+			const Common::String &thenName = Common::String());
+	void stopVoice(const char *why);
+	/** A voice is sounding. */
+	bool voiceSounding() const { return _speech.speaking(); }
+	/** The lip code of this moment (block 5), -1 when none. */
+	int mouthCode() const { return _speech.mouthCode(); }
 
 	enum BookAction {
 		kBookTopic,
@@ -733,14 +758,95 @@ private:
 	void lineHeadDown();
 	bool _headTravel = false; ///< ds:11C9 (CD) / ds:11D6 (floppy) set: the head cannot come up
 	/**
-	 * The CD's voice_subtitle_mode (ds:28E7): the default (ds:28E8) is 2 when
-	 * DNCDPRG finds digital voices and the language is 0 or 3 (cfa0), else 0
-	 * (text). The engine plays no CD voices, so its default is 0; the dev key
-	 * dune_cd_voice_mode models the voiced modes. The globe/map view forces 1
-	 * (5a1a); the room view restores the default (1877).
+	 * The CD's voice_subtitle_mode (ds:28E7): 0 text in the strip at the
+	 * foot, 1 a balloon, 2 no text. The globe/map view forces 1 (5a1a); the
+	 * room view restores the player's choice (ds:28E8, 1877), which
+	 * defaultVoiceMode() takes from the settings (the original's start: 2
+	 * with digital voices in English, cfa0).
 	 */
 	byte _voiceMode = 0;
 	byte defaultVoiceMode() const;
+	/** How the line on screen shows its words; chosen when it is laid out. */
+	enum LineForm { kFormStrip, kFormBalloon, kFormNone };
+	LineForm lineForm() const;
+	LineForm _lineForm = kFormBalloon;
+	bool voiceBase();
+	bool voiceOutsideNow() const;
+	VoiceLine conversationVoice(byte speaker) const;
+	/** The page on screen is a line of a talk that the CD speaks. */
+	bool talkLineVoiced() const;
+	void prepareLineVoice();   ///< the conversation's new page, before it is laid out
+	void prepareTroopVoice();  ///< the troop popup's new line, before drawTroop()
+	void preparePromptVoice(uint commandId); ///< "Show me where ..." (80df)
+	void repeatLineVoice();    ///< " WHAT ? " (9ed5), before the line is laid out again
+	void startPreparedVoice(); ///< after the line is drawn (a0d3)
+	/** The voice goes on over the map: a march ordered from the popup (8243 jumps to the map). */
+	void keepVoiceOnMap() { _voiceOwner = kMap; }
+	void updateVoice();        ///< the end of a voice, and a screen left behind
+	/** Hold the screen until the voice is over (abd5), at least @p minimum ms. */
+	void waitForVoice(uint32 minimum, bool interruptible);
+	/** The talk menu's first row reads ">>>>  TALK TO ME  <<<<" while a voice sounds (d617). */
+	void applySpeechRow();  ///< the row's words only, for a draw that follows
+	void showSpeechRow();   ///< applySpeechRow(), and the panel drawn
+	void redrawTalkRows();
+	Speech _speech{g_system};
+	Common::RandomSource _voiceRandom{"dune-voice"}; ///< the takes (89d3); the game's generator is not touched
+	uint16 _voiceBaseTable[kVoiceGroups] = {};
+	int _voiceBaseState = 0;    ///< 0 not built yet, 1 built, -1 no data
+	VoiceLine _lastVoice;       ///< the line " WHAT ? " says again
+	bool _lastVoiceValid = false;
+	VoiceClip _nextClip, _nextPlaceClip; ///< prepared, not yet started
+	Common::String _nextName, _nextPlaceName;
+	uint _placeNumber = 0;      ///< ds:dc30: the place name after the line (a28e)
+	bool _voicePrepared = false;
+	bool _lineHasVoice = false; ///< the line on screen has its recording
+	bool _voiceActive = false;  ///< started and not yet seen to end
+	bool _speechRow = false;
+	uint32 _voiceRan = 0, _voiceSeen = 0, _voiceFirstMillis = 0;
+	Mode _voiceOwner = kRoom;
+	bool _talkExits[4] = { false, false, false, false };
+
+	// The CD's face while a line is spoken (FINDINGS "The CD's mouths").
+	/** Capture runs: the mouth does not follow the clock. */
+	bool capturesAtOnce() const;
+	/** The talk's face for the voice that is about to start (9f1c, a75c). */
+	void beginVoiceFace();
+	/** The troop popup's head for it (9e75). */
+	void beginPopupMouth();
+	/** The first code, or in capture runs the codes up to the last, on @p face. */
+	void beginMouth(VoiceFace &face, Sprite &sheet, uint portrait, uint variant, const Common::Rect &clip);
+	void drawMouth(uint code, uint step);
+	void stepMouth();          ///< the code of this moment (a7c2)
+	bool mouthRunning() const; ///< ds:dc2b: the stream, or a recording without one, is not over
+	/** The talk's figure drawn again over its view, and @p area shown. */
+	void showFace(Common::Rect area);
+	/** The speaker, his words and the place window over the view. */
+	void drawTalkFigure();
+	/** The DOS troop popup's head box. */
+	void drawTroopHead(const Common::Rect &head);
+	void forgetVoiceFace();    ///< another face comes: nothing of this one stays
+
+	VoiceFace _voiceFace;      ///< the talk's face as its voice has left it
+	VoiceFace _popupFace;      ///< the popup head's mouth, over its rest frame
+	bool _faceVoiced = false;  ///< the talk shows _voiceFace, not a talking set
+	bool _faceStart = false;   ///< a prepared voice whose face is not set up yet
+	byte _nextFace = 0;        ///< its face (a6cc puts the captain's there for two lines)
+	Sprite *_captainFace = nullptr; ///< HARK.HSQ for those lines
+	Sprite *_faceSheet = nullptr;   ///< the sheet _voiceFace is of: _talkSheet or _captainFace
+	uint _faceRestSet = 0, _facePerson = 0, _faceVariant = 0;
+	int _faceMouthTop = 200;   ///< the row idle redraws stop at while the mouth moves (9c94)
+	Common::Array<byte> _talkBackdrop; ///< the view under a voiced talk's figure
+	VoiceFace *_mouthFace = nullptr; ///< where the codes are drawn now
+	Sprite *_mouthSheet = nullptr;
+	Common::Rect _mouthClip;   ///< the speaker's rectangle (ds:dc28), or all of the popup's head
+	uint _mouthPortrait = 0, _mouthVariant = 0, _mouthPart = 0;
+	int _mouthCode = -1;       ///< ds:dc2a
+	bool _mouthLive = false;   ///< the stream is still followed by the clock
+	uint32 _mouthTailAt = 0;   ///< _voiceRan when the sound ended, 0 while it sounds
+	Sprite *_popupSheet = nullptr; ///< the popup head's sheet while a mouth is on it
+	uint _popupTroop = 0, _popupHead = 0;
+	bool _popupVoiced = false;
+	Common::Rect _popupBox;    ///< the head box as last drawn
 	void openMirror();
 	void drawMirror();
 	/** The mirror's picture, the view's rows only. */
@@ -882,6 +988,7 @@ private:
 	uint _lingerPlace = 0, _lingerRoom = 0;
 	bool _keepPortrait = false; ///< the next drawRoom keeps that portrait
 	bool _lingerUnseen = false; ///< a talk in a battle: the hit areas stay, the portrait is gone
+	bool _lingerVoiced = false; ///< the portrait left is _voiceFace, its mouth as the voice left it
 	bool _talkZoomed = false;   ///< the view was zoomed on this talk's speaker (ds:42fb bit 7, CD 47a4)
 	void dropPortrait();
 	/** Draw a talking head's sheet over the view, with its colours. */
