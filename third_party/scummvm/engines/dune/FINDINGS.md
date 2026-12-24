@@ -534,7 +534,8 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
 - **DIALOGUE.HSQ** is 17 characters x 8 lists of four-byte entries ending in
   0xFFFF: byte 0 = said (bit 7), repeatable (bit 6), mask bits (4-5),
   action (0-3); byte 1 + the top two bits of byte 2 = condition; bits 2-5 of
-  byte 2 = book topic (1 politics, 2 Paul on Dune, 3 spice, 4 the Fremen);
+  byte 2 = book topic (floppy: 1 politics, 2 Paul on Dune, 3 spice, 4 the
+  Fremen; DOS CD, bits 2-3 only: 1 Paul Atreides, 2 spice, 3 the Fremen);
   the low two bits of byte 2 + byte 3 = sentence number. Characters in
   group order: Leto, Jessica, Thufir, Duncan, Gurney, Stilgar, Liet, Chani,
   Harah, the Baron, Feyd, the Emperor, a Harkonnen prisoner, the smuggler,
@@ -634,19 +635,73 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
   (`smugglers-trade/t-01-hello`). The Amiga keeps what it drew.
   `scripts/check_portrait_sheets.py` checks the 234 faces the rules can ask
   for and a real-time idle movement (floppy).
-- **The book** shows, per topic, the encyclopedia paragraphs of character 16
-  list 7 whose conditions hold (most open with a phase) and the lines said
-  in conversations that carry a topic (`sub_1A03F` records
-  character << 11 | entry index), under "And the Duke said to Paul:"
-  (COMMAND 230 + character). BOOK.HSQ: cover 0-2, parchment tile 3 (33x29),
-  drop capitals A D E L O P S T U (5-13). Page layout is ours (9-row font,
-  14 lines, ink colour 94): how the original paginates is not recovered.
+- **The book** shows the journal: the lines heard that carry a topic, by
+  topic (`sub_1A03F` records character << 11 | entry index), under "And the
+  Duke said to Paul:" (COMMAND 230 + character, floppy; 242 + character, DOS
+  CD). The Amiga and Sega CD books still add the encyclopedia paragraphs of
+  character 16 list 7 whose conditions hold, and set them in our layout
+  (9-row font, 14 lines, ink colour 94). BOOK.HSQ: cover 0-2, parchment tile
+  3 (33x29), ornament 4, drop capitals A D E L O P S T U (5-13), film strip
+  faces 14-25. The DOS CD is described below.
 
 **Decisions:** the dialogue text is wrapped to the command box's five rows
 and continued with a tap when longer, since the original's justified
 layout routine (`sub_18B11`) is only partly read; harness and dump runs
 draw the rest pose so frames stay deterministic; the intro line is said
 once per character because it is not repeatable in the data.
+
+### The DOS CD's book and journal (2026-12-24)
+
+Read in DNCDPRG.EXE (seg000 offsets). "Seen" means compared with the
+original's captures (captures/cd-explore) or saves; the rest was read only.
+
+- **Rows** (aed6, af26; menu ds:2032): ALL TOPICS (COMMAND 226, zero-based),
+  Paul on Dune, spice, the Fremen (228-230), Close book (227, b18b). Rows
+  without a page are grey (af00). Seen.
+- **Recording** (a05e-a08d): after a line's action, an entry with topic bits
+  0x0c that was not said before is written as `character << 11 | entry index`
+  at cs:[ds:11bd], a zero word after it (a087). Actions 11 and 12 (a219, a235)
+  first call b17a, which records the first true line of character 16 list 7.
+  The floppy's mask is 0x1c. The CD's journal holds exactly the said entries
+  with these bits, each once (checked on 12 saves of the original). A new game
+  starts with 0x8456 and 0x8457 (entries 4442 and 4446), cursor 0xae.
+- **Saves** (b454, b4a0): the 0xa2 bytes of the body after the map bits are the
+  journal (cs:aa); the cursor ds:11bd is in the data segment. The book stops at
+  the zero word, what follows in cs is program code. An older engine save of
+  the CD has cursor 0xaa, or only the journal of an original save it came
+  from: the engine adds the said lines that are missing, and with no journal
+  at all the true encyclopedia paragraphs, which it used to show.
+- **Page** (b039-b103): one journal line a page, header and sentence set as a
+  balloon (8e16) between x 60 and 270 (descriptor ds:2265), 10 rows a line,
+  centred in rows 10-142, colour 100; the first letter is a capital from the
+  sheet if it is one of ADELOPSTU (d0ff; the pen moves by cs:d0da: 33, 30,
+  28, 33, 25, 24, 24, 23, 31); the ornament halfway to row 140; the line's
+  number in the journal at (306, 3), small font, colour 83; after the first
+  line its topic (COMMAND 258 + topic) at (250, 139). Only the sentence's first
+  page. Seen: the first page; no capture has a later one or a topic title.
+- **Panel** (18ba, records ds:1b8e): the companions' boxes are off, the compass
+  box holds ICONES 33 alone. Seen.
+- **Clicks** (d6b7: first record wins, x0 < x < x1, y0 < y <= y1): the book
+  record (24, 155)-(69, 176) shows the cover; (21, 161)-(42, 186) the page
+  before (afc7), (43, 161)-(63, 186) the next (afb5), so the first two work
+  only below row 176 where they lie over the book record; (0, 154)-(92, 200)
+  and the compass frame (255, 162)-(295, 192) close. The page itself takes
+  no click; the engine also turns by its halves, for fingers.
+- **Turning** (afb5-b02c): the cover opens at the page last seen (ds:11bf, a
+  journal address, saved); a topic row shows its first line and does nothing
+  without one; before the first matching line comes the cover (b024); past the
+  last one video 0x14, CREDITS.HNM, plays behind the panel (b006-b01e), and
+  "previous" returns. The engine plays it in front until it ends or is tapped
+  away (read only). The page-turn pictures ICONES 10 and 11 (b1af) are not
+  drawn.
+- **Film strip** (b103-b122, b254, b1ee): the journal words 8456, 8457, 8459,
+  0884, 1939, 845c, 2199, 2a3a, 845d, 3a79, 8461, 08ae (ds:2426) have BOOK
+  frame 14 + k (28x12) three times at (6, 5), (6, 17), (6, 29), and the record
+  (0, 4)-(40, 46) (ds:1c28) plays IRULAN, SEQA, SEQL, SEQM, SEQP, SEQG, SEQJ,
+  SEQK, SEQI, SEQD, SEQN or SEQR.HNM with its sound until it ends or a key or
+  click. The strip was seen; what it plays was read only. b1ee draws no
+  subtitle.
+- A debug key in b270 (cee8 == 0x2f) fills the journal with the ten clip words.
 
 ### The words in a floppy balloon
 
@@ -3015,9 +3070,10 @@ bytes of the executable's own variables, DIALOGUE.HSQ with its said flags and
 the data segment (4718 / 4705 bytes): 22051 bytes on the floppy. `saves.cpp`
 writes and reads the same layout into ScummVM's save directory (and reads DOS
 saves left in the game folder), so logs stay exchangeable with the DOS game.
-The engine's own block is kept from the last load and otherwise zero. The
-book's journal is rebuilt from the said flags on load (by character, not in
-the order heard). On the floppy COMMAND 259-264 are the log rows ("Log 1: DAY  0 / 12.00
+The engine's own block is kept from the last load and otherwise zero. On the
+DOS releases it holds the book's journal (cs:aa), read and written in the
+original's order; the Amiga and Sega CD rebuild theirs from the said flags on
+load (by character, not in the order heard). On the floppy COMMAND 259-264 are the log rows ("Log 1: DAY  0 / 12.00
 a.m."), SAVE SUCCESSFUL and SAVE ERROR, 172-175 and 254-258 the exit and
 music options; the CD numbers them 271-276, 184-187 and 266-270 (with
 SHUFFLE), has no "OPTIONS & QUIT GAME" (its entry 181 is a placeholder) and
@@ -4969,8 +5025,8 @@ engine had loaded the dialogue again after the triggers and cleared them);
 `verbs` patches the save into a sietch and reads `" RALLY ME "`, the topic
 after COME WITH ME and the room behind the follower. The verbs' expectations
 rest on the code, which was read; no CD talk was replayed in the original.
-The floppy balloons' line count and the engine's recovery of its own old
-notebooks stay floppy only. The `dosFloppy()` tests in `story.cpp` (the
+The floppy balloons' line count stays floppy only; the CD completes its own
+old journals in its own way ("The DOS CD's book and journal"). The `dosFloppy()` tests in `story.cpp` (the
 shipments' random draws and replies) were not reviewed.
 
 **People travelling with Paul and their records** (read, not built,
