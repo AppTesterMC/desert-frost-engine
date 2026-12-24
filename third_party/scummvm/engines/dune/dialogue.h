@@ -75,6 +75,13 @@ struct GameState {
 	 * shows them under their topic with the speaker's header.
 	 */
 	Common::Array<uint16> notebook;
+	/**
+	 * DOS CD: where the line a phase trigger records belongs, -1 at the end.
+	 * A line whose event raises the phase (actions 11 and 12) is recorded after
+	 * the trigger's (seg000:a05a runs the event, a05e records), and the engine
+	 * runs the triggers afterwards.
+	 */
+	int notebookSlot = -1;
 	/** Where this release keeps the name table (0x11EB on the CD, 13 bytes later on the floppy; World sets it). */
 	uint16 nameTable = kNameTable;
 

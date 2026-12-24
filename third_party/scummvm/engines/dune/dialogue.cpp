@@ -46,6 +46,7 @@ namespace Dune {
 void GameState::newGame() {
 	memset(vars, 0, sizeof(vars));
 	notebook.clear();
+	notebookSlot = -1;
 	// The game opens in the throne room with Duke Leto present; everything
 	// else starts at zero like a fresh data segment. Phase 0 selects Leto's
 	// opening lines.
@@ -399,13 +400,25 @@ void Conversation::finishEntry() {
 	applyAction(_current, wasSaid);
 	_state.setB(0x19, 0xff); // Floppy CS:A8B3: suppress first-line-only fallbacks.
 	_dialogue.markSaid(_current.offset);
-	// Floppy CS:A885 accepts bits 2-4 and advances its saved journal cursor;
-	// retain the other editions' existing mask until they are compared.
+	// Floppy CS:A885 accepts bits 2-4, CD seg000:a061 only bits 2-3; both
+	// advance their saved journal cursor. The other editions keep their
+	// existing mask until they are compared.
 	const bool floppy = _sentences.dosFloppy();
-	if ((_current.flags2 & (floppy ? 0x1c : 0x3c)) && !wasSaid) {
-		_state.notebook.push_back((uint16)((_character << 11) | (_current.offset / 4)));
+	const bool cd = _sentences.dosCd();
+	if (cd && !wasSaid && (_current.action() == 11 || _current.action() == 12))
+		_state.notebookSlot = (int)_state.notebook.size();
+	if ((_current.flags2 & (floppy ? 0x1c : cd ? 0x0c : 0x3c)) && !wasSaid) {
+		const uint16 word = (uint16)((_character << 11) | (_current.offset / 4));
+		if (cd && _character == 16 && _state.notebookSlot >= 0 && (uint)_state.notebookSlot < _state.notebook.size()) {
+			_state.notebook.insert_at((uint)_state.notebookSlot, word);
+			_state.notebookSlot = -1;
+		} else {
+			_state.notebook.push_back(word);
+		}
 		if (floppy)
 			_state.setW(0x11ca, (uint16)(_state.w(0x11ca) + 2));
+		if (cd)
+			_state.setW(0x11bd, (uint16)(_state.w(0x11bd) + 2));
 		_log.line(Common::String::format("Dialogue: line recorded in the book (topic %u)", (_current.flags2 >> 2) & 0x0f));
 	}
 }

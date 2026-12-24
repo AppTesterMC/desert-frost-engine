@@ -145,9 +145,10 @@ void Book::collect() {
 	_paragraphs.clear();
 	Dialogue::Entry entry;
 	uint offset = _dialogue.listOffset(kEncyclopediaCharacter, kEncyclopediaList);
-	// Floppy CS:B0DB reads the journal in recorded order. B105 has
-	// already learned the first eligible encyclopedia entry at each trigger.
-	while (!_resources.dosFloppy() && _dialogue.entryAt(offset, entry)) {
+	// Floppy CS:B0DB and CD seg000:b147-b179 read the journal alone, in
+	// recorded order: floppy B105 and CD b17a have already recorded the first
+	// eligible encyclopedia entry at each trigger.
+	while (!_resources.dosFloppy() && !_resources.dosCd() && _dialogue.entryAt(offset, entry)) {
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
 		if (_conditions.evaluate(entry.condition, _state)) {
 			Paragraph paragraph;
@@ -185,6 +186,8 @@ void Book::collect() {
 					preview.c_str()));
 		}
 	}
+	if (_resources.dosCd())
+		_log.line(Common::String::format("Book: %u line(s)", _paragraphs.size()));
 }
 
 void Book::wrap(const Common::String &text, int narrowLines, Common::Array<Common::String> &lines) const {

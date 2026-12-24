@@ -5513,6 +5513,7 @@ void GameScreen::applyStory() {
 	}
 	if (const byte phase = _world.takeRequestedPhase())
 		setGamePhase(phase);
+	_state.notebookSlot = -1; // the triggers of the last line have run
 }
 
 void GameScreen::advanceConversation() {

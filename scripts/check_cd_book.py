@@ -11,15 +11,22 @@ first page), so no game picture is kept here.
   (menu ds:2034, grey rows seg000:af00-af25).
 - read: a journal word's entry is at dialogue base + 2 + 4 x index (b164): a
   new game's book reads the two lines the start-up recorded.
+- record: the book holds the recorded lines only (no encyclopedia paragraph
+  twice), and Duke Leto's talk on day one records one line: the cursor ds:11bd
+  of the saved game goes from 0xae to 0xb0, as in the original's data segment
+  (the regression tour).
 """
 import argparse
 import hashlib
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 
 from PIL import Image
+
+import dune_save_patch
 
 # The original's pictures, as rectangles (x0, y0, x1, y1): explore-02-book.
 COMMAND_BOX = (92, 159, 228, 199)
@@ -96,6 +103,35 @@ def same(run, name, box, expected, what, wrong):
         wrong.append('%s differs from the original (%s)' % (what, found))
 
 
+LETO = click(160, 179) + click(160, 80) + click(160, 80) + click(160, 80)
+# The globe's menu, SAVE GAME, Log 2 (DUNE37S2.SAV).
+SAVE = click(160, 163) + click(35, 176) + click(160, 187) + click(160, 171)
+SAVE_SLOT = 'DUNE37S2.SAV'
+BODY_BYTES, DATA_BYTES, JOURNAL, JOURNAL_BYTES, CURSOR = 22138, 4705, 0x317f, 0xa2, 0x11bd
+
+
+def saved(run, wrong):
+    """(journal words as far as the block goes, the cursor ds:11bd) of the save."""
+    path = run.out / 'saves' / SAVE_SLOT
+    body = dune_save_patch.unpack(path.read_bytes()) if path.is_file() else b''
+    if len(body) != BODY_BYTES:
+        wrong.append('no save in the original layout')
+        return [], 0
+    words = struct.unpack_from('<%dH' % (JOURNAL_BYTES // 2), body, JOURNAL)
+    return list(words), struct.unpack_from('<H', body, len(body) - DATA_BYTES + CURSOR)[0]
+
+
+def check_record(args, wrong):
+    run = Run(args.engine, args.cd_data, args.out / 'record', NEW_GAME + OPEN_BOOK + click(160, 195) + LETO + SAVE)
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    in_order(run.log, ('Book: 2 line(s)', 'Dialogue: entry 290,', 'Dialogue: line recorded in the book'), wrong)
+    cursor = saved(run, wrong)[1]
+    if cursor != 0xb0:
+        wrong.append('cursor %#x, the original 0xb0' % cursor)
+    return 'only recorded lines, and the cursor moves as the original\'s'
+
+
 def check_rows(args, wrong):
     script = NEW_GAME + OPEN_BOOK + PICTURE.format('cover') + click(160, 171) + click(160, 195) + PICTURE.format('closed')
     run = Run(args.engine, args.cd_data, args.out / 'rows', script)
@@ -115,7 +151,7 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'read': check_read, 'rows': check_rows}
+CASES = {'read': check_read, 'record': check_record, 'rows': check_rows}
 
 
 def main():
