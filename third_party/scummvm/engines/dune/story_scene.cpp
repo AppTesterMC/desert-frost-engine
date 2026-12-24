@@ -2054,8 +2054,8 @@ void GameScreen::storySetup(const Common::String &what) {
 			_world.advanceTime(1);
 		_log.line(Common::String::format("Story setup: repaired after %u period(s): troop %u occupation %#x bits %#x, stock %u -> %u",
 				periods, miner, _world.troop(miner).occupation, bits(miner), stock * 10u, _state.w(World::kSpiceStock) * 10u));
-		// Floppy can have more introductory lines than CD before the repair news.
-		contact(miner, "repaired", _resources.dosFloppy() ? 7 : 5);
+		// The DOS releases can have more introductory lines before the repair news.
+		contact(miner, "repaired", _resources.dos() ? 7 : 5);
 		_mode = kMap;
 		// 5. An army troop at the place hunts the saboteurs down.
 		uint hunter = 0;
@@ -2089,7 +2089,7 @@ void GameScreen::storySetup(const Common::String &what) {
 				++struck;
 		}
 		_log.line(Common::String::format("Story setup: after the hunt, %u sabotage(s) in 20 days", struck));
-		// 7. Worms: a harvester without an orni and one with, 40 days at the
+		// 7. Worms: a harvester without an orni and one with, at the
 		// first sietch of the wormiest region (chance 0x80: 5 or 12).
 		uint field = place;
 		for (uint i = 0; i < _world.locationCount(); ++i)
@@ -2099,17 +2099,17 @@ void GameScreen::storySetup(const Common::String &what) {
 		_state.vars[World::kTroopTable + (miner - 1) * World::kTroopSize + 0x19] &= 0x80; // the orni stays behind
 		_world.placeTroopForTest(miner, field, Troop::kSpiceMining, 0x80);
 		_world.placeTroopForTest(hunter, field, Troop::kSpiceMining, 0xc0);
-		// This staged event probe runs for up to 40 days; keep both test
-		// miners working long enough to exercise the worm outcomes.
-		if (_resources.dosFloppy()) {
+		// This staged event probe runs until every outcome has come up, 160 days
+		// at most; keep both test miners working long enough for that.
+		if (_resources.dos()) {
 			_world.setTroopByteForTest(miner, 0x15, 100);
 			_world.setTroopByteForTest(hunter, 0x15, 100);
-			_log.line("Story setup: floppy worm-event miners staged with motivation 100");
+			_log.line("Story setup: worm-event miners staged with motivation 100");
 		}
 		_log.line(Common::String::format("Story setup: worms at place %u (region %u, chance %#x a day)", field,
 				_world.location(field).firstName, _world.wormChance(field)));
 		uint outcomes[5] = { 0, 0, 0, 0, 0 };
-		for (uint p = 0; p < 40 * World::kSlotsPerDay; ++p) {
+		for (uint p = 0; p < 160 * World::kSlotsPerDay; ++p) {
 			const uint16 a = bits(miner), b = bits(hunter);
 			const byte pop = _state.vars[World::kTroopTable + (miner - 1) * World::kTroopSize + 0x1a];
 			const byte kit = _world.troop(miner).equipment;
