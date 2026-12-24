@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Check the book of the DOS CD release against the original CD program.
 
-The engine plays the original CD data headless. A picture is compared as the
+The engine plays the original CD data headless. The save cases start from the
+original CD program's own saves (checked by SHA-256), supplied by the user:
+--new-save the DUNE37S0.SAV of a new game, --day-save the DUNE37S3.SAV of the
+day-one route (four journal lines). A picture is compared as the
 SHA-256 of a rectangle in VGA 6-bit colours; the hashes below are those of the
 pictures the original CD program drew (the explore tour: the book's cover and
 first page), so no game picture is kept here.
@@ -15,6 +18,15 @@ first page), so no game picture is kept here.
   twice), and Duke Leto's talk on day one records one line: the cursor ds:11bd
   of the saved game goes from 0xae to 0xb0, as in the original's data segment
   (the regression tour).
+- save: an original save loads with its own journal, and the engine writes the
+  162 bytes cs:aa (b454) and the cursor back as it read them.
+- older: an engine save from before the journal was saved (no words, cursor
+  0xaa) still shows its lines, and is saved with them.
+- order: a constructed save (Duke Leto's first line given action 12 and topic
+  bit 0x0c, the next encyclopedia entry no condition): the line the trigger
+  records comes before the line that raised the phase. A second one gives the
+  line only topic bit 0x10, which the CD does not record. From the code; these
+  were not replayed in the original.
 """
 import argparse
 import hashlib
@@ -121,6 +133,98 @@ def saved(run, wrong):
     return list(words), struct.unpack_from('<H', body, len(body) - DATA_BYTES + CURSOR)[0]
 
 
+NEW_SAVE_SHA256 = '66b1ce5359fcc67500d5c99520d26d510e22f631970c735cc136452e0f7fb381'
+DAY_SAVE_SHA256 = 'a7296c80156c7af3079ee39b4b678a37dfc0d573e1bfe652fd6f969f434e47cc'
+DIALOGUE = JOURNAL + JOURNAL_BYTES
+LETO_LINE, NEXT_PARAGRAPH = 290, 4450
+# The globe's menu, LOAD GAME, Log 1 (DUNE37S1.SAV), and back to the palace.
+LOAD = click(160, 163) + click(35, 176) + click(160, 179) + click(160, 163) + click(160, 163) + click(160, 163, 250)
+LOAD_SLOT = 'DUNE37S1.SAV'
+
+
+def original(path, sha, parser_error):
+    if not path:
+        parser_error('this case needs the original save')
+    packed = path.read_bytes()
+    if hashlib.sha256(packed).hexdigest() != sha:
+        parser_error('unexpected original save: %s' % path)
+    return packed, dune_save_patch.unpack(packed)
+
+
+def journal_lines(log):
+    """The words the book listed, in order, at its last opening."""
+    words = []
+    for line in log.splitlines():
+        if line.startswith('Book: journal '):
+            words.append(int(line.split()[2].rstrip(','), 16))
+        elif line.startswith('Book: ') and line.endswith(' line(s)'):
+            listed, words = words, []
+    return listed if 'listed' in locals() else []
+
+
+def load_and_save(args, name, content, wrong, before=''):
+    """Load content as Log 1, run `before`, open the book, save to Log 2."""
+    script = NEW_GAME + LOAD + before + OPEN_BOOK + click(160, 195) + SAVE
+    run = Run(args.engine, args.cd_data, args.out / name, script, [(LOAD_SLOT, content)])
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    in_order(run.log, ('Saves: slot 0 loaded', 'Book: opened', 'Saves: DUNE37S2.SAV written'), wrong)
+    return run
+
+
+def check_save(args, wrong):
+    packed, body = original(args.day_save, DAY_SAVE_SHA256, args.error)
+    run = load_and_save(args, 'save', packed, wrong)
+    path = run.out / 'saves' / SAVE_SLOT
+    ours = dune_save_patch.unpack(path.read_bytes()) if path.is_file() else b''
+    if len(ours) != BODY_BYTES:
+        wrong.append('no save in the original layout')
+        return
+    cursor = struct.unpack_from('<H', body, len(body) - DATA_BYTES + CURSOR)[0]
+    words = list(struct.unpack_from('<%dH' % ((cursor - 0xaa) // 2), body, JOURNAL))
+    if journal_lines(run.log) != words:
+        wrong.append('the book lists %s, the save holds %s' % (journal_lines(run.log), words))
+    if ours[JOURNAL:DIALOGUE] != body[JOURNAL:DIALOGUE]:
+        wrong.append('the journal block differs from the original save')
+    if saved(run, [])[1] != cursor:
+        wrong.append('cursor %#x, the original %#x' % (saved(run, [])[1], cursor))
+    return "the original save's journal is shown and written back unchanged"
+
+
+def check_older(args, wrong):
+    packed, body = original(args.new_save, NEW_SAVE_SHA256, args.error)
+    body = bytearray(body)
+    body[JOURNAL:DIALOGUE] = bytes(JOURNAL_BYTES)
+    struct.pack_into('<H', body, len(body) - DATA_BYTES + CURSOR, 0xaa)
+    run = load_and_save(args, 'older', bytes(dune_save_patch.pack(body, packed)), wrong)
+    words, cursor = saved(run, wrong)
+    if journal_lines(run.log) != [0x8456, 0x8457]:
+        wrong.append('the book lists %s' % journal_lines(run.log))
+    if words[:3] != [0x8456, 0x8457, 0] or cursor != 0xae:
+        wrong.append('saved %s cursor %#x' % (words[:3], cursor))
+    return 'an older engine save keeps its lines and gets the journal'
+
+
+def check_order(args, wrong):
+    packed, body = original(args.new_save, NEW_SAVE_SHA256, args.error)
+    leto, paragraph = DIALOGUE + LETO_LINE, DIALOGUE + NEXT_PARAGRAPH
+    for name, action, topic, expected in (
+            ('order', 12, 0x08, [0x8456, 0x8457, 0x8458, 0x0048]),
+            ('mask', None, 0x10, [0x8456, 0x8457])):
+        staged = bytearray(body)
+        if action:
+            staged[leto] = (staged[leto] & 0xf0) | action
+            staged[paragraph + 1] = 0
+            staged[paragraph + 2] &= 0x3f
+        staged[leto + 2] = (staged[leto + 2] & 0xc3) | topic
+        run = load_and_save(args, name, bytes(dune_save_patch.pack(staged, packed)), wrong,
+                            before=LETO + click(160, 187))  # STOP TALKING
+        words, cursor = saved(run, wrong)
+        if words[:len(expected) + 1] != expected + [0] or cursor != 0xaa + 2 * len(expected):
+            wrong.append('%s: saved %s cursor %#x' % (name, [hex(w) for w in words[:len(expected) + 1]], cursor))
+    return "the trigger's line comes first, and a line without bits 0x0c is not recorded"
+
+
 def check_record(args, wrong):
     run = Run(args.engine, args.cd_data, args.out / 'record', NEW_GAME + OPEN_BOOK + click(160, 195) + LETO + SAVE)
     if run.code:
@@ -151,7 +255,8 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'read': check_read, 'record': check_record, 'rows': check_rows}
+CASES = {'older': check_older, 'order': check_order, 'read': check_read, 'record': check_record, 'rows': check_rows,
+         'save': check_save}
 
 
 def main():
@@ -159,8 +264,11 @@ def main():
     parser.add_argument('cases', nargs='*', choices=[[]] + sorted(CASES), help='default: all')
     parser.add_argument('--engine', type=Path, required=True)
     parser.add_argument('--cd-data', type=Path, required=True, help='folder with DUNE.DAT and DNCDPRG.EXE')
+    parser.add_argument('--new-save', type=Path, help="the original's new-game DUNE37S0.SAV")
+    parser.add_argument('--day-save', type=Path, help="the original's day-one DUNE37S3.SAV")
     parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
     args = parser.parse_args()
+    args.error = parser.error
     args.engine = args.engine.resolve(strict=True)
     args.cd_data = args.cd_data.resolve(strict=True)
     args.out = args.out.resolve()

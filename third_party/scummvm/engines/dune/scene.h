@@ -855,6 +855,8 @@ private:
 	void applyStory();
 	/** run_game_phase_triggers (seg000:b17a): the first matching line of DIALOGUE 16 list 7 fires its event. */
 	void runPhaseTriggers();
+	/** DOS CD, after a load: the lines an older engine save's journal lacks. */
+	void completeCdJournal();
 	static void storyEvent(void *context, byte event, bool wasSaid, uint speaker);
 	void stageTroopForConditions(uint troopId);
 	/**

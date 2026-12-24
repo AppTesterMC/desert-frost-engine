@@ -5140,6 +5140,36 @@ bool GameScreen::saveSlot(uint slot) {
 	return ok;
 }
 
+void GameScreen::completeCdJournal() {
+	// The CD marks a line said as it records it, so in a save of the original
+	// (or of this engine) every said line that the book records is already in
+	// the journal, and nothing is added. An engine save from before the journal
+	// was saved has none (cursor 0xaa), or only what an original save it came
+	// from had: add the lines its said flags name. The old book also showed
+	// every true encyclopedia paragraph, so with no journal at all those come
+	// first, as they did there.
+	const bool none = _state.notebook.empty();
+	const uint saved = _state.notebook.size();
+	for (uint n = 0; n < Dialogue::kCharacters; ++n) {
+		const uint c = (n + 16) % Dialogue::kCharacters;
+		for (uint list = 0; list < Dialogue::kListsPerCharacter; ++list) {
+			Dialogue::Entry entry;
+			for (uint offset = _dialogue->listOffset(c, list); _dialogue->entryAt(offset, entry); offset += 4) {
+				const uint16 word = (uint16)((c << 11) | (entry.offset / 4));
+				if (!(entry.flags2 & 0x0c) ||
+						Common::find(_state.notebook.begin(), _state.notebook.end(), word) != _state.notebook.end())
+					continue;
+				if (entry.said() || (none && c == 16 && list == 7 && _conditions->evaluate(entry.condition, _state)))
+					_state.notebook.push_back(word);
+			}
+		}
+	}
+	_state.setW(0x11bd, (uint16)(0xaa + 2 * _state.notebook.size()));
+	if (_state.notebook.size() != saved)
+		_log.line(Common::String::format("Saves: %u line(s) of an older save added to the CD journal",
+				_state.notebook.size() - saved));
+}
+
 bool GameScreen::loadSlot(uint slot) {
 	if (!ensureSaves() || slot >= SaveGame::kSlots)
 		return false;
@@ -5162,7 +5192,9 @@ bool GameScreen::loadSlot(uint slot) {
 		_log.line("Saves: recovering an empty floppy journal from said flags");
 	// Other editions retain their existing reconstruction until their formats
 	// are compared. Recovery is an approximation, not the original chronology.
-	if (!_resources.dosFloppy() || recoverLegacy) {
+	if (_resources.dosCd()) {
+		completeCdJournal();
+	} else if (!_resources.dosFloppy() || recoverLegacy) {
 		_state.notebook.clear();
 		if (recoverLegacy) {
 			const uint opening = _dialogue->listOffset(16, 7);

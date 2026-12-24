@@ -33,6 +33,7 @@
 
 #include "dune/dialogue.h"
 
+#include "common/algorithm.h"
 #include "common/endian.h"
 
 #include "dune/debug.h"
@@ -407,8 +408,12 @@ void Conversation::finishEntry() {
 	const bool cd = _sentences.dosCd();
 	if (cd && !wasSaid && (_current.action() == 11 || _current.action() == 12))
 		_state.notebookSlot = (int)_state.notebook.size();
-	if ((_current.flags2 & (floppy ? 0x1c : cd ? 0x0c : 0x3c)) && !wasSaid) {
-		const uint16 word = (uint16)((_character << 11) | (_current.offset / 4));
+	const uint16 word = (uint16)((_character << 11) | (_current.offset / 4));
+	// A journal completed from an older save can already hold a paragraph
+	// its trigger has not said yet; the original records an entry once.
+	const bool kept = cd && _character == 16 &&
+			Common::find(_state.notebook.begin(), _state.notebook.end(), word) != _state.notebook.end();
+	if ((_current.flags2 & (floppy ? 0x1c : cd ? 0x0c : 0x3c)) && !wasSaid && !kept) {
 		if (cd && _character == 16 && _state.notebookSlot >= 0 && (uint)_state.notebookSlot < _state.notebook.size()) {
 			_state.notebook.insert_at((uint)_state.notebookSlot, word);
 			_state.notebookSlot = -1;
