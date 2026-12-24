@@ -1,0 +1,23 @@
+# Fast-capture walk to Jessica's hidden door from a patched floppy save (not a
+# state the original produced itself): phase 6, Paul in the palace corridor
+# (room 7) with Jessica following. Down to the equipment room she speaks; the
+# next line, "There is a hidden door on the left", opens it.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the patched save)
+wait 150               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to the corridor
+wait 1200              # the room draws
+click left 275 189      # compass, down arrow: the equipment room, "Wait!"
+wait 1200              # she speaks
+click left 160 80       # view: "There is a hidden door on the left..."
+wait 1200              # the line shows
+checkpoint hd-01-door
+quit

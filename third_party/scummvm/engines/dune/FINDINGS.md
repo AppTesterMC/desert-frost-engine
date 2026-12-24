@@ -4877,6 +4877,17 @@ shipments' random draws and replies) were not reviewed.
 - **Not checked.** No battle was run on the Amiga or the Sega CD, and no talk in
   a battle on the CD.
 
+**A door a line opens** (2026-12-24). The line's event takes effect as the
+line is shown (floppy `A866-A8B3`, CD `A03F`), and the original's compass
+shows the new way out under the balloon: Jessica's "There is a hidden door on
+the left" (entry 522, action 12, phase 8, ds:122e, floppy ds:123b) lights the
+left arrow at once (capture ch03 c3-27-feel2). The engine drew the talk before
+it applied the event, so a capture run kept the old compass until the next
+step (a running game redrew it with the talking animation). On DOS a talk is
+now drawn again when the event changes its exits.
+`check_floppy_people_drawing.py hidden-door` compares the compass with the
+capture, from a patched save.
+
 ## How a DOS talk ends (2026-12-24)
 
 The rules below are for the DOS floppy and CD. They were read in both

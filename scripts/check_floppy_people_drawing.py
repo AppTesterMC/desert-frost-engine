@@ -53,7 +53,27 @@ COMPANION_BOXES = (35, 182, 80, 197)
 # chani-rescue: not a state the original produced itself).
 RESCUE = '687f7387c4f83fe0a9cfa6ece3acc9bef85421120cdccdecbf7d6940b4f46ec3'
 
+# The second day's save (DAY2, also captures/chapters/ch02/saves), patched to stand Paul in the palace corridor at phase 6
+# with Jessica following: ds:2a, ds:4-8, ds:0b, ds:10, ds:114e, ds:1153 and
+# her record. A constructed state.
+DOOR_PATCH = ((0x2a, (6,)), (0x04, (7, 0x20, 0x80, 1, 0x20)), (0x0b, (7,)), (0x10, (0x12, 0x00)),
+              (0x114e, (0x00, 0x01)), (0x1153, (1,)), (0xfe8, (7,)), (0xff7, (0x62,)))
+DOOR_SHA256 = '8ab1ed86525686168307a3b2a3651bb1e17bab4f521c45d0f0561978f31dfbc9'
+# The compass box.
+COMPASS = (255, 163, 295, 192)
+
 CASES = {
+    # The line that opens the hidden door lights the left arrow under it.
+    # Original: chapters/ch03/c3-27-feel2.
+    'hidden-door': {
+        'script': 'floppy-hidden-door.script',
+        'sha256': DAY2,
+        'patch': DOOR_PATCH,
+        'patched_sha256': DOOR_SHA256,
+        'expected': ('There is a hidden door on the left', 'Story: chapter -> phase 0x8'),
+        'pictures': (('hd-01-door', COMPASS, '4a2cdcdc304ceb669e5fd9b28d4ad2b534b5718ec60fa34fdbb4815b71d34275'),),
+        'summary': "the hidden door's arrow lights under the line that opens it",
+    },
     # A companion who joins blinks in his box: the counter starts at 16 and an
     # odd one leaves the box empty (floppy CS:a16a, d1ab). The original's
     # memory beside ch-4-room of the rescue holds 07 for box 1.
