@@ -29,6 +29,7 @@
 #include "dune/resource.h"
 #include "dune/scene.h"
 #include "dune/sprite.h"
+#include "dune/vision_glance.h"
 
 namespace Dune {
 
@@ -60,26 +61,16 @@ void scatterTo(Graphics::Surface &view, const Graphics::Surface &target, Present
 // from the old picture as the blocks grow and the new picture as they shrink.
 template <class Present>
 void mosaicTo(Graphics::Surface &view, const Graphics::Surface &old, const Graphics::Surface &target, Present present) {
-	static const byte offsets2[4][2] = {{0,0}, {1,1}, {1,0}, {0,1}};
-	static const byte offsets8[16][2] = {
-		{3,3}, {0,5}, {5,4}, {4,2}, {0,3}, {4,5}, {0,2}, {3,4},
-		{5,2}, {3,5}, {4,3}, {5,5}, {4,4}, {3,2}, {5,3}, {2,4}
-	};
 	static const uint sizes[] = {2, 4, 8, 8, 4, 2};
+	assert(view.pitch == 320 && old.pitch == 320 && target.pitch == 320);
 	for (uint pass = 0; pass < ARRAYSIZE(sizes); ++pass) {
 		const uint size = sizes[pass];
 		const Graphics::Surface &src = pass < 3 ? old : target;
 		for (uint tick = 0; tick < 36; ++tick) {
-			const byte *offset = size == 2 ? offsets2[tick % 4] :
-					size == 4 ? kDissolveOrder[tick % 16] : offsets8[tick % 16];
-			for (uint y = 0; y < 152; y += size) {
-				const byte *sample = (const byte *)src.getBasePtr(offset[0], y + offset[1]);
-				byte *block = (byte *)view.getBasePtr(0, y);
-				for (uint x = 0; x < 320; x += size)
-					memset(block + x, sample[x], size);
-				for (uint dy = 1; dy < size; ++dy)
-					memcpy(block + dy * view.pitch, block, 320);
-			}
+			unsigned count;
+			const unsigned *offsets = vgaMosaicOffsets(size, count);
+			floppyVisionMosaicStamp((byte *)view.getPixels(), (const byte *)src.getPixels(), size,
+					offsets[tick % count], (320 / size) * (152 / size));
 			if (!present(5))
 				return;
 		}

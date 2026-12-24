@@ -897,14 +897,11 @@ void GameScreen::presentVision(bool dream) {
 	uint16 id, location;
 	_world.vision(0, id, location);
 	_world.dequeueVision();
-	const bool floppyEntry = dream && _world.floppy() && !_world.amiga() && !_world.segaCd() &&
-			!duneDemoActive() && !isDuneFastHarness() && !(isDumpRun() && !dumpEveryMillis());
+	const bool mosaicEntry = dream && dreamMosaic();
 	Common::Array<byte> oldFrame;
 	byte oldPalette[256 * 3], newPalette[256 * 3];
-	if (floppyEntry) {
-		oldFrame.resize(320 * 200);
-		for (uint y = 0; y < 200; ++y)
-			memcpy(oldFrame.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	if (mosaicEntry) {
+		grabScreen(oldFrame);
 		_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
 		_deferDreamPresentation = true;
 	}
@@ -956,14 +953,14 @@ void GameScreen::presentVision(bool dream) {
 				_dreamUntil - _dreamStart));
 	}
 	presentLine(MIN<uint>(sender, World::kFremenChief), 16, 4, 0, kTalkVision);
-	if (floppyEntry) {
+	if (mosaicEntry) {
 		_deferDreamPresentation = false;
 		if (_mode == kTalk && _visionDream && !_quitRequested) {
 			_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
-			playFloppyDreamEntry(oldFrame, oldPalette, newPalette);
+			playDreamMosaic(oldFrame, oldPalette, newPalette, true);
 			// The original begins its interruptible dream hold after effect 6.
 			_dreamStart = _system->getMillis();
-			_dreamUntil = _dreamStart + 0x7d0u * 4993u / 1000u;
+			_dreamUntil = _dreamStart + (_world.floppy() ? 0x7d0u : 0xbb8u) * 4993u / 1000u;
 			dumpScreen(_system, Common::String::format("talk-%u", _talkPage).c_str());
 		} else if (_mode == kTalk && !_quitRequested) {
 			// An unmatched vision can synchronously start a scene whose first

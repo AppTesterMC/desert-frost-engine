@@ -766,7 +766,9 @@ private:
 	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
 	void playFloppyVisionGlance(bool medium);
 	void waitForFirstDream();
-	void playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette);
+	bool dreamMosaic() const;
+	void grabScreen(Common::Array<byte> &frame);
+	void playDreamMosaic(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette, bool entry);
 	Common::Array<Common::Event> _panelDeferredInput;
 	Common::Event _panelLastMouseEvent;
 	uint _blockingInputDepth = 0;

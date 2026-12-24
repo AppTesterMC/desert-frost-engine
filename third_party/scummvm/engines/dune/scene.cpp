@@ -2973,13 +2973,10 @@ void GameScreen::playFloppyVisionGlance(bool medium) {
 	const bool cursorVisible = CursorMan.isVisible();
 	CursorMan.showMouse(false);
 	beginBlockingInput();
-	static const unsigned fine[] = { 0, 0x141, 1, 0x140 };
-	static const unsigned coarse[] = { 0x141, 0x3c0, 0x283, 2, 0x140, 0x3c2, 0, 0x281,
-		3, 0x3c1, 0x142, 0x3c3, 0x282, 1, 0x143, 0x280 };
 	for (uint pass = 0; pass < 4 && !_quitRequested; ++pass) {
 		const unsigned size = medium && (pass == 1 || pass == 2) ? 4 : 2;
-		const unsigned *offsets = size == 2 ? fine : coarse;
-		const unsigned count = size == 2 ? ARRAYSIZE(fine) : ARRAYSIZE(coarse);
+		unsigned count;
+		const unsigned *offsets = vgaMosaicOffsets(size, count);
 		const unsigned blocks = (320 / size) * (152 / size);
 		// A stamp takes about 6.2/6.6 ms on the measured 12 MIPS DOSBox-X
 		// capture. Original hardware speeds can change the raster boundary.
@@ -3026,8 +3023,29 @@ void GameScreen::playFloppyVisionGlance(bool medium) {
 	_log.line("Vision: floppy glance ends");
 }
 
-void GameScreen::playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette) {
-	_log.line("Vision: floppy dream entry begins");
+bool GameScreen::dreamMosaic() const {
+	// Effect 6 at a dream's two ends, on both DOS releases.
+	return _world.dos() && !_world.amiga() && !_world.segaCd() && !duneDemoActive() &&
+			!isDuneFastHarness() && !(isDumpRun() && !dumpEveryMillis());
+}
+
+void GameScreen::grabScreen(Common::Array<byte> &frame) {
+	frame.resize(320 * 200);
+	Graphics::Surface *shown = _system->lockScreen();
+	for (int y = 0; y < 200; ++y)
+		memcpy(frame.data() + y * 320, shown->getBasePtr(0, y), 320);
+	_system->unlockScreen();
+}
+
+void GameScreen::playDreamMosaic(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette,
+		bool entry) {
+	// Driver effect 6 (floppy segvga 2cf3, CD 2e53): 2x2, 4x4 and 8x8 blocks
+	// of the old picture, the new palette, then 8x8, 4x4 and 2x2 blocks of the
+	// new one, 0x24 ticks each. The dream comes so (CD 2c92, floppy 2f4c) and
+	// goes so (CD 2c8a, floppy 2f44).
+	const Common::String what = Common::String::format("Vision: %s dream %s ",
+			_world.floppy() ? "floppy" : "CD", entry ? "entry" : "exit");
+	_log.line(what + "begins");
 	Common::Array<byte> target(320 * 200), visible(320 * 152);
 	for (uint y = 0; y < 200; ++y)
 		memcpy(target.data() + y * 320, _surface.getBasePtr(0, y), 320);
@@ -3037,17 +3055,13 @@ void GameScreen::playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const
 	_system->getPaletteManager()->setPalette(oldPalette, 0, 256);
 	_system->copyRectToScreen(oldFrame.data(), 320, 0, 0, 320, 200);
 	_system->updateScreen();
-	static const unsigned fine[] = { 0, 0x141, 1, 0x140 };
-	static const unsigned medium[] = { 0x141, 0x3c0, 0x283, 2, 0x140, 0x3c2, 0, 0x281,
-		3, 0x3c1, 0x142, 0x3c3, 0x282, 1, 0x143, 0x280 };
-	static const unsigned coarse[] = { 0x3c3, 0x640, 0x505, 0x284, 0x3c0, 0x644, 0x280, 0x503,
-		0x285, 0x643, 0x3c4, 0x645, 0x504, 0x283, 0x3c5, 0x502 };
+	recordFrame(_system, 1); // the movie shows where the effect starts and ends
 	static const uint sizes[] = { 2, 4, 8, 8, 4, 2 };
 	beginBlockingInput();
 	for (uint pass = 0; pass < ARRAYSIZE(sizes) && !_quitRequested; ++pass) {
 		const uint size = sizes[pass];
-		const unsigned *offsets = size == 2 ? fine : size == 4 ? medium : coarse;
-		const unsigned count = size == 2 ? ARRAYSIZE(fine) : ARRAYSIZE(medium);
+		unsigned count;
+		const unsigned *offsets = vgaMosaicOffsets(size, count);
 		const unsigned blocks = (320 / size) * (152 / size);
 		const unsigned pixelsPerBlock = size * size;
 		// The driver runs each pass for 36 PIT ticks. Raster throughput is
@@ -3096,8 +3110,9 @@ void GameScreen::playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const
 	_system->copyRectToScreen(target.data(), 320, 0, 0, 320, 200);
 	CursorMan.showMouse(cursorVisible);
 	_system->updateScreen();
+	recordFrame(_system, 1);
 	endBlockingInput();
-	_log.line("Vision: floppy dream entry ends");
+	_log.line(what + "ends");
 }
 
 byte GameScreen::defaultVoiceMode() const {
@@ -6846,9 +6861,25 @@ void GameScreen::endDream() {
 		_state.setB(GameState::kHeadIndex, Panel::kHeadFacing);
 		_panel.setHeadIndex(Panel::kHeadFacing);
 	}
+	const bool mosaic = dreamMosaic() && !_quitRequested;
+	Common::Array<byte> oldFrame;
+	byte oldPalette[256 * 3], newPalette[256 * 3];
+	if (mosaic) {
+		grabScreen(oldFrame);
+		_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
+		_holdPresent = true;
+	}
 	_dreamPaletteValid = false;
 	_dreamClean.clear();
+	// The room's present is the drawer of effect 6: no dissolve of its own.
+	_outerTransition = true;
 	endConversation();
+	_outerTransition = false;
+	if (!mosaic)
+		return;
+	_holdPresent = false;
+	_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
+	playDreamMosaic(oldFrame, oldPalette, newPalette, false);
 }
 
 void GameScreen::presentDreamWave() {
