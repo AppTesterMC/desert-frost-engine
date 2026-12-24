@@ -3113,9 +3113,9 @@ day counter and the log rows; the original's reading of the time word
   (engine-made logs, with one constructed palace-front state) and with the
   chapter-11 log: loaded and saved again, its data segment is the same byte for
   byte. The original was not run with a log the engine wrote.
-- **Not built:** the walk view draws no harvester (chapter 12, c12-41-back
-  shows one by the last place), and the original's compass shows a red centre
-  in the desert which the engine does not.
+- **Not built:** the original's compass shows a red centre in the desert which
+  the engine does not (chapter 12, c12-41-back; the harvester in that picture
+  is drawn, "Harvesters in the desert").
 
 ## Game behaviour notes (from the community)
 
