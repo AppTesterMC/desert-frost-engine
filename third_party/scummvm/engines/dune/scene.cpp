@@ -7614,6 +7614,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						_endingCode = 0;
 						_menu = kMenuNone;
 						startNewGame();
+						if (_musicOn)
+							playCurrentMusic();
 						break;
 					case kRowLoadMenu:
 						_log.line("Ending: LOAD GAME");
@@ -7637,6 +7639,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 							_endingCode = 0;
 							_menu = kMenuNone;
 							_clockStart = 0;
+							if (_musicOn)
+								playCurrentMusic();
 						} else {
 							drawEnding();
 						}

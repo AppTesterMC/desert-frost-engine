@@ -1177,6 +1177,12 @@ void GameScreen::emperorEnding() {
 	if (endingMenu())
 		_state.setW(GameState::kGameTime, 0x16c5);
 	if (endingMenu()) {
+		// The music turns to the death's song (CS:11c7 -> ad2d, CD 0e66 ->
+		// ad5e: table entry 0x0d is song 3), if music plays at all. The
+		// original fades the old one out first; the engine does not.
+		Common::Array<byte> song;
+		if (_musicOn && _music && _resources.load("WORMSUIT.HSQ", song) && _music->play(song))
+			_log.line("Music: WORMSUIT.HSQ started");
 		_endingPicture.clear();
 		if (_world.floppy())
 			playDeathAnimation(false);

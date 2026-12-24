@@ -3,7 +3,9 @@
 
 dune_story_setup=water-of-life ends with Paul drinking below charisma 100
 (ending code 3). The script then taps " WHAT ? " (CD), LOAD GAME and its
-way back, EXIT GAME and NO, and RESTART GAME. On the CD DEAD.HNM plays at the death and DEAD2.HNM on the
+way back, EXIT GAME and NO, and RESTART GAME. The death song (WORMSUIT) plays
+from the death on and the game's own song comes back with the new game
+(floppy ab1a). On the CD DEAD.HNM plays at the death and DEAD2.HNM on the
 way out (floppy 10e7-1105, CD b3b0). The floppy has three rows and no
 videos: its death animation runs over the sky, 25 frames that end in the
 plate, and 24 backwards on the way out (floppy 11d0, b28d, 1199). A second
@@ -21,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dune_r5_harness as harness
 
 RESTART, LOAD, EXIT, WHAT = 163, 171, 179, 187  # the panel's command rows
-CONFIG = ['dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1',
+CONFIG = ['dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1', 'dune_no_music=0',
           'dune_story_setup=water-of-life']
 # The way out of the game over, and an original save to load there (copied to
 # the load list's first log, which is file 1).
@@ -65,9 +67,10 @@ def main():
         else:
             wanted += ['Ending: the death animation, 25 frames', OUT[release]]
         problems = ['no "%s" in the log' % text for text in wanted if text not in log]
-        missing = in_order(log, ['Ending: RESTART GAME', OUT[release]])
+        missing = in_order(log, ['Story: Paul drinks', 'Music: WORMSUIT.HSQ started', 'Ending: RESTART GAME',
+                                 OUT[release], 'Music: ARRAKIS.HSQ started'])
         if missing:
-            problems.append('way out: no "%s" after RESTART' % missing)
+            problems.append('death song and way out: no "%s" where expected' % missing)
         if release == 'floppy' and 'DEAD.HNM' in log:
             problems.append('the floppy played DEAD.HNM')
         shown = ('death', 'death-back') if release == 'floppy' else ()
@@ -89,7 +92,7 @@ def main():
                 problems.append('the plate is the picture from the middle of the animation')
         failed |= bool(problems)
         print('%s game over %s: %s' % ('FAIL' if problems else 'PASS', release, '; '.join(problems) or
-              'plate, rows, LOAD, EXIT/NO and RESTART, ' +
+              'death song, plate, rows, LOAD, EXIT/NO and RESTART, ' +
               ('DEAD.HNM and DEAD2.HNM' if release == 'cd' else 'the animation forwards and backwards')))
         with tempfile.TemporaryDirectory() as saves:
             shutil.copy(SAVES[release], Path(saves) / SAVES[release].name.replace('S0.', 'S1.'))
@@ -97,7 +100,7 @@ def main():
                                       ['wait 15000', 'click left 160 %d' % LOAD, 'wait 1500',
                                        'click left 160 %d' % RESTART, 'wait 6000', 'checkpoint loaded', 'quit'],
                                       CONFIG, saves=saves)
-        missing = in_order(log, ['Ending: LOAD GAME', OUT[release], 'Saves: slot 0 loaded'])
+        missing = in_order(log, ['Ending: LOAD GAME', OUT[release], 'Saves: slot 0 loaded', 'Music: ARRAKIS.HSQ started'])
         failed |= bool(missing)
         print('%s loading from the game over, %s%s' % ('FAIL' if missing else 'PASS', release,
               ': no "%s" where expected' % missing if missing else ''))
