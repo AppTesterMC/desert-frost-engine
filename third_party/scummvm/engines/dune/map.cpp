@@ -1717,7 +1717,18 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 	int px = x + 4;
 	int py = y + 4;
 	const uint loc = (uint)_world.troopPlace(troopId);
-	Common::String header = (t.occupation & 0x40) ? panel.commandString(0x3b) : panel.commandString(0x3a);
+	// The original's COMMAND ids are 1-based and this table is 0-based: the
+	// popup asks for ids 0x30/0x31 (floppy 863f-8642), 0x3a/0x3b (CD 7919-791c),
+	// and for the status 0x35/0x36 (floppy 869e-86ac) or 0x3f/0x40 (CD
+	// 7978-7983). The DOS CD's table has Settled in 0x39, Going to 0x3a,
+	// Repairing 0x3e, Inactive 0x3f; the DOS floppy's 0x2f, 0x30, 0x34, 0x35.
+	// The Amiga and the Sega CD keep the values they had.
+	const bool dosCd = _world.dos() && !_world.floppy();
+	const uint16 settledCmd = dosCd ? 0x39 : _world.dosFloppy() ? 0x2f : 0x3a;
+	const uint16 movingCmd = dosCd ? 0x3a : _world.dosFloppy() ? 0x30 : 0x3b;
+	const uint16 repairingCmd = dosCd ? 0x3e : _world.dosFloppy() ? 0x34 : 0x3f;
+	const uint16 inactiveCmd = dosCd ? 0x3f : _world.dosFloppy() ? 0x35 : 0x40;
+	Common::String header = (t.occupation & 0x40) ? panel.commandString(movingCmd) : panel.commandString(settledCmd);
 	if (header.empty())
 		header = (t.occupation & 0x40) ? Common::String("Going to") : Common::String("Settled in");
 	panel.drawText(surface, header.c_str(), px + 8, py, ink, false);
@@ -1741,9 +1752,9 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 	if (!(t.occupation & 0x40)) {
 		Common::String status;
 		if (bits & 0x200)
-			status = panel.commandString(0x3f);
+			status = panel.commandString(repairingCmd);
 		else if (!(bits & 0x100) || (dissat & 0x30))
-			status = panel.commandString(0x40);
+			status = panel.commandString(inactiveCmd);
 		if (status.empty() && (bits & 0x200))
 			status = Common::String("Repairing");
 		if (status.empty() && (!(bits & 0x100) || (dissat & 0x30)))
