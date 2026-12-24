@@ -69,3 +69,39 @@ The local red and green outputs and build manifests are in
 replaced the battle object while retaining the other build objects; it is not
 a clean-build attestation. Full state, all random outcomes, and behavior with
 enemy strength present but no friendly strength require further comparison.
+
+## Enemy strength present, friendly strength zero
+
+A separate constructed state has a Harkonnen troop and a zero-population
+Fremen troop in the same sietch. When the Fremen troop is fighting and the
+Harkonnens strike, both original DOS routines reach the capture callback; the
+old engine skipped it and the corrected engine captures the troop. A training
+troop is a control and is not captured in these isolated steps. The first
+force totals and the troop's occupation, population and equipment at capture
+match for the sampled states in both DOS editions.
+
+The original's first random result was stubbed to select a Harkonnen strike,
+its masked result was stubbed to zero, and its capture-message callback was
+stubbed. The engine fixture uses an assisted-campaign seed whose first strike
+selects the same side and whose masked result is zero. The original stops
+immediately after the capture callback; the engine output is written after the
+complete attack. The checker therefore does not compare the battle flag for
+the fighting case, post-capture consequences, all RNG outcomes, or natural
+gameplay. CD again uses floppy-derived memory. The old-engine negative control
+fails this comparison; the corrected engine passes.
+
+Build the private probe as above, substituting
+`tests/regression/zero-friendly-massive-probe.inc` for the fixture. The engine
+configuration must include `dune_speedrun=campaign` for the fixture's seeded
+RNG mode. Capture separate floppy and CD outputs, then run:
+
+```sh
+python3 scripts/check_dos_zero_friendly_massive.py \
+  --floppy-code "$DUNE_FLOPPY_CODE" --cd-exe "$DUNE_CD_EXE" \
+  --native-ram "$DUNE_NATIVE_DS" --floppy-output "$FLOPPY_OUTPUT" \
+  --cd-output "$CD_OUTPUT" --unicorn-dir "$DUNE_UNICORN_DIR"
+```
+
+Probe outputs and their build records are retained under
+`~/Cryogenic-local/.local/zero-friendly-*20261224/`. The private comparison
+reuses other build objects and is not a clean-build attestation.

@@ -188,6 +188,14 @@ original and engine have both been tested, identify each result separately.
   but later blocked. Natural battles, complete post-state and other editions
   remain unverified. See [DOS empty-enemy evidence](dos-empty-enemy-battle.md)
   and [the staged comparison](../../scripts/check_dos_zero_enemy_massive.py).
+- **DOS zero-friendly-force attack (constructed, partial):** In an isolated
+  Harkonnen-strike case, original floppy and CD routines and the corrected
+  engine agree on the first captured troop's occupation, population and
+  equipment; a training troop is not captured. The old engine fails the
+  fighting case. The CD state is floppy-derived, native RNG and the capture
+  message are stubbed, and later battle outcomes are not compared. See
+  [the follow-up evidence](dos-empty-enemy-battle.md) and
+  [its staged check](../../scripts/check_dos_zero_friendly_massive.py).
 
 ## Conditions and outcome fidelity
 
