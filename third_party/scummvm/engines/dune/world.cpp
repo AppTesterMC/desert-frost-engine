@@ -1680,6 +1680,8 @@ void World::runPeriod() {
 		const uint32 gained = (uint32)spent + stock;
 		_state.setW(0xa6, (uint16)(gained >= word(0x1170) ? gained - word(0x1170) : 0));
 		setWord(0x1170, stock);
+		if (dos())
+			updateResultTrends(false); // seg000:1ca0-1ca3
 		smugglerRestock(); // seg000:1ca5
 		// The spice troops at work, for the logs (the harvest is per period).
 		uint miners = 0, rate = 0, idle = 0;

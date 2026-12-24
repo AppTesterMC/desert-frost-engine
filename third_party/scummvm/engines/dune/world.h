@@ -444,6 +444,8 @@ public:
 	void countHostiles(uint index, uint &harkonnen, uint &attacking) const;
 	/** compute_area_controlled_percentages (seg000:bfe3): ds:a2 Atreides, ds:a4 Harkonnen. */
 	void computeAreas();
+	/** The SEE RESULTS figures and their arrows; @p page when the page is drawn. */
+	void updateResultTrends(bool page);
 	/** Read the same totals as the results screen without changing game state. */
 	ResultsSummary resultsSummary() const;
 	/** A troop's own equipment (bit 7 harvester .. bit 1 bulbs) and the place's free stock (seg000:7f27). */

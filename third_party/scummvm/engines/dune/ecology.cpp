@@ -441,8 +441,59 @@ void World::computeAreas() {
 			++atreides;
 	}
 	all = 0xc5f9 - 0x188 + 1;
-	_state.setW(0xa2, (uint16)(atreides * 100 / all + 1));
-	_state.setW(0xa4, (uint16)(harkonnen * 100 / all));
+	// DOS rounds each share to the nearest percent (floppy CS:beff-bf22).
+	const bool round = dos();
+	auto percent = [all, round](uint count) {
+		if (!round)
+			return count * 100 / all;
+		const uint32 q = (uint32)(((uint64)count << 16) / all) * 100;
+		return (uint)((q >> 16) + ((q >> 15) & 1));
+	};
+	_state.setW(0xa2, (uint16)(percent(atreides) + 1));
+	_state.setW(0xa4, (uint16)percent(harkonnen));
+}
+
+void World::updateResultTrends(bool page) {
+	// The SEE RESULTS figures and the arrows over their gauges: taken and
+	// compared when the page is drawn (floppy CS:bdd6-bde2, CD bed7-bee3) and
+	// at the new day (floppy 1fe3-1fe6, CD 1ca0-1ca3). ds:115c is the period
+	// group of the page's last drawing, 115e the six figures, 116a the arrows
+	// (1 up, 2 down, 3 level), all saved with the game.
+	const uint16 stamp = _state.w(GameState::kGameTime) & 0xfff0;
+	if (page)
+		setWord(0x115c, stamp);
+	computeAreas();
+	// bf2d: today's production so far, when it is past yesterday's figure ...
+	const uint16 stock = (uint16)(_state.w(kSpiceStock) + word(0x1172));
+	const uint16 today = stock >= word(0x1170) ? (uint16)(stock - word(0x1170)) : 0;
+	if (today >= _state.w(0xa6))
+		_state.setW(0xa6, today);
+	// ... and the men: captured troops count for neither side.
+	uint16 atreides = 0, harkonnen = 0;
+	for (uint i = 0; i < kTroops; ++i) {
+		const byte *r = _state.vars + kTroopTable + i * kTroopSize;
+		if (!r[0])
+			break;
+		if (r[3] & 0x20)
+			continue;
+		if (r[16] & 0x80)
+			harkonnen = (uint16)(harkonnen + r[26]);
+		else if (!(r[3] & Troop::kNotHired))
+			atreides = (uint16)(atreides + r[26]);
+	}
+	_state.setW(0xaa, atreides);
+	_state.setW(0xac, harkonnen);
+	// be25: a changed figure takes an up or down arrow; an unchanged one the
+	// level arrow when the page has not been drawn since the day began.
+	static const byte kFigures[6] = { 0xa4, 0xa2, 0xa8, 0xa6, 0xac, 0xaa };
+	for (uint i = 0; i < ARRAYSIZE(kFigures); ++i) {
+		const uint16 value = _state.w(kFigures[i]), last = word(0x115e + 2 * i);
+		setWord(0x115e + 2 * i, value);
+		if (value != last)
+			var(0x116a + i) = value > last ? 1 : 2;
+		else if (word(0x115c) != stamp)
+			var(0x116a + i) = 3;
+	}
 }
 
 void World::placeFreeEquipment(uint index, byte counts[7]) const {

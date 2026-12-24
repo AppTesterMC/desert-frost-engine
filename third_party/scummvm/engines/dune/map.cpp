@@ -1531,6 +1531,16 @@ void MapScreen::drawPanelExtras(Graphics::ManagedSurface &surface, const Panel &
 		panel.drawIcon(surface, 40, 254, 171);
 		panel.drawIcon(surface, 53, 266, 171);
 	} else {
+		if (_world.dos()) {
+			// The globe's records (floppy ds:2458, CD ds:1dc6): the box's
+			// yellow square at (266,171) and the arrows round the planet; no
+			// companion boxes.
+			surface.fillRect(Common::Rect(35, 182, 55, 197), 0);
+			surface.fillRect(Common::Rect(58, 182, 78, 197), 0);
+			surface.fillRect(Common::Rect(254, 162, 297, 194), 240);
+			panel.drawIcon(surface, 6, 0, Panel::kTop);
+			panel.drawIcon(surface, 41, 266, 171);
+		}
 		panel.drawIcon(surface, 13, 22, 161);
 		panel.drawIcon(surface, 49, 38, 159);
 		panel.drawIcon(surface, 50, 54, 168);

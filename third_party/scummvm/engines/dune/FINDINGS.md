@@ -2713,6 +2713,41 @@ time). The results screen's charisma is half the byte (CS:BD0B `shr ax,1`).
 Checked pixel for pixel against the original at three story stages and with
 greening (`scripts/check_globe_results.sh`, `scripts/globe_ref.py`).
 
+**The SEE RESULTS page and the globe's panel (2026-12-24).**
+
+- On the globe the compass box holds ICONES 41 (the yellow square) at
+  (266,171), the planet at the left has the turning arrows 49-52 and the
+  centre button 53, and there are no companion boxes (element records floppy
+  ds:2458, CD ds:1dc6).
+- The side panels (FRESK 0 and 1) rest 96 pixels out, at x -96 and 310,
+  so a strip of each stays on screen (floppy CS:b77d in steps of 16, CD b87e).
+- Page: floppy CS:bcba-be24, CD bdbb-bed6. The day, ((time + 3) >> 4) + 1
+  (floppy 1e19, CD 1ad1), and CHARISMA are in the large font, with the numbers
+  padded to three places; the rest is small. FRESK 3 and 4 are the house
+  emblems at (11,124) and (11,136). Text records floppy ds:299e/29b0, CD
+  2482/2494. The house is HARKONNEN in the floppy's strings, HARKONNENS in the
+  CD's. Atreides ink is 0x26 on the floppy and 0x25 on the CD, the captions
+  0x07 and 0xfb.
+- Over each gauge is an arrow: small-font glyph 1 up, 2 down, 3 level at
+  (x + 4, top - 10). The figures and arrows are saved game data: floppy
+  ds:115a the time of the page's last drawing, ds:115c-1167 the six previous
+  figures, ds:1168-116d the arrows (each CD address is 2 higher). CS:be25 (CD
+  bf26) compares, in the order a4, a2, a8, a6, ac, aa: a changed figure takes
+  up or down; an unchanged one takes level only when ds:115a is not the
+  current time & 0xfff0. It runs when the page is drawn (floppy bdd6-bde2,
+  which first stores that time, so unchanged figures keep their arrows) and
+  at the new day (floppy 1fe6, CD 1ca3).
+- Before that comparison, CS:bf2d (CD c02e) takes the percentages (bee2, each
+  rounded, the Atreides' plus 1), raises ds:a6 to today's production so far
+  and counts the men of each side from the troop records (captured troops for
+  neither) into ds:aa and ds:ac.
+- Engine: `World::updateResultTrends`, `GameScreen::drawResults`,
+  `MapScreen::drawPanelExtras`; DOS releases only (the Amiga keeps its page).
+  Run: globe-results-ch14, -ch20, -shipped-s2 and explore against the floppy
+  captures (0.00 % of the view differs outside the planet), and
+  `scripts/check_results_page.py` on floppy and CD. The CD page was compared
+  with no capture; its addresses and colours are read from the code.
+
 **Open:** what gfx vtable function 9 does for the frieze flag 0x40 (the
 recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
 
