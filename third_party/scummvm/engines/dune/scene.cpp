@@ -5420,7 +5420,9 @@ bool GameScreen::loadSlot(uint slot) {
 	if (_conversation)
 		_conversation->stop();
 	_battle = _state.b(0x2b) != 0; // Paul in a battle (ds:2b) is saved with the data segment
-	_viewSky = -1;
+	// _viewSky stays: ds:423c (CD ds:46e0) is not part of a save. The first view
+	// presented after a load is compared with the one seen before it, and a sky
+	// dissolves in over an indoor view, or the reverse.
 	_roomRowSkip = 0; // a loaded game starts on the first page of room rows
 	_keepRowSkip = _talkRowSkipKept = _talkFromRow = false;
 	dropPortrait();
@@ -5428,8 +5430,14 @@ bool GameScreen::loadSlot(uint slot) {
 	_mode = kRoom;
 	if (_world.dos())
 		restoreSavedDesert();
+	// A load from the globe goes back to the globe and presents no room (floppy
+	// b2e0 jumps to the map at b99d): the room built here compares with nothing.
+	const int seenSky = _viewSky;
+	if (fromGlobe)
+		_viewSky = -1;
 	leaveMap();
 	if (fromGlobe) {
+		_viewSky = seenSky;
 		// CD menu_callback_choice_globe_load_game (seg000:b3b0, loc_1B412;
 		// floppy CS:B2E2-B2EC): SEE RESULTS opens by
 		// itself, then the globe centres on Paul (ba9e), tilt within +-98.

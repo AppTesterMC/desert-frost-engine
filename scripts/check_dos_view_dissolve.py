@@ -11,6 +11,11 @@ the new palette between the two, the 152 view rows only. The views with a sky
 are the desert, every place's room 1, the palace balcony and room 0x1005
 (floppy 3c5c-3c90, CD 39ec-3a20).
 
+The byte compared with is not part of a save, so the first view presented
+after LOAD GAME is compared with the one seen before it: here a load from the
+globe goes back to the globe, and leaving the map dissolves the village the
+save stands in over the new game's throne room.
+
 The save is an original DOS save (DUNE21Sn.SAV floppy, DUNE37Sn.SAV CD); a
 copy of it is patched so Paul stands where each walk starts, loaded as Log 1
 in a real-time run with the engine's movie recording on, which keeps one
@@ -22,7 +27,8 @@ driver's loop; the walks that must not dissolve must record none.
              either side: none); right to the balcony and back (one each way);
              down to the front door and back in (one each way)
     sietch   out of a room to the entrance and back in (one each way)
-    village  turning in its only room (none)
+    village  the loaded view (one, over the flat map), turning in its only
+             room (none)
 
 --cases takes any of them.
 """
@@ -43,15 +49,26 @@ ORDER = [(1, 1), (0, 3), (3, 2), (2, 0), (0, 1), (2, 3), (0, 0), (1, 2),
 DURATIONS = [(n + 1) * 1000 // 70 - n * 1000 // 70 for n in range(32)]
 
 UP, RIGHT, DOWN, LEFT = (275, 164), (291, 176), (275, 189), (258, 177)
-# name: (place, room to stand in, walks); a walk is (arrow, picture's name,
-# whether it dissolves). A None name is a tap that closes a talk.
+STOP = (160, 179)
+# The palace's walk from the throne room out and back in. The releases differ in
+# who speaks up on the way: the CD's Leto holds Paul in the throne room, the
+# floppy's Gurney has a line in the last hall.
+def palace(cd):
+    walks = [(UP, 'paul', False), (DOWN, 'throne', False), (RIGHT, 'balcony', True), (LEFT, 'back', True)]
+    if cd:
+        walks += [(DOWN, 'held', False), (STOP, 'stayed', False)]
+    walks += [(DOWN, 'room4', False), (DOWN, 'room7', False)]
+    walks += [(DOWN, 'room2', False)] if cd else [(DOWN, 'line', False), (STOP, 'room2', False)]
+    return walks + [(DOWN, 'front', True), (UP, 'inside', True)]
+
+
+# name: (place, room to stand in, whether the loaded view dissolves in, walks);
+# a walk is (tap, picture's name, whether it dissolves). STOP is STOP TALKING:
+# a compass arrow during a talk would close it and walk on (the original's rule).
 CASES = {
-    'palace': (0, 10, [(UP, 'paul', False), (DOWN, 'throne', False), (RIGHT, 'balcony', True),
-                       (LEFT, 'back', True), (DOWN, None, False), (DOWN, 'room4', False),
-                       (DOWN, 'room7', False), (DOWN, 'room2', False), (DOWN, 'front', True),
-                       (UP, 'inside', True)]),
-    'sietch': (45, 2, [(DOWN, 'outside', True), (UP, 'inside', True)]),
-    'village': (20, 1, [(RIGHT, 'right', False), (LEFT, 'left', False)]),
+    'palace': (0, 10, False, palace),
+    'sietch': (45, 2, False, [(DOWN, 'outside', True), (UP, 'inside', True)]),
+    'village': (20, 1, True, [(RIGHT, 'right', False), (LEFT, 'left', False)]),
 }
 
 
@@ -71,11 +88,11 @@ def patched_save(source, place, room, cd):
 def script_for(walks, cd):
     load = ['wait 500', 'click left 160 163', 'wait 2000', 'click left 35 176', 'wait 2000',
             'click left 160 %d' % (179 if cd else 187), 'wait 1500', 'click left 160 163', 'wait 3000',
-            'click left 160 163', 'wait 2000', 'click left 160 163', 'wait 3000', 'checkpoint start']
+            'click left 160 163', 'wait 2000', 'checkpoint maps', 'click left 160 163', 'wait 3000',
+            'checkpoint start']
     for (x, y), name, _ in walks:
         load += [f'click left {x} {y}', 'wait 2500']
-        if name:
-            load.append(f'checkpoint {name}')
+        load.append(f'checkpoint {name}')
     return '\n'.join(load + ['quit', ''])
 
 
@@ -177,19 +194,19 @@ def main():
     out.mkdir(parents=True, exist_ok=False)
     failures, counted = [], 0
     for case in args.cases:
-        place, room, walks = CASES[case]
+        place, room, loads, walks = CASES[case]
+        if callable(walks):
+            walks = walks(cd)
         folder = out / case
         code = run(engine, data, folder, script_for(walks, cd), patched_save(save, place, room, cd), cd)
         problems = [f'engine exit {code}'] if code else []
-        names = ['start'] + [name for _, name, _ in walks if name]
+        names = ['maps', 'start'] + [name for _, name, _ in walks]
         missing = [n for n in names if not (folder / 'frames' / f'{n}.png').is_file()]
         if missing:
             problems.append('no picture ' + ', '.join(missing))
         else:
-            want, previous = [], 'start'
+            want, previous = [('maps', 'start')] if loads else [], 'start'
             for _, name, dissolves in walks:
-                if not name:
-                    continue
                 if dissolves:
                     want.append((previous, name))
                 previous = name
