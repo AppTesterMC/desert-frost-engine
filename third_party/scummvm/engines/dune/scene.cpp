@@ -93,6 +93,10 @@ void GameScreen::forceRules(bool on) {
 	g_rulesForced = on;
 }
 
+bool GameScreen::capturesAtOnce() const {
+	return isFastCapture();
+}
+
 namespace {
 
 // GLOBDATA is the original globe outline stream plus two 64x100 lookup
@@ -461,6 +465,8 @@ GameScreen::~GameScreen() {
 	endNightBattle();
 	delete _talkSheet;
 	delete _lingerSheet;
+	delete _captainFace;
+	delete _popupSheet;
 	delete _saves;
 	delete _map;
 	delete _book;
@@ -1928,8 +1934,16 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 	if (_lingerSheet && (_desert || (_battle && !_lingerUnseen) || _sceneActive || _lingerPlace != _world.currentLocation() ||
 			_lingerRoom != _room))
 		dropPortrait();
-	if (_lingerSheet && !_lingerUnseen)
-		drawPortrait(*_lingerSheet, _lingerAnimation, _lingerFrame);
+	if (_lingerSheet && !_lingerUnseen) {
+		if (_lingerVoiced) {
+			(_faceSheet == _captainFace && _captainFace ? _captainFace : _lingerSheet)->setPalette();
+			const byte black[3] = { 0, 0, 0 };
+			_system->getPaletteManager()->setPalette(black, 0, 1);
+			_voiceFace.draw(*_surface.surfacePtr());
+		} else {
+			drawPortrait(*_lingerSheet, _lingerAnimation, _lingerFrame);
+		}
+	}
 
 	bool exits[4] = { false, false, false, false };
 	bool canLeave = false;
@@ -4461,6 +4475,7 @@ void GameScreen::drawResults() {
 
 void GameScreen::openTroop(uint troopId, bool fromMap) {
 	stopVoice("troop orders");
+	_popupVoiced = false;
 	_troopEquipment = false;
 	_troopId = troopId;
 	_troopFromMap = fromMap;
@@ -4827,6 +4842,42 @@ bool GameScreen::nextTroopLine() {
 	}
 	return true;
 }
+void GameScreen::drawTroopHead(const Common::Rect &head) {
+	// The head box record's fill (floppy ds:1924-1925 f5 06, CD 18f3 f5 e4).
+	const byte headFill = _world.dosFloppy() ? 0x06 : 0xe4;
+	_surface.fillRect(head, headFill);
+	_surface.frameRect(head, 0xf5);
+	Common::Array<byte> sheet;
+	static const char *const kHeads[4] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ", "HARK.HSQ" };
+	// talking_head_popup_anchor_table (ds:22b9): the head's point that lands on
+	// the box origin; the fourth is the captain's (CD 7a82-7ac1).
+	static const int16 kAnchors[4][2] = { { 0x48, 0x3d }, { 0x54, 0x1d }, { 0x38, 0x1a }, { 0x2f, 0x08 } };
+	// A voice's head keeps its mouth; the captain speaks two of the lines.
+	const bool voiced = _popupVoiced && _popupTroop == _troopId;
+	const uint headIndex = voiced ? _popupHead : World::fremenHead(_troopId);
+	if (!_resources.load(kHeads[headIndex], sheet))
+		return;
+	// The head: the portrait drawn offscreen, the 59x59 square from its anchor.
+	Sprite portrait(_system, sheet);
+	portrait.setPalette();
+	Graphics::ManagedSurface off;
+	off.create(320, 152, Graphics::PixelFormat::createFormatCLUT8());
+	off.fillRect(Common::Rect(0, 0, 320, 152), headFill);
+	// The set of the variant; the captain's head is his first (7a8e: bp = 0).
+	const uint set = headIndex == 3 ? 0 : World::fremenExpression(_troopId);
+	if (!portrait.drawAnimationFrame(set, 0, off.surfacePtr(), 0, 0) &&
+			!portrait.drawAnimationFrame(0, 0, off.surfacePtr(), 0, 0))
+		portrait.drawFrame(0, off.surfacePtr(), 0, 0);
+	if (voiced)
+		_popupFace.draw(*off.surfacePtr());
+	// loc_09d94 subtracts the anchor: the portrait from the anchor point on shows in the box.
+	const int ax = CLIP<int>(kAnchors[headIndex][0], 0, 320 - 59), ay = CLIP<int>(kAnchors[headIndex][1], 0, 152 - 59);
+	_surface.blitFrom(off, Common::Rect(ax, ay, ax + 59, ay + 59), Common::Point(head.left + 1, head.top + 1));
+	off.free();
+	const byte black[3] = { 0, 0, 0 };
+	_system->getPaletteManager()->setPalette(black, 0, 1);
+}
+
 void GameScreen::drawTroop() {
 	// Every draw of the DOS popup stages its troop's figures (floppy
 	// 8918-891b), so they are the ones staged last when it closes.
@@ -4913,34 +4964,8 @@ void GameScreen::drawTroop() {
 		_surface.fillRect(panel, 0xfb);
 		if (dos)
 			_surface.frameRect(panel, 0xf5);
-		const Common::Rect head(panel.left + 4, panel.top + 3, panel.left + 4 + 0x3d, panel.top + 3 + 0x3d);
-		// The head box record's fill (floppy ds:1924-1925 f5 06, CD 18f3 f5 e4).
-		const byte headFill = _world.dosFloppy() ? 0x06 : 0xe4;
-		_surface.fillRect(head, headFill);
-		_surface.frameRect(head, 0xf5);
-		Common::Array<byte> sheet;
-		static const char *const kHeads[3] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ" };
-		// talking_head_popup_anchor_table (ds:22b9): the head's point that lands on the box origin.
-		static const int16 kAnchors[3][2] = { { 0x48, 0x3d }, { 0x54, 0x1d }, { 0x38, 0x1a } };
-		const uint headIndex = World::fremenHead(_troopId);
-		if (_resources.load(kHeads[headIndex], sheet)) {
-			// The head: the portrait drawn offscreen, the 59x59 square from its
-			// anchor (talking_head_popup_anchor_table, ds:22b9).
-			Sprite portrait(_system, sheet);
-			portrait.setPalette();
-			Graphics::ManagedSurface off;
-			off.create(320, 152, Graphics::PixelFormat::createFormatCLUT8());
-			off.fillRect(Common::Rect(0, 0, 320, 152), headFill);
-			if (!portrait.drawAnimationFrame(World::fremenExpression(_troopId), 0, off.surfacePtr(), 0, 0) &&
-					!portrait.drawAnimationFrame(0, 0, off.surfacePtr(), 0, 0))
-				portrait.drawFrame(0, off.surfacePtr(), 0, 0);
-			// loc_09d94 subtracts the anchor: the portrait from the anchor point on shows in the box.
-			const int ax = CLIP<int>(kAnchors[headIndex][0], 0, 320 - 59), ay = CLIP<int>(kAnchors[headIndex][1], 0, 152 - 59);
-			_surface.blitFrom(off, Common::Rect(ax, ay, ax + 59, ay + 59), Common::Point(head.left + 1, head.top + 1));
-			off.free();
-			const byte black[3] = { 0, 0, 0 };
-			_system->getPaletteManager()->setPalette(black, 0, 1);
-		}
+		_popupBox = Common::Rect(panel.left + 4, panel.top + 3, panel.left + 4 + 0x3d, panel.top + 3 + 0x3d);
+		drawTroopHead(_popupBox);
 		if (_troopEquipment) {
 			if (dos) {
 				drawContactLine(panel.left + 0x49, panel.top + 3, 63);
@@ -5703,6 +5728,7 @@ void GameScreen::openTalk(uint character, bool stageFigures) {
 	delete _talkSheet;
 	_talkSheet = nullptr;
 	dropPortrait(); // the new talk's picture
+	forgetVoiceFace();
 	_talkZoomed = false;
 	// A Fremen's head is FRM1-3 by its troop (seg000:913b).
 	const uint troop = _visionDream && _dreamTroop ? _dreamTroop : _world.troopForPerson(character);
@@ -6399,6 +6425,7 @@ void GameScreen::endConversation() {
 		_lingerWho = _talkWho;
 		_lingerAnimation = talkRestSet();
 		_lingerFrame = _talkFace.frame;
+		_lingerVoiced = _faceVoiced; // the voice's last mouth stays on the screen
 		_lingerPlace = _world.currentLocation();
 		_lingerRoom = _room;
 	} else {
@@ -6407,6 +6434,7 @@ void GameScreen::endConversation() {
 	_talkSheet = nullptr;
 	_talkLines.clear();
 	_talkAnimating = false;
+	_faceVoiced = _faceStart = false;
 	_talkEnded = false;
 	_talkRecruit = 0;
 	_talkBargain = false;
@@ -6552,6 +6580,14 @@ bool GameScreen::talkCuffed() const {
 }
 
 void GameScreen::startTalkAnimation() {
+	// With a voice no talking set is played (9f0f-9f1c): beginVoiceFace()
+	// sets the face up as the line is drawn.
+	if (_voicePrepared && _faceStart) {
+		_talkAnimating = false;
+		_talkIdleSeen = false;
+		return;
+	}
+	_faceVoiced = false;
 	// One of the sheet's talking animations per page (the last one is the
 	// lip-sync set), at the resources' 12 fps. Harness and dump runs keep
 	// the rest pose so their frames stay deterministic.
@@ -6625,6 +6661,22 @@ void GameScreen::updatePortraitIdle(uint32 now) {
 			now - _talkStart < PortraitAnimator::kStepMillis)
 		return;
 	_talkStart = now;
+	if (_faceVoiced) {
+		// 9c79-9cc5: while the voice sounds nothing is drawn again from the
+		// mouth's row down, but for the Baron (9) and the captain (12).
+		if (!_faceSheet || !_talkFace.step(_idleRandom, _faceSheet->animationFrameCount(_faceRestSet)))
+			return;
+		Common::Rect dirty;
+		const bool limited = mouthRunning() && _facePerson != 9 && _facePerson != World::kCaptain;
+		if (!_voiceFace.redraw(*_faceSheet, _faceRestSet, _talkFace.frame, limited ? _faceMouthTop : 200, dirty))
+			return;
+		if (!_talkIdleSeen)
+			_log.line(Common::String::format("Talk: idle movement of set %u frame %u, rows %d-%d%s", _faceRestSet,
+					_talkFace.frame, dirty.top, dirty.bottom, limited ? " above the mouth" : ""));
+		_talkIdleSeen = true;
+		showFace(dirty);
+		return;
+	}
 	if (!_talkFace.step(_idleRandom, _talkSheet->animationFrameCount(talkRestSet())))
 		return;
 	if (!_talkIdleSeen) // once a page: the check's witness, not a line a second
@@ -6793,6 +6845,44 @@ void GameScreen::dropPortrait() {
 	delete _lingerSheet;
 	_lingerSheet = nullptr;
 	_lingerUnseen = false;
+	_lingerVoiced = false;
+}
+
+void GameScreen::drawTalkFigure() {
+	const bool floppyBalloon = usesFloppyBalloon();
+	if (floppyBalloon && _talkLine < _talkLines.size()) {
+		const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
+		// DOS uses the portrait palette's ink 240 in voice-mode balloons.
+		drawBubble(_talkLines, _talkLine, count, _talkBox, 240, kFloppyBalloonLeftMargin);
+	}
+	if (_faceVoiced && _faceSheet) {
+		// The voice's face: the picture held, its mouth as drawn last.
+		_faceSheet->setPalette();
+		const byte black[3] = { 0, 0, 0 };
+		_system->getPaletteManager()->setPalette(black, 0, 1);
+		_voiceFace.draw(*_surface.surfacePtr());
+	} else if (_talkSheet) {
+		drawPortrait(*_talkSheet, _talkAnimating ? _talkAnimation : talkRestSet(),
+				_talkAnimating ? _talkFirstFrame + _talkFrame : _talkFace.frame);
+	}
+	if (_lineForm != kFormBalloon) {
+		// The DOS CD lays out the page itself: a carriage return ends a line
+		// (8e39). The Sega CD keeps the lines joined, as before.
+		Common::String text;
+		if (_world.segaCd()) {
+			for (uint i = 0; i < _talkLines.size(); ++i)
+				text += (i ? " " : "") + _talkLines[i];
+		} else if (!_talkLines.empty()) {
+			text = _talkLastPage;
+		}
+		drawDreamSubtitle(text, !_world.segaCd());
+		const int place = _visionDream ? _dreamPlace : _insetPlace;
+		if (place >= 0)
+			drawPlaceInset((uint)place);
+	} else if (!floppyBalloon && _talkLine < _talkLines.size()) {
+		const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
+		drawBubble(_talkLines, _talkLine, count, _talkBox, _visionDream ? 240 : 0, _visionDream ? 3 : 12);
+	}
 }
 
 void GameScreen::drawTalk() {
@@ -6905,33 +6995,15 @@ void GameScreen::drawTalk() {
 		}
 		copy.free();
 		}
-		const bool floppyBalloon = usesFloppyBalloon();
-		if (floppyBalloon && _talkLine < _talkLines.size()) {
-			const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
-			// DOS uses the portrait palette's ink 240 in voice-mode balloons.
-			drawBubble(_talkLines, _talkLine, count, _talkBox, 240, kFloppyBalloonLeftMargin);
+		if (_faceStart && _voicePrepared)
+			beginVoiceFace();
+		if (_faceVoiced) {
+			// For the mouth's later pictures: the view under the figure.
+			_talkBackdrop.resize(320 * 200);
+			for (uint y = 0; y < 200; ++y)
+				memcpy(_talkBackdrop.data() + y * 320, _surface.getBasePtr(0, y), 320);
 		}
-		if (_talkSheet)
-			drawPortrait(*_talkSheet, _talkAnimating ? _talkAnimation : talkRestSet(),
-					_talkAnimating ? _talkFirstFrame + _talkFrame : _talkFace.frame);
-		if (_lineForm != kFormBalloon) {
-			// The DOS CD lays out the page itself: a carriage return ends a line
-			// (8e39). The Sega CD keeps the lines joined, as before.
-			Common::String text;
-			if (_world.segaCd()) {
-				for (uint i = 0; i < _talkLines.size(); ++i)
-					text += (i ? " " : "") + _talkLines[i];
-			} else if (!_talkLines.empty()) {
-				text = _talkLastPage;
-			}
-			drawDreamSubtitle(text, !_world.segaCd());
-			const int place = _visionDream ? _dreamPlace : _insetPlace;
-			if (place >= 0)
-				drawPlaceInset((uint)place);
-		} else if (!floppyBalloon && _talkLine < _talkLines.size()) {
-			const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
-			drawBubble(_talkLines, _talkLine, count, _talkBox, _visionDream ? 240 : 0, _visionDream ? 3 : 12);
-		}
+		drawTalkFigure();
 	}
 	setTalkRows();
 	applySpeechRow();

@@ -27,6 +27,7 @@
 
 #include "common/array.h"
 #include "common/endian.h"
+#include "common/rect.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -351,6 +352,12 @@ public:
 	/** Immutable floppy DS:169b-195e icon scripts, outside the saved state. */
 	const Common::Array<byte> &mapTroopIconData() const { return _mapTroopIconData; }
 	const Common::Array<byte> &shipmentFlight() const { return _shipmentFlight; }
+	/**
+	 * The DOS CD's rectangle of the mouth of portrait @p portrait (0-16), from
+	 * the sheet's origin: the 17 records at DS:27fa (a72e-a73c). False on
+	 * the other releases.
+	 */
+	bool mouthRect(uint portrait, Common::Rect &rect) const;
 	/** A troop's whole record (27 bytes), to take an order back (troop_apply_occupation_choice's refusal). */
 	void saveTroopRecord(uint id, byte *record) const {
 		if (id >= 1 && id <= kTroops)
@@ -863,6 +870,7 @@ private:
 	Common::Array<byte> _code;  ///< the executable's image, for the scripted scenes
 	Common::Array<byte> _mapTroopIconData;
 	Common::Array<byte> _shipmentFlight;
+	Common::Array<byte> _mouthRects; ///< the CD's DS:27fa, 17 x (x0, y0, x1, y1)
 	int _scriptBase = -1;
 	int _scriptDelta = 0;
 	bool _emperorEnding = false;

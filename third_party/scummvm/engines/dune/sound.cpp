@@ -211,18 +211,26 @@ uint32 Speech::elapsed() const {
 	return speaking() ? _system->getMixer()->getSoundElapsedTime(_handle) : 0;
 }
 
-int Speech::mouthCode() const {
-	if (!speaking())
-		return -1;
-	uint64 sample = (uint64)elapsed() * _parts[0].rate / 1000;
-	for (const VoiceClip &part : _parts) {
-		if (sample < part.pcm.size()) {
-			const uint step = (uint)(sample / VoiceClip::kSamplesPerLipCode);
-			return step < part.lips.size() ? part.lips[step] : -1;
-		}
-		sample -= part.pcm.size();
+bool Speech::mouthStep(uint &part, uint &step, uint32 tail) const {
+	if (_parts[0].pcm.empty())
+		return false;
+	// speaking() may have ended: then the whole sound has been heard.
+	const uint32 heard = speaking() ? elapsed() : length();
+	uint64 sample = (uint64)(heard + tail) * _parts[0].rate / 1000;
+	part = 0;
+	if (!_parts[1].pcm.empty() && sample >= _parts[0].pcm.size()) {
+		sample -= _parts[0].pcm.size();
+		part = 1;
 	}
-	return -1;
+	step = (uint)(sample / VoiceClip::kSamplesPerLipCode);
+	return true;
+}
+
+int Speech::mouthCode() const {
+	uint part, step;
+	if (!speaking() || !mouthStep(part, step) || step >= _parts[part].lips.size())
+		return -1;
+	return _parts[part].lips[step];
 }
 
 } // namespace Dune

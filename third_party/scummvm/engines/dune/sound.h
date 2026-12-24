@@ -95,6 +95,14 @@ public:
 	bool speaking() const;
 	/** The lip code of this moment by the mixer's time, -1 when nothing sounds or past the last code. */
 	int mouthCode() const;
+	/** The mouth stream of part @p part (0 the line, 1 what follows it); empty without one. */
+	const Common::Array<byte> &lips(uint part) const { return _parts[part].lips; }
+	/**
+	 * The part at @p tail milliseconds after the mixer's time, and its step of
+	 * 882 samples. The stream has its own length: with @p tail counted from
+	 * the sound's end, the steps go on after it. False when nothing was spoken.
+	 */
+	bool mouthStep(uint &part, uint &step, uint32 tail = 0) const;
 	/** Milliseconds heard of what speak() started. */
 	uint32 elapsed() const;
 	/** Its whole length in milliseconds. */

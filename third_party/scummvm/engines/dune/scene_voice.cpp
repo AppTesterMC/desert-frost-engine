@@ -23,17 +23,20 @@
  */
 
 /*
- * The DOS CD's voices in the talks and in the troop popup, and the three
- * ways it shows the words (ds:28E7). The file names are voices.cpp's, the
- * channel is Speech (sound.cpp).
+ * The DOS CD's voices in the talks and in the troop popup, the three ways it
+ * shows the words (ds:28E7) and the mouths that move with the voices. The
+ * file names are voices.cpp's, the channel is Speech (sound.cpp), the face's
+ * picture VoiceFace (mouth.cpp).
  */
 
 #include "common/config-manager.h"
 #include "common/system.h"
 
 #include "dune/debug.h"
+#include "dune/harness.h"
 #include "dune/resource.h"
 #include "dune/scene.h"
+#include "dune/sprite.h"
 #include "dune/text.h"
 
 namespace Dune {
@@ -157,12 +160,14 @@ bool GameScreen::loadVoice(const VoiceLine &line, VoiceClip &clip, Common::Strin
 
 bool GameScreen::speak(const VoiceClip &clip, const Common::String &name, const VoiceClip *then,
 		const Common::String &thenName) {
-	stopVoice("another voice");
+	if (_voiceActive) // else the face the line is drawn with keeps its mouth
+		stopVoice("another voice");
 	if (!_speech.speak(clip, then))
 		return false;
 	_voiceActive = true;
 	_voiceOwner = _mode;
 	_voiceRan = 0;
+	_mouthTailAt = 0;
 	_voiceSeen = _system->getMillis();
 	_voiceFirstMillis = clip.millis();
 	_log.line(Common::String::format("Voice: %s, %u ms%s%s", name.c_str(), clip.millis(),
@@ -172,6 +177,8 @@ bool GameScreen::speak(const VoiceClip &clip, const Common::String &name, const 
 
 void GameScreen::stopVoice(const char *why) {
 	_voicePrepared = false;
+	_faceStart = false;
+	_mouthLive = false; // the last mouth stays (a7a5)
 	if (_voiceActive && _speech.speaking())
 		_log.line(Common::String::format("Voice: stopped (%s) at %u of %u ms", why, _speech.elapsed(), _speech.length()));
 	_speech.stop();
@@ -190,11 +197,18 @@ void GameScreen::updateVoice() {
 		return;
 	}
 	// A mixer that never finishes must not hold the game.
-	if (_speech.speaking() && _voiceRan < _speech.length() + 10000)
+	const bool sounding = _speech.speaking() && _voiceRan < _speech.length() + 10000;
+	if (!sounding && !_mouthTailAt)
+		_mouthTailAt = MAX<uint32>(_voiceRan, 1);
+	stepMouth();
+	// The mouth's stream has its own length: where it is the longer one the
+	// voice is not over before its end (a7c2 runs by the timer).
+	if (sounding || (_mouthLive && mouthRunning()))
 		return;
 	_log.line("Voice: over");
 	_speech.stop();
 	_voiceActive = false;
+	_mouthLive = false;
 	if (_speechRow) {
 		_speechRow = false;
 		redrawTalkRows();
@@ -240,9 +254,9 @@ void GameScreen::prepareLineVoice() {
 		const Location l = _world.location((uint)_linePlace);
 		_placeNumber = voicePlaceNumber(l.firstName, l.lastName);
 	}
-	if (!loadVoice(line, _nextClip, _nextName))
+	if (!loadVoice(line, _nextClip, _nextName, &_nextFace))
 		return;
-	_lineHasVoice = _voicePrepared = true;
+	_lineHasVoice = _voicePrepared = _faceStart = true;
 	_nextPlaceClip = VoiceClip();
 	_nextPlaceName.clear();
 	if (_placeNumber) {
@@ -261,15 +275,17 @@ void GameScreen::prepareTroopVoice() {
 	stopVoice("next line");
 	if (!voicesOn() || (int8)_state.b(0xea) > 0 || !_conversation)
 		return;
-	if (loadVoice(conversationVoice(World::kFremenChief), _nextClip, _nextName)) {
+	_popupVoiced = false; // the popup's head is drawn anew
+	if (loadVoice(conversationVoice(World::kFremenChief), _nextClip, _nextName, &_nextFace)) {
 		_nextPlaceClip = VoiceClip();
-		_voicePrepared = true;
+		_voicePrepared = _faceStart = true;
 	}
 }
 
 void GameScreen::preparePromptVoice(uint commandId) {
 	// 80df: the line number is the command's id + 0x10a, in the Fremen folder.
 	stopVoice("next line");
+	_popupVoiced = false;
 	if (!voicesOn())
 		return;
 	VoiceLine line;
@@ -277,9 +293,9 @@ void GameScreen::preparePromptVoice(uint commandId) {
 	line.number = (uint16)voicePromptNumber(commandId);
 	line.intro = true;
 	line.outside = voiceOutsideNow();
-	if (loadVoice(line, _nextClip, _nextName)) {
+	if (loadVoice(line, _nextClip, _nextName, &_nextFace)) {
 		_nextPlaceClip = VoiceClip();
-		_voicePrepared = true;
+		_voicePrepared = _faceStart = true;
 	}
 }
 
@@ -292,9 +308,9 @@ void GameScreen::repeatLineVoice() {
 	if (!_lastVoiceValid || !talkLineVoiced())
 		return;
 	_lastVoice.outside = voiceOutsideNow();
-	if (!loadVoice(_lastVoice, _nextClip, _nextName))
+	if (!loadVoice(_lastVoice, _nextClip, _nextName, &_nextFace))
 		return;
-	_lineHasVoice = _voicePrepared = true;
+	_lineHasVoice = _voicePrepared = _faceStart = true;
 	if (!nameWaits)
 		_nextPlaceClip = VoiceClip();
 }
@@ -310,7 +326,14 @@ void GameScreen::startPreparedVoice() {
 	if (_mode == kTalk) {
 		_speechRow = true;
 		showSpeechRow();
+		if (_faceStart) { // no draw of the talk has set the face up
+			beginVoiceFace();
+			drawTalk();
+		}
+	} else if (_mode == kTroop && _troopFromMap && _faceStart) {
+		beginPopupMouth();
 	}
+	_faceStart = false;
 }
 
 void GameScreen::applySpeechRow() {
@@ -345,6 +368,225 @@ void GameScreen::redrawTalkRows() {
 	_panel.draw(_surface, _talkExits, highlightedTalkRow(), -1, day());
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getBasePtr(0, 152), _surface.pitch, 0, 152, 320, 48);
+	_system->updateScreen();
+}
+
+/*
+ * The mouths (FINDINGS "The CD's mouths"): the code of the moment comes from
+ * the recording's block 5, its picture is a frame of the last animation set of
+ * the speaker's sheet (9de3).
+ */
+
+void GameScreen::forgetVoiceFace() {
+	_faceVoiced = _faceStart = false;
+	_mouthLive = false;
+	_mouthFace = nullptr;
+	_voiceFace.clear();
+	_faceSheet = nullptr;
+	delete _captainFace;
+	_captainFace = nullptr;
+}
+
+void GameScreen::beginVoiceFace() {
+	_faceStart = false;
+	if (!_talkSheet)
+		return;
+	Sprite *sheet = _talkSheet;
+	uint person = _talkWho, variant = _talkVariant, restSet = talkRestSet();
+	uint troop = _visionDream && _dreamTroop ? _dreamTroop : _world.troopForPerson(person);
+	const byte phase = _state.b(GameState::kPhase);
+	if (_nextFace == kVoiceCaptain && person != World::kCaptain) {
+		// a71f: the Fremen's lines 0x2c and 0x2d are the captain's who holds them.
+		if (!_captainFace) {
+			Common::Array<byte> data;
+			if (_resources.load("HARK.HSQ", data))
+				_captainFace = new Sprite(_system, data);
+		}
+		if (_captainFace) {
+			sheet = _captainFace;
+			person = World::kCaptain;
+			variant = troop = 0;
+			restSet = portraitRest(person, 0, phase, _world.captainOverpowered());
+		}
+	}
+	const bool held = _faceVoiced && _voiceFace.holds(sheet) && _faceVariant == variant && _faceRestSet == restSet;
+	_faceVoiced = true;
+	_faceSheet = sheet;
+	_facePerson = person;
+	_faceVariant = variant;
+	_faceRestSet = restSet;
+	_talkAnimating = false;
+	_talkFace.rest(restSet, portraitIdleStarts(variant));
+	_talkStart = _system->getMillis();
+	const uint frames = sheet->animationFrameCount(restSet);
+	// 9f24-9f2c: an idle movement starts at once. Not in harness and dump
+	// runs, whose pictures must not depend on chance.
+	if (!isDuneHarnessRun() && !isDumpRun()) {
+		_talkFace.move(_idleRandom);
+		_talkFace.step(_idleRandom, frames);
+	}
+
+	const uint portrait = portraitIndex(person, troop, phase);
+	Common::Rect mouth;
+	Common::Point origin;
+	if (!_world.mouthRect(portrait, mouth) || !sheet->animationOrigin(origin))
+		mouth = Common::Rect();
+	_faceMouthTop = mouth.isEmpty() ? 200 : mouth.top; // 9c94: not moved by the origin
+	mouth.translate(origin.x, origin.y);
+	Common::Rect dirty;
+	if (!held)
+		_voiceFace.compose(*sheet, restSet, _talkFace.frame);
+	else
+		_voiceFace.redraw(*sheet, restSet, _talkFace.frame, person == 9 || person == World::kCaptain ? 200 : _faceMouthTop,
+				dirty);
+	beginMouth(_voiceFace, *sheet, portrait, variant, mouth);
+	// Developer key (scripts/check_cd_mouths.py): one idle picture, this frame
+	// of the rest set, after the mouth has been drawn, as while the voice sounds.
+	if (ConfMan.hasKey("dune_test_face_idle")) {
+		const uint frame = (uint)MAX(0, ConfMan.getInt("dune_test_face_idle"));
+		const int bottom = person == 9 || person == World::kCaptain ? 200 : _faceMouthTop;
+		if (_voiceFace.redraw(*sheet, restSet, frame, bottom, dirty))
+			_log.line(Common::String::format("Mouth: idle frame %u of set %u drawn in %d,%d,%d,%d", frame, restSet,
+					dirty.left, dirty.top, dirty.right, dirty.bottom));
+		else
+			_log.line(Common::String::format("Mouth: idle frame %u of set %u draws nothing above row %d", frame, restSet,
+					bottom));
+	}
+}
+
+void GameScreen::beginPopupMouth() {
+	_faceStart = false;
+	const bool captain = _nextFace == kVoiceCaptain;
+	const uint head = captain ? 3 : World::fremenHead(_troopId);
+	static const char *const kHeads[4] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ", "HARK.HSQ" };
+	Common::Array<byte> data;
+	if (!_resources.load(kHeads[head], data))
+		return;
+	_mouthFace = nullptr;
+	delete _popupSheet;
+	_popupSheet = new Sprite(_system, data);
+	_popupFace.clear();
+	_popupVoiced = true;
+	_popupTroop = _troopId;
+	_popupHead = head;
+	// 9e75: in the popup the whole head box is the clip, and the captain has no variant.
+	beginMouth(_popupFace, *_popupSheet, captain ? World::kCaptain : World::kFremen + head,
+			captain ? 0 : World::fremenExpression(_troopId) + 1, Common::Rect(320, 200));
+	drawTroopHead(_popupBox);
+	_system->copyRectToScreen(_surface.getBasePtr(_popupBox.left, _popupBox.top), _surface.pitch, _popupBox.left,
+			_popupBox.top, _popupBox.width(), _popupBox.height());
+	_system->updateScreen();
+}
+
+void GameScreen::beginMouth(VoiceFace &face, Sprite &sheet, uint portrait, uint variant, const Common::Rect &clip) {
+	_mouthFace = &face;
+	_mouthSheet = &sheet;
+	_mouthPortrait = portrait;
+	_mouthVariant = variant;
+	_mouthClip = clip;
+	_mouthPart = 0;
+	_mouthCode = -1; // a740
+	const Common::Array<byte> *const parts[2] = { &_nextClip.lips, &_nextPlaceClip.lips };
+	const uint total = parts[0]->size() + parts[1]->size();
+	_log.line(Common::String::format("Mouth: portrait %u, variant %u, %u code(s)", portrait, variant, total));
+	// Capture runs take no pictures by the clock: the face is as the voice
+	// leaves it, or (developer key) as after one step of the stream.
+	const bool step = ConfMan.hasKey("dune_test_mouth_step");
+	const bool atOnce = step || capturesAtOnce();
+	_mouthLive = !atOnce && !parts[0]->empty();
+	if (!atOnce) {
+		if (!parts[0]->empty())
+			drawMouth((*parts[0])[0], 0);
+		return;
+	}
+	if (!total)
+		return;
+	const uint last = step ? MIN<uint>((uint)MAX(0, ConfMan.getInt("dune_test_mouth_step")), total - 1) : total - 1;
+	for (uint s = 0; s <= last; ++s) {
+		const uint part = s < parts[0]->size() ? 0 : 1;
+		const uint at = part ? s - parts[0]->size() : s;
+		const uint code = (*parts[part])[at];
+		if (at && (int)code == _mouthCode)
+			continue;
+		_mouthCode = code;
+		face.mouth(sheet, mouthFrame(portrait, variant, code), clip);
+	}
+	_log.line(Common::String::format("Mouth: shown as after step %u of %u (code %d)", last, total, _mouthCode));
+}
+
+void GameScreen::drawMouth(uint code, uint step) {
+	_mouthCode = (int)code;
+	// A talk can be left with its sheet while the voice still sounds.
+	if (!_mouthFace || !_mouthSheet ||
+			(_mouthSheet != _talkSheet && _mouthSheet != _captainFace && _mouthSheet != _popupSheet))
+		return;
+	const uint frame = mouthFrame(_mouthPortrait, _mouthVariant, code);
+	const bool drawn = !_mouthClip.isEmpty() && _mouthFace->mouth(*_mouthSheet, frame, _mouthClip);
+	if (isDuneHarnessRun())
+		_log.line(Common::String::format("Mouth: code %u, frame %u, step %u%s", code, frame, step, drawn ? "" : " (none)"));
+}
+
+void GameScreen::stepMouth() {
+	if (!_mouthLive || !_mouthFace)
+		return;
+	uint part, step;
+	if (!_speech.mouthStep(part, step, _mouthTailAt ? _voiceRan - _mouthTailAt : 0))
+		return;
+	const Common::Array<byte> &lips = _speech.lips(part);
+	if (step >= lips.size()) {
+		if (part == 1 || _speech.lips(1).empty()) {
+			// 0xff: the task goes, the last mouth stays.
+			_mouthLive = false;
+			_log.line(Common::String::format("Mouth: over at code %d", _mouthCode));
+		}
+		return;
+	}
+	if (part != _mouthPart) {
+		_mouthPart = part;
+		_mouthCode = -1;
+	}
+	// Late steps are skipped: only the newest is drawn, and only a change.
+	if (lips[step] == _mouthCode)
+		return;
+	drawMouth(lips[step], step);
+	if (_mouthFace == &_voiceFace) {
+		showFace(_mouthClip);
+	} else if (_mode == kTroop && _troopFromMap && _popupVoiced && _popupTroop == _troopId) {
+		drawTroopHead(_popupBox);
+		_system->copyRectToScreen(_surface.getBasePtr(_popupBox.left, _popupBox.top), _surface.pitch, _popupBox.left,
+				_popupBox.top, _popupBox.width(), _popupBox.height());
+		_system->updateScreen();
+	}
+}
+
+bool GameScreen::mouthRunning() const {
+	if (!_voiceActive)
+		return false;
+	uint part, step;
+	if (!_speech.mouthStep(part, step, _mouthTailAt ? _voiceRan - _mouthTailAt : 0))
+		return false;
+	const Common::Array<byte> &lips = _speech.lips(part);
+	if (lips.empty())
+		return _speech.speaking(); // a7ce: no stream, the sound's end
+	return step < lips.size() || (part == 0 && !_speech.lips(1).empty());
+}
+
+void GameScreen::showFace(Common::Rect area) {
+	area.clip(Common::Rect(320, 152));
+	if (_mode != kTalk || _talkEnded || !_faceVoiced || area.isEmpty() || _talkBackdrop.size() != 320 * 200)
+		return;
+	// The figure again over its view; the panel's rows stay as they are.
+	Common::Array<byte> panel(320 * 48);
+	for (uint y = 0; y < 48; ++y)
+		memcpy(panel.data() + y * 320, _surface.getBasePtr(0, 152 + y), 320);
+	for (uint y = 0; y < 152; ++y)
+		memcpy(_surface.getBasePtr(0, y), _talkBackdrop.data() + y * 320, 320);
+	drawTalkFigure();
+	for (uint y = 0; y < 48; ++y)
+		memcpy(_surface.getBasePtr(0, 152 + y), panel.data() + y * 320, 320);
+	debugOverlay(*_surface.surfacePtr());
+	_system->copyRectToScreen(_surface.getBasePtr(area.left, area.top), _surface.pitch, area.left, area.top,
+			area.width(), area.height());
 	_system->updateScreen();
 }
 
