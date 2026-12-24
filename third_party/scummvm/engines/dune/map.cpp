@@ -535,6 +535,35 @@ int MapScreen::hitLocation(int x, int y) const {
 	return index == 0xff ? -1 : (int)index;
 }
 
+int MapScreen::nearestPlace(int x, int y, int &distance) const {
+	// CS 5e6d: of the places on the map (appearance below 0x31) the one whose
+	// point is nearest, |dx| + |dy| under 20; the first of equals.
+	int best = 20, place = -1;
+	const uint count = _world.locationCount();
+	for (uint i = 0; i < count; ++i) {
+		const Location l = _world.location(i);
+		int px, py;
+		if (l.hidden() || l.type >= 0x31 || !placeOnScreen(l, px, py))
+			continue;
+		const int d = ABS(x - px) + ABS(y - py);
+		if (d < best) {
+			best = d;
+			place = (int)i;
+		}
+	}
+	distance = best;
+	return place;
+}
+
+int MapScreen::hitPlace(int x, int y) const {
+	if (_mode != kFlat || !_world.dos() || _selecting)
+		return hitLocation(x, y);
+	if (x < 0 || x >= 320 || y < 0 || y >= 152)
+		return -1;
+	int distance;
+	return nearestPlace(x, y, distance);
+}
+
 int MapScreen::hitArrow(int x, int y) const {
 	struct Zone {
 		int16 x0, y0, x1, y1;
@@ -814,11 +843,24 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 	}
 	TroopIcon oldRing;
 	bool hadRing = false;
-	for (uint i = 0; i < _troopIcons.size(); ++i)
-		if (_troopIcons[i].id == 0) {
-			oldRing = _troopIcons[i];
+	uint figures = 0;
+	bool changed = false;
+	for (uint i = 0; i < _troopIcons.size(); ++i) {
+		const TroopIcon &old = _troopIcons[i];
+		if (old.id == 0) {
+			oldRing = old;
 			hadRing = true;
+			continue;
 		}
+		changed |= figures >= icons.size() || icons[figures].id != old.id || icons[figures].script != old.script ||
+				icons[figures].pointX != old.pointX || icons[figures].pointY != old.pointY;
+		++figures;
+	}
+	// The original redraws the map under a popup only when something on it
+	// changed (ds:4248, CD ds:46ec), and that redraw spawns the plain ring
+	// again, the far one's too.
+	if (hadRing && (changed || figures != icons.size()))
+		_ringFar = false;
 	_troopIcons = icons;
 	Common::Array<uint> order;
 	for (uint i = 0; i < icons.size(); ++i)
@@ -841,7 +883,7 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 	for (uint i = 0; _focusedTroop && i < icons.size(); ++i) {
 		if (icons[i].id != _focusedTroop)
 			continue;
-		const uint16 script = iconAddress(0x1926);
+		const uint16 script = iconAddress(_ringFar ? 0x193f : 0x1926);
 		const int x = icons[i].pointX, y = icons[i].pointY;
 		TroopIcon ring;
 		if (hadRing && _ringFocusedTroop == _focusedTroop && oldRing.script == script) {
@@ -852,7 +894,10 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 			ring.pointY = y;
 		} else if (spawnIcon(ring, 0, script, x, y)) {
 			_ringFocusedTroop = _focusedTroop;
-			animateIcon(ring);
+			if (_ringFar)
+				ring.animated = true; // from its first step (CD 7c27-7c2a)
+			else
+				animateIcon(ring);
 		} else {
 			break;
 		}

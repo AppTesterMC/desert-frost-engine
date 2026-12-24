@@ -202,6 +202,8 @@ public:
 	Action hitTest(int x, int y, int &row, int &arrow) const;
 	/** The command row under (x, y) that shows a greyed entry, -1 none. */
 	int greyedRowAt(int x, int y) const;
+	/** A command row under (x, y) that does nothing: a greyed one or an empty one. */
+	bool deadRowAt(int x, int y) const;
 
 	/**
 	 * Paul's head above the command box (ds:E8): ICONES 0x10 + index at

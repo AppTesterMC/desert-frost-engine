@@ -1925,7 +1925,11 @@ void World::travelStep(uint16 &longitude, int16 &latitude, byte &fraction, byte 
 }
 
 uint World::cellDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
-	// seg000:7c8f: max(|dlng| / units per cell at the first latitude, |dlat|).
+	// seg000:7c63 and 7c8f (floppy 8974 and 89a0): max(|dlng| / units per cell
+	// at the first latitude, |dlat|), the DOS programs dividing by their
+	// table (ds:4880, floppy ds:43c7). The other releases keep the exact row.
+	if (dos())
+		return MAX<uint>((uint)ABS((int)(int16)(lng1 - lng0)) / unitsPerCell(lat0), (uint)ABS(lat1 - lat0));
 	const uint cells = MAX<uint>(1, rowCells(lat0));
 	const uint dLng = (uint)ABS((int)(int16)(lng1 - lng0)) * cells / 65536;
 	return MAX<uint>(dLng, (uint)ABS(lat1 - lat0));

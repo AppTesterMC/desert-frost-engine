@@ -189,15 +189,40 @@ public:
 	void rotate(int deltaPhase, int deltaTilt);
 	/** Place under a view position (0-151 rows), or -1. */
 	int hitLocation(int x, int y) const;
+	/**
+	 * The place a click on the flat map means: on DOS the nearest within 20
+	 * points (CS 5e6d), else the one whose icon is hit.
+	 */
+	int hitPlace(int x, int y) const;
+	int nearestPlace(int x, int y, int &distance) const;
 	/** A hired troop under the pointer, using the displayed icon bounds, or 0. */
 	uint hitTroop(int x, int y) const;
 	/** The troop whose icon carries the selection ring (0 = none). */
-	void setFocusedTroop(uint id) { _focusedTroop = id; }
+	void setFocusedTroop(uint id) {
+		_focusedTroop = id;
+		_ringFocusedTroop = 0; // the next draw spawns its ring afresh
+		_ringFar = false;
+	}
+	/** The contacted troop is out of Paul's reach: the slow ring (floppy ds:193f, CD ds:1916). */
+	void setRingFar(bool far) { _ringFar = far; }
 	uint focusedTroop() const { return _focusedTroop; }
 	/** The troop whose info popup is open (0 = none). */
 	void setTroopInfo(uint id) { _troopInfoTroop = id; }
 	uint troopInfo() const { return _troopInfoTroop; }
 	const Common::Rect &troopInfoRect() const { return _troopInfoPopup; }
+	/** The place box, empty when none is drawn. */
+	const Common::Rect &placeRect() const { return _placePopup; }
+	/** The density panel's box, empty when it is not shown. */
+	Common::Rect densityRect() const {
+		return _density ? Common::Rect(_densityX, _densityY, _densityX + 170, _densityY + 108) : Common::Rect();
+	}
+	/** The top row of a troop's figure as it was last drawn, or -1. */
+	int troopIconTop(uint id) const {
+		for (uint i = 0; i < _troopIcons.size(); ++i)
+			if (_troopIcons[i].id == id)
+				return _troopIcons[i].top;
+		return -1;
+	}
 	/** Floppy CS:78ce: a 15-tick task; the ring steps on every one, the figures on every fourth. */
 	bool tickTroopIcons(uint32 now);
 	bool hasTroopIcon(uint id) const;
@@ -413,6 +438,7 @@ private:
 	Common::Rect _troopInfoPopup;
 	uint _focusedTroop = 0;
 	uint _ringFocusedTroop = 0;
+	bool _ringFar = false;
 	uint _troopInfoTroop = 0;
 	byte _index[320 * 152];
 };

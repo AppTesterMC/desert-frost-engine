@@ -2551,6 +2551,9 @@ void GameScreen::mapTap(int x, int y) {
 		cockpitTap(x, y);
 		return;
 	}
+	if (_world.dos() && !_map->selecting() &&
+			(_map->placeRect().contains(x, y) || _map->troopInfoRect().contains(x, y)))
+		return; // a click inside a box stays with it (CD 5c7c-5c8f -> 7e97)
 	if (!_map->selecting()) {
 		const uint troop = _map->hitTroop(x, y);
 		if (troop) {
@@ -2558,16 +2561,12 @@ void GameScreen::mapTap(int x, int y) {
 			// otherwise only the troop at Paul's current place can answer.
 			if (_world.contactRange() < 2 && _world.troopPlace(troop) != (int)_world.currentLocation())
 				return;
-			_map->setTroopInfo(0);
-			_map->setFocusedTroop(troop);
-			_lastContacted = troop;
-			_recruiting = false;
 			_log.line(Common::String::format("Map: troop %u selected by icon", troop));
-			openTroop(troop, true);
+			contactTroop(troop);
 			return;
 		}
 	}
-	const int hit = _map->hitLocation(x, y);
+	const int hit = _map->hitPlace(x, y);
 	if (hit < 0) {
 		// A desert point: the flight goes that way, and whatever the
 		// companions spot on the way can be visited (seg000:4944).
@@ -2575,7 +2574,10 @@ void GameScreen::mapTap(int x, int y) {
 			_log.line(Common::String::format("Map: desert point %u/%d selected", _map->pointLongitude(), _map->pointLatitude()));
 			drawMapScreen();
 		} else if (!_map->selecting()) {
-			// A tap on empty map space closes the open popups (seg000:5c76).
+			// A tap on empty map space closes the open popups (seg000:5c76),
+			// on DOS the density panel too (58fa).
+			if (_world.dos() && !_map->densityRect().contains(x, y))
+				_map->setDensity(false);
 			_map->setTroopInfo(0);
 			if (_map->destination() >= 0) {
 				_map->select(-1);
@@ -4377,6 +4379,27 @@ void GameScreen::openTroop(uint troopId, bool fromMap) {
 	_mode = kTroop;
 	syncScreenByte();
 	_log.line(Common::String::format("Troops: orders for troop %u", troopId));
+	_contactMenu = kContactFull;
+	_contactTop = -1;
+	if (fromMap && _world.dos()) {
+		// The menu (CD 780a, floppy 8532): too far first, then captured (but
+		// not freed, 0x22), then marching. ds:4c is 0xff for a troop out of
+		// reach (CD 7c17), which its chief's lines read ("TOO FAR TO BE
+		// CONTACTED"), and its ring is the slow one (7c24).
+		const byte occupation = _world.troop(troopId).occupation;
+		const bool far = troopOutOfReach(troopId);
+		if (far || ((occupation & 0x20) && occupation != 0x22))
+			_contactMenu = kContactFar;
+		else if (occupation & 0x40)
+			_contactMenu = kContactMarching;
+		_state.setB(0x4c, far ? 0xff : 0);
+		if (_map) {
+			_map->setRingFar(far);
+			_contactTop = _map->troopIconTop(troopId);
+		}
+		_log.line(Common::String::format("Troops: contact with troop %u%s", troopId,
+				far ? ", too far" : _contactMenu == kContactFar ? ", captured" : ""));
+	}
 	if (fromMap) {
 		// map_setup_troop_contact_popup: the chief's contact lines (DIALOGUE
 		// character 15, list 2) over the troop's staged figures.
@@ -4760,6 +4783,150 @@ void GameScreen::closeTroopForMarch() {
 	drawMapScreen();
 }
 
+bool GameScreen::troopOutOfReach(uint troopId) const {
+	// CD 7c63 (floppy 8974): from Paul (407e) to the troop's own position
+	// (record words 6 and 8), against ds:1176 (floppy ds:1174).
+	if (!_world.dos() || !_map || troopId < 1 || troopId > World::kTroops)
+		return false;
+	const byte *r = _state.vars + World::kTroopTable + (troopId - 1) * World::kTroopSize;
+	uint16 longitude;
+	int16 latitude;
+	_map->paulPosition(longitude, latitude);
+	return _world.cellDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) >
+			_world.contactRange();
+}
+
+void GameScreen::contactTroop(uint troopId) {
+	// CD 8685: the contact before is closed (7b58) and so are the other
+	// popups, then the ring (697c), the menu (780a) and the popup (7c02).
+	if (_mode == kTroop && _troopFromMap)
+		closeContact();
+	if (_map) {
+		_map->setTroopInfo(0);
+		_map->select(-1);
+		_map->setDensity(false);
+		_map->setFocusedTroop(troopId);
+	}
+	_troopPicking = false;
+	_lastContacted = troopId;
+	_recruiting = false;
+	openTroop(troopId, true);
+}
+
+void GameScreen::contactFigure(uint troopId) {
+	// CD 872c (floppy 9426): below a contact range of 2 only a troop whose
+	// place is Paul's answers. The troop already contacted: the popup is
+	// refreshed (7c02), which says the chief's next line, as ASK FOR MORE
+	// INFORMATION does (7bfe falls into 7c02).
+	if (_world.contactRange() < 2 && _world.troopPlace(troopId) != (int)_world.currentLocation())
+		return;
+	if (_mode == kTroop && _troopFromMap && troopId == _troopId) {
+		if (_world.dos()) {
+			const bool far = troopOutOfReach(troopId);
+			_state.setB(0x4c, far ? 0xff : 0);
+			if (_map && far)
+				_map->setRingFar(true);
+		}
+		stageTroopForConditions(troopId);
+		nextTroopLine();
+		drawTroop();
+		return;
+	}
+	contactTroop(troopId);
+}
+
+uint GameScreen::nextTroopInView(uint after) const {
+	for (uint step = 1; step < World::kTroops; ++step) {
+		const uint id = (after + step - 1) % World::kTroops + 1;
+		if (id == after)
+			continue;
+		const Troop t = _world.troop(id);
+		if (!t.harkonnen() && t.hired() && troopInView(id))
+			return id;
+	}
+	return 0;
+}
+
+void GameScreen::contactNextTroop(uint after) {
+	const uint id = nextTroopInView(after);
+	if (id)
+		contactFigure(id);
+}
+
+void GameScreen::closeContact() {
+	// map_close_troop_contact_popup (CD 7b58, floppy 887f): a troop Chani
+	// cured brings phase 0x64 (CD 7b79 -> 1ebe; the floppy's line action 12
+	// has already asked for it), then the cured bit goes with the contact's
+	// other marks (7b81; not built).
+	if (_world.dos())
+		_state.setB(0x4c, 0); // 7b65
+	_world.curedTroopMet(_troopId);
+	_world.clearCuredBit(_troopId);
+	_world.troopContacted(_troopId); // 7b89: the day of the contact (the daily decay's clock)
+	applyStory();
+}
+
+void GameScreen::leaveContact(bool toRoom) {
+	closeContact();
+	_troopPicking = false;
+	_troopEquipment = false;
+	_troopChoosing = false;
+	if (toRoom) {
+		_troopFromRoom = false;
+		leaveMap();
+		return;
+	}
+	if (_map) {
+		_map->setFocusedTroop(0);
+		_map->setDensity(false);
+		_map->setRoute(Common::Array<Common::Point>());
+	}
+	_mode = kMap;
+	drawMapScreen();
+}
+
+void GameScreen::contactMapTap(int x, int y) {
+	// The flat map's left button under a popup (CD 5c76, floppy 6a14): a
+	// click inside the popup stays with it; a hired troop's figure changes
+	// the contact; else it is the map's own click, which closes the popup
+	// (and, from the room's orders, returns there: CD 8763) before a place's
+	// box opens (5fb0).
+	if (!_map || _contactRect.contains(x, y))
+		return;
+	const uint troop = _map->hitTroop(x, y);
+	if (troop) {
+		contactFigure(troop);
+		return;
+	}
+	if (_map->hitPlace(x, y) >= 0) {
+		_troopFromRoom = false; // 5fb3 -> 7b36 -> 8770
+		leaveContact(false);
+		mapTap(x, y);
+		return;
+	}
+	leaveContact(_troopFromRoom);
+}
+
+void GameScreen::equipmentDone() {
+	// seg000:7d68: the job's viability is re-checked with the new kit.
+	_troopEquipment = false;
+	if ((_world.troop(_troopId).occupation & 0x0f) == Troop::kIrrigation)
+		_state.vars[World::kTroopTable + (_troopId - 1) * World::kTroopSize + 3] &= (byte)~Troop::kStopped;
+	stageTroopForConditions(_troopId);
+	if (_world.dos()) {
+		// Floppy 8a92-8ad0: what was added and removed, then the chief's
+		// answer (ds:23 = 0x0c).
+		const byte after = _world.troop(_troopId).equipment;
+		const byte changed = _equipBefore ^ after;
+		const bool orni = (after & changed & 0x40) && _world.troopPlace(_troopId) == (int)_world.currentLocation();
+		_state.setB(0x3d, after & changed);
+		_state.setB(0x3e, _equipBefore & changed);
+		_state.setB(0x3f, orni ? 0x40 : 0);
+		troopReaction(0x0c);
+	}
+	drawTroop();
+}
+
 bool GameScreen::nextTroopLine() {
 	Common::String page;
 	bool newSentence;
@@ -4826,7 +4993,10 @@ void GameScreen::drawTroop() {
 		int popupTop = 5;
 		int densityTop = 0x1e;
 		int troopX, troopY;
-		if (_map->projectPosition((uint16)marker.x, (int16)marker.y, troopX, troopY) && troopY < 76) {
+		// DOS: by the figure's top row when the contact opened (CD 79ee: at
+		// or below row 0x4c the popup is at the top).
+		if (_contactTop >= 0 ? _contactTop < 0x4c
+				: _map->projectPosition((uint16)marker.x, (int16)marker.y, troopX, troopY) && troopY < 76) {
 			popupTop = 0x50;
 			densityTop = 0x0e;
 		}
@@ -4868,6 +5038,7 @@ void GameScreen::drawTroop() {
 		// DOS: the popup is ds:1912 (5 to 232, 67 rows) with a frame in 0xf5.
 		const bool dos = !_world.amiga() && !_world.segaCd();
 		const Common::Rect panel(dos ? 5 : 6, popupTop, dos ? 232 : 6 + 0x49 + 153 + 4, popupTop + 0x43);
+		_contactRect = panel;
 		_surface.fillRect(panel, 0xfb);
 		if (dos)
 			_surface.frameRect(panel, 0xf5);
@@ -4977,6 +5148,16 @@ void GameScreen::drawTroop() {
 		} else if (_troopScene) {
 			// The prospector's lesson (menu_prospector_troop_after_specializing_in_spice): " Continue...".
 			add(kRowContinue, 0, " Continue...");
+		} else if (!_troopChoosing && _contactMenu != kContactFull) {
+			// The two short menus (floppy ds:2788 and 27b0, CD ds:2122 and
+			// 214a). CHANGE DESTINATION is MOVE TROOP's own handler (8064).
+			if (_contactMenu == kContactMarching)
+				add(kRowMoveTroop, 0, "CHANGE DESTINATION");
+			add(kRowNextTroop, 0, "NEXT TROOP");
+			if (_contactMenu == kContactMarching)
+				add(kRowContactCancel, 0, "Cancel", false, true);
+			else
+				add(kRowFarDone, 0, "NO MORE ORDERS");
 		} else if (!_troopChoosing) {
 			add(kRowAskMore, 0, "ASK FOR MORE INFORMATION");
 			// The contact menu's greys (CD 7847-78bb on ds:210c, floppy
@@ -5095,9 +5276,19 @@ void GameScreen::drawTroop() {
 	}
 	_panel.setLeftPanel(_troopFromMap ? Panel::kLeftGlobe : Panel::kLeftBook);
 	const bool exits[4] = { false, false, false, false };
+	// The DOS popup over the map lies over the head at the top of the panel
+	// too: keep what the popup drew there.
+	Graphics::ManagedSurface popup;
+	const bool overPanel = _troopFromMap && _world.dos() && !_contactRect.isEmpty();
+	if (overPanel) {
+		popup.create(_contactRect.width(), _contactRect.height(), _surface.format);
+		popup.blitFrom(_surface, _contactRect, Common::Point(0, 0));
+	}
 	_panel.draw(_surface, exits, -1, -1, day());
 	if (_troopFromMap && _map)
 		_map->drawPanelExtras(_surface, _panel);
+	if (overPanel)
+		_surface.blitFrom(popup, Common::Point(_contactRect.left, _contactRect.top));
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
@@ -7594,12 +7785,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					for (uint i = 0; i < ids.size() && !id; ++i)
 						if (!_world.troop(ids[i]).harkonnen() && _world.troop(ids[i]).hired())
 							id = ids[i];
-					if (id) {
-						_map->setTroopInfo(0);
-						_map->setFocusedTroop(id);
-						_recruiting = false;
-						openTroop(id, true);
-					}
+					if (id)
+						contactTroop(id);
 					else
 						showStatus(Common::String::format("Dune: %s", _panel.commandString(_panel.findCommand("no troops")).c_str())
 										   .c_str());
@@ -7625,25 +7812,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					break;
 				case kRowContact: {
 					// seg000:86cc: the last troop contacted while it still has
-					// an icon on the map (86ea-86f3), else the next one with an
-					// icon, by id (86fa); the map does not move. Releases whose
-					// icon scripts are not loaded retain the projected-position check.
-					uint id = 0;
-					if (_lastContacted && troopInView(_lastContacted))
-						id = _lastContacted;
-					for (uint step = 1; !id && step <= World::kTroops; ++step) {
-						const uint next = (_lastContacted + step - 1) % World::kTroops + 1;
-						const Troop t = _world.troop(next);
-						if (!t.harkonnen() && t.hired() && troopInView(next))
-							id = next;
-					}
-					if (id) {
-						_map->setTroopInfo(0);
-						_map->setFocusedTroop(id);
-						_lastContacted = id;
-						_recruiting = false;
-						openTroop(id, true);
-					}
+					// an icon on the map (86ea-86f3), else the lowest number
+					// that has one (86f5 -> 86fa); the map does not move.
+					// Releases whose icon scripts are not loaded retain the
+					// projected-position check.
+					const uint id = _lastContacted && troopInView(_lastContacted) ? _lastContacted : nextTroopInView(0);
+					if (id)
+						contactTroop(id);
 					break;
 				}
 				case kRowSaveMenu:
@@ -7699,6 +7874,19 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					if (_panel.commandText(row))
 						showStatus(Common::String::format("Dune: %s", _panel.commandText(row)).c_str());
 					break;
+				}
+				return false;
+			}
+			if (!_cockpit && _world.dos() && _map->mode() == MapScreen::kFlat && !_map->selecting() &&
+					_panel.deadRowAt(event.mouse.x, event.mouse.y)) {
+				// A greyed or empty row is no hit area (CD d6b7): the click is
+				// the map's and closes the place box, the troop box and the
+				// density panel (5cca-5cd0).
+				if (_map->destination() >= 0 || _map->troopInfo() || _map->density()) {
+					_map->select(-1);
+					_map->setTroopInfo(0);
+					_map->setDensity(false);
+					drawMapScreen();
 				}
 				return false;
 			}
@@ -7791,8 +7979,26 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			return false;
 		}
 		if (event.type == Common::EVENT_LBUTTONDOWN && _troopEquipment && event.mouse.y < 152) {
-			if (equipmentTap(event.mouse.x, event.mouse.y))
+			if (equipmentTap(event.mouse.x, event.mouse.y)) {
 				drawTroop();
+				return false;
+			}
+			// DOS: outside the popup and the place's box the click closes
+			// the boxes as Done does (CD 5ca5 -> d2e2).
+			if (!_world.dos() || !_troopFromMap || _contactRect.contains(event.mouse.x, event.mouse.y) ||
+					_equipPlaceRect.contains(event.mouse.x, event.mouse.y))
+				return false;
+			equipmentDone();
+			return false;
+		}
+		if (event.type == Common::EVENT_LBUTTONDOWN && _troopEquipment && _world.dos() && _troopFromMap &&
+				_panel.deadRowAt(event.mouse.x, event.mouse.y)) {
+			equipmentDone(); // CD 5c76 -> 5ca5 -> d2e2
+			return false;
+		}
+		if (event.type == Common::EVENT_LBUTTONDOWN && _world.dos() && _troopFromMap && !_troopScene &&
+				event.mouse.y < 152) {
+			contactMapTap(event.mouse.x, event.mouse.y);
 			return false;
 		}
 		bool greyedClick = false;
@@ -7800,13 +8006,15 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			int row, arrow;
 			const Panel::Action action = _panel.hitTest(event.mouse.x, event.mouse.y, row, arrow);
 			const int hit = _panel.greyedRowAt(event.mouse.x, event.mouse.y);
-			if (action == Panel::kActionNone && hit >= 0 && _troopFromMap && !_troopChoosing && !_troopEquipment &&
-					!_troopPicking && !_troopScene) {
-				// A click on a greyed row of the contact popup closes it, as
-				// CUT CONTACT does (a Spice86 capture of the original: an ill
-				// troop's CHANGE TROOP OCCUPATION, captures/epidemic).
+			if (action == Panel::kActionNone && (hit >= 0 || (_world.dos() && _panel.deadRowAt(event.mouse.x, event.mouse.y))) &&
+					_troopFromMap && !_troopEquipment && !_troopPicking && !_troopScene) {
+				// A greyed or empty row is no hit area (CD d6b7), so the
+				// click is the flat map's and closes the contact, as CUT
+				// CONTACT does (captures: an ill troop's CHANGE TROOP
+				// OCCUPATION, and the CD's MOVE TROOP greyed).
 				greyedClick = true;
-				_log.line(Common::String::format("Troop command: %s is greyed: the contact closes", _panel.commandText(hit)));
+				_log.line(Common::String::format("Troop command: %s: the contact closes",
+						hit >= 0 ? _panel.commandText(hit) : "an empty row"));
 			}
 		}
 		if (event.type == Common::EVENT_LBUTTONDOWN && !greyedClick) {
@@ -7841,23 +8049,19 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				dumpScreen(_system, "troop-equipment");
 				return false;
 			case kRowEquipDone:
-				// seg000:7d68: the job's viability is re-checked with the new kit.
-				_troopEquipment = false;
-				if ((_world.troop(_troopId).occupation & 0x0f) == Troop::kIrrigation)
-					_state.vars[World::kTroopTable + (_troopId - 1) * World::kTroopSize + 3] &= (byte)~Troop::kStopped;
-				stageTroopForConditions(_troopId);
-				if (_world.dos()) {
-					// Floppy 8a92-8ad0: what was added and removed, then the
-					// chief's answer (ds:23 = 0x0c).
-					const byte after = _world.troop(_troopId).equipment;
-					const byte changed = _equipBefore ^ after;
-					const bool orni = (after & changed & 0x40) && _world.troopPlace(_troopId) == (int)_world.currentLocation();
-					_state.setB(0x3d, after & changed);
-					_state.setB(0x3e, _equipBefore & changed);
-					_state.setB(0x3f, orni ? 0x40 : 0);
-					troopReaction(0x0c);
-				}
-				drawTroop();
+				equipmentDone();
+				return false;
+			case kRowNextTroop:
+				contactNextTroop(_troopId);
+				return false;
+			case kRowFarDone:
+				// CD 8770: back to the map's own menu, from the room's orders too.
+				_troopFromRoom = false;
+				leaveContact(false);
+				return false;
+			case kRowContactCancel:
+				// CD d2e2 -> 8751: the contact closes, the map stays.
+				leaveContact(false);
 				return false;
 			case kRowComeWithMe:
 				_recruiting = false;
@@ -7967,19 +8171,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			return false;
 		}
 		if (_troopFromMap) {
-			// map_close_troop_contact_popup (CD 7b58, floppy 887f): a troop
-			// Chani cured brings phase 0x64 (CD 7b79 -> 1ebe; the floppy's
-			// line action 12 has already asked for it), then the cured bit
-			// goes with the contact's other marks (7b81; not built).
-			_world.curedTroopMet(_troopId);
-			_world.clearCuredBit(_troopId);
-			_world.troopContacted(_troopId); // 7b89: the day of the contact (the daily decay's clock)
-			applyStory();
-		}
-		if (_troopFromMap && !_troopFromRoom) {
-			if (_map) _map->setFocusedTroop(0);
-			_mode = kMap;
-			drawMapScreen();
+			leaveContact(_troopFromRoom);
 		} else {
 			_troopFromRoom = false;
 			leaveMap();

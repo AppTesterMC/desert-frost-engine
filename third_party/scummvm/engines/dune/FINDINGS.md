@@ -3023,13 +3023,12 @@ from the position of CS:42d8, so from where he stands in the desert. The
 engine drew every sietch near on the map, and in the windows marked a sietch
 at the range itself far, from the last place and with a distance that could
 be one cell larger (the palace and the sietch beside it: 19 for 18). DOS
-releases only; `World::cellDistance`, which other rules use, is unchanged.
+releases only.
 Run: `scripts/check_map_place_panel.py`.
 
 **Open:** the original holds the map view's centre row within 75 rows of the
 equator (floppy CS:b5c0-b5f2); the engine limits the view's top row instead,
-so it can centre no further north than row 57. `World::cellDistance` divides
-by the exact row length where 89a0 divides by ds:43C7.
+so it can centre no further north than row 57.
 
 **SEE RESULTS: the globe's colours (built 2026-09-29).** Research, addresses
 and captures: `notes/globe-results.md`. The VGA driver draws each globe pixel
@@ -5440,3 +5439,52 @@ frame and table bytes as steps), stepped the ring every 300 ms and centred it
 on the figure's present rectangle. The floppy's `troops-01-icon-contact` and
 the CD's `c-09-contact1` differ from the engine only in the pointer and the
 ring's phase.
+
+### Clicks on the map and the contact popup's menus (2026-12-25)
+
+Read in the CD (seg000) and floppy code and compared with pictures of the
+original CD (passes over day 1 and day 25 saves).
+
+| What | CD | floppy |
+|---|---|---|
+| Left button on the map | 5c76 | 6a14 |
+| Figure hit test (last record first, strictly inside, hired only) | 6946 | 76e0 |
+| Click on a figure | 872c | 9426 |
+| Open a contact | 8685 | 9381 |
+| Choose the menu | 780a | 8532 |
+| Popup, staging and far check | 7c02 | 8918 |
+| NEXT TROOP / NO MORE ORDERS | 86fa / 8770 | 93f4 / 946a |
+| Place hit test | 5e6d | 6c0d |
+
+- A click on the figure of the troop already contacted refreshes the popup, as
+  ASK FOR MORE INFORMATION does (CD 7bfe falls into 7c02): the next line.
+- The menu is chosen once, when the contact opens. Too far (distance from Paul
+  greater than the range) or captured (occupation bit 0x20, but not 0x22): NEXT
+  TROOP, NO MORE ORDERS. Marching (bit 0x40): CHANGE DESTINATION, NEXT TROOP,
+  Cancel. Else the five rows.
+- Too far: ds:4c = 0xff, which the chief's lines read ("TOO FAR TO BE
+  CONTACTED (Paul's powers too low)"), and the ring runs the slow script
+  ds:1916 (floppy ds:193f) until the map under the popup changes.
+- NEXT TROOP goes to the next troop number that has a figure on the map,
+  wrapping; CONTACT FREMEN TROOPS to the last one contacted if it has a figure,
+  else to the lowest number that has one (86cc). The map does not move.
+- NO MORE ORDERS of the far menu and Cancel of the marching one stay on the
+  map.
+- The popup is at row 5 when the figure's top row is 0x4c or more, else at 0x50
+  (CD 79ee), and covers the head at the top of the panel.
+- Over an open contact a click inside the popup does nothing; a hired figure
+  changes the contact; a place closes it and opens the place's box; anything
+  else closes it (from the room's orders, back to the room).
+- A greyed or empty command row is no hit area (CD d6b7), so the click reaches
+  the map's handler: it closes the contact, the place box, the troop box and the
+  density panel, and under MODIFY EQUIPMENT it is Done (5ca5 -> d2e2).
+- A place is hit by the nearest of them, |dx| + |dy| below 20, among those of
+  appearance below 0x31 (5e6d). The engine wanted the click on the icon. In
+  destination picking the engine keeps the icon test (not traced there).
+- The distance (CD 7c63 and 7c8f, floppy 8974 and 89a0) divides the longitude
+  difference by ds:4880 (floppy ds:43C7). `World::cellDistance` now does so for
+  the DOS releases, everywhere it is used; it divided by the exact row length.
+
+Open: the box of a place is filled dark brown in the original's pictures and
+black in the engine, and the density panel's globe has a black sky with an
+orange edge there, grey here (both seen, not traced).
