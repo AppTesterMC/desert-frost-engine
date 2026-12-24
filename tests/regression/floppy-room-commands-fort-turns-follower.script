@@ -1,0 +1,28 @@
+# The same during a talk with Jessica, who follows Paul: the talk's close
+# builds the sietch's people although a follower's close otherwise does not.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 275 164      # compass, up arrow: room 2
+wait 300
+click left 160 187      # row 4: JESSICA: talk
+wait 300
+periods 10             # the fortress turns sietch during her talk
+wait 300
+click left 160 179      # row 3: STOP TALKING
+wait 300
+checkpoint ft-04-closed
+quit

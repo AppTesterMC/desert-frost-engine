@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Check that the second click displays the second balloon using the original floppy font."""
+"""Check that a nine-line page is one balloon, as the original shows it.
+
+Leto's first speech is replaced by nine lines in a temporary copy of the floppy
+data, then the first click must display every line: the original's balloon
+code (CS:9947-99ab) takes the tallest balloon with no vertical margins when no
+balloon holds the page and draws all of it (FINDINGS "The words in a floppy
+balloon"). The second click ends the talk. The text is found with the
+original's font. No save is needed: the page is one written in the test.
+"""
 
 import argparse
 import os
@@ -12,20 +20,25 @@ from PIL import Image
 
 from dune_sprite_sheet import unhsq
 
+SPEECH = (b'APPROACH NORTH\rFOLLOW THE GUIDE\rOBSERVE THE SIGNS\rWALK OVER THE DUNE\r'
+          b'RETURN TO THE SIEGE\rWAIT FOR A SHIPMENT\rDRAW THE NEXT MAP\rWATCH THE ARRIVAL\r'
+          b'ORBITAL SIGNAL')
 
-def prepare_data(source, target):
+
+def phrases(path):
+    bank = unhsq(path.read_bytes())
+    count = struct.unpack_from('<H', bank)[0] // 2
+    return [bytes(bank[offset:bank.index(b'\xff', offset)]) for offset in struct.unpack_from(f'<{count}H', bank)]
+
+
+def prepare_data(source, target, speech=SPEECH):
     # Replace only Leto's first speech in a temporary phrase bank. The original
     # room, speaker, font, chapter, buttons and dialogue history remain active.
-    bank = unhsq((source / 'PHRASE11.HSQ').read_bytes())
-    count = struct.unpack_from('<H', bank)[0] // 2
-    offsets = struct.unpack_from(f'<{count}H', bank)
-    entries = [bank[offset:bank.index(b'\xff', offset)] for offset in offsets]
+    entries = phrases(source / 'PHRASE11.HSQ')
     if entries[0] != b"I'm the Duke Leto Atreides, your father.":
         raise ValueError('This test requires the English DOS floppy release')
-    entries[0] = (b'APPROACH NORTH\rFOLLOW THE GUIDE\rOBSERVE THE SIGNS\rWALK OVER THE DUNE\r'
-                  b'RETURN TO THE SIEGE\rWAIT FOR A SHIPMENT\rDRAW THE NEXT MAP\rWATCH THE ARRIVAL\r'
-                  b'ORBITAL SIGNAL')
-    offset = count * 2
+    entries[0] = speech
+    offset = len(entries) * 2
     table = bytearray()
     for entry in entries:
         table.extend(struct.pack('<H', offset))
@@ -79,12 +92,14 @@ def main():
                         '--gfx-mode=surface', '--path=' + str(work / 'data'), 'dune'],
                        cwd=work, env=dict(os.environ, SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy'),
                        check=True, timeout=90)
-        for page, expected in [('first', 'APPROACH'), ('second', 'ORBITAL')]:
+        # The last line's first letters stand under the speaker's portrait, so it is found by its end.
+        words = ('APPROACH', 'SIGNAL')
+        for page, expected in [('first', words), ('second', ())]:
             with Image.open(work / 'frames' / (page + '.png')) as frame:
-                visible = [word for word in ('APPROACH', 'ORBITAL') if displays_word(frame.convert('RGB'), font, word)]
-            if visible != [expected]:
+                visible = tuple(word for word in words if displays_word(frame.convert('RGB'), font, word))
+            if visible != expected:
                 raise SystemExit(f'FAIL on {page} click: expected {expected}, displayed {visible}')
-    print('PASS: each click displays the text for its own balloon.')
+    print('PASS: the first click displays the first and the last line of the page in one balloon.')
 
 
 if __name__ == '__main__':

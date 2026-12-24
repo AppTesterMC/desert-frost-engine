@@ -1,0 +1,45 @@
+# Fast-capture walk from the retained original save made in the held
+# Arrakeen-Timin fortress (type 0x2b, day 38). This reads who stands in its
+# rooms 2 and 3, not original real-time pacing.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+# The save was made at the fortress front the day after the battle was won:
+# troops 1 and 15 (hired) wait in room 2; troop 2 (hired, held: occupation
+# bit 0x20) and troop 30 (the freed slaves, not hired) stand in room 3.
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+checkpoint fo-01-room2
+click left 160 171      # row 2: Fremen Chief: talk
+wait 150               # his line shows
+checkpoint fo-02-chief
+click left 160 179      # row 3: STOP TALKING
+wait 150               # back to room 2
+click left 258 177      # compass, left arrow: room 3
+wait 150               # the room draws
+checkpoint fo-10-room3
+click left 160 171      # row 2: Fremen: talk
+wait 150               # their line shows
+checkpoint fo-11-fremen
+click left 160 179      # row 3: STOP TALKING
+wait 150               # back to room 3
+click left 160 179      # row 3: Fremen Chief: talk
+wait 150               # his line shows
+checkpoint fo-13-held-chief
+click left 160 179      # row 3: STOP TALKING
+wait 150               # back to room 3
+checkpoint fo-14-back
+quit

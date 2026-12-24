@@ -1,0 +1,34 @@
+# The held fortress staged as a battle with nobody left to fight (ds:2b set,
+# no attacker), eight chiefs in room 1. The second chief talks and the period
+# that passes ends the battle. The original draws the room again (floppy
+# CS:1f55), which closes the talk; the engine leaves it open, and his orders
+# stay his own troop's. Read from the code; the game was not run.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 160 195      # row 5: Others...: the people, under the battle's rows
+wait 200
+click left 160 171      # row 2: 2nd Fremen Chief: talk
+wait 300
+periods 1               # the battle ends under his talk
+wait 300
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 400
+checkpoint be-01-orders
+click left 160 195      # row 5: NO MORE ORDERS: the talk closes
+wait 400
+checkpoint be-02-room
+quit

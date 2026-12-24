@@ -1,0 +1,77 @@
+# Fast-capture replay of the third chapter's clicks from the original's own
+# second-chapter save (day 1, Tuono-Tabr): Carthag-Tabr's troop 8 is hired and
+# mines spice, then the prospectors (troop 3) are hired at Carthag-Timin. The
+# game is then saved to Log 2, so that the checker can read the troop table.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the second chapter's save)
+wait 150               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 1200              # the room draws
+checkpoint rp-00-room
+click left 275 189      # compass, down arrow: out of the Fremen's room
+wait 1200              # the room draws
+click left 275 189      # compass, down arrow: the exterior (the ornithopter)
+wait 1200              # the room draws
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 1200              # the cockpit opens
+move 155 59             # the pointer over Carthag-Tabr
+wait 150               # the hover updates
+click left 155 59       # cockpit map: Carthag-Tabr
+wait 2400              # fast-capture flight completes, the exterior draws
+checkpoint rp-01-carthag-tabr
+click left 275 164      # compass, up arrow: into the sietch, the Fremen
+wait 1200              # the room draws
+click left 160 171      # row 2: Fremen: talk
+wait 150               # his line shows
+click left 160 171      # row 2: " WORK FOR ME ": troop 8 agrees
+wait 150               # his answer shows
+checkpoint rp-02-troop-8
+click left 160 80       # view: next line
+wait 150               # the line shows
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 150               # the popup opens
+click left 160 171      # row 2: SELECT TROOP OCCUPATION
+wait 150               # the choices show
+click left 160 163      # row 1: SPECIALIZE IN SPICE
+wait 150               # his answer shows
+click left 160 195      # row 5: NO MORE ORDERS: back to the room
+wait 1200              # the room draws
+click left 275 189      # compass, down arrow: out to the ornithopter
+wait 1200              # the room draws
+click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
+wait 1200              # the cockpit opens
+move 142 106            # the pointer over Carthag-Timin
+wait 150               # the hover updates
+click left 142 106      # cockpit map: Carthag-Timin
+wait 2400              # fast-capture flight completes, the exterior draws
+checkpoint rp-03-carthag-timin
+click left 275 164      # compass, up arrow: into the sietch, the prospectors
+wait 1200              # the room draws
+click left 160 171      # row 2: Fremen: talk
+wait 150               # his first line shows
+click left 160 171      # row 2: " WORK FOR ME ": "Ahh... Good to see that our knowledge..."
+wait 150               # his answer shows; the troop is hired
+checkpoint rp-04-hired
+click left 160 80       # view: next line
+wait 150               # the line shows
+checkpoint rp-05-next-line
+click left 160 179      # row 3: STOP TALKING
+wait 1200              # the room draws
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet: the globe
+wait 150               # the globe opens
+click left 160 179      # row 3: SAVE GAME: the list of logs
+wait 150               # the list opens
+click left 160 171      # row 2: Log 2
+wait 150               # the save is written
+checkpoint rp-06-saved
+quit

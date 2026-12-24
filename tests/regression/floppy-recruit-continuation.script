@@ -43,6 +43,7 @@ wait 150               # his answer shows
 checkpoint c17-03-comes
 click left 160 179      # row 3: STOP TALKING
 wait 150               # back to the armoury
+wait 3000              # the evicted companion's "I'm staying here" reaction (100 ticks) closes
 checkpoint c17-04-armoury
 click left 275 164      # compass, up arrow: room 11
 wait 150               # the room draws

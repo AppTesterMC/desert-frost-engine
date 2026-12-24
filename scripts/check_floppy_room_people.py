@@ -1,0 +1,733 @@
+#!/usr/bin/env python3
+"""Check who the DOS floppy engine lists in a room against the original.
+
+Each case loads a hash-checked floppy save supplied by the user and walks
+there with ordinary clicks in the fast-capture harness. The saves were
+written by the original executable; the fortress save's setup was
+engine-assisted (see FINDINGS), and the captain and chiefs cases first stage
+troops in a copy of it, so those are constructed states. The expected rows
+were read from the original executable replayed from the same save (see
+FINDINGS "Floppy room people: chiefs, forts and the captain"); a case whose
+expectation rests on the original's code alone, or on its people builder run
+by itself (check_floppy_room_people_original.py), says so in its comment.
+This does not establish real-time pacing or whole-campaign parity.
+"""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import dune_save_patch
+
+FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
+# ds offset, bytes: troop 30 -> next troop 31; troop 31 at place 3 (record
+# ds:0154); Jessica's and Chani's records stand with Paul.
+CAPTAIN_PATCH = ((0xbba, (0x1f,)), (0xbd5, (0x00,)), (0xbd8, (0x54, 0x01)),
+                 (0xfe8, (0x01, 0x2b, 0x80, 0x04)), (0x1048, (0x01, 0x2b, 0x80, 0x04)))
+CAPTAIN_SHA256 = '18262f27eb002d3be63fe1f4176fef7fda5a139fac40fe6f2111c2fbb291ba39'
+# Hired troops 14, 17, 3 (the prospectors), 16, 12 and 9 unlinked from their
+# places and linked into the fortress chain after troops 2, 1 and 15: each
+# record's next troop, slot and place word (ds:0154).
+EIGHT_CHIEFS_PATCH = ((0x371, (0x00,)), (0x3e1, (0x00,)), (0x419, (0x00,)), (0x649, (0x00,)),
+                      (0x8e1, (0x10, 0x06, 0x11, 0x54, 0x01)), (0x983, (0x1e, 0x09, 0x00, 0x54, 0x01)),
+                      (0x9d4, (0x09, 0x08, 0x04, 0x54, 0x01)), (0xa0b, (0x04, 0x04, 0x54, 0x01)), (0xa25, (0x0e,)),
+                      (0xa40, (0x0c, 0x07, 0x04, 0x54, 0x01)), (0xa5b, (0x03, 0x05, 0x04, 0x54, 0x01)), (0xbbb, (0x0a,)))
+# The same with troop 26 as the ninth hired troop of room 2.
+NINE_CHIEFS_PATCH = ((0x371, (0x00,)), (0x3e1, (0x00,)), (0x419, (0x00,)), (0x649, (0x00,)), (0x895, (0x00,)),
+                     (0x8e1, (0x10, 0x06, 0x11, 0x54, 0x01)), (0x983, (0x1a, 0x09, 0x00, 0x54, 0x01)),
+                     (0x9d4, (0x09, 0x08, 0x04, 0x54, 0x01)), (0xa0b, (0x04, 0x04, 0x54, 0x01)), (0xa25, (0x0e,)),
+                     (0xa40, (0x0c, 0x07, 0x04, 0x54, 0x01)), (0xa5b, (0x03, 0x05, 0x04, 0x54, 0x01)),
+                     (0xb4e, (0x1e, 0x0a, 0x04, 0x54, 0x01)), (0xbbb, (0x0b,)))
+# Troop 26 on its way to the fortress and due in the next period: unlinked
+# from place 69, its march bit set, its destination place 3 and its position
+# that place's. With EIGHT_CHIEFS_PATCH it arrives as the ninth hired troop.
+ARRIVAL_PATCH = ((0x895, (0x00,)), (0xb50, (0x44, 0x54, 0x01, 0x38, 0x3e, 0xd0, 0xff)))
+ARRIVAL_SHA256 = '8bb3e235b6d5e69c5b2b360909908bfdaa7654ac4cfc16de43ec52d0ab9e0ad1'
+# A battle flag (ds:2b) with no attacker: the next period ends the battle.
+BATTLE_PATCH = ((0x2b, (0x01,)),)
+# Paul in room 3 (ds:4 and ds:0b) instead of the front.
+ROOM_3_PATCH = ((0x04, (0x03,)), (0x0b, (0x03,)))
+# The fortress as a sietch: Paul's place type (ds:05, ds:08) and the record's
+# (ds:015c) 3, no longer held (ds:015e).
+SIETCH_PATCH = ((0x05, (0x03,)), (0x08, (0x03,)), (0x15c, (0x03,)), (0x15e, (0x10,)))
+# A battle that goes on: the fortress's status (ds:015e, 0x18) with bit 1, and
+# troop 31 (Harkonnen) linked after troop 30 as its attacker.
+ATTACK_PATCH = ((0x15e, (0x1a,)), (0xbba, (0x1f,)), (0xbd7, (0x04, 0x54, 0x01)), (0xbee, (0xff,)))
+# The same with Paul in it (ds:2b).
+BATTLE_ON_PATCH = BATTLE_PATCH + ATTACK_PATCH
+BATTLE_ARRIVAL_SHA256 = 'bccb1278483af51d947f28cd0908ed8b4b6285e82a6142dbdb8412e26e974dea'
+# The sietch one period before a raid: the clock at day 40 period 3, the
+# rolling word ds:0 with bit 15, no skip left by an attack period (ds:11c9).
+RAID_PATCH = SIETCH_PATCH + ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02)), (0x11c9, (0x00,)))
+# The held fortress's record (ds:0154), byte 0x0b: the day it fell, set so that
+# its two days run out at the next day's first period and it turns sietch.
+FORT_TURNS_PATCH = ((0x15f, (39,)),)
+# In that battle: troop 31 hard to hurt (+0x15 morale, +0x17, +0x1a men),
+# troops 1 and 15 fighting (occupation 6); troop 15 has one man.
+FIGHT_PATCH = EIGHT_CHIEFS_PATCH + BATTLE_ON_PATCH + (
+    (0xbeb, (0x7f,)), (0xbee, (0xc8,)), (0xbe9, (0x64,)),
+    (0x8ad, (0x06,)), (0x8c4, (0xfa,)), (0x8c1, (0x50,)),
+    (0xa27, (0x06,)), (0xa3e, (0x01,)), (0xa3b, (0x00,)))
+CAPTAIN_ROWS = (
+    'Room 3 of place 3 (type 0x2b',
+    'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
+    'Room: character 12 speaks on entry',
+    'Come closer, you miserable rat',
+    'Talk command: STOP TALKING',
+)
+
+CASES = {
+    # Chapter-16 Log 1: the hired prospector troop stands at Carthag-Timin.
+    'prospector': {
+        'script': 'floppy-room-commands-prospector.script',
+        'sha256': '79a5a27d5630b54acc961c68f9179cc6790eb1c220fe99f52e0ecb9eae13d030',
+        'expected': (
+            'Travel: to place 11',
+            'Room rows: [SEE DUNE MAP] [Prospector Chief] [STILGAR, Fremen leader] [HARAH]',
+            'command Prospector Chief',
+            'We are the spice prospecters.',
+        ),
+        'summary': 'the prospectors\' chief is listed as Prospector Chief',
+    },
+    # Original save made at the front of the held Arrakeen-Timin fortress.
+    'held-fort': {
+        'script': 'floppy-room-commands-held-fort.script',
+        'sha256': FORT,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief]',
+            'command Fremen Chief',
+            "We've won the battle, Muad'Dib.",
+            'Room 3 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen] [Fremen Chief]',
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'command Fremen Chief',
+            'These Harkonnens... they caught us.',
+        ),
+        'summary': 'the chiefs wait in room 2, the freed slaves and the held troop in room 3',
+    },
+    'held-fort-rally': {
+        'script': 'floppy-room-commands-held-fort-rally.script',
+        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'Talk command: " RALLY ME "',
+            'These Harkonnens have despised us',
+            'Troops: troop 30 rallied',
+            'Tap: conversation page',
+            'Me and my men are so grateful to you for having freed us.',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief]',
+        ),
+        'summary': 'the freed slaves rally, go on with their topic and stand as the second chief',
+    },
+    # The same save with a beaten Harkonnen troop staged in the fortress: a
+    # constructed state, replayed in the original with the same patch.
+    'captain': {
+        'script': 'floppy-room-commands-captain.script',
+        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
+            'command   Others...',
+            'Room rows: [JESSICA] [CHANI] [  Others...]',
+            'command JESSICA',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            "I can't overpower him alone. I need help.",
+            'command CHANI',
+            'This Harkonnen is really mad.',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+            'command Harkonnen Captain',
+            # Place 2 is Arrakeen-Tabr, the fort whose two names his sentence
+            # reads; the log keeps only the sentence's first 60 characters.
+            'Story: the Harkonnen captain (troop 31) knows of place 2',
+            'Aaarrg!',
+            # The original's name word 9 right after the captain is staged
+            # (ds:120a = 0xd4); a clock tick during the talk restages it.
+            'There is a fortress not very far westwards, called Arrakeen-',
+            'There are 3 troops there.',
+            "It's a heavily defended fortress.",
+        ),
+        # Row 2 of each companion's menu must be the threat, never her own verb.
+        'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
+        'summary': 'each companion threatens the captain once; two overpower him and he tells of the fort',
+    },
+    # The same fortress save. Each chief's verb opens the orders of his own
+    # troop: the slot of the chief spoken to (floppy CS:67b1 -> 7685 reads
+    # ds:42b4[ds:42c8]). The original was not replayed for this.
+    'held-fort-orders': {
+        'script': 'floppy-room-commands-held-fort-orders.script',
+        'sha256': 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'command Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+            'command 2nd Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15\n',
+        ),
+        # Troop 2 is the held troop of room 3. (The line's end is part of each
+        # expectation, so that troop 1 does not match troop 15.)
+        'unexpected': ('Troops: orders for troop 2\n',),
+        'summary': 'each chief of room 2 gives orders to his own troop',
+    },
+    # The save of the retained original capture smugglers/duncan-argue (a
+    # patched original save: Duncan moved to the palace COMM room). In that
+    # capture the room is on its first page after Duncan's talk, opened from
+    # the second (ds:2599 0x10 -> 0). That the page stays after a talk with a
+    # companion who still follows was replayed in the staged fortress (the
+    # captain case); for Chani in this save it rests on the code (CS:a278).
+    'page': {
+        'script': 'floppy-room-commands-page.script',
+        'sha256': '68c3df04e813a9764c09b2bf8fe8c269fb715f45f4fdd060793e246ba25f38f7',
+        'expected': (
+            'Room rows: [SEE DUNE MAP] [VIEW NEW MESSAGES greyed] [Messages already seen] [Thufir HAWAT] [  Others...]',
+            'command   Others...',
+            'Room rows: [Duncan IDAHO] [STILGAR, Fremen leader] [CHANI] [  Others...]',
+            'command CHANI',
+            'Talk command: STOP TALKING',
+            'command Duncan IDAHO',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [VIEW NEW MESSAGES greyed] [Messages already seen] [Thufir HAWAT] [  Others...]',
+            'command SEE DUNE MAP',
+        ),
+        'summary': "the second page of rows returns after a companion's talk, the first after a talk with someone in the room",
+    },
+    # The staged captain save with the captain's own record at Paul's place
+    # in room 3, as the original leaves it after building that room (floppy
+    # CS:3491-3496; the original's memory there reads 03 2b 80 04). A save
+    # made in his room carries it. The original clears the record before
+    # every build (CS:33d5-33e1); its people builder run on this data lists
+    # one captain. The whole captain walk must read the same.
+    'captain-record': {
+        'script': 'floppy-room-commands-captain.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH + ((0x1098, (0x03, 0x2b, 0x80, 0x04)),),
+        'patched_sha256': 'a685da6610a75dc0f893c93f386c41e0bae6727ed248b5202cd2834fef2ccced',
+        'expected': CAPTAIN_ROWS + (
+            'command   Others...',
+            'Room rows: [JESSICA] [CHANI] [  Others...]',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'command Harkonnen Captain',
+            'There are 3 troops there.',
+        ),
+        'unexpected': ('[Harkonnen Captain] [Harkonnen Captain]',),
+        'summary': "a captain's record kept in the save does not list him twice",
+    },
+    # Each speaker's threat counts once (floppy CS:a054; ds:ee kept 0x0002
+    # in the original's memory after Jessica's talk had closed), and the
+    # menu's verb is chosen when the talk opens (CS:9bb6 from 9ee7): the
+    # original's picture after Chani's success still shows the threat. The
+    # second request and the second click were not replayed in the original.
+    'captain-twice': {
+        'script': 'floppy-room-commands-captain-twice.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
+            'command JESSICA',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            "I can't overpower him alone. I need help.",
+            'command JESSICA',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            "I can't overpower him alone. I need help.",
+            'command CHANI',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'We were enough to handcuff him',
+        ),
+        'count': {'Story: OVERPOWER THE PRISONER, ds:ed': 2},
+        'unexpected': ('Talk command: " STAY HERE "', 'Talk command: " COME WITH ME "'),
+        'summary': "a companion's second threat does not count, and her verb stays the threat after it succeeds",
+    },
+    # One period of the clock ends while the captain talks, as in the
+    # original's replay of this save: its pictures read these three lines.
+    'captain-period': {
+        'script': 'floppy-room-commands-captain-period.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
+            'command Harkonnen Captain',
+            'Aaarrg!',
+            'There is a fortress not very far south-eastwards, called Arr',
+            'There are 3 troops there.',
+            "It's a heavily defended fortress.",
+        ),
+        'unexpected': ('There are 0 troops there.',),
+        'summary': 'the captain still tells of the fort after a period of the clock ends during his talk',
+    },
+    # The Fremen make the threat; their topic goes on afterwards (floppy
+    # CS:a078 -> a1bf -> a79b leaves the topic cursor). Not replayed in the
+    # original.
+    'captain-fremen': {
+        'script': 'floppy-room-commands-captain-fremen.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': CAPTAIN_ROWS + (
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'Talk command: " OVERPOWER THE PRISONER "',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            "I can't overpower him alone. I need help.",
+            'Tap: conversation page',
+            'Me and my men are so grateful to you for having freed us.',
+        ),
+        'summary': "the Fremen's topic goes on after their threat",
+    },
+    # The end of a battle builds the room's people again (floppy CS:1f55),
+    # which clears the captain's threat list, so a companion's threat counts
+    # again. A constructed state the original cannot make: in a battle Paul
+    # stands in room 1, where no captive stands. The original's routines
+    # were run by themselves (check_floppy_room_people_original.py).
+    'captain-battle-end': {
+        'script': 'floppy-room-commands-captain-battle-end.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH + ROOM_3_PATCH + BATTLE_PATCH,
+        'patched_sha256': '370df0668cc9c99eccdfc0e3a51320ab8ca194667d42760edc3da2c3f1d7cb5b',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command JESSICA',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0x1d',
+            'Harness: 1 periods pass',
+            'Battle: the battle at place 3 is over',
+            'command JESSICA',
+            'Story: OVERPOWER THE PRISONER, ds:ed 0xf4',
+            'We were enough to handcuff him',
+        ),
+        'summary': "the end of a battle clears the captain's threat list",
+    },
+    # Eight chiefs in room 2, the prospectors' the fifth: the labels of the
+    # original's people builder run on this data (rows for troops 1, 15, 14,
+    # 17, 3, 16, 12, 9), and each chief's orders go to his own troop.
+    'chiefs-eight': {
+        'script': 'floppy-room-commands-chiefs-eight.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH,
+        'patched_sha256': '09c1fe654a0de3aded44bad08d9ad08260aed05fbfec06e35adfd97ed660896d',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+            'command   Others...',
+            'Room rows: [4th Fremen Chief] [Prospector Chief] [6th Fremen Chief] [7th Fremen Chief] [  Others...]',
+            'command Prospector Chief',
+            'Troops: orders for troop 3\n',
+            'command   Others...',
+            'command   Others...',
+            'Room rows: [8th Fremen Chief] [JESSICA] [CHANI] [  Others...]',
+        ),
+        'summary': 'eight chiefs are listed by slot, the prospectors as Prospector Chief',
+    },
+    # The same eight as figures: each later chief has a name (the engine
+    # before passed a null name to its log for them).
+    'chiefs-tap': {
+        'script': 'floppy-room-commands-chiefs-tap.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + SIETCH_PATCH + ((0x8c8, (0xa0,)),),
+        'patched_sha256': '1d001657e964f8c111cfb9fe389774c1244deef0a1ec2e51b3c2544b522a3316',
+        'expected': (
+            'Tap: room 2 view at (155, 35) -> 5th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 3\n',
+            'Tap: room 2 view at (183, 140) -> 6th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 16\n',
+            'Tap: room 2 view at (240, 90) -> 7th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 12\n',
+            'Tap: room 2 view at (30, 100) -> 8th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 9\n',
+        ),
+        'unexpected': ('-> (null)',),
+        'summary': 'a tap on the fifth to the eighth chief names him and opens his talk',
+    },
+    # The fortress Paul is in turns sietch (floppy CS:7b49: the redraw flag's
+    # bit 7). The original's conversion and builder, run by themselves
+    # (check_floppy_room_people_original.py), give the rows; the game was not.
+    'fort-turns': {
+        'script': 'floppy-room-commands-fort-turns.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'patched_sha256': '63b5a5ed0144bb913fbacaa6e9be5d3a8a485e40e6941099839356ba40bb8724',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'Battle: fortress 3 becomes a sietch',
+            'Room 2 of place 3 (type 0x3, SIET.SAL #4',
+            'Room rows: [3rd Fremen Chief] [JESSICA] [CHANI]',
+            'Room rows: [SEE DUNE MAP] [Fremen] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+        ),
+        'unexpected': ('Room 3 of place 3 (type 0x3,',),
+        'summary': 'a fortress turning sietch moves Paul from room 3 to room 2 and lists its people',
+    },
+    # The engine keeps the talk open, so the speaker keeps his slot until it
+    # closes. A guard against building them under the talk, which gives troop
+    # 2 the speaker's slot.
+    'fort-turns-talk': {
+        'script': 'floppy-room-commands-fort-turns-talk.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'patched_sha256': '63b5a5ed0144bb913fbacaa6e9be5d3a8a485e40e6941099839356ba40bb8724',
+        'expected': (
+            'command Fremen Chief',
+            'Battle: fortress 3 becomes a sietch',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'summary': "the chief's orders stay his troop's when the fortress turns sietch during the talk",
+    },
+    'fort-turns-follower': {
+        'script': 'floppy-room-commands-fort-turns-follower.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'patched_sha256': '63b5a5ed0144bb913fbacaa6e9be5d3a8a485e40e6941099839356ba40bb8724',
+        'expected': (
+            'command JESSICA',
+            'Battle: fortress 3 becomes a sietch',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Fremen] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+        ),
+        'summary': "after a follower's talk during which the fortress turned sietch, its people are listed",
+    },
+    # Nine hired troops in room 2: the original's counter wraps (floppy
+    # CS:344e), its people builder lists one chief, the ninth troop (26).
+    'chiefs-nine': {
+        'script': 'floppy-room-commands-chiefs-nine.script',
+        'sha256': FORT,
+        'patch': NINE_CHIEFS_PATCH,
+        'patched_sha256': '838f8dac690851f93b46e0cc13243a43e2b4de771949507e826e6aee7e413681',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [JESSICA] [CHANI]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'unexpected': ('2nd Fremen Chief',),
+        'summary': 'a ninth chief takes the first slot again: one chief is listed, the ninth troop',
+    },
+    # A period ends while the first chief talks. The original fills its slots
+    # when it classifies the room and GIVE ORDERS reads them (floppy
+    # CS:768f-7698), so the chief on the screen keeps his troop, with a ninth
+    # hired troop arriving in that period or without one. Its own routines
+    # were run by themselves on this data (check_floppy_room_people_original.py);
+    # the game was not.
+    'chiefs-period': {
+        'script': 'floppy-room-commands-chiefs-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH,
+        'patched_sha256': '09c1fe654a0de3aded44bad08d9ad08260aed05fbfec06e35adfd97ed660896d',
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'command Fremen Chief',
+            'Harness: 1 periods pass',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('arrives at place 3',),
+        'summary': "the first chief's orders are his troop's after a period during his talk",
+    },
+    'chiefs-arrival': {
+        'script': 'floppy-room-commands-chiefs-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'patched_sha256': ARRIVAL_SHA256,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'command Fremen Chief',
+            'Harness: 1 periods pass',
+            'Troops: troop 26 arrives at place 3',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('Troops: orders for troop 26\n',),
+        'summary': "a ninth troop arriving during the talk does not take the chief's orders",
+    },
+    # The same arrival, the talk closed: the room's people are built again and
+    # the ninth troop takes the first slot (chiefs-nine).
+    'chiefs-arrival-closed': {
+        'script': 'floppy-room-commands-chiefs-arrival-closed.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'patched_sha256': ARRIVAL_SHA256,
+        'expected': (
+            'command Fremen Chief',
+            'Troops: troop 26 arrives at place 3',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [JESSICA] [CHANI]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'the ninth troop takes the first slot when the talk has closed',
+    },
+    # The same arrival with no talk open: the original draws the room again
+    # (floppy CS:90d5-90f3), so the ninth troop is there at once.
+    'chiefs-arrival-room': {
+        'script': 'floppy-room-commands-chiefs-arrival-room.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH,
+        'patched_sha256': ARRIVAL_SHA256,
+        'expected': (
+            'Room 2 of place 3 (type 0x2b',
+            'Troops: troop 26 arrives at place 3',
+            'Room rows: [SEE DUNE MAP] [Fremen Chief] [JESSICA] [CHANI]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'a troop arriving while the room shows is listed at once',
+    },
+    # In a battle the original keeps its tables as anywhere else: its own
+    # routines were run by themselves on this data
+    # (check_floppy_room_people_original.py); the game was not.
+    'battle-arrival': {
+        'script': 'floppy-room-commands-battle-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'patched_sha256': BATTLE_ARRIVAL_SHA256,
+        'expected': (
+            'Room 1 of place 3 (type 0x2b',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [4th Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: troop 26 arrives',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('Troops: orders for troop 26\n',),
+        'summary': "in a battle a ninth troop arriving during the talk does not take the chief's orders",
+    },
+    'battle-arrival-kept': {
+        'script': 'floppy-room-commands-battle-arrival-kept.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'patched_sha256': BATTLE_ARRIVAL_SHA256,
+        'expected': (
+            'command Fremen Chief',
+            'Troops: troop 26 arrives',
+            'Talk command: STOP TALKING',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('[Fremen Chief] [JESSICA]',),
+        'summary': 'in a battle the close of the talk keeps the eight chiefs as built',
+    },
+    # A guard: the engine before passes too, having classified at every use.
+    'battle-arrival-room': {
+        'script': 'floppy-room-commands-battle-arrival-room.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'patched_sha256': BATTLE_ARRIVAL_SHA256,
+        'expected': (
+            'Room 1 of place 3 (type 0x2b',
+            'Troops: troop 26 arrives',
+            'Room rows: [Fremen Chief] [JESSICA] [CHANI] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'in a battle a troop arriving while the rows show is listed at once',
+    },
+    # Guards: the engine before passes both too. battle-raid fails on an engine
+    # that keeps the tables and does not build them as the battle begins.
+    'battle-raid': {
+        'script': 'floppy-room-commands-battle-raid.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + RAID_PATCH,
+        'patched_sha256': '30f93f394f5731b6da4a4055f83565834dec929ee239d3070f7ef25c4187217c',
+        'expected': (
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [JESSICA] [CHANI]',
+            'Battle: the Harkonnens attack place 3 with Paul there',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [4th Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'summary': 'a raid that begins around Paul lists the chiefs in room 1',
+    },
+    'battle-landing': {
+        'script': 'floppy-room-commands-battle-landing.script',
+        'config': 'dune_story_setup=endless-play\n',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ATTACK_PATCH,
+        'patched_sha256': '58613b27d43b293c3644e495ff77f20df54616d45f0b217317d233b4f399f3a4',
+        'expected': (
+            'Travel: to place 11',
+            'Travel: to place 3',
+            'Arrival: place 3 is in battle, Paul joins it',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [4th Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'summary': 'landing in a battle lists the chiefs in room 1',
+    },
+    # FIGHT FOR A WHOLE DAY ends by drawing the room again (floppy CS:139d ->
+    # 136d -> 3334), in a battle that goes on too: the troop captured in the
+    # first period is no chief any more, and the later slots move up.
+    'fight-day': {
+        'script': 'floppy-room-commands-fight-day.script',
+        'sha256': FORT,
+        'patch': FIGHT_PATCH,
+        'patched_sha256': '72b0842cd3f5bbf3af1c275151ced48e66c5044a3f11d1d3a9d7a96a0daf4ce4',
+        'expected': (
+            'command FIGHT FOR A WHOLE DAY',
+            'Battle: troop 15 is captured',
+            'command   Others...',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [Prospector Chief] [  Others...]',
+            'command 2nd Fremen Chief',
+            'Troops: orders for troop 14\n',
+        ),
+        'unexpected': ('Troops: orders for troop 15\n', 'Battle: the battle at place 3 is over'),
+        'summary': 'after a whole day of fighting the chiefs are those of the troops still in the room',
+    },
+    # A period ends the battle, or begins one, while a chief talks. The
+    # original draws the room again, which closes the talk; the engine keeps
+    # the talk and builds the people as it closes, so the orders are the
+    # speaker's troop's. The original's close rests on its code.
+    'battle-end-talk': {
+        'script': 'floppy-room-commands-battle-end-talk.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + BATTLE_PATCH,
+        'patched_sha256': '71910973e9b799102b6d3ab4dd7c7848dd5cc213b6ae45a8fd903a48c11325ae',
+        'expected': (
+            'command 2nd Fremen Chief',
+            'Battle: the battle at place 3 is over',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15\n',
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [JESSICA] [CHANI]',
+        ),
+        'unexpected': ('Troops: orders for troop 1\n',),
+        'summary': "the chief's orders stay his troop's when the battle ends during his talk",
+    },
+    'battle-raid-talk': {
+        'script': 'floppy-room-commands-battle-raid-talk.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + RAID_PATCH + ((0x8ad, (0x22,)), (0x8c8, (0xa0,))),
+        'patched_sha256': 'f52642ca6cc6eb5d9af0afb8ea47dfe716e0ab7c51ffe1cf22807523e515b50a',
+        'expected': (
+            'command 2nd Fremen Chief',
+            'Battle: the Harkonnens attack place 3 with Paul there',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15\n',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [Prospector Chief] [  Others...]',
+        ),
+        'unexpected': ('Troops: orders for troop 14\n',),
+        'summary': "the chief's orders stay his troop's when a raid begins during his talk",
+    },
+    # After RALLY ME the menu is the new chief's (floppy CS:a0f6-a106 keeps
+    # the rallied troop's slot); his orders are that troop's. The original's
+    # memory after the rally holds slot 1 = troop 30; the click on GIVE
+    # ORDERS was not replayed in the original.
+    'held-fort-rally-orders': {
+        'script': 'floppy-room-commands-held-fort-rally-orders.script',
+        'sha256': FORT,
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command Fremen',
+            'Talk command: " RALLY ME "',
+            'Troops: troop 30 rallied',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 30\n',
+        ),
+        'summary': 'the chief of the troop just rallied gives orders to that troop',
+    },
+    # An unmodified original save made in a smugglers' village: the original
+    # lists the smuggler once (its people builder on this data: Smuggler,
+    # HARAH).
+    'village': {
+        'script': 'floppy-room-commands-village-load.script',
+        'sha256': '5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004',
+        'expected': (
+            'Room 1 of place 20 (type 0x21',
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [Smuggler] [HARAH]',
+        ),
+        'unexpected': ('[Smuggler] [Smuggler]',),
+        'summary': "a smuggler's record kept in the save does not list him twice",
+    },
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('case', choices=sorted(CASES))
+    parser.add_argument('--engine', type=Path, required=True)
+    parser.add_argument('--game-data', type=Path, required=True)
+    parser.add_argument('--saves', type=Path, required=True, help='folder holding the original DUNE21S1.SAV')
+    parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
+    args = parser.parse_args()
+    case = CASES[args.case]
+    root = Path(__file__).resolve().parents[1]
+    engine, data = args.engine.resolve(strict=True), args.game_data.resolve(strict=True)
+    saves = args.saves.resolve(strict=True)
+    seed = saves / 'DUNE21S1.SAV'
+    if not seed.is_file():
+        parser.error('saves needs DUNE21S1.SAV')
+    if hashlib.sha256(seed.read_bytes()).hexdigest() != case['sha256']:
+        parser.error('slot 1 does not match the retained original save for this case')
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=False)
+    (out / 'saves').mkdir()
+    (out / 'frames').mkdir()
+    shutil.copyfile(seed, out / 'saves' / seed.name)
+    if 'patch' in case:
+        copied = out / 'saves' / seed.name
+        packed = copied.read_bytes()
+        body = dune_save_patch.unpack(packed)
+        base = len(body) - 4718
+        for offset, values in case['patch']:
+            body[base + offset:base + offset + len(values)] = bytes(values)
+        copied.write_bytes(dune_save_patch.pack(body, packed))
+        if hashlib.sha256(copied.read_bytes()).hexdigest() != case['patched_sha256']:
+            parser.error('the staged save differs from the one replayed in the original')
+    script = root / 'tests/regression' / case['script']
+    config = out / 'game.ini'
+    config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\n'
+                      'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
+                      'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
+                      'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
+                      'dune_input=' + str(script) + '\n' + case.get('config', ''))
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
+    log_path = out / 'saves' / 'dune-ios.log'
+    # A headless start sometimes fails before the game is picked while other
+    # ScummVM processes are starting; such a run leaves no engine log.
+    for attempt in range(5):
+        with (out / 'stdout.log').open('w') as stream:
+            result = subprocess.run([str(engine), '-c', str(config), '--gfx-mode=surfacesdl',
+                                     '--no-fullscreen', '--path=' + str(data), 'dune:dune'],
+                                    cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
+        if result.returncode == 0 or log_path.is_file():
+            break
+    log = log_path.read_text(errors='replace') if log_path.is_file() else ''
+    position = 0
+    missing = []
+    for part in case['expected']:
+        found = log.find(part, position)
+        if found < 0:
+            missing.append(part)
+            break
+        position = found + len(part)
+    unexpected = [part for part in case.get('unexpected', ()) if part in log]
+    miscounted = [f'{part!r} {log.count(part)} times, not {times}'
+                  for part, times in case.get('count', {}).items() if log.count(part) != times]
+    if result.returncode or missing or unexpected or miscounted:
+        print(f'FAIL {args.case}: engine exit {result.returncode}; missing or out of order {missing}; '
+              f'unexpected {unexpected}; miscounted {miscounted}; artifacts: {out}', file=sys.stderr)
+        return 1
+    print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

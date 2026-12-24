@@ -2097,7 +2097,20 @@ void GameScreen::storySetup(const Common::String &what) {
 			showRoom(3);
 			_log.line(Common::String::format("Story setup: captain troop %u at fort %d, ds:ed %#x, overpowered %d", troopId, fort,
 					_state.b(0xed), _world.captainOverpowered() ? 1 : 0));
-			startConversation(World::kCaptain);
+			// The DOS floppy offers the verb in a companion's menu (CS:9bb6),
+			// so Gurney comes along there; the others still ask the captain.
+			uint asked = World::kCaptain;
+			if (_world.dosFloppy()) {
+				asked = 4;
+				if (inConversation())
+					endConversation(); // the captain's greeting
+				_world.setTravelling(asked, true);
+				_world.addCompanion(asked);
+				showRoom(3);
+				if (inConversation())
+					endConversation();
+			}
+			startConversation(asked);
 			for (uint g = 0; g < 4 && talking(); ++g)
 				advanceConversation();
 			bool clicked = false;

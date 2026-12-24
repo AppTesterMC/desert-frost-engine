@@ -1,0 +1,19 @@
+# Fast-capture load of an original save made in a smugglers' village (type
+# 0x21). The original wrote Paul's place into the smuggler's record when it
+# built that room (floppy CS:3401-3405), so the save carries it; it clears
+# the record before every build (CS:33d5-33e1) and lists him once.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the village save)
+wait 150               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to the village
+wait 150               # the room draws
+checkpoint vi-01-room
+quit

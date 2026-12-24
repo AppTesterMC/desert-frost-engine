@@ -1,0 +1,8 @@
+# Fast-capture walk from a new game in the throne room: the second command row
+# talks to Duke Leto. The checker reads his greeting's balloon, the page the
+# original's capture explore-16-leto-1.png shows.
+wait 150                # the new game's throne room settles
+click left 160 171      # row 2: DUKE LETO ATREIDES: "I'm the Duke Leto Atreides, your father."
+wait 400
+checkpoint lt-01-greeting
+quit

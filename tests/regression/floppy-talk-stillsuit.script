@@ -1,0 +1,33 @@
+# Fast-capture walk from the retained original save made on arrival at
+# Tuono-Tabr (Log 3, slot 2, phase 3). The Fremen's stillsuit line is one
+# page of nine lines; the original shows all of them in one balloon. The
+# checker reads the first balloon's frame (the words from "A stillsuit" to
+# "your neck.").
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 179      # row 3: Log 3 (slot 2: Tuono-Tabr's exterior)
+wait 150               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 1200              # the room draws
+click left 275 164      # compass, up arrow: into the sietch
+wait 1200              # the room draws
+click left 275 164      # compass, up arrow: room 2, the Fremen
+wait 1200              # the room draws
+click left 160 171      # row 2: Fremen: "Welcome to Tuono-Tabr"
+wait 400
+click left 160 80      # view: "So you want to know"
+wait 400
+click left 160 80      # view: "A stillsuit is basically" (the nine-line page)
+wait 400
+checkpoint ss-03-page
+click left 160 80      # view: the page's next balloon (the next line)
+wait 400
+checkpoint ss-04-next
+quit

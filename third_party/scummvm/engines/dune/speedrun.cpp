@@ -307,7 +307,8 @@ bool GameScreen::speedrunFight(uint place) {
 					speedrunLog(Common::String::format("MASSIVE ATTACK unavailable at fort %u", place));
 				return false;
 			}
-			if (_battle && !_ending && _world.captainTroop(place)) {
+			// Asked from the battle room: the captain waits in another one.
+			if (_battle && !_ending && _world.captainTroop(place, true)) {
 				// Items 34-35, 39: the captain in room 3 tells of another fort.
 				const uint before = _world.location(place).hidden();
 				(void)before;
@@ -733,8 +734,23 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 					group.push_back(army[k]);
 					sum += _world.troopStrength(army[k], true);
 				}
-				if (sum * 10 < bestH * (noRewinds ? 25u : 7u)) {
+				// No soldier free is too weak even for an empty fort.
+				if (group.empty() || sum * 10 < bestH * (noRewinds ? 25u : 7u)) {
 					speedrunLog(Common::String::format("weakest fort %d too strong for now (Harkonnen %u, army %u)", target, bestH, sum));
+					// A troop freed after its capture stands apologizing
+					// (occupation 0x22, 75af) and stays so until it gets a new
+					// job. Such troops are no part of the army above, so a
+					// short army calls them back, as a player does in the
+					// troop's popup.
+					for (uint id = 1; id <= World::kTroops && speedrunAlive() && !_battle; ++id) {
+						const Troop t = _world.troop(id);
+						const int at = _world.troopPlace(id);
+						if (!t.id || t.harkonnen() || !t.hired() || id == World::kProspectorTroop || t.occupation != 0x22 ||
+								at < 0 || !_world.friendlyPlace((uint)at) || _world.placeInBattle((uint)at))
+							continue;
+						speedrunLog(Common::String::format("troop %u, freed after its capture at place %d, back to army training", id, at));
+						speedrunOrders(id, kJobTraining, false, -2);
+					}
 					target = -1;
 					group.clear();
 				} else {
@@ -1139,7 +1155,8 @@ void GameScreen::speedrunTalkHere(Common::Array<uint> &newTroops) {
 		if (who == World::kFremen && _speedrunRecruited && _state.b(GameState::kPhase) < 3) {
 			continue; // one new troop a round early on: Leto's stillsuit line wants exactly two
 		} else if (who == World::kFremen) {
-			const uint troop = _world.localTroop(false);
+			// The floppy's Fremen is the last troop not hired in this room.
+			const uint troop = _world.dosFloppy() ? _world.troopForPerson(World::kFremen) : _world.localTroop(false);
 			speedrunStartConversation(World::kFremen);
 			speedrunConverse();
 			if (troop && !_world.troop(troop).hired()) {
@@ -1686,6 +1703,18 @@ bool GameScreen::speedrunOpenOrders(uint id) {
 				found = true;
 			else
 				++k;
+		}
+		if (_world.dosFloppy()) {
+			// The floppy's chiefs are numbered by their slot in this room.
+			Common::Array<uint> chiefs;
+			uint fremen = 0, captain = 0;
+			_world.roomTroops(chiefs, fremen, captain);
+			found = false;
+			for (uint slot = 0; slot < chiefs.size(); ++slot)
+				if (chiefs[slot] == id) {
+					k = slot;
+					found = true;
+				}
 		}
 		Common::Array<byte> people;
 		_world.peopleInRoom(people);

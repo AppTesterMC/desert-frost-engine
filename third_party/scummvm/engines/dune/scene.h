@@ -483,6 +483,20 @@ private:
 	uint _movingTroop = 0;
 	/** seg000:1bec after time passed: the battle may be over, or Paul dead. */
 	bool battleCheck();
+	/**
+	 * DOS floppy: the original draws the room again (a fortress turns sietch,
+	 * a battle begins or ends, a troop arrives), which builds its people.
+	 * With a talk open the build waits for the talk to close.
+	 */
+	void buildPeopleOnRedraw();
+	/**
+	 * DOS floppy: after WAIT FOR EVENING / MORNING or FIGHT FOR A WHOLE DAY
+	 * the original draws the room again (CS:136d -> 3065 -> 315a), from the
+	 * first page of its rows (31a2) and with its people built (3334). False
+	 * where there is nothing to build: in the open desert, after an ending,
+	 * in the other releases.
+	 */
+	bool rebuildAfterPeriods();
 	/** A worm journey (seg000:4703, travel mode 2). */
 	void rideWormTo(int destination);
 	void speedrunRideWormTo(int destination);
@@ -583,7 +597,7 @@ private:
 	uint _dreamStep = 0xffff;
 	void endDream();
 	void applyDreamPalette(uint32 now, bool force);
-	void drawDreamSubtitle(const Common::String &text);
+	void drawDreamSubtitle(const Common::String &text, bool dosRules);
 	void drawPlaceInset(uint place);
 	bool _ending = false;           ///< an ending text is up
 	Common::String _endingText = "As Paul Atreides failed"; ///< the ending's COMMAND, found by its start
@@ -607,6 +621,8 @@ private:
 	/** The next rallied Fremen troop id after @p after, cycling (0 none). */
 	Common::String _lastTroopRows; ///< logged when they change
 	Common::String _lastZoom;      ///< the talk zoom, logged when it changes
+	/** DOS floppy: the speaker's anchor this talk zoomed on first (ds:42fb bit 7); (-1, -1) before that. */
+	Common::Point _talkZoom = Common::Point(-1, -1);
 	Common::String _lastRoomRows;  ///< the room menu, logged when it changes
 	bool troopInView(uint id) const; ///< the troop's icon would be in the flat map's view
 	uint nextRalliedTroop(uint after) const;
@@ -705,6 +721,15 @@ private:
 	static const bool kNightBattleView = true;
 	uint _roomRowSkip = 0;      ///< the room menu's skip (records), paged by " Others..."
 	bool _keepRowSkip = false;  ///< the next drawRoom keeps the page
+	bool _talkFromRow = false;  ///< set around a room row's startConversation, for openTalk
+	bool _roomPeopleKept = false; ///< DOS floppy: the room shown next keeps its people as built (talk close, CS:a278)
+	bool _buildAtTalkClose = false; ///< DOS floppy: the original drew the room again under this talk; its close builds the people
+	bool _talkOverpower = false; ///< DOS floppy: this talk's verb is " OVERPOWER THE PRISONER " (set when the menu is built)
+	bool floppyOverpowerVerb() const;
+	bool _talkRowSkipKept = false; ///< DOS floppy: this talk was opened from a room row (see endConversation)
+	uint _talkRowSkip = 0;      ///< the page of room rows that talk was opened from,
+	uint _talkRowPlace = 0;     ///< the place and
+	uint _talkRowRoom = 0;      ///< the room it was opened in
 	/** The night battle (CD 0acd / floppy 0c51, drawn for every room while ds:2b is set, CD 2dd3). */
 	NightAttack *_nightAttack = nullptr;
 	class Sound *_attackSound = nullptr; ///< SN3 (CD) / SD3 (floppy): the night battle (CD 0b1c)
@@ -731,6 +756,8 @@ private:
 	void closeBook();
 	void drawBook();
 	void endConversation();
+	/** ds:f0: the first animation of the speaker's set on his sheet. */
+	uint talkAnimationSet() const;
 	void startTalkAnimation();
 	int highlightedTalkRow() const;
 	void drawTalk();

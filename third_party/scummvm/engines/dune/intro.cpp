@@ -459,8 +459,8 @@ void FloppyIntro::playMovie(int startScene) {
 		desertPaulScene("intro-paul-desert", 4000);
 
 	// PERS.HSQ frames: Leto 0, Jessica 2, Thufir 4, Duncan 6, Gurney 8,
-	// Stilgar 10, Liet 12, Chani 14, Harah 16 (odd frames are their tiny
-	// map markers). Marker numbers are the room's own, in file order.
+	// Stilgar 10, Liet 12, Chani 14, Harah 16 (Room::draw adds each one's
+	// second frame). Marker numbers are the room's own, in file order.
 	static const MarkerCharacter sietchFamily[] = { { 6, 16 }, { 9, 10 } };
 	static const MarkerCharacter balconyFamily[] = { { 4, 8 }, { 5, 6 }, { 6, 4 }, { 7, 2 }, { 8, 0 } };
 	static const Common::Rect letoZoom(75, 45, 75 + 84, 45 + 40);

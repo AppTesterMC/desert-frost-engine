@@ -1,0 +1,35 @@
+# Fast-capture walk from the held-fortress save with seven more hired troops
+# moved into the fortress by the checker (a constructed state): nine hired
+# troops stand in room 2. The original has eight chief slots and takes its
+# counter modulo 8 (floppy CS:344e): the ninth troop takes the first slot
+# again and the count starts over, so its people builder (CS:3334), run on
+# this data segment, lists one Fremen Chief, and he stands for the ninth
+# troop (26). The game itself was not run.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+checkpoint c9-01-room2
+click left 160 171      # row 2: Fremen Chief: talk
+wait 300               # his line shows
+click left 160 171      # row 2: GIVE ORDERS TO TROOP: the map and the ninth troop
+wait 400
+checkpoint c9-02-orders
+click left 160 195      # row 5: NO MORE ORDERS: back to the room
+wait 400
+checkpoint c9-03-room2
+quit

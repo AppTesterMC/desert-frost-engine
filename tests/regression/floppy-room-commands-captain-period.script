@@ -1,0 +1,78 @@
+# The captain case (floppy-room-commands-captain.script) with one period of
+# the game clock ending while the captain talks, as it did in the original's
+# replay of this save (game time 0x0268 at cp-20, 0x0269 at cp-21). The
+# period's events stage other places; the original then stages again the
+# place that was staged before them (floppy CS:1eaf, 1ec8-1ec9), here the
+# fortress the captain tells of, and the staging writes the direction word
+# anew (CS:60bf-60c2): the pictures of that replay read "south-eastwards",
+# "There are 3 troops there." and "It's a heavily defended fortress."
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+# Troop 31 (Harkonnen, occupation bit 0x20, motivation 0x46) is linked into
+# the place's chain, and Jessica's and Chani's records stand with Paul, so
+# they follow him. Each companion's threat takes 0x29 from the captain.
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+click left 258 177      # compass, left arrow: room 3: the captain greets Paul
+wait 150               # his line shows
+checkpoint cp-10-greeting
+click left 160 179      # row 3: STOP TALKING
+wait 150               # room 3
+checkpoint cp-11-room3
+click left 160 195      # row 5: Others...: the companions
+wait 150
+checkpoint cp-12-others
+click left 160 163      # row 1: JESSICA: talk
+wait 150               # her line shows
+checkpoint cp-13-jessica
+click left 160 171      # row 2: " OVERPOWER THE PRISONER ": she needs help
+wait 150               # her answer shows
+checkpoint cp-14-alone
+click left 160 80       # view: the talk closes
+wait 150
+checkpoint cp-15-view
+click left 160 171      # row 2: CHANI: talk
+wait 150               # her line shows
+checkpoint cp-16-chani
+click left 160 171      # row 2: " OVERPOWER THE PRISONER ": two were enough
+wait 150               # her answer shows
+checkpoint cp-17-handcuffed
+click left 160 80       # view: the talk closes
+wait 150
+checkpoint cp-18-view
+click left 160 179      # row 3: Others...: the first page
+wait 150
+checkpoint cp-19-page1
+click left 160 171      # row 2: Harkonnen Captain: talk
+wait 150               # his line shows
+checkpoint cp-20-captain
+periods 1               # one period of the game clock ends during his talk
+wait 150               # the period's events have run
+checkpoint cp-20-period
+click left 160 80       # view: next line
+wait 150
+checkpoint cp-21
+click left 160 80       # view: next line
+wait 150
+checkpoint cp-22
+click left 160 80       # view: next line
+wait 150
+checkpoint cp-23
+click left 160 80       # view: next line
+wait 150
+checkpoint cp-24
+quit

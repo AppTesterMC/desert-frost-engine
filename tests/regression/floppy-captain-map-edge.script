@@ -1,0 +1,45 @@
+# Fast-capture walk from the retained original save made in the held
+# Arrakeen-Timin fortress (type 0x2b, day 38). The checker first stages a
+# beaten and overpowered Harkonnen captain there who knows a fort at the edge
+# of the map (a constructed state). The game is then saved to Log 2, so that
+# the checker can read the nearest places staged for the captain's lines.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint me-00-room
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+click left 258 177      # compass, left arrow: room 3, the captain's
+wait 150               # the room draws
+checkpoint me-01-room3
+click left 160 171      # row 2: Harkonnen Captain: talk ("Aaarrg!")
+wait 150               # his first page shows
+checkpoint me-02-captain
+click left 160 80       # view: his second page
+wait 150               # the page shows
+checkpoint me-03
+click left 160 80       # view: is there a fortress near the one he knows?
+wait 150               # the line shows
+checkpoint me-04-fortress
+click left 160 179      # row 3: STOP TALKING
+wait 150               # room 3
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet: the globe
+wait 150               # the globe opens
+click left 160 179      # row 3: SAVE GAME: the list of logs
+wait 150               # the list opens
+click left 160 171      # row 2: Log 2
+wait 150               # the save is written
+checkpoint me-05-saved
+quit

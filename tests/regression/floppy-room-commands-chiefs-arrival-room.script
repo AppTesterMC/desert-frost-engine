@@ -1,0 +1,31 @@
+# As floppy-room-commands-chiefs-arrival.script, but the period ends while the
+# room shows, with no talk open: a hired troop arriving in Paul's place has
+# the original draw the room again (floppy CS:90d5-90f3, 1eee -> 3065), which
+# builds its people, so the ninth troop (26) is listed at once.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+periods 1               # troop 26 arrives while the room shows
+wait 300               # the room draws
+checkpoint cr-01-room2
+click left 160 171      # row 2: Fremen Chief: talk
+wait 300               # his line shows
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 400
+checkpoint cr-02-orders
+quit

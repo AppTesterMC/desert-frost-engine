@@ -1,0 +1,38 @@
+# The sietch of battle-raid, one period before a Harkonnen raid, with troop 2
+# not hired and the first of the eight hired troops held (occupation bit 0x20):
+# he stays in room 2 when a battle moves the others to room 1. The second chief
+# of room 2 talks and the raid comes. The original moves Paul to room 1 and draws the room again,
+# which closes the talk; the engine leaves it open, his orders stay his own
+# troop's, and the close lists the chiefs of room 1. Read from the code; the
+# game was not run.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 275 164      # compass, up arrow: room 2
+wait 300
+click left 160 187      # row 4: 2nd Fremen Chief: talk
+wait 300
+periods 1               # the Harkonnens attack
+wait 300
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 400
+checkpoint br-01-orders
+click left 160 195      # row 5: NO MORE ORDERS: the talk closes
+wait 400
+click left 160 195      # row 5: Others...: the people, under the battle's rows
+wait 200
+checkpoint br-02-people
+quit
