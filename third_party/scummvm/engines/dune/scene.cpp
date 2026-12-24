@@ -6481,12 +6481,12 @@ void GameScreen::update() {
 		// The original's Duncan stock offer also runs the timer with its
 		// ARGUE/ACCEPT/REFUSE menu open; other bargaining is unverified.
 		// The DOS CD's timer pausers are the floppy's five (CD 0ea6, 177e, 2c5d,
-		// aeec, b2aa): a room talk is not one of them, so the clock runs in it.
+		// aeec, b2aa): a room talk is not one of them, so the clock runs in it,
+		// a Fremen chief's too (a contact from the map is a popup, not a talk).
 		const bool floppyRoomTalk = _world.dos() &&
 				_mode == kTalk && _talkKind == kTalkNormal && (!_talkBargain || _talkWho == 3) && !_pendingWakeUp &&
 				!_cockpit && !_cabinView && !_sceneActive && !_visionDream && !_ending &&
-				_menu == kMenuNone && !duneDemoActive() &&
-				!(_talkWho >= World::kFremenChief && _troopFromMap);
+				_menu == kMenuNone && !duneDemoActive();
 		if (!_clockStart || (_mode != kRoom && _mode != kMap && !floppyRoomTalk))
 			_clockStart = now;
 		else if (now - _clockStart >= World::kPeriodMillis) {
