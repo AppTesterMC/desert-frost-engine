@@ -29,11 +29,13 @@
 
 #include "engines/engine.h"
 
+#include "dune/book.h"
 #include "dune/debug.h"
 #include "dune/mixer.h"
 #include "dune/resource.h"
 #include "dune/scene.h"
 #include "dune/sprite.h"
+#include "dune/text.h"
 
 namespace Dune {
 namespace Mixer {
@@ -63,6 +65,7 @@ const byte kBalances[3] = { 100, 120, 140 };
 // The list (ds:28c7): rows of 7 pixels from (134, 39). ds:28cf gives the
 // language of a row, ds:28dc the row of a language.
 const int kListX = 134, kListY = 39, kRowHeight = 7;
+const byte kRowLanguage[kLanguages] = { 0, 3, 1, 2, 4, 5, 6 };
 const byte kLanguageRow[kLanguages] = { 0, 2, 3, 1, 4, 5, 6 };
 const int kModeRow = 10;
 
@@ -97,7 +100,10 @@ Hit hitTest(int x, int y) {
 			row = kLanguages - 1;
 		else if (row == kModeRow - 1)
 			row = kModeRow;
-		if (row >= kModeRow) {
+		if (row < kLanguages) {
+			hit.kind = kLanguage;
+			hit.value = kRowLanguage[row];
+		} else if (row >= kModeRow) {
 			hit.kind = kMode;
 			hit.value = (uint)(row - kModeRow);
 		}
@@ -308,6 +314,9 @@ void GameScreen::mixerEvent(const Common::Event &event) {
 			panelAction(action, row, arrow);
 		return;
 	}
+	case Mixer::kLanguage:
+		setMixerLanguage(hit.value);
+		break;
 	case Mixer::kMode:
 		setMixerMode((byte)hit.value);
 		break;
@@ -315,6 +324,37 @@ void GameScreen::mixerEvent(const Common::Event &event) {
 		_log.line(Common::String::format("Mixer: tap at (%d, %d): nothing", event.mouse.x, event.mouse.y));
 		break;
 	}
+}
+
+void GameScreen::setMixerLanguage(uint language) {
+	// a5ca-a5db: another language loads its texts at once (cfe4); "no
+	// subtitles" becomes "subtitles" (28e7 &= 0xfd).
+	const uint wanted = language + 1; // dune_language
+	if (wanted == _resources.language())
+		return;
+	if (!_resources.setLanguage(wanted)) {
+		_log.line(Common::String::format("Mixer: language %u has no files", wanted));
+		return;
+	}
+	// Everything that keeps texts: the command words and the font, the
+	// sentences (the book and the map read them from there) and the book.
+	_panel.loadText();
+	if (_sentences)
+		_sentences->load();
+	delete _book;
+	_book = nullptr;
+	ConfMan.setInt("dune_language", (int)wanted);
+	// With no choice stored, an English game starts without text again: the
+	// mode in use is stored too.
+	if (_voiceMode == 2)
+		Mixer::storeMode(0);
+	else if (!ConfMan.hasKey("subtitles"))
+		Mixer::storeMode(_voiceMode);
+	ConfMan.flushToDisk();
+	g_engine->syncSoundSettings();
+	_voiceMode = defaultVoiceMode();
+	_log.line(Common::String::format("Mixer: language %u, mode %u", wanted, _voiceMode));
+	drawCdMusicMenu();
 }
 
 void GameScreen::setMixerMode(byte mode) {

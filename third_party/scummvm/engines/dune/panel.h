@@ -132,6 +132,8 @@ public:
 	/** COMMAND1.HSQ records for rows 0..4 (0xffff = empty row). */
 	void setCommandRows(const uint16 *indices, uint count);
 	const char *commandText(uint row) const;
+	/** Read the command words and the font of the current text language. */
+	void loadText();
 	/** Show this text on a row instead of its COMMAND string (the save logs carry their time). */
 	void setRowText(uint row, const Common::String &text);
 	/** A greyed row: shown but not selectable (the verbs a troop cannot take yet). */
@@ -242,6 +244,7 @@ private:
 	static Common::Rect arrowRect(uint arrow);
 
 	OSystem *_system;
+	Resource &_resources;
 	LeftPanel _leftPanel;
 	bool _bareBook = false;
 	const byte _disabledInk; ///< DOS redraw_active_command_menu draws greyed verbs in palette entry 0xf5.

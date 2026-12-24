@@ -55,6 +55,7 @@ enum {
 enum HitKind {
 	kOutside,   ///< not on the panel: it closes
 	kNothing,   ///< on the panel, on nothing
+	kLanguage,  ///< value: the original's language index (ds:ceeb), dune_language - 1
 	kMode       ///< value: the mode (ds:28e7)
 };
 

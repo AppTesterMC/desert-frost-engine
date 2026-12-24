@@ -744,6 +744,7 @@ private:
 	void drawCdMusicMenu();
 	void cdMusicCommand(int row);
 	void mixerEvent(const Common::Event &event);
+	void setMixerLanguage(uint language);
 	void setMixerMode(byte mode);
 	void drawResults();
 	void openTroop(uint troopId, bool fromMap);
