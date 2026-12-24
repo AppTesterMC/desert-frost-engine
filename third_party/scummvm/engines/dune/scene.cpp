@@ -1298,6 +1298,7 @@ void GameScreen::setRows(const RowAction *actions, const int *arguments, const u
 		_rowActions[i] = i < count ? actions[i] : kRowNone;
 		_rowArguments[i] = i < count ? arguments[i] : 0;
 		rows[i] = i < count ? commands[i] : 0xffff;
+		_rowCommands[i] = rows[i] == 0xffff ? rows[i] : rows[i] & ~Panel::kCommandHighlight;
 	}
 	_panel.setCommandRows(rows, Panel::kCommandRows);
 }
@@ -2009,6 +2010,8 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 	debugSetRoom((int)_room);
 	debugOverlay(*_surface.surfacePtr());
 	const bool dissolve = noteViewSky();
+	if (_holdPresent || dissolve)
+		_foldRequested = false; // that effect shows the panel
 	if (_holdPresent)
 		return; // spiralPresent shows it
 	if (dissolve) {
@@ -2017,7 +2020,7 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 		return;
 	}
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
+	presentPanel();
 }
 
 void GameScreen::restoreRowPage() {
@@ -2097,6 +2100,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			_menuRowSkip = _roomRowSkip;
 		else
 			restoreRowPage();
+		requestPanelFold(); // its menu is pushed (1c8c) and popped (1c3f)
 		drawRoom();
 		return;
 	}
@@ -2123,6 +2127,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			_palacePlan = false;
 			_log.line("Palace plan: closed");
 			restoreRowPage();
+			requestPanelFold();
 			drawRoom();
 			return;
 		case kRowMixer:
@@ -2587,7 +2592,7 @@ void GameScreen::drawMapScreen() {
 	_map->drawPanelExtras(_surface, _panel);
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
+	presentPanel();
 }
 
 void GameScreen::mapTap(int x, int y) {
@@ -2907,17 +2912,55 @@ bool GameScreen::waitPanelTransition(uint32 millis) {
 	return true;
 }
 
-void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
-	_log.line("Panel: floppy fold begins");
+bool GameScreen::panelFoldAllowed() const {
+	// Capture runs keep their pictures and times.
+	return _world.dos() && !_world.amiga() && !_world.segaCd() && !isFastCapture() && !isDumpRun() &&
+			!_quitRequested;
+}
+
+void GameScreen::requestPanelFold() {
+	if (_foldRequested || !panelFoldAllowed())
+		return;
+	grabScreen(_foldFrame); // the picture the fold starts from
+	_foldRequested = true;
+}
+
+bool GameScreen::panelRowsChanged() const {
+	for (uint i = 0; i < ARRAYSIZE(_rowCommands); ++i)
+		if (_rowCommands[i] != _screenCommands[i])
+			return true;
+	return false;
+}
+
+void GameScreen::presentPanel(PanelOwner owner) {
+	// The caller has copied the whole new frame to the screen and shows it
+	// here.
+	for (uint i = 0; i < ARRAYSIZE(_rowCommands); ++i)
+		_screenCommands[i] = _rowCommands[i];
+	_screenOwner = owner;
+	if (!_foldRequested) {
+		_system->updateScreen();
+		return;
+	}
+	_foldRequested = false;
+	playPanelFold(_foldFrame);
+}
+
+void GameScreen::playPanelFold(const Common::Array<byte> &oldFrame) {
+	const bool floppy = _world.floppy();
+	const char *release = floppy ? "floppy" : "CD";
+	_log.line(Common::String::format("Panel: %s fold begins", release));
+	beginBlockingInput();
 	Common::Array<byte> newFrame(320 * 200), visible(oldFrame);
 	for (uint y = 0; y < 200; ++y)
 		memcpy(newFrame.data() + y * 320, _surface.getBasePtr(0, y), 320);
-	// The room is already composed, but the old command panel remains visible
-	// while the floppy VGA driver folds it into the new one.
+	// The new view is composed, but the old command panel remains visible
+	// while the VGA driver folds it into the new one.
 	_system->copyRectToScreen(newFrame.data(), 320, 0, 0, 320, 159);
-	// Floppy CCA3-CCE3 draws two side-hand steps with a ten-PIT-tick
-	// wait between them. The pending fold closes them first and opens them
-	// afterward (CCE4-CD02).
+	_system->copyRectToScreen(oldFrame.data() + 159 * 320, 320, 0, 159, 320, 41);
+	// Floppy CCA3-CCE3 (CD d239, d23d) draws two side-hand steps with a
+	// ten-PIT-tick wait between them. The pending fold closes them first and
+	// opens them afterward (CCE4-CD02, CD d287-d2b9).
 	const auto showHands = [this](uint step) {
 		_panel.drawTransitionHands(_surface, step);
 		_system->copyRectToScreen(_surface.getBasePtr(0, 152), _surface.pitch, 0, 152, 92, 48);
@@ -2939,9 +2982,14 @@ void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
 		_system->copyRectToScreen(visible.data() + 159 * 320 + 92, 320, 92, 159, 136, 41);
 		_system->updateScreen();
 		// Floppy effect 0x14 waits at least five PIT ticks and then the VGA
-		// retrace per step. The captured 70 Hz driver uses two retraces.
-		const uint32 due = start + (n + 1) * 2000 / 70;
-		recordFrame(_system, (n + 1) * 2000 / 70 - n * 2000 / 70);
+		// retrace per step (the captured 70 Hz driver uses two retraces); the
+		// CD draws one frame a call (effect 0x18) and waits until six ticks
+		// have gone since before it (d292-d2b4).
+		const auto at = [floppy](uint steps) -> uint32 {
+			return floppy ? steps * 2000 / 70 : steps * 6 * 4993 / 1000;
+		};
+		const uint32 due = start + at(n + 1);
+		recordFrame(_system, at(n + 1) - at(n));
 		const uint32 now = _system->getMillis();
 		waitPanelTransition((int32)(due - now) > 0 ? due - now : 0);
 	}
@@ -2961,7 +3009,8 @@ void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
 	_system->copyRectToScreen(_surface.getBasePtr(0, 152), _surface.pitch, 0, 152, 92, 48);
 	_system->copyRectToScreen(_surface.getBasePtr(228, 152), _surface.pitch, 228, 152, 92, 48);
 	_system->updateScreen();
-	_log.line("Panel: floppy fold ends");
+	endBlockingInput();
+	_log.line(Common::String::format("Panel: %s fold ends", release));
 }
 
 void GameScreen::playVisionGlance(bool medium) {
@@ -3427,7 +3476,7 @@ void GameScreen::drawMirror() {
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
+	presentPanel();
 }
 
 uint GameScreen::flyTo(uint locationIndex) {
@@ -5041,8 +5090,12 @@ void GameScreen::drawTroop() {
 	if (_troopFromMap && _map)
 		_map->drawPanelExtras(_surface, _panel);
 	debugOverlay(*_surface.surfacePtr());
+	// A menu pushed over the room's, the talk's or the troop's (floppy
+	// cd61, CD d323).
+	if (panelRowsChanged())
+		requestPanelFold();
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
+	presentPanel(kPanelTroop);
 }
 void GameScreen::talkThrough(uint character) {
 	startConversation(character);
@@ -5614,6 +5667,8 @@ void GameScreen::openTalk(uint character, bool stageFigures) {
 		_talkSheet = new Sprite(_system, sheet);
 	else
 		_log.line(Common::String::format("Conversation: no portrait sheet for character %u", character));
+	if (_mode != kTalk)
+		_talkOpening = true;
 	_mode = kTalk;
 	syncScreenByte();
 	_talkWho = character;
@@ -6212,8 +6267,7 @@ void GameScreen::endConversation() {
 	}
 	_wakeResume.valid = false;
 	const bool foldPanel = _mode == kTalk && _talkKind == kTalkNormal && !_desert && !_sceneActive &&
-			!_pendingEnding && !_holdPresent && _world.floppy() && !_world.amiga() && !_world.segaCd() &&
-			_state.b(GameState::kHeadIndex) >= Panel::kHeadFacing && !isFastCapture() && !isDumpRun();
+			!_pendingEnding && !_holdPresent && panelFoldAllowed();
 	Common::Array<byte> oldFrame;
 	if (foldPanel) {
 		oldFrame.resize(320 * 200);
@@ -6370,7 +6424,10 @@ void GameScreen::endConversation() {
 		_holdPresent = false;
 	if (revealFold && _mode == kRoom && !_sceneActive && !_quitRequested) {
 		beginBlockingInput();
-		playFloppyPanelFold(oldFrame);
+		for (uint i = 0; i < ARRAYSIZE(_rowCommands); ++i)
+			_screenCommands[i] = _rowCommands[i];
+		_screenOwner = kPanelOther;
+		playPanelFold(oldFrame);
 		if (!_quitRequested && !duneDemoActive())
 			checkIdle(_system->getMillis(), true);
 		endBlockingInput();
@@ -6840,9 +6897,16 @@ void GameScreen::drawTalk() {
 	}
 	if (_deferDreamPresentation)
 		return;
+	// A talk folds its menu in when it opens (floppy 9bb6-9c13, then 9fa4
+	// -> cce4; CD 90bd) and when a later line changes the verbs (a bargain,
+	// a rally: aa41, 6a78). A scene's and a dream's lines do not.
+	const bool ordinary = (_talkKind == kTalkNormal || _talkKind == kTalkComm) && !_sceneActive && !_visionDream;
+	if (ordinary && (_talkOpening || (_screenOwner == kPanelTalk && panelRowsChanged())))
+		requestPanelFold();
+	_talkOpening = false;
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	presentDreamWave();
-	_system->updateScreen();
+	presentPanel(kPanelTalk);
 }
 
 int GameScreen::highlightedTalkRow() const {
@@ -7279,6 +7343,7 @@ void GameScreen::drawBook() {
 
 bool GameScreen::handleEvent(const Common::Event &event) {
 	syncScreenByte();
+	_foldRequested = false; // a fold asked for by an action that presented nothing
 	if (duneDemoPlayback() && ConfMan.hasKey("dune_trace_demo_input") && ConfMan.getBool("dune_trace_demo_input") &&
 			(event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_LBUTTONUP ||
 			 event.type == Common::EVENT_RBUTTONDOWN || event.type == Common::EVENT_RBUTTONUP))
@@ -7596,12 +7661,14 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					openMenu(kMenuSave);
 					break;
 				case kRowLoadMenu:
+					requestPanelFold();
 					openMenu(kMenuLoad);
 					break;
 				case kRowOptionsMenu:
 					openMenu(kMenuOptions);
 					break;
 				case kRowMenuBack:
+					requestPanelFold();
 					openMenu((Menu)_rowArguments[row]);
 					break;
 				case kRowSaveSlot:
@@ -7615,6 +7682,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						_musicOrder = 0; // CS:ac42: game-relative selection clears DS:33fe.
 					if (_musicOn != (_rowArguments[row] != 0))
 						toggleMusic();
+					requestPanelFold();
 					openMenu(kMenuNone); // CS:ac4c/ae48 pop Options.
 					break;
 				case kRowMusicOrderMenu:
@@ -7624,6 +7692,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					_musicOrder = (byte)_rowArguments[row]; // CS:ac64/ac6b: shuffle=3, standard=1.
 					if (!_musicOn)
 						toggleMusic();
+					requestPanelFold();
 					openMenu(kMenuNone); // CS:ac85/ac88 pop the order menu and Options.
 					break;
 				case kRowRestart:
@@ -7637,6 +7706,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					_quitRequested = true;
 					break;
 				case kRowCancelExit:
+					requestPanelFold();
 					openMenu(!_world.floppy() && !_world.segaCd() ? kMenuNone : kMenuOptions);
 					break;
 				case kRowNone:
@@ -7969,6 +8039,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				startNewGame();
 				break;
 			case kRowLoadMenu:
+				requestPanelFold(); // b183 pushes the list (cd61); SAVE's does not
 				openMenu(kMenuLoad);
 				break;
 			case kRowSaveMenu:

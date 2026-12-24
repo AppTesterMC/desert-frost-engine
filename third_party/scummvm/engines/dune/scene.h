@@ -763,7 +763,25 @@ private:
 	void beginBlockingInput();
 	void endBlockingInput();
 	bool waitPanelTransition(uint32 millis);
-	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
+	/**
+	 * The command panel's fold (floppy CS:cce4-cd02, CD seg000:d280-d2bc):
+	 * an action that changes the panel's menu asks for it (ds:fed6, CD dce6,
+	 * set by the menu push and pop), and the next present of the panel folds
+	 * the old one into the new: the hands close, seventeen steps, the hands
+	 * open.
+	 */
+	bool panelFoldAllowed() const;
+	void requestPanelFold();
+	enum PanelOwner { kPanelOther, kPanelTalk, kPanelTroop };
+	void presentPanel(PanelOwner owner = kPanelOther);
+	bool panelRowsChanged() const;
+	void playPanelFold(const Common::Array<byte> &oldFrame);
+	bool _foldRequested = false;
+	Common::Array<byte> _foldFrame;
+	uint16 _rowCommands[Panel::kCommandRows] = {};    ///< the rows last set
+	uint16 _screenCommands[Panel::kCommandRows] = {}; ///< the rows last presented
+	PanelOwner _screenOwner = kPanelOther;
+	bool _talkOpening = false; ///< the talk's first present is still to come
 	void playVisionGlance(bool medium);
 	void waitForFirstDream();
 	bool dreamMosaic() const;

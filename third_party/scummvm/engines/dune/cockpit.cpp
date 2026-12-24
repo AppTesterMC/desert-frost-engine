@@ -81,6 +81,8 @@ void GameScreen::openCockpit(bool changing) {
 	_mode = kMap;
 	debugSetScene("map/cockpit");
 	_log.line(changing ? "Cockpit: CHANGE DESTINATION" : _wormMap ? "Worm map: select destination" : "Cockpit: select destination");
+	if (!changing)
+		requestPanelFold(); // the cockpit's menu (floppy 4b43, the CD's d323)
 	drawMapScreen();
 	dumpScreen(_system, changing ? "orni-cockpit-change" : _wormMap ? "worm-map" : "orni-cockpit");
 }
@@ -332,7 +334,7 @@ void GameScreen::drawCockpit() {
 	_panel.drawIcon(_surface, 53, 266, 171);
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
+	presentPanel();
 	_cockpitDrawn = now;
 }
 
@@ -408,6 +410,7 @@ void GameScreen::cockpitCancel() {
 		_changeTarget = -1;
 		return;
 	}
+	requestPanelFold(); // its menu is popped (cd2b)
 	if (_desert) {
 		_mode = kRoom;
 		_panel.setLeftPanel(Panel::kLeftBook);
