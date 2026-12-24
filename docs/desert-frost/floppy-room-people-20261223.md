@@ -41,7 +41,7 @@ releases.
 | A chief's orders go to the troop of his own slot | Memory of the fortress replay: slots of room 2 hold troops 1 and 15, room 3 troop 2, and troop 30 after the rally; code `CS:67b1`, `7685`. The click was not replayed | `held-fort-orders`, `held-fort-rally-orders` |
 | A captain's or smuggler's record kept in a save lists him once | Routine run by itself on an unmodified village save and on the staged captain state with his record in place; code `CS:33d5-33e1` | `village`, `captain-record` |
 | The chiefs' slots last until the room's people are built again: a troop arriving during a talk does not take the chief's orders | Routine run by itself: builder, lookup `768f-7698`, arrival `9053`, builder again, under the talk's and the room's menu; code `CS:315a`, `a323`, `a0e3`, `90c5-90f3`, `1eee-1f12`; clock during a talk: the captain replay's memory. The game was not run for the arrival | `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`, `chiefs-arrival-room` |
-| In a battle too the slots last until the room's people are built again. The builds there are the room's drawing (entry, landing, load), an arrival under room 1's rows, a raid that begins around Paul, a rally and the battle's end; a talk's close is not one | Routine run by itself: arrival `9053` in room 1 with `ds:2b` set, under the talk's and the room's menu, and the end of a raid `2312-232b` followed by the builder; code `CS:90e4-90f1`, `2318-2328`, `a2d1`, `1f49-1f4e`. The game was not run | `battle-arrival`, `battle-arrival-kept`, `battle-arrival-room`, `battle-raid`, `battle-landing` |
+| In a battle too the slots last until the room's people are built again. The builds there are the room's drawing (entry, landing, load), an arrival under room 1's rows, a raid that begins around Paul, a rally, the battle's end and the draw at `CS:136d` that ends a whole day of fighting; a talk's close is not one | Routine run by itself: arrival `9053` in room 1 with `ds:2b` set, under the talk's and the room's menu, and the end of a raid `2312-232b` followed by the builder; code `CS:90e4-90f1`, `2318-2328`, `a2d1`, `1f49-1f4e`. The game was not run | `battle-arrival`, `battle-arrival-kept`, `battle-arrival-room`, `battle-raid`, `battle-landing` |
 | The end of a battle builds the captain's state with the room's people. It shows in no battle of the game: Paul stands in room 1 there, and no captive does | Routine run by itself: `1f2f` with its recount, then the builder, with Paul in the captain's room and in room 1; code `CS:1f49-1f55`, `346d-348e`, `3417-3423` | `captain-battle-end`, on a state the original cannot make |
 | A whole day of fighting ends by building the room's people again, from the first page. The wait verbs end the same way, out in the desert, where no troop is listed | Routine run by itself: `138b` with its periods and drawing left out, one troop marked captured, to the builder's return, and `136d` the same way out in the desert; code `CS:131f-136d`, `139f`, `1f02`, `324e`, `33e4-33eb`. The game was not run | `fight-day` |
 | Nine chiefs: the slot counter wraps | Routine run by itself with eight and nine hired troops in one room; code `CS:344e` | `chiefs-eight`, `chiefs-nine` |
@@ -122,10 +122,13 @@ and the code segment
 - A natural beaten captain, a sietch or palace holding troops under the
   classifier, and nine hired troops brought into one room by play.
 - The arrival of a troop during a talk or in an open room was not played in
-  the original. A troop that leaves while Paul stays in a room keeps its
-  chief listed by the code of both, with no check; in a battle that includes
-  a troop the battle takes. The close of a talk in a battle (`CS:a2d1`) was
-  read, not run.
+  the original. A troop lost or captured while Paul stays in a room keeps its
+  chief listed, by the code of both, only over single periods and MASSIVE
+  ATTACK, with no check; a whole day of fighting draws the room at its end
+  (`CS:136d`). The close of a talk in a battle (`CS:a2d1`) was read, not run.
+- After a talk in a battle, a click in the view outside the rows draws the
+  room again in the original (`CS:9efb-9f22 -> 3065`), which builds its
+  people; the engine does not. Read, not run; open.
 - The engine's blank compass takes clicks during a battle, so Paul can leave
   room 1 there, which the original does not allow. Not changed here.
 - A period of the clock that ends while a later page of room rows shows: the

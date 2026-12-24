@@ -3850,14 +3850,16 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   between two snapshots with the talk menu up and `ds:2c74` 0, and the slots
   stay as they were.
 - **A period moves the troops, not the tables.** The rows, the slots and the
-  standing figures stay those of the last build unless the period handler
-  draws the room again, which it does only where `ds:4297` is set
-  (`CS:1eee-1f12`, to `3065` and `315a`): a hired troop arriving in Paul's
-  place while the room's menu (`ds:2598`) is up and he stands in room 2, or
-  room 1 in a battle (`CS:90c5-90f3`); the end of a battle (`CS:1f55`); a
-  raid that moves Paul (`CS:2321`); and a change of the place under him
-  (`CS:7b49`). A troop that leaves or is merged away sets nothing, so his
-  chief stays listed.
+  standing figures stay those of the last build until the room is drawn again.
+  The period handler draws it only where `ds:4297` is set (`CS:1eee-1f12`, to
+  `3065` and `315a`): a hired troop arriving in Paul's place while the room's
+  menu (`ds:2598`) is up and he stands in room 2, or room 1 in a battle
+  (`CS:90c5-90f3`); the end of a battle (`CS:1f55`); a raid that moves Paul
+  (`CS:2321`); and a change of the place under him (`CS:7b49`). The verbs that
+  pass several periods draw it at their end (`CS:136d`, below). A troop that
+  leaves, is merged away or is captured sets nothing, so his chief stays listed
+  over single periods and MASSIVE ATTACK (`CS:807b -> 1ed0`, which draws only
+  where the battle ends), and over those only.
 - **A raid builds the list around Paul.** `CS:2318-2328` moves him to room 1
   of the sietch, flags the redraw and sets `ds:2b`, so the build that follows
   puts the sietch's troops in room 1.
@@ -3937,7 +3939,8 @@ verbs. It builds it where the room is drawn (entry, load, leaving the map, a
 talk that closes and builds the room again), after a rally, after a period in
 which a hired troop arrives while the rows show (room 2, or room 1 in a
 battle), as a raid begins around Paul, when the fortress he is in turns
-sietch, and at the end of a battle, the captain's state with it. It classifies at each use only in a room nothing was
+sietch, at the end of a battle, the captain's state with it, and at the end of
+FIGHT FOR A WHOLE DAY (the draw at `CS:136d`). It classifies at each use only in a room nothing was
 built for. The CD, the Amiga and the Sega CD are unchanged.
 `check_floppy_room_people.py chiefs-period`, `chiefs-arrival`,
 `chiefs-arrival-closed` and `chiefs-arrival-room` walk the constructed states;
@@ -3966,8 +3969,14 @@ builds the people as it closes, after a companion's too.
 the original's conversion and builder were run by themselves on it
 (`check_floppy_room_people_original.py`).
 
-Not established: the game itself was not run for any of this; that a departed
-troop's chief stays listed rests on the code and has no check; the redraw
+Open: after a talk in a battle, a click in the view outside the rows draws the
+room again (`CS:9efb-9f22 -> 3065`), which builds its people; the engine does
+not (read, not run).
+
+Not established: the game itself was not run for any of this; that a lost or
+captured troop's chief stays listed over single periods and MASSIVE ATTACK
+rests on the code and has no check; the story events that pass periods through
+`139f` (`CS:17da`, `2fdb`, `3a12`) were not compared; the redraw
 after a conversion or at a battle's end was not run, and what it does to an
 open talk rests on the code. By a reading of its code, the engine's talk with a
 contacted troop on the map still takes its troop from the room's chiefs
