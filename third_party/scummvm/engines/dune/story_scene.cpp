@@ -979,6 +979,10 @@ void GameScreen::presentVision(bool dream) {
 			drawTalk();
 		}
 	}
+	// 2c4a: the dream's line is said once its picture is up (presentLine
+	// prepared it, and startPreparedVoice held it back for the mosaic).
+	if (_mode == kTalk && !_quitRequested)
+		startPreparedVoice();
 	if (where >= 0 && !dream)
 		_world.stageLocationForConditions(_world.currentLocation());
 	_state.setB(World::kVisionType, 0xff);
@@ -1973,6 +1977,19 @@ void GameScreen::storySetup(const Common::String &what) {
 		loadSlot(2);
 		startConversation(0);
 		startNewGame();
+		return;
+	}
+	if (what == "voice-dream") {
+		// scripts/check_dos_narrator_voices.py: the harvester-loss dream of
+		// the desert (a Fremen's message, group 16), spoken by its sender.
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(1);
+		walkOut(0xfd);
+		_world.queueVision(0x0f06, World::placeOffset(25));
+		presentVision(true);
 		return;
 	}
 	if (what == "voice-message") {

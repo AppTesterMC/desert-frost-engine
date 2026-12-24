@@ -2119,7 +2119,7 @@ and its limits are recorded in
 - **The CD's map window.** The line carries dialogue action 13 (`callback_event_dialogue_line_0d`, `a28e`). Unless the words stand in a balloon (ds:28E7 == 1) or the place is Paul's own, it draws PALPLAN.HSQ sprite 7 at 168,23, the map window 176,32 to 288,88 centred on the place (`5b55`, `map_draw_zoomed_globe`), the markers (`5dce`) and ICONES 0x36 over the place (`62fe`). The floppy's capture has no window.
 - **Evidence.** The floppy dream is built to match its capture (captures/saboteurs/message; message-memdump adds the memory: ds:E8 = 10, speaker 0x0e). The CD dream is built from the code above (and madmoose's annotations and ports), not from a capture, as the user asked. A CD capture had been taken before that change of plan (captures/cd-dream: a patched day-1 CD save, tests/fidelity/saves/cd-dream; series/ holds one frame a second). It shows the same screen: the dream about 3 s after the load, for 16 s, ds:E8 = 0, ds:47C4 = 0x0e, ds:28E7 = 0, then the palace front with ds:E8 = 10.
 - **What was wrong.** The engine drew VIS sprite 0 alone (on the floppy a sparse layer, so the clouds came out mostly black), deleted the portrait, showed " Continue..." and waited for a click. It also spoke the report through the troop at Paul's place, not the one at the message's place.
-- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). The mosaic into and out of the dream (transition 6) is built on both releases; see "The transitions between pictures". The dream's voice is not built.
+- **Built.** `presentVision` keeps the portrait (`_dreamTroop` from the place record), sets the CD's ds:E8 = 0 and times the dream. `drawTalk` draws the release's backdrop, the floppy's balloon or the CD's subtitle, and the CD's map window (`drawPlaceInset`, only for the dream so far). The verbs are blank. `update` rotates the palette, waves the rows (`presentDreamWave`) and ends the dream; a click or a key ends it early (`endDream`). The mosaic into and out of the dream (transition 6) is built on both releases; see "The transitions between pictures". The dream's voice is in "The CD's voices" (Dreams).
 - **Checks.** `scripts/check_dream.sh` (both releases, real time: the troop, the portrait, clouds not black, blank verbs, the head, the end by itself). Fidelity `saboteurs-message` (floppy) and the new `cd-dream`. `scripts/dune_fidelity.py` now also copies a scenario's CD saves (DUNE37Sn.SAV).
 
 ## The light of the hour and WAIT FOR EVENING (2026-09-29)
@@ -5498,6 +5498,23 @@ the Sega CD have no voices and were not changed.
   and the line that stops Paul at a door be heard to their end before it goes
   on (the original waits at `abd5`; the engine's three places were not traced
   to its callers).
+
+### Dreams (`2bd2-2cb5`)
+
+- A dream's line is the message's group 16 line (list 4). `2c4a` calls `9ef1`
+  with al = 1 after the transition (`2c92`, whose effect 6 draws the line at
+  `2caa` with ds:EA > 0, so it is not spoken there): the sender's folder (for
+  the chiefs, 15, the Fremen's), the generic number (n = number + 562) and
+  the outside letter from ds:EA, which still holds the message's id here
+  (`2bf7`, cleared to 0xff at `2c7a`). The voice goes on until a click or
+  a key (`ddb0`, 0xbb8 ticks, about 15 s) ends the dream, and `endDream`
+  stops the voice with the talk. The dream's place name follows its line
+  when the line has action 13 (for place 25 there is no file).
+- The text follows the mode as the draw test does (`8d62`): the strip at the
+  foot in mode 0, the balloon (rectangle ds:2224, the blue of the dream's
+  palette) in mode 1, nothing in mode 2 with a voice. The engine had kept the
+  strip for dreams in mode 1 (no balloon); that was not what `8d62` does.
+- Check: `scripts/check_dos_narrator_voices.py`, cases `dream` and `dream-text`.
 
 ### The three ways to show the words
 

@@ -97,7 +97,8 @@ void GameScreen::settingsChanged() {
 }
 
 GameScreen::LineForm GameScreen::lineForm() const {
-	if (_world.floppy() || (!_visionDream && (_cabinView || _voiceMode == 1)))
+	// 8d62: mode 1 is the balloon for every line, a dream's too.
+	if (_world.floppy() || (!_visionDream && _cabinView) || _voiceMode == 1)
 		return kFormBalloon;
 	if (!_world.dos() || _voiceMode != 2)
 		return kFormStrip;
@@ -121,7 +122,9 @@ bool GameScreen::voiceBase() {
 bool GameScreen::voiceOutsideNow() const {
 	// The desert has no place byte of its own here (ds:6 stays 0x80 on the walk).
 	// A vision's line is spoken once ds:EA is 0xff again (2b1a).
-	const byte vision = _talkKind == kTalkVision ? 0xff : _state.b(0xea);
+	// A dream keeps the message's id in ds:EA until its wait ends (2bf7, 2c7a);
+	// a message in person has 0xff there when its line is said (2b1a).
+	const byte vision = _visionDream || _talkKind != kTalkVision ? _state.b(0xea) : 0xff;
 	return _desert || voiceOutside(vision, _state.b(6), _state.b(4));
 }
 
@@ -216,10 +219,11 @@ void GameScreen::waitForVoice(uint32 minimum, bool interruptible) {
 bool GameScreen::talkLineVoiced() const {
 	// a0aa-a0d3: not on the map or globe, a speaker below 16, ds:EA not
 	// positive; a message delivered in person is spoken by its own routine
-	// once ds:EA is 0xff (2b1a, 9ef1). The dream, the flight and the receiver
-	// have voices of their own to come.
-	return voicesOn() && _mode == kTalk && !_visionDream && !_cabinView && _talkKind != kTalkComm &&
-			(_talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
+	// once ds:EA is 0xff (2b1a, 9ef1). A dream is spoken by 9ef1 after its
+	// picture (2c4a), whatever ds:EA holds. The flight and the receiver have
+	// voices of their own to come.
+	return voicesOn() && _mode == kTalk && !_cabinView && _talkKind != kTalkComm &&
+			(_visionDream || _talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
 }
 
 void GameScreen::prepareLineVoice() {
@@ -300,7 +304,8 @@ void GameScreen::repeatLineVoice() {
 }
 
 void GameScreen::startPreparedVoice() {
-	if (!_voicePrepared)
+	// A dream's picture is still coming (presentVision starts its voice after it).
+	if (!_voicePrepared || _deferDreamPresentation)
 		return;
 	_voicePrepared = false;
 	const bool place = !_nextPlaceClip.pcm.empty();
