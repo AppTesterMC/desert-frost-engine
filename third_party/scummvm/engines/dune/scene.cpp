@@ -1865,7 +1865,7 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 			_lingerRoom != _room))
 		dropPortrait();
 	if (_lingerSheet && !_lingerUnseen)
-		drawPortrait(*_lingerSheet, _lingerAnimation, 0);
+		drawPortrait(*_lingerSheet, _lingerAnimation, _lingerFrame);
 
 	bool exits[4] = { false, false, false, false };
 	bool canLeave = false;
@@ -6186,6 +6186,7 @@ void GameScreen::endConversation() {
 		_lingerSheet = _talkSheet;
 		_lingerWho = _talkWho;
 		_lingerAnimation = talkRestSet();
+		_lingerFrame = _talkFace.frame;
 		_lingerPlace = _world.currentLocation();
 		_lingerRoom = _room;
 	} else {

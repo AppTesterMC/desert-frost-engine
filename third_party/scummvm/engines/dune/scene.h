@@ -790,6 +790,7 @@ private:
 	Sprite *_lingerSheet = nullptr;
 	uint _lingerWho = 0;
 	uint _lingerAnimation = 0;  ///< the sheet's rest animation
+	uint _lingerFrame = 0;      ///< the frame the silent face was left on
 	uint _lingerPlace = 0, _lingerRoom = 0;
 	bool _keepPortrait = false; ///< the next drawRoom keeps that portrait
 	bool _lingerUnseen = false; ///< a talk in a battle: the hit areas stay, the portrait is gone
@@ -828,7 +829,6 @@ private:
 	void clickCdBook(int x, int y);
 	void playBookVideo(const char *name);
 	void endConversation();
-	/** ds:f0: the first animation of the speaker's set on his sheet. */
 	/** The captain's hands are cuffed (ds:f0): HARK.HSQ's second sets. */
 	bool talkCuffed() const;
 	/** The set of the face while the speaker is silent, and its idle movement. */
