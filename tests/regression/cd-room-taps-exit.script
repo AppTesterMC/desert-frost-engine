@@ -1,0 +1,36 @@
+# Real-time run for scripts/check_cd_room_taps.py exit: the CD's start-of-game
+# save (Log 1), the Duke's lines, down the compass from the throne room to the
+# palace front (four down arrows), then a tap on the view beside the parked
+# ornithopter, where the UP exit is.
+wait 150
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 179      # LOAD GAME
+wait 150
+click left 160 163      # Log 1
+wait 150
+click left 160 163      # EXIT GLOBE
+wait 150
+click left 160 163      # EXIT MAPS: the throne room
+wait 3000
+click left 160 179      # row 3: DUKE LETO ATREIDES: his lines (the room needs them)
+wait 2500
+click left 160 80       # view: next line
+wait 2500
+click left 160 80       # view: next line
+wait 2500
+click left 160 80       # view, after the last line: closes the talk
+wait 2500
+click left 275 189      # compass, down arrow
+wait 4000
+click left 275 189      # compass, down arrow
+wait 4000
+click left 275 189      # compass, down arrow
+wait 4000
+click left 275 189      # compass, down arrow
+wait 4000
+click left 100 60       # view beside the ornithopter: the UP exit
+wait 3000
+quit

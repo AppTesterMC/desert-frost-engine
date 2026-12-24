@@ -1,0 +1,20 @@
+# Fast-capture run for scripts/check_cd_room_taps.py person: the CD's start-of-game
+# save (Log 1), then a tap 30 px right of and 70 px below the Duke's anchor (186, 53),
+# where the Duke's figure is narrower than the 32 px box of the floppy and the DOS CD.
+# The Duke's own talk is not begun first: the room's people are as the save has them.
+wait 150
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 179      # LOAD GAME
+wait 150
+click left 160 163      # Log 1
+wait 150
+click left 160 163      # EXIT GLOBE
+wait 150
+click left 160 163      # EXIT MAPS: the throne room
+wait 3000
+click left 216 123      # the Duke's figure, beside it: his talk opens or not
+wait 1500
+quit

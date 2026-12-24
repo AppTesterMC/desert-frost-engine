@@ -6234,15 +6234,15 @@ int GameScreen::personAt(int x, int y) const {
 	if (sheet.empty())
 		return -1;
 	Sprite characters(_system, sheet);
-	const bool floppy = _world.floppy() && !_world.amiga();
 	for (uint who = 0; who < ARRAYSIZE(_personPos); ++who) {
 		Common::Point origin = _personPos[who];
 		if (origin.x < 0)
 			continue;
 		uint16 w = 32, h = 80;
-		if (floppy) {
-			// CS:9d75-9d93 accepts offsets 1..32 and 1..80 from
-			// the person's anchor, independently of sprite dimensions.
+		if (_world.dos()) {
+			// CS:9d75-9d93 (floppy) and CD 9285-92a9 accept offsets 1..32
+			// and 1..80 from the person's anchor, independently of sprite
+			// dimensions. The Amiga and the Sega CD use the frame's size.
 			++origin.x;
 			++origin.y;
 		} else if (!characters.frameSize(_personFrame[who], w, h)) {
@@ -7970,10 +7970,12 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				name ? name : "a further Fremen Chief"));
 		if (who >= 0) {
 			startConversation((uint)who);
-		} else if (_world.floppy() && !_world.amiga() && _room == 1 && !_state.b(0x11d6)) {
+		} else if (_world.dos() && _room == 1 && !_state.b(_world.ds(0x11c9))) {
 			// The first parked orni registers a 78-by-60 hit area at its
-			// pad (floppy 9d95-9daf). A miss enters via the usual UP
-			// exit except in the smugglers' den (9d4d-9d68).
+			// pad (floppy 9d95-9daf, CD 92ab-92c5). A miss enters via the
+			// usual UP exit except in the smugglers' den (floppy 9d4d-9d68,
+			// CD 9263-927e). The CD also skips both while ds:11c9 is set
+			// (CD 921e), as the floppy does with ds:11d6 (9d08).
 			const Common::Point pad = orniPad();
 			const Common::Rect aircraft(pad.x + 13, pad.y + 8, pad.x + 91, pad.y + 68);
 			if (_orniFrame != 0xff && parkedOrnis() && aircraft.contains(event.mouse))
