@@ -2260,6 +2260,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			return;
 		}
 		case kRowCommCancel:
+			requestPanelFold(); // CD 29e5-29e8 (floppy 2cd6-2cdb): d316, d280
 			_commList = -1;
 			restoreRowPage();
 			drawRoom();
@@ -6317,6 +6318,7 @@ void GameScreen::endConversation() {
 	const bool foldPanel = _mode == kTalk && _talkKind == kTalkNormal && !_desert && !_sceneActive &&
 			!_pendingEnding && !_holdPresent && panelFoldAllowed();
 	Common::Array<byte> oldFrame;
+	bool foldViewed = false;
 	if (foldPanel) {
 		oldFrame.resize(320 * 200);
 		for (uint y = 0; y < 200; ++y)
@@ -6340,6 +6342,13 @@ void GameScreen::endConversation() {
 		_log.line(Common::String::format("COMM: viewed, person %u, unread %u, record flags %02x", _talkWho, _state.b(0xc9),
 				_talkWho < World::kCharacters ? _state.vars[World::kCharacterTable + _talkWho * World::kCharacterSize + 15] : 0));
 		closeCommSender(_talkWho, !isFastCapture());
+		// CD 29c1-29d1 (floppy 2c9f-2cdb): the panel folds from " Viewed" into
+		// the room's rows, unless somebody speaks up (ds:47a7), whose talk
+		// folds it instead.
+		if (!_desert && !_sceneActive && !_holdPresent && panelFoldAllowed()) {
+			grabScreen(oldFrame);
+			foldViewed = true;
+		}
 	}
 	if (_seatCompanionOnClose) {
 		_seatCompanionOnClose = false;
@@ -6460,7 +6469,7 @@ void GameScreen::endConversation() {
 	stageVillageSmugglers();
 	// The shipment has its own blocking sequence and is not yet a tested
 	// caller of this fold. Preserve its existing presentation until compared.
-	const bool revealFold = foldPanel && !_world.shipmentReady();
+	const bool revealFold = (foldPanel && !_world.shipmentReady()) || foldViewed;
 	if (revealFold)
 		_holdPresent = true;
 	_roomPeopleKept = peopleKept;

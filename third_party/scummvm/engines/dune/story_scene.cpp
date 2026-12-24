@@ -381,6 +381,7 @@ void GameScreen::drawKiss() {
 void GameScreen::openComm(bool seen) {
 	// VIEW NEW MESSAGES (seg000:283a) / Messages already seen (283e).
 	animateCommReceiver(true);
+	requestPanelFold(); // the list of senders is pushed (CD 289e -> d323)
 	_commList = seen ? 1 : 0;
 	_world.purgeArrivalVisions();
 	_mode = kRoom;

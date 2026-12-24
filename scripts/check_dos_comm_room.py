@@ -10,6 +10,10 @@ sender, close the console and scan the room with pending action 6.
 dune_story_setup=comm-thufir puts Thufir in the room: after " Viewed" he
 speaks unprompted (condition 143, ds:23 == 6, the random word's two low
 bits clear; the harness sets that word).
+The command panel folds with each of the console's menus (CD 2861-289e,
+29d4-29eb, 2997-29d1; floppy 2ccb-2cdb, 2c9f-2cdb): in with the list of
+senders, out with Cancel, and into the room's rows after " Viewed" unless
+somebody speaks up.
 dune_story_setup=comm-final leaves only the Emperor's last answer (variant
 0x0c): closing it must end the game.
 
@@ -29,16 +33,20 @@ SCRIPT = ['wait 4000', 'checkpoint room', 'click left 160 171', 'wait 3000', 'ch
 # What the log must hold, in this order. None: the release plays no sound there.
 ORDER = {
     'floppy': ['PALACE.SAL #6): drawn', 'COMM: incoming signal, 20 frames', 'COMM: sound SD9.HSQ',
+               'Panel: floppy fold begins',
                'COMM: connecting, 13 frames', 'COMM: sound SD9.HSQ', 'COMM: sound SDA.HSQ',
                'COMM: sender 11 appears at (157, 12)', 'COMM: viewed, person 11, unread 0, record flags',
                'COMM: sound SDA.HSQ', 'COMM: the receiver folds, 5 frames', 'COMM: sound SD9.HSQ',
-               'PALACE.SAL #5): drawn', 'Harness: COMM scan operands'],
-    'cd': ['PALACE.SAL #6): drawn', 'COMM: incoming signal, 20 frames', 'COMM: connecting, 13 frames',
+               'PALACE.SAL #5): drawn', 'Harness: COMM scan operands', 'Panel: floppy fold begins'],
+    'cd': ['PALACE.SAL #6): drawn', 'COMM: incoming signal, 20 frames', 'Panel: CD fold begins',
+           'COMM: connecting, 13 frames',
            'COMM: sound SNA.HSQ', 'COMM: sender 11 appears at (157, 12)',
            'COMM: viewed, person 11, unread 0, record flags', 'COMM: sound SNA.HSQ',
            'COMM: the receiver folds, 5 frames', 'COMM: sound SN9.VOC', 'PALACE.SAL #5): drawn',
-           'Harness: COMM scan operands'],
+           'Harness: COMM scan operands', 'Panel: CD fold begins'],
 }
+# The list of senders opened and put away again with Cancel.
+CANCEL = SCRIPT[:5] + ['click left 160 171', 'wait 2500', 'checkpoint cancelled', 'quit']
 
 
 def in_order(log, texts):
@@ -76,6 +84,13 @@ def main():
         failed |= bool(problems)
         print('%s COMM room %s: %s' % ('FAIL' if problems else 'PASS', release, '; '.join(problems) or
               'signal picture, 20 and 13 frames, sender 11 at (157, 12), viewed, 5 folding frames, scan 6'))
+        log, frames = harness.run(sys.argv[1], Path(sys.argv[2]) / (release + '-cancel'), release, CANCEL,
+                                  CONFIG + ['dune_story_setup=comm'])
+        fold = 'Panel: %s fold begins' % ('CD' if release == 'cd' else release)
+        missing = in_order(log, ['COMM: incoming signal', fold, fold])
+        failed |= bool(missing)
+        print('%s the panel folds in with the list and out with Cancel, %s%s' % ('FAIL' if missing else 'PASS',
+              release, ': one "%s" short' % missing if missing else ''))
         log, frames = harness.run(sys.argv[1], Path(sys.argv[2]) / (release + '-thufir'), release,
                                   SCRIPT, CONFIG + ['dune_story_setup=comm-thufir', 'dune_test_comm_scan_rng=0'])
         entry = 'Dialogue: entry %d,' % (1088 if release == 'floppy' else 1092)
