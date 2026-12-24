@@ -52,6 +52,19 @@ enum {
 	kModes = 3       ///< 0 Subtitles, 1 Balloons, 2 No Subtitles (list rows 10-12)
 };
 
+enum HitKind {
+	kOutside,   ///< not on the panel: it closes
+	kNothing    ///< on the panel, on nothing
+};
+
+struct Hit {
+	HitKind kind;
+	uint value;
+};
+
+/** What a tap at this screen position hits, with room for a finger. */
+Hit hitTest(int x, int y);
+
 /** The slider's level, 0 to 255; 255, 230 and 140 at first. */
 byte level(Slider slider);
 

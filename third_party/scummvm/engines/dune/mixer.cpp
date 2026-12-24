@@ -38,8 +38,10 @@ namespace Mixer {
 
 namespace {
 
-// The panel's origin (ds:2886). Everything below is relative to it.
-const int kLeft = 40, kTop = 1;
+// The panel's rectangle (ds:2886): its origin, and the area that keeps a tap
+// (a576; d6fe takes strictly inside). Everything below is relative to the
+// origin, as the original makes the pointer (a453).
+const int kLeft = 40, kTop = 1, kRight = 250, kBottom = 144;
 
 // The sliders' records: x (ds:2890, 2898, 28a0), the track's top (0x22) and
 // the settings behind them (ds:288e 255, 2896 230, 289e 140: 021c writes the
@@ -74,6 +76,15 @@ enum {
 };
 
 } // namespace
+
+Hit hitTest(int x, int y) {
+	Hit hit = { kOutside, 0 };
+	if (x <= kLeft || x >= kRight || y <= kTop || y >= kBottom)
+		return hit;
+	hit.kind = kNothing;
+
+	return hit;
+}
 
 byte level(Slider slider) {
 	if (!ConfMan.hasKey(kSliderKeys[slider]))
@@ -212,12 +223,54 @@ void GameScreen::cdMusicCommand(int row) {
 }
 
 void GameScreen::mixerEvent(const Common::Event &event) {
-	int row = -1, arrow = -1;
-	if (event.type == Common::EVENT_LBUTTONDOWN &&
-			_panel.hitTest(event.mouse.x, event.mouse.y, row, arrow) == Panel::kActionCommand && row >= 0)
-		cdMusicCommand(row);
-	else if (event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_ESCAPE)
-		closeMixer("Escape");
+	if (event.type == Common::EVENT_KEYDOWN) {
+		Panel::Action walk = Panel::kActionNone;
+		switch (event.kbd.keycode) {
+		case Common::KEYCODE_ESCAPE:
+			closeMixer("Escape");
+			return;
+		case Common::KEYCODE_UP:
+			walk = Panel::kActionUp;
+			break;
+		case Common::KEYCODE_RIGHT:
+			walk = Panel::kActionRight;
+			break;
+		case Common::KEYCODE_DOWN:
+			walk = Panel::kActionDown;
+			break;
+		case Common::KEYCODE_LEFT:
+			walk = Panel::kActionLeft;
+			break;
+		default:
+			return;
+		}
+		closeMixer("compass");
+		panelAction(walk, -1, -1);
+		return;
+	}
+	if (event.type != Common::EVENT_LBUTTONDOWN)
+		return;
+	const Mixer::Hit hit = Mixer::hitTest(event.mouse.x, event.mouse.y);
+	switch (hit.kind) {
+	case Mixer::kOutside: {
+		int row = -1, arrow = -1;
+		const Panel::Action action = _panel.hitTest(event.mouse.x, event.mouse.y, row, arrow);
+		if (action == Panel::kActionCommand && row >= 0) {
+			cdMusicCommand(row);
+			return;
+		}
+		// Anywhere else closes. The compass, the book, Paul's head and the
+		// palace plan's dot, under the panel's frame, then do their own work.
+		const bool control = event.mouse.y >= 152 && action != Panel::kActionNone;
+		closeMixer(control ? "a control" : "outside");
+		if (control)
+			panelAction(action, row, arrow);
+		return;
+	}
+	default:
+		_log.line(Common::String::format("Mixer: tap at (%d, %d): nothing", event.mouse.x, event.mouse.y));
+		break;
+	}
 }
 
 } // namespace Dune

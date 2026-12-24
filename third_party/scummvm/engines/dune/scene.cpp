@@ -6543,6 +6543,8 @@ void GameScreen::update() {
 	// Never in dump or harness runs, whose pictures must not depend on time.
 	if (const uint periods = takeDuneHarnessPeriods()) {
 		_log.line(Common::String::format("Harness: %u periods pass", periods));
+		if (_mode == kMixer)
+			closeMixer("time passes"); // what it brings must not lie under the panel
 		for (uint n = 0; n < periods && !_quitRequested && !endingMenu(); ++n)
 			passTime(1);
 		if (endingMenu())
