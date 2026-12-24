@@ -5,7 +5,9 @@ Floppy CS:6a55-6a68 and 6d50-6ffx, CD 5fb0-627e (FINDINGS "The place panel
 on the flat map"): a panel 106 wide beside the place's marker, 88 rows for a
 visited sietch with GO THERE FLYING AN ORNI and Cancel in the command box,
 30 rows for the palace with the map's own menu, and a second click on the
-same place closes it. The palaces' names take a space, not "-". The engine
+same place closes it. The palaces' names take a space, not "-". A rallied
+troop's talk box has its head box filled as the box record says (floppy
+ds:1925, colour 6; floppy only). The engine
 writes a new game's log, a copy of it with the sietch beside the palace
 shown and visited is loaded, and the map is clicked. No game data is kept.
 """
@@ -23,6 +25,9 @@ import dune_save_patch
 RELEASES = {'floppy': ('DUNE21S', 4718, 179, 187), 'cd': ('DUNE37S', 4705, 187, 179)}
 # Place 11, a sietch east of the palace: the status byte of its record.
 SIETCH_STATUS = 0x100 + 11 * 28 + 10
+# Troop 3's record (at that sietch), and the contact range's byte.
+TROOP = 0x8aa + 2 * 27
+RANGE = 0x1174
 
 
 def click(x, y):
@@ -102,6 +107,25 @@ def check_release(engine, data, out, release):
     for line in ('Map command:   Cancel', 'Map command: GO THERE FLYING AN ORNI', 'Travel: to place 11'):
         if line not in log:
             failures.append('the log has no "%s" (see %s)' % (line, shown))
+    if release == 'cd':
+        return failures  # the engine draws no troop icons to click there
+    # The troop at that sietch, rallied and within reach: its talk box.
+    body[base + TROOP + 3] &= 0x7f
+    body[base + RANGE] = 0xff
+    troop = out / 'troop'
+    log = run(engine, data, troop,
+              to_globe + click(160, load_row) + click(160, 163) + click(160, 163) + click(236, 89)
+              + 'checkpoint talk\n',
+              {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))}, release)
+    path = troop / 'frames' / 'talk.png'
+    if 'Map: troop 3 selected by icon' not in log or not path.is_file():
+        return failures + ['the troop was not contacted (see %s)' % troop]
+    # Where the portrait leaves the head box bare it shows colour 6, a brown.
+    im = Image.open(path).convert('RGB')
+    right = [im.getpixel((x, y)) for x in range(64, 69) for y in range(10, 68)]
+    # The portrait has 14 such pixels there itself; 96 with the box's fill.
+    if sum(r > 150 and 70 < g < 100 and b < 30 for r, g, b in right) < 50:
+        failures.append('the head box of the troop is not filled with colour 6 (see %s)' % troop)
     return failures
 
 

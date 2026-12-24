@@ -624,6 +624,11 @@ once per character because it is not repeatable in the data.
   own: every line but the last justified, 4 columns further right, a lighter
   ink, no frame, and the popup 1 column right and 3 wider. The DOS releases
   now use the original's layout; the Amiga and the Sega CD keep theirs.
+  The head box (61 square at x + 4, y + 3) takes its colours from its record
+  (floppy ds:191c, CD 18f3): frame 0xf5 and fill 6 on the floppy, fill 0xe4
+  on the CD (read; the floppy value also in the chapter 9 captures). The
+  engine had filled both with 0xe4 (2026-12-24,
+  `check_map_place_panel.py`).
   `check_floppy_balloon_text.py troop-report` and `troop-line` compare the
   text with the captures c8-10-ask2 and c8-10-ask1. In the whole popup the
   differences left are the chief's eyes and mouth, and the word "none" (or

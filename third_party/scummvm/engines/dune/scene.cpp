@@ -4577,7 +4577,7 @@ void GameScreen::drawTroop() {
 		_map->draw(_surface, _panel, _sentences, _state.b(GameState::kFremenTroops));
 		_map->setDensity(overlay);
 		// map_draw_troop_contact_popup (seg000:79ee): the panel at the top
-		// (the troop's icon is below it), a 61x61 head box (fill 0xe4, frame
+		// (the troop's icon is below it), a 61x61 head box (frame
 		// 0xf5) at +(4,3) and the line at +(0x49,3) in a 153x63 area, all on
 		// the popup fill 0xfb.
 		// DOS: the popup is ds:1912 (5 to 232, 67 rows) with a frame in 0xf5.
@@ -4587,7 +4587,9 @@ void GameScreen::drawTroop() {
 		if (dos)
 			_surface.frameRect(panel, 0xf5);
 		const Common::Rect head(panel.left + 4, panel.top + 3, panel.left + 4 + 0x3d, panel.top + 3 + 0x3d);
-		_surface.fillRect(head, 0xe4);
+		// The head box record's fill (floppy ds:1924-1925 f5 06, CD 18f3 f5 e4).
+		const byte headFill = _world.dosFloppy() ? 0x06 : 0xe4;
+		_surface.fillRect(head, headFill);
 		_surface.frameRect(head, 0xf5);
 		Common::Array<byte> sheet;
 		static const char *const kHeads[3] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ" };
@@ -4601,7 +4603,7 @@ void GameScreen::drawTroop() {
 			portrait.setPalette();
 			Graphics::ManagedSurface off;
 			off.create(320, 152, Graphics::PixelFormat::createFormatCLUT8());
-			off.fillRect(Common::Rect(0, 0, 320, 152), 0xe4);
+			off.fillRect(Common::Rect(0, 0, 320, 152), headFill);
 			if (!portrait.drawAnimationFrame(World::fremenExpression(_troopId), 0, off.surfacePtr(), 0, 0) &&
 					!portrait.drawAnimationFrame(0, 0, off.surfacePtr(), 0, 0))
 				portrait.drawFrame(0, off.surfacePtr(), 0, 0);
