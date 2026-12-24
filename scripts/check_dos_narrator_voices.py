@@ -16,6 +16,9 @@ Cases:
                mode 0, the balloon in mode 1, no text in mode 2
   game-over    the Water of Life's ending (CD): the caption's voice with the
                take none, WHAT ? says it again with B and stops the first
+  comm         the COMM room: VIEW NEW MESSAGES, the narrator, a message from the
+               Emperor (his narrator line, the wait, his line), a click stops it
+  comm-cancel  VIEW NEW MESSAGES and then Cancel (PZ029)
 
 The game files are the user's own; nothing of them is stored.
 """
@@ -142,7 +145,52 @@ def case_game_over(engine, out, data):
     check(what >= 0 and stopped > what and names[:2] and not any(l.startswith('Voice: over') for l in voices[:what]),
           'WHAT ? stops the caption in the middle', 'WHAT ? line %d, stop line %d' % (what, stopped))
 
-CASES = {'dream': case_dream, 'dream-text': case_dream_text, 'game-over': case_game_over}
+def comm_config():
+    return ['dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1', 'dune_real_time=true',
+            'dune_room_scans=1', 'dune_scene_scripts=1', 'dune_story_setup=comm', 'dune_cd_voice_mode=1']
+
+
+def comm_entry_name(log, sender_letter_base):
+    """The Emperor's line of the COMM message: n = its 1-based sentence - base (cfb9, 155 for group 11)."""
+    m = re.search(r'Dialogue: entry \d+, condition \d+, sentence (\d+), ', log[log.rfind('COMM: message from person'):])
+    if not m:
+        return ''
+    n = int(m.group(1)) + 1 - sender_letter_base
+    return 'PL\\PL%03XI.VOC' % n
+
+
+def case_comm(engine, out, data):
+    # VIEW NEW MESSAGES (PZ02A), the Emperor's row (PZ025: 0x1a + sender 11), the wait
+    # for the narrator, the Emperor's line (PL, his folder, base 155), a click on the
+    # view ends it.
+    script = ['wait 4000', 'checkpoint room', 'click left 160 171', 'wait 6000', 'checkpoint list',
+              'click left 160 163', 'wait 9000', 'checkpoint message', 'click left 20 20', 'wait 3000',
+              'checkpoint after', 'quit']
+    log, _ = harness.run(engine, out, 'cd', script, comm_config(), seconds=200)
+    voices = [l for l in log.splitlines() if l.startswith(('Voice', 'COMM: message', 'COMM: sender'))]
+    names = [l.split(' ', 1)[1].split(',')[0] for l in voices if l.startswith('Voice: P')]
+    wanted = ['PZ\\PZ02AI.VOC', 'PZ\\PZ025I.VOC', comm_entry_name(log, 155)]
+    check(names[:3] == wanted, 'VIEW NEW, the Emperor and his line come in this order',
+          ' | '.join(names[:4]) or 'no voice')
+    order = [i for i, l in enumerate(log.splitlines()) if l.startswith(('Voice: PZ\\PZ025I', 'COMM: sender 11', 'Voice: PL'))]
+    check(len(order) == 3 and order[0] < order[1] < order[2],
+          'the narrator is heard before the sender appears and before his line', str(order))
+    stop = index_of(log, 'Voice: stopped (talk over)')
+    check(stop >= 0 and index_of(log, 'Voice: PL') < stop,
+          'a click on the view stops the Emperor\'s line', 'stop line %d' % stop)
+
+
+def case_comm_cancel(engine, out, data):
+    script = ['wait 4000', 'checkpoint room', 'click left 160 171', 'wait 6000', 'checkpoint list',
+              'click left 160 171', 'wait 3000', 'checkpoint after', 'quit']
+    log, _ = harness.run(engine, out, 'cd', script, comm_config(), seconds=200)
+    names = [l.split(' ', 1)[1].split(',')[0] for l in log.splitlines() if l.startswith('Voice: PZ')]
+    check(names[:2] == ['PZ\\PZ02AI.VOC', 'PZ\\PZ029I.VOC'], 'Cancel says PZ029 after VIEW NEW',
+          ' | '.join(names[:3]) or 'no voice')
+
+
+CASES = {'dream': case_dream, 'dream-text': case_dream_text, 'game-over': case_game_over,
+         'comm': case_comm, 'comm-cancel': case_comm_cancel}
 
 
 def main():

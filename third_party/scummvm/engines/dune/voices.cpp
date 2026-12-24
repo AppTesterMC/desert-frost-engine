@@ -121,7 +121,10 @@ void voiceFileNames(const VoiceLine &line, const uint16 (&base)[kVoiceGroups], C
 		Common::String &other, byte *face) {
 	// a6e6-a710. The speaker is clamped to 14 before the base is looked up, so
 	// the chiefs (15) use the Fremen's.
-	const byte speaker = MIN<byte>(line.speaker, kVoiceFremen);
+	// The narrator (ab54) is built by a8bc with bx = 0x19 itself: letter Z, no
+	// clamp, no base, and the indoor letter only (no other letter to try).
+	const bool narrator = line.speaker == kVoiceNarrator;
+	const byte speaker = narrator ? (byte)kVoiceNarrator : MIN<byte>(line.speaker, kVoiceFremen);
 	uint16 number = line.number;
 	if (line.generic)
 		number = (uint16)(number - base[kVoiceGenericGroup] + 999);
@@ -130,7 +133,7 @@ void voiceFileNames(const VoiceLine &line, const uint16 (&base)[kVoiceGroups], C
 	if (face)
 		*face = speaker == kVoiceFremen && (number & 0xfe) == 0x2c ? (byte)kVoiceCaptain : line.speaker;
 	name = voiceName(speaker, number, line.take, line.outside);
-	other = voiceName(speaker, number, line.take, !line.outside);
+	other = narrator ? name : voiceName(speaker, number, line.take, !line.outside);
 }
 
 bool voiceOutside(byte visionType, byte placeByte, byte room) {

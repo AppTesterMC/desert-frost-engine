@@ -222,7 +222,8 @@ bool GameScreen::talkLineVoiced() const {
 	// once ds:EA is 0xff (2b1a, 9ef1). A dream is spoken by 9ef1 after its
 	// picture (2c4a), whatever ds:EA holds. The flight and the receiver have
 	// voices of their own to come.
-	return voicesOn() && _mode == kTalk && !_cabinView && _talkKind != kTalkComm &&
+	// A COMM message's line (96f1, normal numbering) is spoken like any other.
+	return voicesOn() && _mode == kTalk && !_cabinView &&
 			(_visionDream || _talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
 }
 
@@ -351,6 +352,35 @@ void GameScreen::speakEndingCaption() {
 	if (!_ending)
 		return;
 	startEndingVoice();
+}
+
+void GameScreen::narrate(uint number) {
+	// ab45 (CD only, the sound device found): the narrator's PZ<number>I, the
+	// folder Z, always the indoor letter, no lip stream and no other letter.
+	if (!voicesOn())
+		return;
+	VoiceLine line;
+	line.speaker = (byte)kVoiceNarrator;
+	line.number = (uint16)number;
+	line.intro = true;
+	VoiceClip clip;
+	Common::String name;
+	if (loadVoice(line, clip, name))
+		speak(clip, name);
+}
+
+void GameScreen::waitForNarrator() {
+	// aba9: the narrator's file is read to its end, or 1000 ticks (4993 ms)
+	// pass; the file itself is not cut off here (the next voice cuts it).
+	const uint32 start = _system->getMillis();
+	while (!_quitRequested) {
+		updateVoice();
+		if (!_voiceActive || _system->getMillis() - start >= 4993)
+			break;
+		if (waitPumping(10, false))
+			break;
+		_system->updateScreen();
+	}
 }
 
 void GameScreen::applySpeechRow() {

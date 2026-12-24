@@ -773,6 +773,10 @@ private:
 	void updateVoice();        ///< the end of a voice, and a screen left behind
 	/** Hold the screen until the voice is over (abd5), at least @p minimum ms. */
 	void waitForVoice(uint32 minimum, bool interruptible);
+	/** The narrator's file PZ<number>I (ab45): the COMM room's and the worm's words. */
+	void narrate(uint number);
+	/** The wait of aba9: the narrator's file to its end, at most 1000 ticks. */
+	void waitForNarrator();
 	/** The talk menu's first row reads ">>>>  TALK TO ME  <<<<" while a voice sounds (d617). */
 	void applySpeechRow();  ///< the row's words only, for a draw that follows
 	void showSpeechRow();   ///< applySpeechRow(), and the panel drawn
@@ -783,6 +787,7 @@ private:
 	int _voiceBaseState = 0;    ///< 0 not built yet, 1 built, -1 no data
 	VoiceLine _lastVoice;       ///< the line " WHAT ? " says again
 	bool _lastVoiceValid = false;
+	byte _commSender = 0;       ///< ds:47a9, the sender of the COMM message last opened (28a1)
 	bool _endingVoiceTake = false; ///< the game-over caption's take (a6d1): none, then B, alternately
 	VoiceClip _nextClip, _nextPlaceClip; ///< prepared, not yet started
 	Common::String _nextName, _nextPlaceName;

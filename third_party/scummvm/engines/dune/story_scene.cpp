@@ -386,6 +386,7 @@ void GameScreen::openComm(bool seen) {
 	_commList = seen ? 1 : 0;
 	_world.purgeArrivalVisions();
 	_mode = kRoom;
+	narrate(seen ? 0x2b : 0x2a); // 283e / 283a: PZ02B, PZ02A
 	drawRoom();
 	dumpScreen(_system, "comm-list");
 }
