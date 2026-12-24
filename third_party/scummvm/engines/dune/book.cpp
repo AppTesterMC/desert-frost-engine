@@ -160,8 +160,9 @@ void Book::collect() {
 	}
 	for (uint i = 0; i < _state.notebook.size(); ++i) {
 		const uint character = _state.notebook[i] >> 11;
-		// CS:B0EF adds the dialogue block base plus two to the word index.
-		const uint entryOffset = (_state.notebook[i] & 0x7ff) * 4 + (_resources.dosFloppy() ? 2 : 0);
+		// Floppy CS:B0EF and CD seg000:b164 add the dialogue block base plus
+		// two to the word's index.
+		const uint entryOffset = (_state.notebook[i] & 0x7ff) * 4 + (_resources.dosFloppy() || _resources.dosCd() ? 2 : 0);
 		if (!_dialogue.entryAt(entryOffset, entry))
 			continue;
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
@@ -178,6 +179,11 @@ void Book::collect() {
 		paragraph.text = _sentences.text((uint16)((entry.sentence + 1) | SentenceBank::kPhraseFlag),
 				_dialogue.secondPhraseFile(entryOffset), _state);
 		_paragraphs.push_back(paragraph);
+		if (_resources.dosCd()) {
+			Common::String preview(paragraph.text.c_str(), MIN<uint>(paragraph.text.size(), 40));
+			_log.line(Common::String::format("Book: journal %04x, entry %u: \"%s\"", _state.notebook[i], entryOffset,
+					preview.c_str()));
+		}
 	}
 }
 

@@ -9,6 +9,8 @@ first page), so no game picture is kept here.
 - rows: the command box reads ALL TOPICS, TOPIC: PAUL ON DUNE, TOPIC: SPICE,
   TOPIC: THE FREMEN (both grey on day one) and Close book, which closes it
   (menu ds:2034, grey rows seg000:af00-af25).
+- read: a journal word's entry is at dialogue base + 2 + 4 x index (b164): a
+  new game's book reads the two lines the start-up recorded.
 """
 import argparse
 import hashlib
@@ -104,7 +106,16 @@ def check_rows(args, wrong):
     return "the CD's rows, and Close book closes it"
 
 
-CASES = {'rows': check_rows}
+def check_read(args, wrong):
+    run = Run(args.engine, args.cd_data, args.out / 'read', NEW_GAME + OPEN_BOOK)
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    in_order(run.log, ('Book: journal 8456, entry 4442: "On Dune', 'Book: journal 8457, entry 4446: "Paul Atreides arrived'),
+             wrong)
+    return 'the journal words are read at base + 2 + 4 x index'
+
+
+CASES = {'read': check_read, 'rows': check_rows}
 
 
 def main():
