@@ -715,6 +715,8 @@ private:
 	void drawCdMusicMenu();
 	void cdMusicCommand(int row);
 	void drawResults();
+	/** The two titles of the results page: the day and the charisma. */
+	void resultsTitles(uint day, uint charisma, Common::String &dayTitle, Common::String &charismaTitle);
 	void openTroop(uint troopId, bool fromMap);
 	void drawTroop();
 	void drawInfoBox(const Common::Array<Common::String> &lines);

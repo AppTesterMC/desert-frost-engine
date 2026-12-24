@@ -3040,6 +3040,22 @@ greening (`scripts/check_globe_results.sh`, `scripts/globe_ref.py`).
   2482/2494. The house is HARKONNEN in the floppy's strings, HARKONNENS in the
   CD's. Atreides ink is 0x26 on the floppy and 0x25 on the CD, the captions
   0x07 and 0xfb.
+- **The titles are the chosen language's words.** COMMAND strings, counted
+  from 1: floppy 0xb6 ("  2nd day on DUNE") and 0xb7 ("CHARISMA = 129"),
+  CD 0xc2 and 0xc3 (floppy bcf9-bd13, CD bdfa-be11). dde7 writes the number
+  over the first one in the text: three characters that end where it ends,
+  blanks for leading zeros, at most 999. The two characters after the day
+  come from a table of eight bytes a language (floppy bea6-bee1, ds:2a36; CD
+  bfa7-bfe2, ds:251a; the language is ds:f331, CD ds:ceeb, counted from 0):
+  the units digit picks the entry, entry 0 from 4 on and in the teens, and in
+  French entry 1 ("er") is the first day's alone. The entries: English
+  th st nd rd; French "e-grave blank", "er" (floppy byte 0x8a, CD '}'); German
+  ". "; the CD's fourth bank is English and its last three have glyph 0x14 (a
+  raised ring). The printer writes '@' for a byte from 0x80 on (floppy cc29,
+  CD d1c5), and the floppy's '@' is a blank, so the French floppy shows
+  "2  jour sur DUNE" (read; no French floppy picture to compare with).
+- A carriage return in a string starts the next line under its first, 7 rows
+  down in the small font (cc35-cc4f): the German captions are two lines.
 - Over each gauge is an arrow: small-font glyph 1 up, 2 down, 3 level at
   (x + 4, top - 10). The figures and arrows are saved game data: floppy
   ds:115a the time of the page's last drawing, ds:115c-1167 the six previous
@@ -3058,7 +3074,15 @@ greening (`scripts/check_globe_results.sh`, `scripts/globe_ref.py`).
   Run: globe-results-ch14, -ch20, -shipped-s2 and explore against the floppy
   captures (0.00 % of the view differs outside the planet), and
   `scripts/check_results_page.py` on floppy and CD. The CD page was compared
-  with no capture; its addresses and colours are read from the code.
+  with no capture; its addresses and colours are read from the code. The
+  check also opens the page and the map in every language (three floppy,
+  seven CD) and compares the text in the engine's log with the strings of the
+  data.
+- **The map's own words** are COMMAND strings too, counted from 1, floppy and
+  CD: the density window's captions 0x5b and 0x5e, CD 0x65 and 0x68, drawn at
+  the box's x + 6 with their own two blanks (63f0-6444, CD 563e-568f);
+  "no troops" 0x5c, CD 0x66 (64cd-64d8, CD 571a-5725); "none" 0x5f, CD 0x69
+  (8b72, CD 7e61); the troop popup's string (below).
 
 **Open:** what gfx vtable function 9 does for the frieze flag 0x40 (the
 recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
@@ -5290,6 +5314,7 @@ original. The engine flew them all away with Paul.
 - **The idle timer on the DOS CD: release and held button (CD `db4c-db66`, `d87d-d897`).** The floppy restamps the room's idle time on a button change, release included (`d532-d54f` change flags, `d26a-d284` restamp), and refreshes it on every poll while a button is held (`d26e-d287`). The CD's change flags (`db4c`) and restamp (`d87d`, `d893-d897` stores the clock in `ds:dc5a`) are the same, so the engine now uses `dos()` for both (`scene.cpp` `dosMouseEdge`, `story_scene.cpp` `checkIdle`). The Amiga and the Sega CD keep theirs. Run: `DUNE_DATA_FLOPPY=<CD folder> sh scripts/check_floppy_vision_input_idle.sh left` (and `held-left`, `right`): a queued dream from an absent sender must start after the release (the threshold is 2247 ms). On the CD before the change the dream came at about 2.7 s, before the checkpoint at 2.9 s, and failed; after it the dream comes after the release and the check passes. The floppy's runs are unchanged by the edit (same expression) and were not repeated here.
 - **TAKE AN ORNITHOPTER on the DOS CD's flat map (CD `8795-87c3`, floppy `948f-94bd`).** Both greys the row when `ds:08` is `0xff` (the desert), or when `ds:08` is 0x20 or more (a palace or village) and `ds:0b` (the room) is 3 or more. The CD's tests are the floppy's; the engine had them on the floppy only, so the throne room's map (room 10 of the palace) offered a takeoff the original refuses. Now `dos()` decides, and the Amiga and the Sega CD keep theirs. Run: `scripts/check_cd_map_takeoff.py` on the CD's new game, the map opened from the throne room, compared with the original's picture `cd-regression-original/cd-after-touch.png` on the row only (96-224 x 183-191, at VGA's 6-bit colours, since the engine's palette differs by one unit in 8 bits): 564 of 3072 bytes differed before the change and none after. The rest of that picture (its map colours and the signs' places) is another job and was not compared.
 - **Troop popup ids (map.cpp, both DOS releases).** The original's popup asks for 1-based COMMAND ids and the engine's table is 0-based, so every id it passed was one too high. The CD's popup (seg000:7919-7983) asks for 0x3A "Settled in" or 0x3B "Going to" for a moving troop, then the job line (0x3C, the template), and the status 0x3F "Repairing" (bit 0x200 of word 0x10) or 0x40 "Inactive" (bit 0x100 clear, or speech bits 0x30). The floppy's popup (863f-86da) asks for 0x30, 0x31, 0x35 and 0x36. The CD's table in DUNE.DAT, 0-based: Settled in 0x39, Going to 0x3A, template 0x3B, Repairing 0x3E, Inactive 0x3F, Captured 0x40. The floppy's COMMAND1.HSQ: Settled in 0x2F, Going to 0x30, template 0x31, Repairing 0x34, Inactive 0x35, Captured 0x36. The engine now uses these 0-based indices on the two DOS releases; the Amiga and the Sega CD keep theirs (not checked). Run: `scripts/check_troop_popup_ids.py` reads the strings from the data and the ids from map.cpp (it fails on the old source and passes now). No picture of the popup was found in the captures, so the emulator was not run for it.
+- **The popup's job and men are one string** (floppy 8672-8675, 0x32; CD 794c-794f, 0x3c): "\x84\r\x91<0 men  Motiv. \x916%", the job's name, a new line 7 rows down, ds:3c (the men in tens) followed by "0", and ds:36. The engine takes the words between the two numbers from it and draws the two lines, on the two DOS releases; it had drawn one English line that ran past the box. It prints the troop record's motivation where the original prints ds:36, the figure 6efd derives from it (read, not run; not changed). The CD's troop figures are not on the engine's flat map, so this popup was run on the floppy only.
 
 ## Which screen is up: `ds:fb` (2026-12-24)
 

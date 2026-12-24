@@ -260,6 +260,13 @@ public:
 	uint32 captionStart() const { return _captionStart; }
 	bool density() const { return _density; }
 	/**
+	 * Write @p value over the first number of a string as the DOS programs do
+	 * (floppy CS:dde7, CD e2db): three characters that end where that number
+	 * ends, blanks for leading zeros, at most 999. Returns where it ends, or
+	 * 0 when the string has no room for it.
+	 */
+	static uint patchNumber(Common::String &text, uint value);
+	/**
 	 * The flight (seg000:4f0c): the view follows Paul's position, drawn as
 	 * ICONES 0x30 over the trail of past steps (0x2f) with the destination
 	 * marked by 0x2e (seg000:49a0, 4a1a). @p active false clears it.
@@ -332,7 +339,11 @@ public:
 	void applyPalette() const;
 private:
 	void drawInfoBox(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint rallied);
-	static void patchRalliedCount(Common::String &text, uint rallied);
+	/** A word the map writes itself: on DOS the chosen language's COMMAND string, else the English. */
+	Common::String word(const Panel &panel, const char *english) const;
+	/** A word in the log, once: the checks read the words the map drew there. */
+	void logWord(const Common::String &text) const;
+	mutable Common::Array<Common::String> _loggedWords;
 
 	OSystem *_system;
 	Resource &_resources;

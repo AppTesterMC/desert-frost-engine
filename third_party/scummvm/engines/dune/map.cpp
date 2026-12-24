@@ -1270,7 +1270,7 @@ void MapScreen::drawDensityOverlay(Graphics::ManagedSurface &surface, const Pane
 				tally(t.occupation);
 			}
 			if (spice == 0 && military == 0 && ecology == 0) {
-				panel.drawText(surface, "no troops", px + 0x71, py + 98, 0xfb, true);
+				panel.drawText(surface, word(panel, "no troops").c_str(), px + 0x71, py + 98, 0xfb, true);
 			} else {
 				int x = px + 0x71;
 				const uint counts[3] = { spice, military, ecology };
@@ -1288,9 +1288,11 @@ void MapScreen::drawDensityOverlay(Graphics::ManagedSurface &surface, const Pane
 			}
 		}
 	} else if (_densityMode) {
-		panel.drawText(surface, "TROOP OCCUPATION", px + 14, py + 98, 0xfe, true);
+		// The DOS strings bring two blanks of their own, so they start 8 earlier
+		// (floppy CS:643e and 6405, x = the box's + 6).
+		panel.drawText(surface, word(panel, "TROOP OCCUPATION").c_str(), px + (_world.dos() ? 6 : 14), py + 98, 0xfe, true);
 	} else {
-		panel.drawText(surface, "SPICE DENSITY", px + 14, py + 98, 0xfe, true);
+		panel.drawText(surface, word(panel, "SPICE DENSITY").c_str(), px + (_world.dos() ? 6 : 14), py + 98, 0xfe, true);
 		panel.drawText(surface, "-", px + 89, py + 98, 0xfe, true);
 		for (int k = 0; k < 16; ++k)
 			surface.fillRect(Common::Rect(px + 95 + 4 * k, py + 99, px + 98 + 4 * k, py + 104), (uint32)(kDensityRamp + k));
@@ -1619,7 +1621,7 @@ void MapScreen::drawInfoBox(Graphics::ManagedSurface &surface, const Panel &pane
 		return;
 	// text() keeps the carriage returns that command() strips.
 	Common::String text = sentences->text((uint16)(id + 1), false, _world.state());
-	patchRalliedCount(text, rallied);
+	patchNumber(text, rallied);
 	const Common::Rect box(10, 10, 190, 64);
 	surface.fillRect(box, 0xfb);
 	surface.frameRect(box, 0xf5);
@@ -1638,20 +1640,37 @@ void MapScreen::drawInfoBox(Graphics::ManagedSurface &surface, const Panel &pane
 		panel.drawText(surface, lines[i].c_str(), box.left + 10, box.top + 8 + (int)i * 10, 243, false); // the pen colour is inherited (not set by seg000:5bb0); the recording's text is this dark blue
 }
 
-void MapScreen::patchRalliedCount(Common::String &text, uint rallied) {
+uint MapScreen::patchNumber(Common::String &text, uint value) {
 	uint i = 0;
 	while (i < text.size() && (text[i] < '0' || text[i] > '9'))
 		++i;
 	while (i < text.size() && text[i] >= '0' && text[i] <= '9')
 		++i;
 	if (i < 3 || i > text.size())
-		return;
-	const uint n = MIN<uint>(rallied, 999);
+		return 0;
+	const uint n = MIN<uint>(value, 999);
 	const char digits[3] = { (char)('0' + n / 100), (char)('0' + n / 10 % 10), (char)('0' + n % 10) };
 	const bool hundreds = n >= 100, tens = n >= 10;
 	text.setChar(hundreds ? digits[0] : ' ', i - 3);
 	text.setChar(tens ? digits[1] : ' ', i - 2);
 	text.setChar(digits[2], i - 1);
+	return i;
+}
+
+Common::String MapScreen::word(const Panel &panel, const char *english) const {
+	const uint16 id = _world.dos() ? panel.findCommand(english, true) : (uint16)0xffff;
+	const Common::String result = id != 0xffff ? panel.commandString(id) : Common::String(english);
+	if (_world.dos())
+		logWord(result);
+	return result;
+}
+
+void MapScreen::logWord(const Common::String &text) const {
+	for (uint i = 0; i < _loggedWords.size(); ++i)
+		if (_loggedWords[i] == text)
+			return;
+	_loggedWords.push_back(text);
+	_log.line("Map word: " + text);
 }
 
 void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint rallied) {
@@ -1818,8 +1837,25 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 	Common::String job = jobBase != 0xffff ? panel.commandString(jobBase + (t.occupation & 0x0f)) : Common::String();
 	if (job.empty())
 		job = Common::String("Spice Mining");
-	Common::String line = Common::String::format("%s  %u men  Motiv. %u%%", job.c_str(), t.population, t.motivation);
-	panel.drawText(surface, line.c_str(), px, py, ink, false);
+	if (_world.dos()) {
+		// The job and the line under it are one string (floppy CS:8672-8675,
+		// string 0x32 counted from 1; CD 794c-794f, 0x3c): the job, a new
+		// line 7 rows down, "<men> men  Motiv. <motivation>%". The words
+		// between the two numbers are the chosen language's.
+		const Common::String form = panel.commandString((uint16)((_world.floppy() ? 0x32 : 0x3c) - 1));
+		Common::String words(" men  Motiv. ");
+		const char *after = strstr(form.c_str(), "<0");
+		const char *next = after ? strchr(after + 2, '\x91') : nullptr;
+		if (next)
+			words = Common::String(after + 2, next);
+		panel.drawText(surface, job.c_str(), px, py, ink, false);
+		const Common::String line = Common::String::format("%u%s%u%%", t.population, words.c_str(), t.motivation);
+		panel.drawText(surface, line.c_str(), px, py + 7, ink, false);
+		logWord(line);
+	} else {
+		const Common::String line = Common::String::format("%s  %u men  Motiv. %u%%", job.c_str(), t.population, t.motivation);
+		panel.drawText(surface, line.c_str(), px, py, ink, false);
+	}
 	py += 15;
 	byte r[World::kTroopSize] = {};
 	_world.saveTroopRecord(troopId, r);
@@ -1841,7 +1877,7 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 	}
 	// Equipment row.
 	py += 4;
-	panel.drawText(surface, "Equipment:", px, py, ink, false);
+	panel.drawText(surface, word(panel, "Equipment:").c_str(), px, py, ink, false);
 	py += 8;
 	int ex = px;
 	const int bottom = box.bottom;
@@ -1855,7 +1891,7 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 		ex += w + 3;
 	}
 	if (ex == px)
-		panel.drawText(surface, "none", px + 12, py + 5, ink, false);
+		panel.drawText(surface, word(panel, "none").c_str(), px + 12, py + 5, ink, false);
 }
 
 } // namespace Dune

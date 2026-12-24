@@ -350,6 +350,15 @@ public:
 	void setTroopOccupation(uint id, byte occupation);
 	/** Immutable floppy DS:169b-195e icon scripts, outside the saved state. */
 	const Common::Array<byte> &mapTroopIconData() const { return _mapTroopIconData; }
+	/**
+	 * The two characters after the day number on the DOS results page, from the
+	 * program's table of eight bytes a language (floppy ds:2a36, CD ds:251a):
+	 * @p language 0-based, @p entry 0 to 3. nullptr without the table.
+	 */
+	const byte *daySuffix(uint language, uint entry) const {
+		const uint at = language * 8 + entry * 2;
+		return at + 2 <= _daySuffixes.size() ? _daySuffixes.begin() + at : nullptr;
+	}
 	const Common::Array<byte> &shipmentFlight() const { return _shipmentFlight; }
 	/** A troop's whole record (27 bytes), to take an order back (troop_apply_occupation_choice's refusal). */
 	void saveTroopRecord(uint id, byte *record) const {
@@ -873,6 +882,7 @@ private:
 	void findSceneScripts(const Common::Array<byte> &image);
 	Common::Array<byte> _code;  ///< the executable's image, for the scripted scenes
 	Common::Array<byte> _mapTroopIconData;
+	Common::Array<byte> _daySuffixes; ///< see daySuffix()
 	Common::Array<byte> _shipmentFlight;
 	int _scriptBase = -1;
 	int _scriptDelta = 0;

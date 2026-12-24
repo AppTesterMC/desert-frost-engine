@@ -4206,6 +4206,45 @@ void GameScreen::drawInfoBox(const Common::Array<Common::String> &lines) {
 		_panel.drawText(_surface, lines[i].c_str(), 12, 9 + 11 * (int)i, Panel::kDarkColour, false);
 }
 
+void GameScreen::resultsTitles(uint day, uint charisma, Common::String &dayTitle, Common::String &charismaTitle) {
+	if (!_world.dos()) {
+		const char *suffix = (day % 10 == 1 && day % 100 != 11) ? "st" : (day % 10 == 2 && day % 100 != 12) ? "nd" :
+							 (day % 10 == 3 && day % 100 != 13) ? "rd" : "th";
+		dayTitle = Common::String::format("%u%s day on DUNE", day, suffix);
+		charismaTitle = Common::String::format("CHARISMA = %u", charisma);
+		return;
+	}
+	// Both titles are the chosen language's COMMAND strings (floppy CS:bcf9-bd13,
+	// strings 0xb6 and 0xb7; CD bdfa-be11, 0xc2 and 0xc3; counted from 1) with
+	// the number written over the one in the text (dde7).
+	const uint first = _world.floppy() ? 0xb6 : 0xc2;
+	dayTitle = _panel.commandString((uint16)(first - 1));
+	charismaTitle = _panel.commandString((uint16)first);
+	MapScreen::patchNumber(charismaTitle, charisma);
+	const uint end = MapScreen::patchNumber(dayTitle, day);
+	if (end && end + 1 < dayTitle.size()) {
+		// The two characters after the day (floppy CS:bea6-bee1, CD bfa7-bfe2):
+		// the units digit picks the language's entry, the first one from 4 on
+		// and in the teens. French keeps its "er" for the first day alone.
+		const char tens = dayTitle[end - 2];
+		const uint units = dayTitle[end - 1] - '0';
+		uint entry = tens != '1' && units < 4 ? units : 0;
+		const uint language = _resources.language() - 1;
+		if (language == 1 && entry == 1 && tens != ' ')
+			entry = 0;
+		const byte *suffix = _world.daySuffix(language, entry);
+		if (suffix) {
+			dayTitle.setChar((char)suffix[0], end);
+			dayTitle.setChar((char)suffix[1], end + 1);
+		}
+	}
+	// The DOS printer writes '@' for a byte from 0x80 on (floppy CS:cc29, CD d1c5).
+	for (uint i = 0; i < dayTitle.size(); ++i)
+		if ((byte)dayTitle[i] >= 0x80)
+			dayTitle.setChar('@', i);
+	_log.line("Results: " + dayTitle + " | " + charismaTitle);
+}
+
 void GameScreen::drawResults() {
 	// The SEE RESULTS overlay as the executable lays it out (floppy CS:bcba-be24,
 	// CD seg000:bdbb-bed6; text records at ds:2494, floppy 29b0, gauges at
@@ -4252,9 +4291,11 @@ void GameScreen::drawResults() {
 
 	// The DOS day changes at midnight (floppy CS:1e19, CD 1ad1).
 	const uint dayNumber = dos ? ((uint16)(_state.w(GameState::kGameTime) + 3) >> 4) + 1u : _world.day();
-	const char *suffix = (dayNumber % 10 == 1 && dayNumber % 100 != 11) ? "st" :
-						 (dayNumber % 10 == 2 && dayNumber % 100 != 12) ? "nd" :
-						 (dayNumber % 10 == 3 && dayNumber % 100 != 13) ? "rd" : "th";
+	// Half the charisma byte (floppy CS:BD06-BD0B: mov al,[29h]; shr ax,1;
+	// the originals show 42 for ds:29 = 84, captures/globe-results).
+	const uint charisma = _state.b(World::kCharisma) / 2u;
+	Common::String dayTitle, charismaTitle;
+	resultsTitles(dayNumber, charisma, dayTitle, charismaTitle);
 	struct Text {
 		int x, y;
 		byte colour;
@@ -4263,10 +4304,8 @@ void GameScreen::drawResults() {
 	const bool floppy = dos && _world.floppy();
 	const byte kHarkonnen = 0x3f, kAtreides = floppy ? 0x26 : 0x25, kTitle = 0xfd, kLabel = floppy ? 0x07 : 0xfb;
 	const Text texts[] = {
-		{ 16, 6, kTitle, Common::String::format(dos ? "%3u%s day on DUNE" : "%u%s day on DUNE", dayNumber, suffix) },
-		// Half the charisma byte (floppy CS:BD06-BD0B: mov al,[29h]; shr ax,1;
-		// the originals show 42 for ds:29 = 84, captures/globe-results).
-		{ 216, 6, kTitle, Common::String::format(dos ? "CHARISMA = %3u" : "CHARISMA = %u", _state.b(World::kCharisma) / 2u) },
+		{ 16, 6, kTitle, dayTitle },
+		{ 216, 6, kTitle, charismaTitle },
 		{ 20, 69, kHarkonnen, Common::String::format("%3u%%", areaH) },
 		{ 48, 69, kAtreides, Common::String::format("%3u%%", areaA) },
 		{ 8, 80, kLabel, _panel.commandString(_panel.findCommand("CONTROLLED AREAS")) },
@@ -4282,9 +4321,23 @@ void GameScreen::drawResults() {
 				: Common::String(floppy ? "HARKONNEN" : "HARKONNENS") }
 	};
 	// The two titles are in the large font (floppy CS:bd13).
-	for (uint i = 0; i < ARRAYSIZE(texts); ++i)
-		if (!texts[i].text.empty())
-			_panel.drawText(_surface, texts[i].text.c_str(), texts[i].x, texts[i].y, texts[i].colour, !dos || i >= 2);
+	for (uint i = 0; i < ARRAYSIZE(texts); ++i) {
+		const bool small = !dos || i >= 2;
+		// A DOS string's carriage return starts the next line under its first
+		// (floppy CS:cc35-cc4f: 7 rows down in the small font, 10 in the large):
+		// the German captions are two lines.
+		uint start = 0;
+		int y = texts[i].y;
+		for (uint k = 0; k <= texts[i].text.size(); ++k) {
+			if (k < texts[i].text.size() && !(dos && texts[i].text[k] == '\r'))
+				continue;
+			const Common::String line = texts[i].text.substr(start, k - start);
+			if (!line.empty())
+				_panel.drawText(_surface, line.c_str(), texts[i].x, y, texts[i].colour, small);
+			start = k + 1;
+			y += small ? 7 : 10;
+		}
+	}
 	Common::Array<byte> fresk;
 	if (dos && _resources.load("FRESK.HSQ", fresk)) {
 		// The house emblems (floppy ds:2a22, CD 2506).
