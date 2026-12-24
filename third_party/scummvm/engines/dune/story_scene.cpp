@@ -806,7 +806,7 @@ void GameScreen::waitForFirstDream() {
 	// 2e8c-2eb9 (CD 2ba1-2bce): the first vision adds 0x3b6 ticks to the last
 	// input's time, so the idle count stands at 0x32, and the desert waits,
 	// taking no input, until the dream at 0x1c2 (400 ticks, 2 s), with the
-	// floppy's fine and medium glance on the way (2e62-2e73).
+	// fine and medium glance on the way (floppy 2e62-2e73, CD 2b77-2b8d).
 	_log.line("Vision: the first dream comes in 400 ticks");
 	const uint32 start = _system->getMillis();
 	beginBlockingInput();
@@ -814,10 +814,10 @@ void GameScreen::waitForFirstDream() {
 		const uint32 ticks = 0x32 + (_system->getMillis() - start) * 1000u / 4993u;
 		if (ticks >= 0x1c2)
 			break;
-		if (_world.floppy() && ticks < 0x96)
-			playFloppyVisionGlance(false);
-		else if (_world.floppy() && ticks >= 0xfa && ticks < 0x15e)
-			playFloppyVisionGlance(true);
+		if (!_world.amiga() && ticks < 0x96)
+			playVisionGlance(false);
+		else if (!_world.amiga() && ticks >= 0xfa && ticks < 0x15e)
+			playVisionGlance(true);
 		else
 			waitPanelTransition(5);
 	}
@@ -869,21 +869,26 @@ void GameScreen::checkIdle(uint32 now, bool pendingFoldCallback) {
 	// (sender 0x0f) only at the place the message is about (ds:114e).
 	const bool present = sender < 16 && ((_state.w(GameState::kPersonsInRoom) >> sender) & 1) &&
 						 (sender != 0x0f || (!_desert && location == _world.placeOffset(_world.currentLocation())));
-	if (pendingFoldCallback && (present || idle < (0x32u * 4993u + 999u) / 1000u ||
+	// In a battle (ds:2b) an absent sender's dream comes at once, after the
+	// same 0x32 ticks as a speaker's words (CD 2b70-2b75, floppy 2e5b-2e60),
+	// without a glance.
+	const bool battle = _world.dos() && !_world.amiga() && !_world.segaCd() && _state.b(0x2b);
+	if (pendingFoldCallback && (present || battle || idle < (0x32u * 4993u + 999u) / 1000u ||
 			idle >= (0x96u * 4993u + 999u) / 1000u))
 		return;
 	if (present && idle >= kIdleSpeakerMillis)
 		presentVision(false);
-	else if (idle >= kIdleDreamMillis)
+	else if (idle >= kIdleDreamMillis || (!present && battle && idle >= kIdleSpeakerMillis))
 		presentVision(true);
-	else if (_world.floppy() && !_world.amiga() && !_world.segaCd() && !duneDemoActive() && !_state.b(0x2b)) {
-		// Floppy 2e15-2eba: the absent speaker's first and second idle
-		// windows repeatedly call VGA effects 0x28 and 0x26. Legacy REC/DEM
-		// timing has different mouse semantics; leave it unchanged for now.
+	else if (_world.dos() && !_world.amiga() && !_world.segaCd() && !duneDemoActive() && !battle) {
+		// Floppy 2e15-2eba, CD 2b77-2b9e: the absent speaker's first and
+		// second idle windows repeatedly call VGA effects 0x28 and 0x26.
+		// Legacy REC/DEM timing has different mouse semantics; leave it
+		// unchanged for now.
 		if (idle >= (0x32u * 4993u + 999u) / 1000u && idle < (0x96u * 4993u + 999u) / 1000u)
-			playFloppyVisionGlance(false);
+			playVisionGlance(false);
 		else if (idle >= (0xfau * 4993u + 999u) / 1000u && idle < (0x15eu * 4993u + 999u) / 1000u)
-			playFloppyVisionGlance(true);
+			playVisionGlance(true);
 	}
 }
 
@@ -1836,7 +1841,7 @@ void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
 	_log.line(Common::String::format("Story setup: %s", what.c_str()));
-	if (what == "vision-idle-input-edges" || what == "vision-idle-no-queue" || what == "vision-idle-present" || what == "vision-idle-no-line" || what == "vision-idle-no-line-pending-scene" || what == "vision-idle-no-line-immediate-scene" || what == "vision-idle-no-line-immediate-scene-fold") {
+	if (what == "vision-idle-input-edges" || what == "vision-idle-battle" || what == "vision-idle-no-queue" || what == "vision-idle-present" || what == "vision-idle-no-line" || what == "vision-idle-no-line-pending-scene" || what == "vision-idle-no-line-immediate-scene" || what == "vision-idle-no-line-immediate-scene-fold") {
 		// Regression fixture: a queued dream from a speaker outside this room.
 		_world.firstVision();
 		_state.setB(GameState::kPhase, 0x58);
@@ -1856,6 +1861,8 @@ void GameScreen::storySetup(const Common::String &what) {
 		}
 		if (what == "vision-idle-present")
 			_state.setW(GameState::kPersonsInRoom, _state.w(GameState::kPersonsInRoom) | (1 << 2));
+		if (what == "vision-idle-battle")
+			_state.setB(0x2b, 1); // constructed: an absent sender's message while Paul is in a battle
 		_idleStart = _system->getMillis();
 		return;
 	}

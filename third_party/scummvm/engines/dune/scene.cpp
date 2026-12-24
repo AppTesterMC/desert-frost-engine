@@ -2964,14 +2964,16 @@ void GameScreen::playFloppyPanelFold(const Common::Array<byte> &oldFrame) {
 	_log.line("Panel: floppy fold ends");
 }
 
-void GameScreen::playFloppyVisionGlance(bool medium) {
-	_log.line(medium ? "Vision: floppy medium glance begins" : "Vision: floppy fine glance begins");
+void GameScreen::playVisionGlance(bool medium) {
+	const char *release = _world.floppy() ? "floppy" : "CD";
+	_log.line(Common::String::format("Vision: %s %s glance begins", release, medium ? "medium" : "fine"));
 	Common::Array<byte> source(320 * 152), visible(320 * 152);
 	for (uint y = 0; y < 152; ++y)
 		memcpy(source.data() + y * 320, _surface.getBasePtr(0, y), 320);
 	visible = source;
 	const bool cursorVisible = CursorMan.isVisible();
 	CursorMan.showMouse(false);
+	recordFrame(_system, 1); // the movie shows where the effect starts and ends
 	beginBlockingInput();
 	for (uint pass = 0; pass < 4 && !_quitRequested; ++pass) {
 		const unsigned size = medium && (pass == 1 || pass == 2) ? 4 : 2;
@@ -3019,8 +3021,9 @@ void GameScreen::playFloppyVisionGlance(bool medium) {
 	_system->copyRectToScreen(source.data(), 320, 0, 0, 320, 152);
 	CursorMan.showMouse(cursorVisible);
 	_system->updateScreen();
+	recordFrame(_system, 1);
 	endBlockingInput();
-	_log.line("Vision: floppy glance ends");
+	_log.line(Common::String::format("Vision: %s glance ends", release));
 }
 
 bool GameScreen::dreamMosaic() const {

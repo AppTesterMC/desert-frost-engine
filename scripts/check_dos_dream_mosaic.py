@@ -69,11 +69,12 @@ def shows(frame, now, before, size, recoloured=False):
     return len(np.unique(pairs >> 24)) == len(pairs)
 
 
-def place(frame, old, new, first_pass):
-    """The first pass from first_pass on that can show this view."""
-    for number in range(first_pass, 6):
-        size = SIZES[number]
-        source = old if number < 3 else new
+def place(frame, old, new, first_pass, sizes=SIZES, switch=3):
+    """The first pass from first_pass on that can show this view: the passes
+    before `switch` stamp the old picture, the others the new one."""
+    for number in range(first_pass, len(sizes)):
+        size = sizes[number]
+        source = old if number < switch else new
         table = TABLES[size]
         for k, word in enumerate(table):
             now = stamp(source, size, word)
@@ -82,12 +83,12 @@ def place(frame, old, new, first_pass):
             tries = [(stamp(source, size, table[k - 1]), False)]
             if number == 0 and k == 0:
                 tries.append((old, False))
-            elif number == 3 and k == 0:
-                # What pass 3 left, now under the new palette.
-                tries += [(stamp(old, SIZES[2], w), True) for w in TABLES[SIZES[2]]]
+            elif number == switch and k == 0:
+                # What the pass before left, now under the new palette.
+                tries += [(stamp(old, sizes[number - 1], w), True) for w in TABLES[sizes[number - 1]]]
             elif number and k == 0:
-                last = SIZES[number - 1]
-                previous = old if number - 1 < 3 else new
+                last = sizes[number - 1]
+                previous = old if number - 1 < switch else new
                 tries += [(stamp(previous, last, w), False) for w in TABLES[last]]
             if any(shows(frame, now, before, size, recoloured) for before, recoloured in tries):
                 return number

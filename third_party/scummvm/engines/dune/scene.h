@@ -764,7 +764,7 @@ private:
 	void endBlockingInput();
 	bool waitPanelTransition(uint32 millis);
 	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
-	void playFloppyVisionGlance(bool medium);
+	void playVisionGlance(bool medium);
 	void waitForFirstDream();
 	bool dreamMosaic() const;
 	void grabScreen(Common::Array<byte> &frame);
