@@ -21,6 +21,9 @@ is read from the engine's log, its checkpoints and the settings file.
              the book); silence with speech muted
   missing    a language without its files does nothing (a clone of DUNE.DAT
              with the Spanish commands spoilt)
+  heard      each slider at both ends, in what the mixer sends out (SDL's disk
+             driver, needs numpy): the voice and a sampled effect with the first,
+             the music with the second, the music under a voice with the third
 
 An engine without the panel (only its artwork) must fail every case.
 """
@@ -34,6 +37,9 @@ import sys
 import time
 
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dune_dat  # noqa: E402
 
 ENV = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
 
@@ -466,9 +472,156 @@ def case_missing(args):
     return run.wrong
 
 
+RATE = 44100
+
+
+def recording(args, name):
+    """The samples of a VOC of DUNE.DAT, at the mixer's rate."""
+    import numpy as np
+    voc = dune_dat.Dat(str(args.cd_data / 'DUNE.DAT')).load(name)
+    offset, pcm, rate = struct.unpack_from('<H', voc, 20)[0], b'', 0
+    while offset + 4 <= len(voc) and voc[offset]:
+        size = int.from_bytes(voc[offset + 1:offset + 4], 'little')
+        if voc[offset] == 1:
+            rate = 1000000 // (256 - voc[offset + 4])
+            pcm += bytes(voc[offset + 6:offset + 4 + size])
+        elif voc[offset] == 2:
+            pcm += bytes(voc[offset + 4:offset + 4 + size])
+        offset += 4 + size
+    wave = np.frombuffer(pcm, dtype=np.uint8).astype(np.float64) - 128
+    return np.interp(np.arange(0, len(wave), rate / RATE), np.arange(len(wave)), wave) * 256
+
+
+def output(run):
+    """The left channel of what the mixer sent out; the file is deleted."""
+    import numpy as np
+    if not run.audio.exists():
+        return np.zeros(RATE)
+    pcm = np.frombuffer(run.audio.read_bytes(), dtype='<i2').astype(np.float64)
+    run.audio.unlink()
+    return pcm[0::2]
+
+
+def best(haystack, needle):
+    """Where needle fits best, the normalised correlation and the gain there."""
+    import numpy as np
+    if len(haystack) <= len(needle):
+        return 0, 0.0, 0.0
+    size = 1
+    while size < len(haystack) + len(needle):
+        size *= 2
+    places = len(haystack) - len(needle)
+    corr = np.fft.irfft(np.fft.rfft(haystack, size) * np.conj(np.fft.rfft(needle, size)), size)[:places]
+    total = np.concatenate(([0.0], np.cumsum(haystack * haystack)))
+    energy = total[len(needle):len(needle) + places] - total[:places]
+    scale = np.sqrt(np.maximum(energy, 1.0)) * np.linalg.norm(needle)
+    match = np.where(energy > 100, corr / scale, 0.0)
+    at = int(np.argmax(match))
+    return at, float(match[at]), float(corr[at] / np.dot(needle, needle))
+
+
+def decibels(ratio):
+    import math
+    return 20 * math.log10(max(ratio, 1e-5))
+
+
+def against(run, control):
+    """100 ms pieces of @run's loudness over @control's, the two lined up on the music at the start."""
+    import numpy as np
+    needle = run[int(1.5 * RATE):int(3 * RATE)]
+    at, match, _ = best(control[:8 * RATE], needle)
+    shift = at - int(1.5 * RATE)
+    window = RATE // 10
+    loud = np.nonzero(np.abs(control) > 16)[0]
+    end = min(len(run), (int(loud[-1]) if len(loud) else 0) - shift) - window
+    out = []
+    for start in range(max(RATE, -shift), end - window, window):
+        a, b = run[start:start + window], control[start + shift:start + shift + window]
+        level = np.sqrt(np.mean(b * b))
+        out.append((start / RATE, np.sqrt(np.mean(a * a)) / level if level > 50 else None))
+    return out, match
+
+
+def case_heard(args):
+    try:
+        import numpy  # noqa: F401
+    except ImportError:
+        print('SKIP heard (no numpy)')
+        return []
+    wrong = []
+    common = {'output_rate': RATE, 'music_volume': 192, 'sfx_volume': 192, 'speech_volume': 192}
+    top, bottom = 36, 101
+    silent = dict(common, dune_no_music=1, dune_real_time='true')  # the page's sound needs the clock
+
+    # The first slider: VOICE TEST, then a page of the book turned (SN2).
+    voice, page = recording(args, 'PF\\PF004O.VOC'), recording(args, 'SN2.HSQ')
+    gains = {}
+    for end, y in (('top', top), ('bottom', bottom)):
+        # By the clock: the panel and the book take their time to open.
+        script = open_panel() + ['wait 2000'] + click((SLIDER_X[0], y)) + click(TEST) + ['wait 5000'] + click(DONE) \
+            + ['wait 2000'] + click((48, 166)) + ['wait 3000'] + click((53, 181)) + ['wait 2500']
+        run = Run(args, 'heard-voices-' + end, script, general=silent, disk=True)
+        out = output(run)
+        # A second of the voice: the converter's steps drift over a whole file.
+        for what, needle in (('voice', voice[RATE // 2:RATE * 3 // 2]), ('effect', page[:RATE // 2])):
+            _, match, gain = best(out, needle)
+            run.expect(match > 0.7, 'the %s is not in the output (correlation %.2f)' % (what, match))
+            gains[what, end] = gain
+        wrong += ['voices %s: %s' % (end, w) for w in run.wrong]
+    for what in ('voice', 'effect'):
+        ratio = gains[what, 'bottom'] / max(gains[what, 'top'], 1e-9)
+        print('     %s: gain %.3f at the top, %.4f at the bottom (%.1f dB)' %
+              (what, gains[what, 'top'], gains[what, 'bottom'], decibels(ratio)))
+        if not (gains[what, 'top'] > 0.3 and ratio < 0.05):
+            wrong.append('the %s does not follow the first slider' % what)
+
+    # The second slider: the song alone, at the top and then at the bottom.
+    still = click((160, 80))  # on the panel, on nothing: the same waits
+    music = open_panel() + ['wait 3000'] + click((SLIDER_X[1], top)) + ['wait 4000'] \
+        + click((SLIDER_X[1], bottom)) + ['wait 5000']
+    control = open_panel() + ['wait 3000'] + still + ['wait 4000'] + still + ['wait 5000']
+    reference = output(Run(args, 'heard-music-control', control, general=common, disk=True))
+    ratios, match = against(output(Run(args, 'heard-music', music, general=common, disk=True)), reference)
+    import numpy as np
+    high = [r for t, r in ratios if r is not None and 5.0 < t < 8.0]
+    low = [r for t, r in ratios if r is not None and 11.0 < t < 14.0]
+    if match < 0.9 or not high or not low:
+        wrong.append('music: the runs cannot be compared (correlation %.2f)' % match)
+    else:
+        high, low = float(np.median(high)), float(np.median(low))
+        print('     music against the untouched run: %.2f at the top, %.4f at the bottom (%.1f dB)' %
+              (high, low, decibels(low)))
+        if not (0.9 < high < 1.1 and low < 0.05):
+            wrong.append('the music does not follow the second slider (%.2f, %.3f)' % (high, low))
+
+    # The third: the voice turned down, VOICE TEST with the music under it left as it is, then silenced.
+    def under(test):
+        return open_panel() + click((SLIDER_X[0], bottom)) + click((SLIDER_X[2], top)) + ['wait 1500'] \
+            + click(test) + ['wait 5000'] + click((SLIDER_X[2], bottom)) + click(test) + ['wait 10000']
+    reference = output(Run(args, 'heard-under-control', under((160, 80)), general=common, disk=True))
+    run = Run(args, 'heard-under', under(TEST), general=common, disk=True)
+    ratios, match = against(output(run), reference)
+    wrong += run.wrong
+    values = [r for _, r in ratios if r is not None]
+    # The tests are about 6 s apart: each half of the run holds one.
+    cut = ratios[0][0] + 7.0 if ratios else 0
+    first = [r for t, r in ratios if r is not None and t < cut]
+    second = [r for t, r in ratios if r is not None and t >= cut]
+    if match < 0.9 or not values or not first or not second:
+        wrong.append('under a voice: the runs cannot be compared (correlation %.2f)' % match)
+    else:
+        back = max(values[-20:])  # the music returns when the voice is over
+        print('     music under a voice against none: at least %.2f with the slider at the top, %.4f at the '
+              'bottom (%.1f dB), %.2f afterwards' % (min(first), min(second), decibels(min(second)), back))
+        if not (min(first) > 0.9 and min(second) < 0.05 and back > 0.5):
+            wrong.append('the music under a voice does not follow the third slider (%.2f, %.3f, %.2f)' %
+                         (min(first), min(second), back))
+    return wrong
+
+
 CASES = {'picture': case_picture, 'languages': case_languages, 'modes': case_modes, 'restart': case_restart,
          'talks': case_talks, 'texts': case_texts, 'sliders': case_sliders, 'exits': case_exits, 'voice': case_voice,
-         'missing': case_missing}
+         'missing': case_missing, 'heard': case_heard}
 
 
 def main():
