@@ -3157,6 +3157,11 @@ void GameScreen::epidemicSetup() {
 	setGamePhase(0x5c);
 	while (_world.visionCount())
 		_world.dequeueVision();
+	// The jump passes chapter 0x48 (floppy 1502-1514), which makes Chani a
+	// companion who travels: her record's byte 0x0f gets 0x10 and loses 0x02,
+	// and without that she stays behind as Paul flies off.
+	byte &chaniFlags = _state.vars[World::kCharacterTable + Chani * World::kCharacterSize + 15];
+	chaniFlags = (byte)((chaniFlags | 0x10) & ~2);
 	_state.setB(World::kShipmentFlags, 0);
 	_world.setPosition(0, 10);
 	// Three Fremen troops at two sietches away from the palace, not Tuono-Timin
