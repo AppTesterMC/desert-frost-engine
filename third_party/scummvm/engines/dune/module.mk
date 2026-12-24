@@ -46,6 +46,7 @@ MODULE_OBJS := \
 	troops.o \
 	speedrun.o \
 	text.o \
+	voices.o \
 	world.o \
 	worm.o
 
