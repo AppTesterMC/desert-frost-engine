@@ -1965,6 +1965,16 @@ void GameScreen::storySetup(const Common::String &what) {
 		presentVision(true);
 		return;
 	}
+	if (what == "voice-load") {
+		// scripts/check_cd_voices.py: the Duke's line, a save loaded while it
+		// is spoken, the line again and a new game while it is spoken.
+		saveSlot(2);
+		startConversation(0);
+		loadSlot(2);
+		startConversation(0);
+		startNewGame();
+		return;
+	}
 	if (what == "voice-message") {
 		// scripts/check_cd_voices.py: a Fremen's report about Carthag-Tuek
 		// (place 12) delivered in person, whose place name is said after it.
