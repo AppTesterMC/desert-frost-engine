@@ -655,16 +655,26 @@ void MapScreen::drawPaulSign(Graphics::ManagedSurface &surface, const Panel &pan
 	panel.drawIcon(window, 0x4c, x - 13 - 4, y - height - 4);
 }
 
-// ---- DOS floppy troop icons (CS:74af-7715, 78ce-7923, c4b3-c52f) --------------
+// ---- The DOS flat map's troop figures ----------------------------------------
+//
+// Floppy CS:74af-7715, 78ce-7923, c4b3-c52f; CD 6715-697b, 6b34-6b89,
+// c5cf-c64b: the same instructions at other addresses. The scripts come from
+// the user's executable.
 
 byte MapScreen::iconData(uint16 offset) const {
 	const Common::Array<byte> &data = _world.mapTroopIconData();
-	return offset >= 0x169b && (uint)(offset - 0x169b) < data.size() ? data[offset - 0x169b] : 0;
+	const uint16 base = _world.mapTroopIconBase();
+	return offset >= base && (uint)(offset - base) < data.size() ? data[offset - base] : 0;
+}
+
+uint16 MapScreen::iconAddress(uint16 floppyOffset) const {
+	// Every constant the code holds is 0x29 lower in the CD's program; the
+	// pointers inside the block are already the release's own.
+	return (uint16)(floppyOffset - (0x169b - _world.mapTroopIconBase()));
 }
 
 uint16 MapScreen::iconScript(uint id, const byte *r) const {
-	// CS:750a. These are native FLOPPY pointers, not CD offsets plus a
-	// guessed global delta. The scripts come from the user's executable.
+	// Floppy CS:750a, CD 6770. The constants are written as the floppy's.
 	auto word = [&](uint16 at) -> uint16 { return iconData(at) | (iconData(at + 1) << 8); };
 	const byte occ = r[3], equipment = r[0x19] & 0xc0;
 	const int place = _world.troopPlace(id);
@@ -672,7 +682,7 @@ uint16 MapScreen::iconScript(uint id, const byte *r) const {
 	if (r[0x10] & 0x10)
 		return 0;
 	if (!(r[0x10] & 0x80) && (occ & 0x80))
-		return status & 0x10 ? 0x1848 : 0;
+		return status & 0x10 ? iconAddress(0x1848) : 0;
 	if (occ & 0x40) {
 		// CS:75c1: face the dominant destination-minus-GPS axis.
 		if (place < 0)
@@ -684,21 +694,21 @@ uint16 MapScreen::iconScript(uint id, const byte *r) const {
 		uint facing = horizontal ? 1 : 2;
 		if ((horizontal ? dlng : dlat) < 0)
 			facing ^= 2;
-		return word(0x18e8 + 2 * (facing + (occ & 0x0c)));
+		return word(iconAddress(0x18e8) + 2 * (facing + (occ & 0x0c)));
 	}
 	const uint job = occ & 0x0f;
 	if (occ & 0x30) {
 		if (!job && equipment)
-			return equipment == 0x80 ? 0x183c : equipment == 0x40 ? 0x1840 : 0x1844;
-		return word(0x16df + 2 * job);
+			return iconAddress(equipment == 0x80 ? 0x183c : equipment == 0x40 ? 0x1840 : 0x1844);
+		return word(iconAddress(0x16df) + 2 * job);
 	}
 	if (!job && equipment)
-		return equipment == 0x80 ? 0x17e5 : equipment == 0x40 ? 0x17f2 : 0x182f;
-	uint16 script = word(0x17c5 + 2 * job);
-	if (script == 0x175b) {
+		return iconAddress(equipment == 0x80 ? 0x17e5 : equipment == 0x40 ? 0x17f2 : 0x182f);
+	uint16 script = word(iconAddress(0x17c5) + 2 * job);
+	if (script == iconAddress(0x175b)) {
 		if (status & 2)
-			return 0x16d3;
-	} else if (script != 0x179d) {
+			return iconAddress(0x16d3);
+	} else if (script != iconAddress(0x179d)) {
 		return script;
 	}
 	const uint slot = (r[2] - 1) & 7;
@@ -715,7 +725,7 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 		const uint16 script = iconScript(id, r);
 		const uint16 sprite = iconData(script);
 		uint16 w = 0, h = 0;
-		if (script < 0x169b || script + 3 >= 0x195f || !_icons->frameSize(sprite, w, h) || !w || !h)
+		if (script < iconAddress(0x169b) || script + 3 >= iconAddress(0x195f) || !_icons->frameSize(sprite, w, h) || !w || !h)
 			return;
 		const int left = x - w / 2, top = y - h / 2;
 		for (uint i = 0; i < _troopIcons.size(); ++i) {
@@ -773,7 +783,8 @@ void MapScreen::drawTroopIcons(Graphics::ManagedSurface &surface) {
 			_world.saveTroopRecord(id, r);
 			if (!(r[3] & 0x40)) {
 				const uint slot = ((r[2] - 1) ^ ((l.status & 2) ? 8 : 0)) & 15;
-				spawn(id, r, x + (int8)iconData(0x169b + 2 * slot), y + (int8)iconData(0x169c + 2 * slot));
+				spawn(id, r, x + (int8)iconData(iconAddress(0x169b) + 2 * slot),
+						y + (int8)iconData(iconAddress(0x169c) + 2 * slot));
 			}
 			id = r[1];
 		}

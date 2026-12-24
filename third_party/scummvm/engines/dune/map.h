@@ -312,7 +312,10 @@ private:
 	bool farSietch(const Location &l) const;
 	void drawIcons(Graphics::ManagedSurface &surface);
 	void drawTroopIcons(Graphics::ManagedSurface &surface);
+	/** A byte of the figures' script block, at the release's own address. */
 	byte iconData(uint16 offset) const;
+	/** The release's address of the block's byte the floppy has at @p floppyOffset. */
+	uint16 iconAddress(uint16 floppyOffset) const;
 	uint16 iconScript(uint id, const byte *record) const;
 	bool placeOnScreen(const Location &l, int &x, int &y) const;
 	/** The DOS flat map's point for a map position (floppy CS:7076); false outside its window. */

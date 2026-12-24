@@ -2268,7 +2268,9 @@ below 2) centres on Paul and contacts the troop at his place (86b9). The
 engine centred the map on the troop, so the contact showed another part of
 the planet. That was the "late-game terrain" of the saboteurs and epidemic
 contacts. The engine has no troop icons yet: a troop whose place (or march
-position) lies in the view stands in for "has an icon".
+position) lies in the view stands in for "has an icon". (The DOS releases have
+their figures since the sections on the floppy and the CD below; the stand-in
+is only for the Amiga and the Sega CD.)
 
 The DUNE MAP popup ("Map to command rallied troops") comes only on the way
 in from the room (5a1a, first visit). EXIT GLOBE (5a3d) and the return from a
@@ -3917,8 +3919,8 @@ addresses below are actual code offsets, not those labels.
 The native script block is `DS:169b-195e`. It is beyond the saved game state's
 `0x1500` bytes and is cached separately from the user's executable. It must not
 be obtained from save-state bytes or embedded as asset data in the engine.
-Only the verified DOS floppy block is enabled by this change; CD and Amiga use
-separate asset layouts.
+The DOS CD has the same block at `DS:1672-1935` (see "The troops on the flat
+map of the DOS CD" below); the Amiga has its own layout and draws no figures.
 
 Validation uses the original chapter-20 map: four visible troops (8, 3, 1, 2)
 with exact native icon bounds, direct contact, MOVE TROOP to Carthag-Harg, a
@@ -5395,3 +5397,29 @@ releases).
   c2-09-talk6), `map-report` and `cd-map-report` (a new game; the same troop on the
   map, then in the room). All three fail on the engine before. The CD's battle lines
   were found in the conditions; no walk hears them yet.
+
+## The troops on the flat map of the DOS CD (2026-12-25)
+
+The CD's program draws the figures with the floppy's instructions at other
+addresses (read line by line in both):
+
+| What | Floppy | CD |
+| --- | --- | --- |
+| walk: visible places' chains, then marching troops | 74af | 6715 |
+| one troop: position, script, spawn | 74f1 | 6757 |
+| script by state / by march direction | 750a / 75c1 | 6770 / 6827 |
+| position (slot offset from the marker, or GPS) | 7608 | 686e |
+| spawn, random first step of a moving script | c4b3 | c5cf |
+| flat map redraw, plain / with a popup troop | 6840 / 6b0d | 5a9a / 5d90 |
+| script block | ds:169b-195e | ds:1672-1935 |
+
+The two blocks are 0x2c4 bytes and differ in the 48 pointers of the three word
+tables (the CD's are 0x29 lower) and in one byte of an unused record. Every
+constant in the code is 0x29 lower too. The engine copies the release's block
+from its executable and shifts the constants (`MapScreen::iconAddress`).
+
+Run: the original CD's pictures of 2026-12-25 (a day-1 save with two hired
+troops and one that is not, and a day-25 save with 23 figures, `ds:3cbe` beside
+every picture). The engine's icon list equals the original's in both: the same
+troops in the same order with the same scripts and rectangles; a moving
+figure's first step is random in both.
