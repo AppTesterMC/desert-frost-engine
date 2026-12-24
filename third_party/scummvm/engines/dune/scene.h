@@ -821,6 +821,9 @@ private:
 	bool loadDialogue();
 	void closeBook();
 	void drawBook();
+	/** DOS CD: a click in the open book, by the original's records. */
+	void clickCdBook(int x, int y);
+	void playBookVideo(const char *name);
 	void endConversation();
 	/** ds:f0: the first animation of the speaker's set on his sheet. */
 	/** The captain's hands are cuffed (ds:f0): HARK.HSQ's second sets. */

@@ -7049,7 +7049,10 @@ void GameScreen::bookAction(BookAction action, int row) {
 		_book->setTopic((uint)row);
 		break;
 	case kBookNext:
-		_book->nextPage();
+		if (_book->nextPage()) {
+			playBookVideo("CREDITS.HNM");
+			return;
+		}
 		break;
 	case kBookPrevious:
 		_book->previousPage();
@@ -7058,6 +7061,61 @@ void GameScreen::bookAction(BookAction action, int row) {
 	debugSetScene(Common::String::format("book/topic-%u/page-%u", _book->topic(), _book->page() + 1));
 	drawBook();
 	dumpScreen(_system, Common::String::format("book-topic-%u-page-%u", _book->topic(), _book->page() + 1).c_str());
+}
+
+void GameScreen::playBookVideo(const char *name) {
+	// seg000:b1ee-b233: the video takes the screen, then the panel and the
+	// page are drawn again. A tap or click ends it.
+	Common::Array<byte> video;
+	if (!_resources.load(name, video)) {
+		_log.line(Common::String::format("Book: %s missing", name));
+		return;
+	}
+	byte palette[256 * 3];
+	_system->getPaletteManager()->grabPalette(palette, 0, 256);
+	const bool music = _music && _music->isPlaying();
+	if (music)
+		_music->stop();
+	HnmPlayer player(_system);
+	const HnmPlayer::Result r = player.play(video, name, isFastCapture() ? 40 : -1);
+	_log.line(Common::String::format("Book: %s played (result %d)", name, (int)r));
+	_system->getPaletteManager()->setPalette(palette, 0, 256);
+	if (music)
+		playCurrentMusic();
+	if (r == HnmPlayer::kQuit) {
+		_quitRequested = true;
+		return;
+	}
+	debugSetScene(Common::String::format("book/topic-%u/page-%u", _book->topic(), _book->page() + 1));
+	drawBook();
+}
+
+void GameScreen::clickCdBook(int x, int y) {
+	int row, arrow;
+	const Panel::Action action = _panel.hitTest(x, y, row, arrow);
+	// seg000:d6fe: a record holds x0 < x < x1, y0 < y <= y1; the first one wins.
+	const auto in = [x, y](int x0, int y0, int x1, int y1) { return x > x0 && x < x1 && y > y0 && y <= y1; };
+	if (in(24, 155, 69, 176)) {
+		openBook(); // the panel's book record stays: the cover, all topics
+	} else if (action == Panel::kActionCommand && row >= 0) {
+		if (row < (int)_book->topicCount())
+			bookAction(kBookTopic, row);
+		else
+			closeBook();
+	} else if (in(21, 161, 42, 186)) {
+		bookAction(kBookPrevious); // the open book's left page (afc7)
+	} else if (in(43, 161, 63, 186)) {
+		bookAction(kBookNext); // its right page (afb5)
+	} else if (in(0, 154, 92, 200) || in(255, 162, 295, 192)) {
+		closeBook(); // the rest of the book's block, and the compass frame
+	} else if (y < Panel::kTop) {
+		if (_book->clip() && in(0, 4, 40, 46))
+			playBookVideo(_book->clip()); // the film strip (record ds:1c28)
+		else
+			// Not in the original, where the page itself takes no click: the
+			// engine keeps its finger-sized halves of the page for turning.
+			bookAction(x < 160 ? kBookPrevious : kBookNext);
+	}
 }
 
 void GameScreen::closeBook() {
@@ -7514,15 +7572,15 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		return false;
 	}
 	if (_mode == kBook) {
-		if (event.type == Common::EVENT_LBUTTONDOWN) {
+		if (event.type == Common::EVENT_LBUTTONDOWN && _resources.dosCd()) {
+			clickCdBook(event.mouse.x, event.mouse.y);
+		} else if (event.type == Common::EVENT_LBUTTONDOWN) {
 			int row, arrow;
 			const Panel::Action action = _panel.hitTest(event.mouse.x, event.mouse.y, row, arrow);
 			// The box where the compass stands closes the book too (the
 			// original's explore capture: a click at (275,176), then the room).
 			const bool exitBox = event.mouse.y >= 152 && event.mouse.x >= 236;
-			// The CD's fifth row is "Close book" (menu ds:2044, seg000:b18b).
-			if (action == Panel::kActionBook || exitBox || (action == Panel::kActionCommand && row >= (int)_book->topicCount() &&
-					_resources.dosCd()))
+			if (action == Panel::kActionBook || exitBox)
 				closeBook();
 			else if (action == Panel::kActionCommand && row >= 0)
 				bookAction(kBookTopic, row);

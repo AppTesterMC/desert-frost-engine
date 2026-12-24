@@ -114,9 +114,16 @@ public:
 	uint16 rowCommand(uint row) const;
 
 	void setTopic(uint topic);
-	/** From the cover: the first page; otherwise the next page when there is one. */
-	void nextPage();
+	/**
+	 * From the cover: the first page (DOS CD: the page last seen); otherwise
+	 * the next page when there is one. True when the DOS CD's book is turned
+	 * past its last page, where it plays CREDITS.HNM (seg000:b006-b01e).
+	 */
+	bool nextPage();
+	/** DOS CD: from the first page back to the cover (b024). */
 	void previousPage();
+	/** DOS CD: the video behind the film strip on this page, or nullptr (table ds:2426). */
+	const char *clip() const;
 
 	/** Draw the cover or the current page into rows 0-151 of @p surface. */
 	void draw(Graphics::ManagedSurface &surface);
@@ -139,6 +146,7 @@ private:
 	void wrap(const Common::String &text, int narrowLines, Common::Array<Common::String> &lines) const;
 	void paginate();
 	void drawCdPage(Graphics::ManagedSurface &surface);
+	void rememberPage();
 
 	OSystem *_system;
 	Resource &_resources;

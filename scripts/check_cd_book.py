@@ -17,6 +17,12 @@ first page), so no game picture is kept here.
   number (b039-b103).
 - panel: the open book's panel is the original's: no companion boxes, the
   compass box with its empty frame.
+- turn: the cover's and the pages' clicks: the two halves of the open book
+  turn (ds:1e28, 1e36), the first page turns back to the cover, the cover
+  opens at the page last seen, its upper part shows the cover again, past the
+  last page the CD plays CREDITS.HNM, and the compass frame closes.
+- clip: the film strip of the first page plays IRULAN.HNM (ds:1c28, table
+  ds:2426) and the page comes back; the whole view equals the original's.
 - read: a journal word's entry is at dialogue base + 2 + 4 x index (b164): a
   new game's book reads the two lines the start-up recorded.
 - record: the book holds the recorded lines only (no encyclopedia paragraph
@@ -49,9 +55,10 @@ import dune_save_patch
 COMMAND_BOX = (92, 159, 228, 199)
 COVER_COMMANDS_SHA256 = '90886e81c783736fb0182cdf675dc79864f0aff4e9a59daa082fa0fd8293e035'
 
-# explore-03-book-politics, the first page, right of the film strip.
-PAGE_VIEW = (40, 0, 320, 152)
-PAGE_SHA256 = '70da4eb41c89344c76694fb01f90ad1657ae480a49b51efbb9dad844c202026c'
+# explore-02-book's view and explore-03-book-politics, the first page.
+VIEW = (0, 0, 320, 152)
+COVER_SHA256 = '548923ea05b100985c41b2b43389c74ae59439dd791b43c19b9f271ee0b3d53c'
+PAGE_SHA256 = '4554d08efc107865d12385654ed1ef5abe3809e0a1d3b87c3e8c2a1e5c142fb9'
 
 # explore-04-book-paul-on-dune: the panel's left and right blocks.
 LEFT_BLOCK, LEFT_SHA256 = (0, 152, 92, 200), 'f9966074f57816296b5dd1685a2cb484bc744364c1a8fa5e0012286f1697210e'
@@ -263,7 +270,7 @@ def check_page(args, wrong):
     run = Run(args.engine, args.cd_data, args.out / 'page', NEW_GAME + OPEN_BOOK + click(160, 171) + PICTURE.format('page'))
     if run.code:
         wrong.append('engine exit %d' % run.code)
-    same(run, 'page', PAGE_VIEW, PAGE_SHA256, 'the page', wrong)
+    same(run, 'page', VIEW, PAGE_SHA256, 'the page', wrong)
     return "the first page is the original's"
 
 
@@ -276,6 +283,33 @@ def check_panel(args, wrong):
     return "the open book's panel is the original's"
 
 
+NEXT, PREVIOUS, ICON_TOP, FRAME, STRIP = (53, 181), (32, 181), (48, 166), (275, 176), (20, 24)
+
+
+def check_turn(args, wrong):
+    script = (NEW_GAME + OPEN_BOOK + click(*PREVIOUS) + click(*NEXT) + click(*NEXT) + click(*ICON_TOP) + click(*NEXT)
+              + click(*PREVIOUS) + click(*PREVIOUS) + PICTURE.format('cover') + click(*NEXT) + click(*NEXT)
+              + click(*NEXT, wait=400) + click(*FRAME) + PICTURE.format('closed'))
+    run = Run(args.engine, args.cd_data, args.out / 'turn', script)
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    in_order(run.log, ('Book: opened', 'Book: page of line 1\n', 'Book: page of line 2\n', 'Book: opened',
+                       'Book: page of line 2\n', 'Book: page of line 1\n', 'Book: back to the cover',
+                       'Book: page of line 1\n', 'Book: page of line 2\n', 'Book: CREDITS.HNM played', 'Book: closed'), wrong)
+    same(run, 'cover', VIEW, COVER_SHA256, 'the cover', wrong)
+    return 'the clicks of the open book turn, keep the place and close'
+
+
+def check_clip(args, wrong):
+    script = NEW_GAME + OPEN_BOOK + click(160, 163) + click(*STRIP, wait=400) + PICTURE.format('page')
+    run = Run(args.engine, args.cd_data, args.out / 'clip', script)
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    in_order(run.log, ('Book: page of line 1', 'Book: IRULAN.HNM played (result 0)'), wrong)
+    same(run, 'page', VIEW, PAGE_SHA256, 'the page after the video', wrong)
+    return "the strip plays the page's video"
+
+
 def check_read(args, wrong):
     run = Run(args.engine, args.cd_data, args.out / 'read', NEW_GAME + OPEN_BOOK)
     if run.code:
@@ -285,7 +319,7 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'older': check_older, 'order': check_order, 'page': check_page, 'panel': check_panel,
+CASES = {'clip': check_clip, 'turn': check_turn, 'older': check_older, 'order': check_order, 'page': check_page, 'panel': check_panel,
          'read': check_read, 'record': check_record, 'rows': check_rows,
          'save': check_save}
 

@@ -73,12 +73,26 @@ enum {
 	kCdInkColour = 100,
 	kCdNumberColour = 83,
 	kCdOrnamentFrame = 4,
+	kCdStripFrame = 14, ///< BOOK.HSQ 14-25: a face for each video.
+	kCdBookmark = 0x11bf, ///< The journal address of the page last seen, saved with the game.
+	kCdJournalStart = 0xaa,
 	kCdTitleCommand = 258 ///< COMMANDx of topic 0; Paul Atreides, Spice, The Fremen follow (b0be-b0c5).
 };
 
 static const char kDropCapLetters[] = "ADELOPSTU"; // BOOK.HSQ frames 5-13
 // How far the CD moves the pen past each of those capitals (seg000:d0d9).
 static const byte kCdDropCapWidths[] = { 33, 30, 28, 33, 25, 24, 24, 23, 31 };
+
+// The journal words that have a video (table ds:2426, seg000:b254), and the
+// video each plays: entries 25-36 of the executable's file table (b1ee-b23c).
+static const struct {
+	uint16 word;
+	const char *video;
+} kCdClips[] = {
+	{ 0x8456, "IRULAN.HNM" }, { 0x8457, "SEQA.HNM" }, { 0x8459, "SEQL.HNM" }, { 0x0884, "SEQM.HNM" },
+	{ 0x1939, "SEQP.HNM" }, { 0x845c, "SEQG.HNM" }, { 0x2199, "SEQJ.HNM" }, { 0x2a3a, "SEQK.HNM" },
+	{ 0x845d, "SEQI.HNM" }, { 0x3a79, "SEQD.HNM" }, { 0x8461, "SEQN.HNM" }, { 0x08ae, "SEQR.HNM" }
+};
 
 Book::Book(OSystem *system, Resource &resources, StartupLog &log, Panel &panel, SentenceBank &sentences,
 		Dialogue &dialogue, Conditions &conditions, GameState &state) :
@@ -124,25 +138,69 @@ uint16 Book::rowCommand(uint row) const {
 }
 
 void Book::setTopic(uint topic) {
-	_topic = topic < topicCount() ? topic : kTopicAll;
+	topic = topic < topicCount() ? topic : (uint)kTopicAll;
+	// seg000:af86-af8a: the CD stays where it is for a topic with no line.
+	if (_resources.dosCd() && !topicAvailable(topic))
+		return;
+	_topic = topic;
 	_cover = false;
 	_page = 0;
 	paginate();
+	rememberPage();
 	_log.line(Common::String::format("Book: topic %u, %u page(s)", _topic, pageCount()));
 }
 
-void Book::nextPage() {
-	if (_cover) {
-		setTopic(_topic);
+void Book::rememberPage() {
+	if (!_resources.dosCd() || _cover || _page >= _lines.size())
 		return;
+	_state.setW(kCdBookmark, (uint16)(kCdJournalStart + 2 * (_paragraphs[_lines[_page]].number - 1)));
+	_log.line(Common::String::format("Book: page of line %u", _paragraphs[_lines[_page]].number));
+}
+
+bool Book::nextPage() {
+	if (_cover && !_resources.dosCd()) {
+		setTopic(_topic);
+		return false;
 	}
-	if (_page + 1 < pageCount())
+	if (_cover) {
+		// seg000:afb5-afc4: the cover opens at the page last seen, with the
+		// topic the book was left in.
+		_cover = false;
+		paginate();
+		const uint mark = _state.w(kCdBookmark);
+		for (_page = 0; _page < _lines.size() && kCdJournalStart + 2 * (_paragraphs[_lines[_page]].number - 1) < mark; ++_page) {
+		}
+		if (_page >= _lines.size())
+			_page = 0;
+	} else if (_page + 1 < pageCount()) {
 		++_page;
+	} else {
+		return _resources.dosCd();
+	}
+	rememberPage();
+	return false;
 }
 
 void Book::previousPage() {
-	if (!_cover && _page)
+	if (_cover)
+		return;
+	if (_page) {
 		--_page;
+		rememberPage();
+	} else if (_resources.dosCd()) {
+		_cover = true;
+		_log.line("Book: back to the cover");
+	}
+}
+
+const char *Book::clip() const {
+	if (!_resources.dosCd() || _cover || _page >= _lines.size())
+		return nullptr;
+	const uint16 word = _state.notebook[_paragraphs[_lines[_page]].number - 1];
+	for (uint i = 0; i < ARRAYSIZE(kCdClips); ++i)
+		if (kCdClips[i].word == word)
+			return kCdClips[i].video;
+	return nullptr;
 }
 
 bool Book::topicAvailable(uint topic) const {
@@ -390,6 +448,12 @@ void Book::drawCdPage(Graphics::ManagedSurface &surface) {
 	// b0d4-b100: two small digits, the first blank below ten.
 	Common::String number = Common::String::format("%2u", paragraph.number % 100);
 	_panel.drawText(surface, number.c_str(), 306, 3, kCdNumberColour, true);
+	// b103-b122: three frames of film with a face, if the line has a video.
+	if (const char *video = clip())
+		for (uint i = 0; i < ARRAYSIZE(kCdClips); ++i)
+			if (kCdClips[i].video == video)
+				for (uint frame = 0; frame < 3; ++frame)
+					_sheet->drawFrame(kCdStripFrame + i, surface.surfacePtr(), 6, 5 + 12 * frame);
 }
 
 } // namespace Dune
