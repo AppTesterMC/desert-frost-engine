@@ -6444,8 +6444,8 @@ void GameScreen::endConversation() {
 	_keepPortrait = false;
 	if (scanCommRoom && _mode == kRoom && !_sceneActive && !_state.b(_world.ds(0x11c9))) {
 		// CD 35ad/35d0 (floppy 384f/3866) redraws and scans present
-		// characters after a COMM message, with pending room action 6. Keep the action context
-		// that the original retains after the scan.
+		// characters after a COMM message, with pending room action 6.
+		// Keep the action context that the original retains after the scan.
 		_state.setB(0x23, 6);
 		// The original's word at ds:0 changes with its main-loop RNG. A
 		// harness may supply a captured word at this boundary to compare
