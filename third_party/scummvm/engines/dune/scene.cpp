@@ -1271,6 +1271,10 @@ void GameScreen::composeView(bool includeOccupants) {
 			drawWalkView();
 		else
 			drawDesert();
+		// The love scene's two shots lie over whatever view is up, the desert
+		// too (actions 05 and 06, floppy and CD). The Amiga draws as before.
+		if (_sceneKiss && _world.dos())
+			drawKiss();
 		return;
 	}
 	const RoomRecord *record = currentRoom();

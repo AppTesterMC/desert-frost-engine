@@ -1666,6 +1666,17 @@ void GameScreen::storySetup(const Common::String &what) {
 		_idleStart = _system->getMillis();
 		return;
 	}
+	if (what == "love-desert") {
+		// The love scene where the game has it too, over the open desert with
+		// Chani travelling (scripts/check_love_scene.py).
+		_state.setW(GameState::kPersonsWith, _state.w(GameState::kPersonsWith) | (1 << 7));
+		_world.addCompanion(7);
+		setGamePhase(0x48);
+		_pendingScene = 0; // started here, not after a line
+		landInDesert();
+		startScene(0x1313);
+		return;
+	}
 	if (what == "harvester-vision-desert") {
 		// Regression fixture for the captured floppy harvester-loss dream.
 		// Put Paul outdoors through the normal entry path before presenting it.
