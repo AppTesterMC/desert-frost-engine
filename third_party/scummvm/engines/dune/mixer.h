@@ -82,6 +82,12 @@ byte level(Slider slider);
 /** Whether ScummVM's settings let a voice be heard at all. */
 bool voicesCanSound();
 
+/**
+ * The developer key dune_cd_voice_mode's mode, 0 to 2; -1 when it is unset or
+ * "player", which gives a scripted run the player's own settings and voices.
+ */
+int forcedMode();
+
 /** Store the player's text mode in ScummVM's settings of this game. */
 void storeMode(byte mode);
 

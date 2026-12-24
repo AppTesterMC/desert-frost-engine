@@ -2,7 +2,8 @@
 """Check the DOS CD's Mixer Panel by scripted taps in the throne room.
 
 Every run starts a new game (intro skipped) on the CD data and writes its own
-scummvm.ini. The panel's picture is compared with the original CD program's
+scummvm.ini. A scripted run has dune_cd_voice_mode=player, so it has the voices
+and the text mode a player with those settings gets. The panel's picture is compared with the original CD program's
 (captures/cd-explore, explore-16, recorded with No Subtitles); everything else
 is read from the engine's log, its checkpoints and the settings file.
 
@@ -10,6 +11,8 @@ is read from the engine's log, its checkpoints and the settings file.
   languages  each language row, its mark and dune_language; the empty rows
   modes      the three mode rows, their marks and the settings they write
   restart    marks and knobs again after a new start of the engine
+  talks      the panel's mark is the form the Duke's line then has, at once and
+             after a new start, for every row and with speech muted
   texts      a language change seen in the commands, a talk and the book:
              the same pictures as a game started in that language
   sliders    tap and drag to both ends; a drag that began elsewhere moves nothing
@@ -76,7 +79,8 @@ class Run:
         base = {'savepath': self.saves, 'dune_intro_start': 99, 'dune_floppy_start': 99, 'dune_rng_seed': 1}
         if scripted:
             (out / 'input.script').write_text('\n'.join(['wait 3000'] + script + ['quit']) + '\n')
-            base.update(dune_checkpoint_dir=self.frames, dune_input=out / 'input.script')
+            base.update(dune_checkpoint_dir=self.frames, dune_input=out / 'input.script',
+                        dune_cd_voice_mode='player')
         base.update(general or {})
         game = {'gameid': 'dune', 'engineid': 'dune', 'path': data or args.cd_data, 'platform': 'pc'}
         game.update(stored or {})
@@ -151,8 +155,7 @@ def differing(a, b, box=(0, 0, 320, 200), tolerance=0):
 
 
 def case_picture(args):
-    run = Run(args, 'picture', ['checkpoint room'] + open_panel() + ['checkpoint panel'],
-              general={'dune_cd_voice_mode': 2})
+    run = Run(args, 'picture', ['checkpoint room'] + open_panel() + ['checkpoint panel'])
     reference = args.captures / 'cd-explore'
     panel, room = run.picture('panel'), run.picture('room')
     with Image.open(reference / 'explore-16-leto-1.png') as image:
@@ -181,7 +184,8 @@ def case_languages(args):
     script += click((LIST_X, 99)) + ['checkpoint gap'] + click((LIST_X, 92)) + ['checkpoint above'] \
         + click(row_tap(3)) + click((236, 57)) + ['checkpoint beside'] + click(row_tap(3)) + click(DONE)
     run = Run(args, 'languages', script)
-    run.expect(marks(run, 'first') == [0, 10], 'first marks %s' % marks(run, 'first'))
+    # cfa0: a first start in American shows no text.
+    run.expect(marks(run, 'first') == [0, 12], 'first marks %s' % marks(run, 'first'))
     for n, language in enumerate(order):
         expected = [LANGUAGES[language], 10]
         got = marks(run, 'l%d' % n)
@@ -235,7 +239,7 @@ def case_modes(args):
     talk = ['click left 160 179', 'wait 2500', 'checkpoint talk']
     tapped = Run(args, 'modes-shown', open_panel() + click(row_tap(11)) + click(DONE) + talk)
     balloons = Run(args, 'modes-shown-balloon', open_panel() + click(DONE) + talk, general={'dune_cd_voice_mode': 1})
-    strip = Run(args, 'modes-shown-strip', open_panel() + click(DONE) + talk)
+    strip = Run(args, 'modes-shown-strip', open_panel() + click(DONE) + talk, general={'dune_cd_voice_mode': 0})
     left = differing(tapped.picture('talk'), balloons.picture('talk'))
     tapped.expect(not left, '%d pixels of the talk differ from a game started with balloons' % len(left))
     tapped.expect(len(differing(tapped.picture('talk'), strip.picture('talk'))) > 500, 'the talk is still a strip')
@@ -250,8 +254,7 @@ def case_restart(args):
                     + ['button-down left 101 60', 'wait 100', 'button-up left 101 60', 'wait 300',
                        'checkpoint left'] + click(DONE))
         # The same settings file, a new start: by hand once, scripted once.
-        second = Run(args, 'restart-%s-2' % name, open_panel() + ['checkpoint found'],
-                     stored=first.stored, general={'dune_cd_voice_mode': mode})
+        second = Run(args, 'restart-%s-2' % name, open_panel() + ['checkpoint found'], stored=first.stored)
         second.expect(marks(second, 'found') == [3, row], 'marks after the new start: %s' % marks(second, 'found'))
         kept = differing(first.picture('left'), second.picture('found'), (40, 1, 250, 143))
         second.expect(not kept, '%d pixels of the panel differ after the new start' % len(kept))
@@ -261,6 +264,45 @@ def case_restart(args):
                     general={'dune_checkpoint_dir': args.out / ('restart-%s-1' % name) / 'frames'})
         third.logged('Text: language 3, mode %d at the start' % mode)
         wrong += [name + ': ' + w for w in first.wrong + second.wrong + third.wrong]
+    return wrong
+
+
+def case_talks(args):
+    """What the panel marks is what the next talk shows, and still after a new start."""
+    wrong = []
+    talk = ['click left 160 179', 'wait 2500', 'checkpoint talk']
+    forced = {}
+    for mode in (0, 1, 2):
+        run = Run(args, 'talks-mode-%d' % mode, open_panel() + click(DONE) + talk,
+                  general={'dune_cd_voice_mode': mode})
+        forced[mode] = run.picture('talk')
+        wrong += ['mode %d: %s' % (mode, w) for w in run.wrong]
+    for a, b in ((0, 1), (0, 2), (1, 2)):
+        if len(differing(forced[a], forced[b], (0, 0, 320, 152))) < 500:
+            wrong.append('modes %d and %d draw the same talk' % (a, b))
+    # name, stored settings, the row tapped (None: none), the mode in use
+    table = (
+        ('first', {}, None, 2),
+        ('subtitles', {}, 10, 0),
+        ('balloons', {}, 11, 1),
+        ('none', {'subtitles': 'true'}, 12, 2),
+        ('box', {'dune_speech_balloons': 'true'}, None, 1),
+        ('speech-muted', {'subtitles': 'false', 'speech_mute': 'true'}, None, 0),
+        ('speech-muted-box', {'subtitles': 'false', 'speech_mute': 'true', 'dune_speech_balloons': 'true'}, None, 1),
+    )
+    for name, stored, row, mode in table:
+        tap = click(row_tap(row)) if row is not None else []
+        first = Run(args, 'talks-%s-1' % name, open_panel() + tap + ['checkpoint found'] + click(DONE) + talk,
+                    stored=stored)
+        second = Run(args, 'talks-%s-2' % name, open_panel() + ['checkpoint found'] + click(DONE) + talk,
+                     stored=first.stored)
+        for when, run in (('at once', first), ('after a new start', second)):
+            run.expect(marks(run, 'found') == [0, 10 + mode],
+                       '%s: marks %s, expected mode %d' % (when, marks(run, 'found'), mode))
+            left = differing(run.picture('talk'), forced[mode], (0, 0, 320, 152))
+            run.expect(not left, '%s: %d pixels of the talk differ from mode %d' % (when, len(left), mode))
+        second.logged('Text: language 1, mode %d at the start' % mode)
+        wrong += [name + ': ' + w for w in first.wrong + second.wrong]
     return wrong
 
 
@@ -277,7 +319,8 @@ def case_texts(args):
                   'click left 160 163', 'wait 3000', 'checkpoint page']
         return steps
 
-    english = Run(args, 'texts-english', script([]))
+    # English with its text, to compare the other languages' talks with.
+    english = Run(args, 'texts-english', script([]), stored={'subtitles': 'true'})
     wrong = list(english.wrong)
     for language, name in ((2, 'deutsch'), (6, 'fremen')):
         switched = Run(args, 'texts-%s-switched' % name, script([row_tap(LANGUAGES[language])]))
@@ -399,14 +442,14 @@ def case_missing(args):
     finally:
         shutil.rmtree(data)
     run.logged('Mixer: language 6 has no files')
-    run.expect(marks(run, 'after') == [0, 10], 'marks %s' % marks(run, 'after'))
+    run.expect(marks(run, 'after') == [0, 12], 'marks %s' % marks(run, 'after'))
     run.expect(not differing(run.picture('before'), run.picture('after')), 'the picture changed')
     run.expect('dune_language' not in run.stored, 'dune_language=%s was stored' % run.stored.get('dune_language'))
     return run.wrong
 
 
 CASES = {'picture': case_picture, 'languages': case_languages, 'modes': case_modes, 'restart': case_restart,
-         'texts': case_texts, 'sliders': case_sliders, 'exits': case_exits, 'voice': case_voice,
+         'talks': case_talks, 'texts': case_texts, 'sliders': case_sliders, 'exits': case_exits, 'voice': case_voice,
          'missing': case_missing}
 
 

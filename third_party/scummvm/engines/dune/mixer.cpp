@@ -157,6 +157,12 @@ bool voicesCanSound() {
 	return true;
 }
 
+int forcedMode() {
+	if (!ConfMan.hasKey("dune_cd_voice_mode") || ConfMan.get("dune_cd_voice_mode") == "player")
+		return -1;
+	return CLIP<int>(ConfMan.getInt("dune_cd_voice_mode"), 0, 2);
+}
+
 void storeMode(byte mode) {
 	// ScummVM's own two settings for text and speech, and the balloons.
 	ConfMan.setBool("subtitles", mode != 2);
@@ -165,7 +171,7 @@ void storeMode(byte mode) {
 	else
 		ConfMan.setBool("dune_speech_balloons", mode == 1);
 	// A run that forces the mode (developer key) follows the player too.
-	if (ConfMan.hasKey("dune_cd_voice_mode"))
+	if (forcedMode() >= 0)
 		ConfMan.setInt("dune_cd_voice_mode", mode);
 }
 
@@ -408,12 +414,9 @@ void GameScreen::setMixerLanguage(uint language) {
 	delete _book;
 	_book = nullptr;
 	ConfMan.setInt("dune_language", (int)wanted);
-	// With no choice stored, an English game starts without text again: the
-	// mode in use is stored too.
-	if (_voiceMode == 2)
-		Mixer::storeMode(0);
-	else if (!ConfMan.hasKey("subtitles"))
-		Mixer::storeMode(_voiceMode);
+	// The mode in use stays, "no text" become the strip. It is stored: with no
+	// choice stored, an English game would start without text again.
+	Mixer::storeMode(_voiceMode == 2 ? 0 : _voiceMode);
 	ConfMan.flushToDisk();
 	g_engine->syncSoundSettings();
 	_voiceMode = defaultVoiceMode();

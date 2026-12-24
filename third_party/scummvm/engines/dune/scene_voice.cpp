@@ -45,7 +45,10 @@ static bool voiceFlag(const char *key) {
 	return ConfMan.hasKey(key) && ConfMan.getBool(key);
 }
 
-/** A run that the checks drive: without dune_cd_voice_mode it sounds and looks as before the voices. */
+/**
+ * A run that the checks drive: without dune_cd_voice_mode it sounds and looks
+ * as before the voices. With "player" there it takes the player's settings.
+ */
 static bool isScriptedRun() {
 	if (ConfMan.hasKey("dune_input") || ConfMan.hasKey("dune_speedrun"))
 		return true;
@@ -65,17 +68,17 @@ static bool isScriptedRun() {
 }
 
 bool GameScreen::voicesOn() const {
-	if (!_resources.dosCd() || !_speech.ready())
-		return false;
-	if (voiceFlag("mute") || voiceFlag("speech_mute") || voiceFlag("dune_no_sound"))
+	if (!_resources.dosCd() || !_speech.ready() || !Mixer::voicesCanSound())
 		return false;
 	return ConfMan.hasKey("dune_cd_voice_mode") || !isScriptedRun();
 }
 
 byte GameScreen::defaultVoiceMode() const {
-	if (ConfMan.hasKey("dune_cd_voice_mode"))
-		return (byte)CLIP<int>(ConfMan.getInt("dune_cd_voice_mode"), 0, 2);
-	if (!_resources.dosCd() || isScriptedRun())
+	// One rule for the talks, the dreams and the Mixer Panel's marks.
+	const int forced = Mixer::forcedMode();
+	if (forced >= 0)
+		return (byte)forced;
+	if (!_resources.dosCd() || (isScriptedRun() && !ConfMan.hasKey("dune_cd_voice_mode")))
 		return 0;
 	const byte balloons = voiceFlag("dune_speech_balloons") ? 1 : 0;
 	if (!voicesOn())
@@ -83,9 +86,12 @@ byte GameScreen::defaultVoiceMode() const {
 	// The player's own choice of ScummVM's "subtitles"; a registered default is none.
 	if (ConfMan.hasKey("subtitles"))
 		return ConfMan.getBool("subtitles") ? balloons : 2;
+	// The balloons box of the game's options, ticked, is a choice too.
+	if (balloons)
+		return 1;
 	// cfa0: the original starts without text in its two English languages.
 	const int language = ConfMan.hasKey("dune_language") ? ConfMan.getInt("dune_language") : 1;
-	return language == 1 || language == 4 ? 2 : balloons;
+	return language == 1 || language == 4 ? 2 : 0;
 }
 
 void GameScreen::logVoiceSettings() const {
