@@ -1786,7 +1786,7 @@ void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, cons
 	}
 	if (_mode == kFlat && _destination >= 0 && !_flying)
 		drawLocationPopup(surface, panel, sentences, (uint)_destination);
-	if (_mode == kFlat && _troopInfoTroop)
+	if (_mode == kFlat && _troopInfoTroop && !_world.dos())
 		drawTroopInfoPopup(surface, panel, sentences, _troopInfoTroop);
 	if (_mode == kFlat && (_caption || _density))
 		drawInfoBox(surface, panel, sentences, rallied);
@@ -1833,10 +1833,124 @@ void MapScreen::drawPanelExtras(Graphics::ManagedSurface &surface, const Panel &
 	}
 }
 
+void MapScreen::drawDosTroopBox(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank &sentences,
+		uint troopId) {
+	// The right button's box: floppy CS:85e2-8704, CD 78bc-79db. The words
+	// are all COMMAND strings; the numbers below are zero-based (the program
+	// counts from one), floppy first.
+	const Troop t = _world.troop(troopId);
+	uint icon = 0;
+	while (icon < _troopIcons.size() && _troopIcons[icon].id != troopId)
+		++icon;
+	if (!t.hired() || icon == _troopIcons.size()) {
+		_troopInfoTroop = 0; // 8612 (CD 78ee): no figure, no box
+		return;
+	}
+	const bool floppy = _world.floppy();
+	const GameState &state = _world.state();
+	// The place of floppy CS:6cc5 (CD 5f25): 106 x 100, right of the figure or,
+	// from column 210, left of it, and level with it.
+	int x = _troopIcons[icon].left + 15;
+	if (x >= 210)
+		x -= 130;
+	x = CLIP(x, 0, 320 - 106);
+	const int y = CLIP(_troopIcons[icon].top - 50, 4, 48);
+	const Common::Rect box(x, y, x + 106, y + 100);
+	_troopInfoPopup = box;
+	// The box record (floppy ds:1908, CD ds:18df): fill 0xf0, frame 0xfb.
+	surface.fillRect(box, 0xf0);
+	surface.frameRect(box, 0xfb);
+	const byte yellow = floppy ? 0x0e : 0x9a, white = floppy ? 0x0f : 0x96;
+
+	auto put = [&](const Common::String &text, int dx, int dy, byte colour) {
+		// Carriage returns start a line 7 rows down (the small font, CD d1d1).
+		Common::String line;
+		for (uint i = 0; i <= text.size(); ++i) {
+			if (i == text.size() || text[i] == '\r') {
+				panel.drawText(surface, line.c_str(), x + dx, y + dy, colour, true);
+				if (!line.empty())
+					logWord(line);
+				line.clear();
+				dy += 7;
+			} else {
+				line += text[i];
+			}
+		}
+	};
+	auto words = [&](uint16 floppyIndex, uint16 cdIndex) {
+		return sentences.text((uint16)((floppy ? floppyIndex : cdIndex) + 1), false, state);
+	};
+
+	put(words((t.occupation & 0x40) ? 0x30 : 0x2f, (t.occupation & 0x40) ? 0x3a : 0x39), 12, 4, yellow);
+	const int place = _world.troopPlace(troopId);
+	if (place >= 0)
+		put(_world.locationName((uint)place, sentences), 4, 13, white);
+	int row = 23;
+	if (t.occupation & 0x20) {
+		// Captured, or a freed prisoner (0x22): that word alone.
+		put(t.occupation == 0x22 ? words(0x37, 0x41) : words(0x36, 0x40), 4, row, yellow);
+		row += 17;
+	} else {
+		// The job, then "<men> men  Motiv. <motivation>%" (the derived
+		// motivation, ds:36): one string whose codes read the troop's
+		// staged bytes.
+		put(words(0x31, 0x3b), 4, row, yellow);
+		row += 15;
+		if (t.occupation != 2) {
+			// The skill in the job's class, the word the staging put at
+			// ds:11f7 + class (floppy ds:1204): "On trial" .. "Expert".
+			const uint16 rank = state.w((uint16)(state.nameTable + 12 + (((t.occupation & 0x0f) >> 1) & 6)));
+			put(sentences.text(rank, false, state), 4, row, yellow);
+			row += 10;
+			if (!(t.occupation & 0x40)) {
+				byte r[World::kTroopSize] = {};
+				_world.saveTroopRecord(troopId, r);
+				const uint16 bits = READ_LE_UINT16(r + 0x10);
+				int status = -1;
+				if (bits & 0x200)
+					status = floppy ? 0x34 : 0x3e; // Repairing
+				else if (!(bits & 0x100) || (t.dissatisfaction & 0x30))
+					status = floppy ? 0x35 : 0x3f; // Inactive
+				else if (t.occupation == 0)
+					status = floppy ? 0x32 : 0x3c; // Average / Current
+				else if ((t.occupation & 0x0f) == 1)
+					status = floppy ? 0x38 : 0x42; // Covered Area
+				else if (t.occupation == 6)
+					status = floppy ? 0x33 : 0x3d; // Fremen lost / Harkonnen killed
+				if (status >= 0) {
+					put(sentences.text((uint16)(status + 1), false, state), 4, row, yellow);
+					row += 17;
+				}
+			}
+		}
+	}
+	row += 4;
+	put(words(0x63, 0x6d), 4, row, white);
+	row += 8;
+	// The things carried, one column a kind (floppy 8c0c and 8b4e, CD 7efb
+	// and 7e3d), else "none".
+	int ex = x + 4;
+	for (uint k = 0; k < 7; ++k)
+		if (t.equipment & (0x80 >> k))
+			ex += drawEquipmentColumn(surface, k, 1, ex, y + row, box.bottom);
+	if (ex == x + 4)
+		put(words(0x5e, 0x68), 16, row + 5, white);
+}
+
+void MapScreen::drawTroopBoxOverPanel(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences) {
+	// DOS draws its box last: it covers the head at the top of the panel.
+	if (_mode == kFlat && _troopInfoTroop && _world.dos())
+		drawTroopInfoPopup(surface, panel, sentences, _troopInfoTroop);
+}
+
 void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences,
 		uint troopId) {
 	if (!sentences || !_renderer)
 		return;
+	if (_world.dos()) {
+		drawDosTroopBox(surface, panel, *sentences, troopId);
+		return;
+	}
 	const Troop t = _world.troop(troopId);
 	if (!t.hired())
 		return;
@@ -1877,17 +1991,7 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 	int px = x + 4;
 	int py = y + 4;
 	const uint loc = (uint)_world.troopPlace(troopId);
-	// The original's COMMAND ids are 1-based and this table is 0-based: the
-	// popup asks for ids 0x30/0x31 (floppy 863f-8642), 0x3a/0x3b (CD 7919-791c),
-	// and for the status 0x35/0x36 (floppy 869e-86ac) or 0x3f/0x40 (CD
-	// 7978-7983). The DOS CD's table has Settled in 0x39, Going to 0x3a,
-	// Repairing 0x3e, Inactive 0x3f; the DOS floppy's 0x2f, 0x30, 0x34, 0x35.
-	// The Amiga and the Sega CD keep the values they had.
-	const bool dosCd = _world.dos() && !_world.floppy();
-	const uint16 settledCmd = dosCd ? 0x39 : _world.dosFloppy() ? 0x2f : 0x3a;
-	const uint16 movingCmd = dosCd ? 0x3a : _world.dosFloppy() ? 0x30 : 0x3b;
-	const uint16 repairingCmd = dosCd ? 0x3e : _world.dosFloppy() ? 0x34 : 0x3f;
-	const uint16 inactiveCmd = dosCd ? 0x3f : _world.dosFloppy() ? 0x35 : 0x40;
+	const uint16 settledCmd = 0x3a, movingCmd = 0x3b, repairingCmd = 0x3f, inactiveCmd = 0x40;
 	Common::String header = (t.occupation & 0x40) ? panel.commandString(movingCmd) : panel.commandString(settledCmd);
 	if (header.empty())
 		header = (t.occupation & 0x40) ? Common::String("Going to") : Common::String("Settled in");
@@ -1902,25 +2006,8 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 	Common::String job = jobBase != 0xffff ? panel.commandString(jobBase + (t.occupation & 0x0f)) : Common::String();
 	if (job.empty())
 		job = Common::String("Spice Mining");
-	if (_world.dos()) {
-		// The job and the line under it are one string (floppy CS:8672-8675,
-		// string 0x32 counted from 1; CD 794c-794f, 0x3c): the job, a new
-		// line 7 rows down, "<men> men  Motiv. <motivation>%". The words
-		// between the two numbers are the chosen language's.
-		const Common::String form = panel.commandString((uint16)((_world.floppy() ? 0x32 : 0x3c) - 1));
-		Common::String words(" men  Motiv. ");
-		const char *after = strstr(form.c_str(), "<0");
-		const char *next = after ? strchr(after + 2, '\x91') : nullptr;
-		if (next)
-			words = Common::String(after + 2, next);
-		panel.drawText(surface, job.c_str(), px, py, ink, false);
-		const Common::String line = Common::String::format("%u%s%u%%", t.population, words.c_str(), t.motivation);
-		panel.drawText(surface, line.c_str(), px, py + 7, ink, false);
-		logWord(line);
-	} else {
-		const Common::String line = Common::String::format("%s  %u men  Motiv. %u%%", job.c_str(), t.population, t.motivation);
-		panel.drawText(surface, line.c_str(), px, py, ink, false);
-	}
+	const Common::String line = Common::String::format("%s  %u men  Motiv. %u%%", job.c_str(), t.population, t.motivation);
+	panel.drawText(surface, line.c_str(), px, py, ink, false);
 	py += 15;
 	byte r[World::kTroopSize] = {};
 	_world.saveTroopRecord(troopId, r);

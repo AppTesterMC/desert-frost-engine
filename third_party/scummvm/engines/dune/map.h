@@ -354,6 +354,12 @@ private:
 			uint kind, int mx, int my);
 	void drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint troopId);
 public:
+	/** The DOS troop box, drawn after the panel. */
+	void drawTroopBoxOverPanel(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences);
+
+private:
+	void drawDosTroopBox(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank &sentences, uint troopId);
+public:
 	/** Draw ONMAP sprite @p sprite at (x, y) (the equipment icons, ds:192f). */
 	void drawOnmap(Graphics::ManagedSurface &surface, uint sprite, int x, int y) const;
 	uint onmapWidth(uint sprite) const;

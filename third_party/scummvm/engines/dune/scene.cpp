@@ -2416,6 +2416,15 @@ void GameScreen::drawMapScreen() {
 	}
 	_map->setDensityForMap();
 	syncMapPaul();
+	// The troop box stages its troop's figures for its words, and with them
+	// for the dialogue conditions (floppy CS:8617, CD 78f4).
+	if (_world.dos() && _map->mode() == MapScreen::kFlat && _map->troopInfo()) {
+		stageTroopForConditions(_map->troopInfo());
+		// The box names the job by the words twelve on from the orders'
+		// (floppy CS:861d, CD 78f7: add 0xc to the staged word): "Awaiting
+		// orders" where the orders have none.
+		_state.setW(_state.nameTable + 8, (uint16)(_state.w(_state.nameTable + 8) + 12));
+	}
 	_map->draw(_surface, _panel, _sentences, _state.b(GameState::kFremenTroops));
 	if (_map->mode() == MapScreen::kGlobe && _map->results() >= 100)
 		drawResults();
@@ -2539,6 +2548,7 @@ void GameScreen::drawMapScreen() {
 			: _menu == kMenuMusicOrder ? ((_musicOrder & 2) ? 1 : 0) : -1;
 	_panel.draw(_surface, exits, selectedRow, -1, day());
 	_map->drawPanelExtras(_surface, _panel);
+	_map->drawTroopBoxOverPanel(_surface, _panel, _sentences);
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
@@ -2639,6 +2649,38 @@ bool GameScreen::hiredTroopAt(uint location) const {
 		if (!_world.troop(ids[i]).harkonnen() && _world.troop(ids[i]).hired())
 			return true;
 	return false;
+}
+
+void GameScreen::mapRightClick(int x, int y) {
+	// The flat map's right button (floppy CS:6a84-6abd, CD 5ce4-5d1a). With
+	// the place box or the density panel up it does nothing; inside the troop
+	// box it closes that; on empty map the box stays.
+	if (_map->destination() >= 0 || _map->density())
+		return;
+	const uint shown = _map->troopInfo();
+	if (shown && _map->troopInfoRect().contains(x, y)) {
+		_map->setTroopInfo(0);
+		drawMapScreen();
+		return;
+	}
+	const uint troop = _map->hitTroop(x, y);
+	if (!troop)
+		return;
+	_map->setTroopInfo(0);
+	if (troop != shown) {
+		// 85e2 (CD 78bc): only nearer than the contact range (the menu's
+		// own test lets the range itself answer).
+		const byte *r = _state.vars + World::kTroopTable + (troop - 1) * World::kTroopSize;
+		uint16 longitude;
+		int16 latitude;
+		_map->paulPosition(longitude, latitude);
+		if (_world.cellDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) <
+				_world.contactRange()) {
+			_log.line(Common::String::format("Map: troop %u's box", troop));
+			_map->setTroopInfo(troop);
+		}
+	}
+	drawMapScreen();
 }
 
 bool GameScreen::troopInView(uint id) const {
@@ -7658,6 +7700,11 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			_map->setCaption(false);
 			if (event.type == Common::EVENT_RBUTTONDOWN)
 				drawMapScreen();
+		}
+		if (!_cockpit && event.type == Common::EVENT_RBUTTONDOWN && _map->mode() == MapScreen::kFlat && event.mouse.y < 152 &&
+				_world.dos()) {
+			mapRightClick(event.mouse.x, event.mouse.y);
+			return false;
 		}
 		if (!_cockpit && event.type == Common::EVENT_RBUTTONDOWN && _map->mode() == MapScreen::kFlat && event.mouse.y < 152) {
 			const uint troop = _map->hitTroop(event.mouse.x, event.mouse.y);

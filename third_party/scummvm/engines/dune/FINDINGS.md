@@ -5488,3 +5488,21 @@ original CD (passes over day 1 and day 25 saves).
 Open: the box of a place is filled dark brown in the original's pictures and
 black in the engine, and the density panel's globe has a black sky with an
 orange edge there, grey here (both seen, not traced).
+
+### The right button's troop box (2026-12-25)
+
+Floppy CS:6a84 and 85e2-8704, CD 5ce4 and 78bc-79db.
+
+- Nothing happens with the place box or the density panel up. Inside the box
+  the right button closes it; on empty map it stays.
+- On a hired figure the box of another troop closes. It opens for this one if
+  the troop's distance is below the contact range (the menu's own test lets the
+  range itself answer), and the shown troop's own figure only closes it.
+- 106 x 100, at the figure's left + 15 (from column 210, 130 back) and its top
+  - 50, held in rows 4 to 48; it covers the head at the top of the panel.
+- "Settled in" or "Going to" and the place; a captured troop (bit 0x20) then
+  "Captured", or "Freed Prisoner" (0x22); else the job, men and motivation,
+  the job named by the words 0xc on from the orders' (CD 78f7: "Awaiting
+  orders"); but for occupation 2 the skill word of the job's class, and unless
+  marching one line: Repairing, Inactive, the kilograms, Covered Area or the
+  losses. Then "Equipment:" and the icons, or "none".

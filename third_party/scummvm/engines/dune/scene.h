@@ -749,6 +749,8 @@ private:
 	void leaveContact(bool toRoom);
 	/** A click on the flat map while a troop's popup is open over it. */
 	void contactMapTap(int x, int y);
+	/** The right button on the DOS flat map: the troop box (floppy 6a84). */
+	void mapRightClick(int x, int y);
 	/** Paul's distance to the troop's position is greater than the contact range (CD 7c63). */
 	bool troopOutOfReach(uint troopId) const;
 	void drawTroop();
