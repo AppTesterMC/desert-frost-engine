@@ -574,9 +574,8 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
   father.", "My son, we must mine the spice as soon as possible...",
   "We've spotted three troops of Fremen around the palace..." and stops.
 - **Portraits.** The character sheets' animation header places the bust at
-  (0,0) of the view, 148-256 px wide; animations 0-3 are talking/gesturing
-  sets (played at 12 fps for frames x 160 ms each, as swift-dune does), the
-  last one is the 64-frame lip-sync set the CD drives from the speech data.
+  (0,0) of the view, 148-256 px wide. The sheet of speaker n is resource
+  n + 2. Which of its sets play depends on the face's variant, below.
 - **The image-group table** after the animation header has size / 2 entries
   and every one is a group: a set's byte b is group b - 2, taken as
   `word[(b - 2) * 2]` with no upper bound (floppy `a597-a5be`, read; b = 1
@@ -588,6 +587,34 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
   walks every set and frame of the 18 sheets on a release (floppy: 144
   sets, 6365 frames; CD: 181 sets, 7066 frames, no image outside its
   sheet), and damaged copies of the floppy sheets.
+- **Faces and their sets** (floppy `9c1e-9c74`, CD `9123-9178`; playing
+  `a3e3-a418` and `a4b0-a534`, CD `994f-9981` and `9a1d-9a7a`; read). The
+  variant is ds:4327 (CD ds:47d0).
+  - A smuggler (speaker 13): the first name of the current village >> 1,
+    plus 1. A Fremen (14) or a chief (always speaker 15, ds:42c8 picking
+    which): his troop's head FRM1-3 by id % 3 and (id / 3 mod 15, or 17 for
+    FRM2 and FRM3) plus 1. In phase 0xc8 a chief has variant 0 and, as
+    speaker 15, FRM2's sheet. Everybody else: 0.
+  - Variant v > 0: set v - 1 only. Speaking plays it from frame 32 on;
+    silent is its frames 0-31.
+  - Variant 0: speaking takes one of sets 0-3 at random (ds:0 & 6); silent is
+    set 4, Chani's set 5 from phase 0xc8. The captain's cuffed hands move
+    both five sets on.
+  - A silent face moves: every 16 ticks, one time in sixteen (rng & 0xf18
+    with a variant, & 0xf38 without), 8 frames of the silent set from the
+    low byte (a multiple of 8), and it keeps the last one.
+  - On the CD, the sets after these serve the voices (`9ab4-9b07`, only with
+    a voice playing; the engine plays none).
+- **In the engine** (`portraits.cpp`, DOS floppy and CD, 2026-12-24): these
+  rules; before, every smuggler wore the first face, a Fremen or chief spoke
+  with another troop's set, and a named face rested on set 0. The engine
+  takes the named talking set by page, not by the random word, plays one
+  pass of the talking set, and draws its idle movement from its own random
+  numbers, in real time only. The smuggler's face in the first village
+  Paul trades in equals the original's but for the mouth
+  (`smugglers-trade/t-01-hello`). The Amiga keeps what it drew.
+  `scripts/check_portrait_sheets.py` checks the 234 faces the rules can ask
+  for and a real-time idle movement (floppy).
 - **The book** shows, per topic, the encyclopedia paragraphs of character 16
   list 7 whose conditions hold (most open with a phase) and the lines said
   in conversations that carry a topic (`sub_1A03F` records
@@ -3799,8 +3826,9 @@ make that extra call and remains a negative control.
 
 These are paired, controlled observations, not proof of full animation or
 campaign RNG parity. Other speakers, multi-page messages and subsequent
-animation restarts still require original execution comparisons; the engine's
-portrait animation choice is not yet matched to the original.
+animation restarts still require original execution comparisons. The engine
+picks a face's sets by the original's rules ("Faces and their sets"), but not
+a named face's random talking set.
 
 Run `scripts/check_floppy_vision_rng.sh` with installed floppy data to exercise
 the game screen, conditions 686, 681 and 691, and their next RNG results. The

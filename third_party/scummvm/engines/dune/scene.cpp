@@ -443,7 +443,8 @@ GameScreen::GameScreen(OSystem *system, Resource &resources, StartupLog &log) :
 		_saves(nullptr), _menu(kMenuNone), _menuStatus(0xffff), _music(nullptr), _musicOn(false), _amigaMusic(2), _musicOrder(0),
 		_quitRequested(false), _troopId(0), _troopFromMap(false), _troopChoosing(false), _recruiting(false), _troopFromRoom(false),
 		_hireTroop(0),
-		_clockStart(0), _talkWho(0), _talkIdle(0), _talkEnded(false), _talkRecruit(0), _talkRecruitOk(false), _talkSheet(nullptr), _talkLine(0), _talkPage(0), _talkAnimation(0), _talkFrame(0), _talkStart(0),
+		_clockStart(0), _talkWho(0), _talkVariant(0), _talkEnded(false), _talkRecruit(0), _talkRecruitOk(false), _talkSheet(nullptr), _talkLine(0), _talkPage(0), _talkAnimation(0), _talkFrame(0), _talkStart(0),
+		_talkFirstFrame(0), _talkRestFrame(0), _talkIdleNext(0), _talkIdleLeft(0), _talkIdleSeen(false), _idleRandom("dune-portrait"),
 		_talkAnimating(false) {
 	_surface.create(320, 200, Graphics::PixelFormat::createFormatCLUT8());
 	memset(_backdropPalette, 0, sizeof(_backdropPalette));
@@ -5126,13 +5127,11 @@ void GameScreen::toggleMusic() {
 
 // ---- Conversations ----------------------------------------------------------
 
-// Sprite sheets by dialogue character number: the DIALOGUE.HSQ group order,
-// identified from the lines themselves (0 Leto, 1 Jessica, 2 Thufir,
-// 3 Duncan, 4 Gurney, 5 Stilgar, 6 Liet, 7 Chani, 8 Harah, 9 the Baron,
-// 10 Feyd, 11 the Emperor, 12 a Harkonnen prisoner, 13 the smuggler,
-// 14-15 Fremen, 16 messages). Which Fremen face goes with which sietch is
-// not known yet.
-// (The sheet of each group is kCharacterSheets, portraits.cpp.)
+// The dialogue character numbers are the DIALOGUE.HSQ group order, identified
+// from the lines themselves (0 Leto, 1 Jessica, 2 Thufir, 3 Duncan, 4 Gurney,
+// 5 Stilgar, 6 Liet, 7 Chani, 8 Harah, 9 the Baron, 10 Feyd, 11 the Emperor,
+// 12 a Harkonnen prisoner, 13 the smuggler, 14-15 Fremen, 16 messages). The
+// sheet and the face of each are chosen in portraits.cpp.
 bool GameScreen::loadDialogue() {
 	if (_conversation)
 		return true;
@@ -5346,14 +5345,15 @@ void GameScreen::openTalk(uint character, bool stageFigures) {
 	_talkSheet = nullptr;
 	dropPortrait(); // the new talk's picture
 	_talkZoomed = false;
-	// Troop chiefs past the first (groups 16, 17, ...) speak as group 15; a
-	// Fremen's head is FRM1-3 by its troop (seg000:913b).
-	const uint group = MIN<uint>(character, World::kFremenChief);
+	// A Fremen's head is FRM1-3 by its troop (seg000:913b).
 	const uint troop = _visionDream && _dreamTroop ? _dreamTroop : _world.troopForPerson(character);
-	static const char *const kFremenHeads[3] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ" };
-	const char *sheetName = troop ? kFremenHeads[World::fremenHead(troop)] :
-							group < Dialogue::kCharacters ? kCharacterSheets[group] : nullptr;
-	_talkIdle = troop ? World::fremenExpression(troop) : 0;
+	const byte phase = _state.b(GameState::kPhase);
+	// The DOS programs' face and its variant (ds:4327); the Amiga keeps the
+	// troop's head with its own set and nothing else.
+	const char *sheetName = portraitSheet(character, troop, _world.dos() ? phase : 0);
+	_talkVariant = _world.dos() ? portraitVariant(character,
+			_world.location(_world.currentLocation()).firstName, troop, phase) :
+			troop ? World::fremenExpression(troop) + 1 : 0;
 	if (troop && (stageFigures || _visionDream))
 		stageTroopForConditions(troop); // the Fremen's lines read their troop's figures
 	Common::Array<byte> sheet;
@@ -6000,7 +6000,7 @@ void GameScreen::endConversation() {
 		_lingerUnseen = unseenStays;
 		_lingerSheet = _talkSheet;
 		_lingerWho = _talkWho;
-		_lingerAnimation = talkAnimationSet() + _talkIdle;
+		_lingerAnimation = talkRestSet();
 		_lingerPlace = _world.currentLocation();
 		_lingerRoom = _room;
 	} else {
@@ -6139,12 +6139,11 @@ int GameScreen::personAt(int x, int y) const {
 	return -1;
 }
 
-uint GameScreen::talkAnimationSet() const {
+bool GameScreen::talkCuffed() const {
 	// Floppy 9c92-9cad, CD 91a0-91b2: ds:f0 = 0x0a while the speaker is the
 	// overpowered captain. It moves the talking and the rest animation five on
 	// (floppy a3f2, a509; CD 995e, 9aa2), to HARK.HSQ's set with cuffed hands.
-	const bool cuffed = _talkWho == World::kCaptain && _world.captainOverpowered();
-	return cuffed && !_world.amiga() && !_world.segaCd() ? 5 : 0;
+	return _talkWho == World::kCaptain && _world.captainOverpowered() && _world.dos();
 }
 
 void GameScreen::startTalkAnimation() {
@@ -6160,8 +6159,16 @@ void GameScreen::startTalkAnimation() {
 	const uint talking = _talkSheet && _talkSheet->animationCount() > 1 ?
 			MIN<uint>(4, _talkSheet->animationCount() - 1) : 0;
 	_talkAnimating = talking > 0 && !isDumpRun() && !isDuneHarnessRun();
-	_talkAnimation = talkAnimationSet() + (talking ? _talkPage % talking : 0);
+	const uint pick = talking ? _talkPage % talking : 0;
+	PortraitSet talk = { pick, 0 };
+	if (_world.dos())
+		talk = portraitTalk(_talkVariant, pick, talkCuffed());
+	_talkAnimation = talk.set;
+	_talkFirstFrame = talk.first;
 	_talkFrame = 0;
+	_talkRestFrame = 0;
+	_talkIdleLeft = 0;
+	_talkIdleSeen = false;
 	_talkStart = _system->getMillis();
 }
 
@@ -6199,6 +6206,42 @@ void GameScreen::updateCompanionBlink(uint32 now) {
 	_system->copyRectToScreen(_surface.getBasePtr(boxes.left, boxes.top), _surface.pitch, boxes.left, boxes.top,
 			boxes.width(), boxes.height());
 	_system->updateScreen();
+}
+
+uint GameScreen::talkRestSet() const {
+	// The Amiga keeps the set it drew before: the troop's, else the first.
+	if (!_world.dos())
+		return _talkVariant ? _talkVariant - 1 : 0;
+	return portraitRest(_talkWho, _talkVariant, _state.b(GameState::kPhase), talkCuffed());
+}
+
+void GameScreen::updatePortraitIdle(uint32 now) {
+	// While the speaker is silent the DOS programs' frame task (floppy a454,
+	// CD 99be, every 16 ticks = 80 ms) rolls a number (floppy a4e2-a534, CD
+	// 9a5b-9a7a): one time in sixteen it plays 8 frames of the rest set,
+	// from a random multiple of 8. The face then keeps the last of them.
+	// The engine takes its own random numbers for it. Never in harness or
+	// dump runs, whose pictures must not depend on time.
+	const uint32 kFrameMillis = 80;
+	if (!_world.dos() || _visionDream || isDumpRun() || isDuneHarnessRun() || now - _talkStart < kFrameMillis)
+		return;
+	_talkStart = now;
+	if (!_talkIdleLeft) {
+		if (_idleRandom.getRandomNumber(15))
+			return;
+		_talkIdleNext = 8 * _idleRandom.getRandomNumber(portraitIdleStarts(_talkVariant) - 1);
+		_talkIdleLeft = 8;
+		if (!_talkIdleSeen) // once a talk: the check's witness, not a line a second
+			_log.line(Common::String::format("Talk: idle movement of set %u from frame %u", talkRestSet(), _talkIdleNext));
+		_talkIdleSeen = true;
+	}
+	if (_talkIdleNext >= _talkSheet->animationFrameCount(talkRestSet())) {
+		_talkIdleLeft = 0;
+		return;
+	}
+	_talkRestFrame = _talkIdleNext++;
+	--_talkIdleLeft;
+	drawTalk();
 }
 
 void GameScreen::update() {
@@ -6314,14 +6357,19 @@ void GameScreen::update() {
 		}
 		applyDreamPalette(now, false);
 	}
-	if (_mode != kTalk || !_talkAnimating || !_talkSheet)
+	if (_mode != kTalk || !_talkSheet)
 		return;
+	if (!_talkAnimating) {
+		updatePortraitIdle(_system->getMillis());
+		return;
+	}
 	const uint32 elapsed = _system->getMillis() - _talkStart;
 	const uint count = _talkSheet->animationFrameCount(_talkAnimation);
 	const uint frame = elapsed * 12 / 1000;
-	if (frame >= count) {
+	if (_talkFirstFrame + frame >= count) {
 		_talkAnimating = false;
 		_talkFrame = 0;
+		_talkStart = _system->getMillis();
 	} else if (frame == _talkFrame) {
 		return;
 	} else {
@@ -6468,8 +6516,8 @@ void GameScreen::drawTalk() {
 			drawBubble(_talkLines, _talkLine, count, _talkBox, 240, kFloppyBalloonLeftMargin);
 		}
 		if (_talkSheet)
-			drawPortrait(*_talkSheet, _talkAnimating ? _talkAnimation : talkAnimationSet() + _talkIdle,
-					_talkAnimating ? _talkFrame : 0);
+			drawPortrait(*_talkSheet, _talkAnimating ? _talkAnimation : talkRestSet(),
+					_talkAnimating ? _talkFirstFrame + _talkFrame : _talkRestFrame);
 		if (usesDialogueStrip()) {
 			// The DOS CD lays out the page itself: a carriage return ends a line
 			// (8e39). The Sega CD keeps the lines joined, as before.

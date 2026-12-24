@@ -7,7 +7,10 @@ script reads the same sheets itself and checks that the engine has all of
 them: the DOS programs take word (b - 2) * 2 of the image-group table for a
 reference b with no upper bound (floppy a597-a5be), so the table's size / 2
 is the number of groups. It also asks for no image that is not a sprite of
-its own sheet.
+its own sheet. The engine then lists every face its rules can ask for (who
+speaks, the village of a smuggler, the troop of a Fremen, phase 0xc8, the
+cuffed captain), which are checked against the rules restated here, and on
+the floppy a real-time talk shows the idle movement of a silent face.
 
 On the floppy, whose files lie loose, it then damages copies of the sheets
 (in a temporary folder, never kept) and runs the walk on them: the engine
@@ -84,6 +87,33 @@ def walk(engine, data, out, timeout):
     return code, log.read_text(errors='replace').splitlines() if log.exists() else []
 
 
+def idle(engine, data, out):
+    """Failures of a real-time talk with the Duke: a silent face moves (floppy a4e2-a534), by set 4."""
+    shutil.rmtree(out, ignore_errors=True)
+    (out / 'saves').mkdir(parents=True)
+    # The intro is skipped, then row 2 of the new game's throne room is the Duke. The engine does not
+    # end by itself after a script, so it is stopped.
+    (out / 'input.script').write_text('wait 3000\nkey ESC\nwait 4000\nkey ESC\nwait 6000\n'
+                                      'click left 160 171\nwait 20000\n')
+    (out / 'engine.ini').write_text('[scummvm]\nsavepath=%s\ndune_input=%s\n' % (out / 'saves', out / 'input.script'))
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
+    with open(out / 'stdout.log', 'w') as stream:
+        try:
+            subprocess.run([str(engine), '-c', str(out / 'engine.ini'), '--gfx-mode=surface', '--no-fullscreen',
+                            '--path=%s' % data, 'dune'], cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT,
+                           timeout=40)
+        except subprocess.TimeoutExpired:
+            pass
+    log = (out / 'saves' / 'dune-ios.log').read_text(errors='replace')
+    moved = re.search(r'Talk: idle movement of set (\d+) from frame (\d+)', log)
+    print('idle movement: %s' % (moved.group(0)[6:] if moved else 'none'))
+    if 'command DUKE LETO ATREIDES' not in log:
+        return ['the talk with the Duke did not open']
+    if not moved or moved.group(1) != '4' or int(moved.group(2)) % 8 or int(moved.group(2)) >= 64:
+        return ['the silent Duke did not move by set 4 from a multiple of 8']
+    return []
+
+
 def damage(sheet, rng):
     """One damaged copy of a sheet: its animation block or its sprite table no longer makes sense."""
     out = bytearray(sheet)
@@ -118,6 +148,7 @@ def main():
     parser.add_argument('engine')
     parser.add_argument('output')
     parser.add_argument('--data', required=True, help='the floppy folder, or the folder with the CD files')
+    parser.add_argument('--no-idle', action='store_true', help='leave out the real-time talk (floppy, 40 s)')
     parser.add_argument('--damaged', type=int, default=40, help='damaged copies to walk (floppy only)')
     args = parser.parse_args()
     engine = Path(args.engine).resolve()
@@ -158,6 +189,9 @@ def main():
     for extra in faces(log):
         failures.append(extra)
 
+    if not cd and not args.no_idle:
+        failures += idle(engine, data, out / 'idle')
+
     if not cd and args.damaged and not failures:
         rng = random.Random(1)
         ended = 0
@@ -182,9 +216,42 @@ def main():
     return 1 if failures else 0
 
 
+def expected_face(who, place, troop, phase, cuffed):
+    """(sheet, talking set, its first frame, silent set) by the DOS programs' rules (FINDINGS "Portraits")."""
+    if troop and not (who >= 15 and phase == 0xc8):  # floppy 9c36-9c6c: the head by id % 3, the set by id // 3
+        sheet = 'FRM%d' % (troop % 3 + 1)
+        variant = (troop // 3) % (17 if troop % 3 else 15) + 1
+    else:
+        sheet = SHEETS[min(who, 15)]
+        sheet = {14: 'FRM1', 15: 'FRM2'}.get(min(who, 15), sheet)
+        variant = (place >> 1) + 1 if who == 13 else 0
+    if variant:  # floppy a3f7, a400: one set, talking from frame 32
+        return sheet, variant - 1, 32, variant - 1
+    base = 5 if cuffed else 0  # floppy a3ea-a3f2: one of 0-3 (the walk asks for the last); a4ec-a509: set 4
+    return sheet, base + 3, 0, base + (5 if who == 7 and phase >= 0xc8 else 4)
+
+
 def faces(log):
     """Failures in the faces the engine says it can ask for."""
-    return []
+    failures, seen, walked = [], set(), None
+    pattern = re.compile(r'Sheets: face who=(\d+) place=(\d+) troop=(\d+) phase=(\d+) cuffed=(\d) '
+                         r'sheet=(\w+)\.HSQ talk=(\d+)@(\d+) rest=(\d+)( MISSING)?$')
+    for line in log:
+        match = pattern.match(line)
+        if match:
+            who, place, troop, phase, cuffed = (int(x) for x in match.groups()[:5])
+            got = (match.group(6), int(match.group(7)), int(match.group(8)), int(match.group(9)))
+            want = expected_face(who, place, troop, phase, cuffed)
+            seen.add((who, place, troop, phase, cuffed))
+            if got != want or match.group(10):
+                failures.append('%s: %s, expected %s' % (line, got, want))
+        elif line.startswith('Sheets: faces '):
+            walked = line
+    print(walked or 'no faces walked')
+    # 13 named faces twice, the cuffed captain, six villages, 67 troops three ways.
+    if len(seen) != 26 + 1 + 6 + 67 * 3:
+        failures.append('%d faces walked, expected %d' % (len(seen), 26 + 1 + 6 + 67 * 3))
+    return failures[:10]
 
 
 if __name__ == '__main__':

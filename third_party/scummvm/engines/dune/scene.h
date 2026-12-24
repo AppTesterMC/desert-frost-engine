@@ -27,6 +27,7 @@
 
 #include "common/array.h"
 #include "common/events.h"
+#include "common/random.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -799,7 +800,11 @@ private:
 	void drawBook();
 	void endConversation();
 	/** ds:f0: the first animation of the speaker's set on his sheet. */
-	uint talkAnimationSet() const;
+	/** The captain's hands are cuffed (ds:f0): HARK.HSQ's second sets. */
+	bool talkCuffed() const;
+	/** The set of the face while the speaker is silent, and its idle movement. */
+	uint talkRestSet() const;
+	void updatePortraitIdle(uint32 now);
 	void startTalkAnimation();
 	int highlightedTalkRow() const;
 	void drawTalk();
@@ -914,7 +919,7 @@ private:
 	Common::Array<WordSpacing> _talkGaps;
 	Common::Point _talkPointer = Common::Point(-1, -1);
 	uint _talkWho;       ///< the DIALOGUE group Paul talks to
-	uint _talkIdle;      ///< the head's idle animation (a Fremen's expression)
+	uint _talkVariant;   ///< ds:4327: 0 a named face, v the set v - 1 (portraits.h)
 	bool _talkEnded;     ///< the lines are out: only the verbs remain (the room unzoomed)
 	uint _talkRecruit;   ///< troop whose WORK FOR ME answer is being shown (0: none)
 	bool _talkRecruitOk;
@@ -931,6 +936,10 @@ private:
 	uint _talkFrame;
 	uint32 _talkStart;
 	bool _talkAnimating;
+	uint _talkFirstFrame, _talkRestFrame; ///< of the talking set; the frame a silent face shows
+	uint _talkIdleNext, _talkIdleLeft;    ///< the idle movement under way
+	bool _talkIdleSeen;                   ///< one has played in this page (logged once)
+	Common::RandomSource _idleRandom;     ///< its own numbers: the game's generator is not touched
 };
 
 } // namespace Dune
