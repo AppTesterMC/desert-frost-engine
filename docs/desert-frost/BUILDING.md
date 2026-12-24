@@ -311,14 +311,16 @@ are documented in `engines/dune/debug.h`:
 | `dune_test_cockpit=<n>` | open the ornithopter cockpit for a scripted real-time test |
 | `dune_no_raids=1` | suppress Harkonnen raids in deterministic test setups |
 | `dune_room_scans=1` | keep room-entry and room-leave dialogue scans enabled during scripted runs |
-| `dune_cd_voice_mode=<0\|1\|2>` | CD: how a line's words are shown, as the original keeps it in ds:28E8: 0 subtitles at the foot, 1 balloons, 2 no text. The voices sound in all three. A run with `dune_input`, `dune_speedrun` or a `dune_test_` key has no voices unless this is set |
-| `dune_test_voices=1` | CD: load every recording DIALOGUE can ask for, write to the log how many pages have one, and quit |
+| `dune_cd_voice_mode=<0\|1\|2\|player>` | CD: how a line's words are shown, as the original keeps it in ds:28E8: 0 subtitles at the foot, 1 balloons, 2 no text. The voices sound in all three. A run with `dune_input`, `dune_speedrun` or a `dune_test_` key has no voices unless this is set; `player` gives such a run the voices and the mode that a player with its settings gets |
+| `dune_test_voices=1` | CD: load every recording DIALOGUE can ask for, write to the log how many pages have one and whether every mouth code has a frame on its speaker's sheet, and quit |
+| `dune_test_mouth_step=<n>` | CD: show a voiced face as after step *n* of the line's mouth codes, without the clock. Fast-capture runs show it as after the last step |
+| `dune_test_face_idle=<n>` | CD: draw one idle picture, frame *n* of the rest set, on a voiced talk's face (with `dune_story_setup=voice-talk`, `scripts/check_cd_mouths.py`) |
 | `dune_room_rotations=<n,n,...>` | replay given room-rotation bytes, one per landing, instead of random ones (for comparing with a run of the original) |
 | `dune_setup_save=1` | with a story setup, save that state as Log 1 (DOS files can be loaded in the matching original; engine Amiga files cannot) |
 | `dune_globe_dump=<dir>` | write every globe frame's palette indices, live map and tilt to `<dir>` (read by `scripts/globe_ref.py`) |
 | `dune_real_time=true` | keep a scripted (harness) run at the original's speed instead of as fast as possible |
 | `dune_hnm_dump_frame=<n>` | on a dump run, the video frame at which each intro video is screenshotted (default 40) |
-| `dune_story_setup=<name>` | start from a prepared story state (`comm`, `gathering`, `ecology`, `stillsuit`; used by the story scenarios) |
+| `dune_story_setup=<name>` | start from a prepared story state (`comm`, `gathering`, `ecology`, `stillsuit`; used by the story scenarios. `voice-talk` with `dune_test_person=<0-11>`, and `voice-contact` or `voice-captive` with `dune_test_troop=<id>`, open a CD talk or troop popup with a voice; `voice-dream` and `voice-worm` a spoken dream and the worm call) |
 | `dune_input=<file>`, `dune_checkpoint_dir=<dir>` | scripted input and checkpoints (used by the harness) |
 
 To check audio without listening, run the SDL build with

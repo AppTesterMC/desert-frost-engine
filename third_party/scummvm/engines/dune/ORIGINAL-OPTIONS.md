@@ -43,9 +43,15 @@ retains its existing handling.
 On the CD the rooms also offer **Mixer Panel**, as the original does. It
 changes the language and the way the text is shown while the game runs, and
 keeps both for this game (`dune_language`, `subtitles`,
-`dune_speech_balloons`). Its sliders are kept in `dune_voice_level`,
-`dune_music_level` and `dune_music_voice_level`. The CD's Game Options also
-have a **Speech balloons** box. The floppy has no voices, so ScummVM's switch
+`dune_speech_balloons`). The mode it marks is the one the talks and dreams
+use. Its sliders are kept in `dune_voice_level`, `dune_music_level` and
+`dune_music_voice_level`: the first scales ScummVM's speech and sound volumes,
+the second the music, the third the music while a voice sounds. **VOICE TEST**
+plays one recording on the speech channel. The CD's Game Options also have a
+**Speech balloons** box. Until a text mode is chosen, the CD starts without
+text in English and American, as the original does, and with subtitles in the
+other languages; a ticked balloons box gives balloons. With speech or all sound
+muted the text is always shown. The floppy has no voices, so ScummVM's switch
 between text and speech is not offered for it.
 
 ## Binary evidence

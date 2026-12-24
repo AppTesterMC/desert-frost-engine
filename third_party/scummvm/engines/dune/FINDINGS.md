@@ -612,7 +612,8 @@ before the port was written. Implemented in `text.cpp`, `dialogue.cpp`,
     with a variant, & 0xf38 without), 8 frames of the silent set from the
     low byte (a multiple of 8), and it keeps the last one.
   - On the CD, the sets after these serve the voices (`9ab4-9b07`, only with
-    a voice playing; not built, see "The CD's voices").
+    a voice playing; not traced to the engine. What the engine moves with a
+    voice is in "The mouths").
 - **The mirror** (floppy `129d-12dc` and `12df-131c` with `7a6`, CD
   `0edb-0f45`; read). MIRROR sprites 0 and 1, the portrait or portraits,
   then sprite 2, the gilt frame, over them. Paul's sheet is shifted by
@@ -1484,9 +1485,9 @@ original to compare.
 - **The engine.** `endingMenu`, `emperorEnding`, `playEndingVideo` and
   `drawEnding` (story_scene.cpp). The plate lies over DEAD.HNM's last
   picture (no instruction between the video and the window draws another
-  background). A tap during a video goes to its last picture. The game
-  over's voice is not built: `speakEndingCaption` is empty and " WHAT ? "
-  does nothing. A tap during the floppy's animation goes to its last
+  background). A tap during a video goes to its last picture. On the CD the
+  caption is spoken and " WHAT ? " says it again (see "The game over" under
+  "The CD's voices"). A tap during the floppy's animation goes to its last
   picture. The Amiga and the Sega CD keep their screens.
 - **Check.** `scripts/check_dos_game_over.py ENGINE OUT`.
 
@@ -1509,8 +1510,9 @@ original to compare.
   hold the same samples. The floppy sounds the console at the start of both
   receiver loops (`2b30`, `2aa9`) and on the way back; the CD only on the
   way back.
-- **Not built.** The CD speaks PZ027I.VOC before the departure (`2619`) and
-  waits for it (`2633`, `aba9`); this voice is not built.
+- **The voice (CD).** The narrator says PZ027I before the departure (`2619`)
+  and the CD waits for it (`2633`, `aba9`); see "The narrator on the shipment
+  and the worm".
 - **The engine.** `GameScreen::playShipmentJourney` (shipment.cpp) on both
   DOS releases; the floppy had no sound before the first twenty frames.
 - **Check.** `scripts/check_dos_shipment_journey.py ENGINE OUT`
@@ -1531,7 +1533,7 @@ original to compare.
   0x0a to the sender's face: COMM.HSQ sprite 0x1e + person at the bytes of
   ds:225d + 2 * person (floppy ds:28b5), x then y (`28a1-28de`,
   `2bad-2be7`). The message zooms round that point; the enlarged room is
-  without the face.
+  without the face. A spoken message moves the mouth on that face.
 - **Closing** (`28e1-2907`, `2bea-2c10`): a message of variant 0x0c (ds:24,
   the Emperor's answer to nothing sent) first ends the game with code 7
   (`215f`); then transition 8 to the room, sound 9 and five folding frames,
@@ -1541,8 +1543,9 @@ original to compare.
 - **Sounds.** The floppy sounds the console (SD9) as the incoming and the
   connecting frames begin; the CD's two loops are silent. Both sound the
   face (SDA / SNA) and the closing (SD9 / SN9).
-- **Not built.** The CD's voices (PZ02AI/BI at the list, PZ0xxI at the pick,
-  the cancel's 0x29) and its waits for them.
+- **The voices (CD).** PZ02AI or BI at the list, PZ0xxI at the pick and PZ029
+  at the cancel, with the waits for the last two; see "The narrator in the COMM
+  room".
 - **The engine.** Both DOS releases; the CD had no animation, face or sound.
   Capture runs skip the transitions and waits and still draw the folding
   rows' random numbers. The Amiga and the Sega CD are unchanged.
@@ -5556,6 +5559,12 @@ the Sega CD have no voices and were not changed.
   a key (`ddb0`, 0xbb8 ticks, about 15 s) ends the dream, and `endDream`
   stops the voice with the talk. The dream's place name follows its line
   when the line has action 13 (for place 25 there is no file).
+- The face is still while the dream speaks. ds:EA is the message's id until
+  `2c7a`, and with a positive ds:EA no portrait animation is started (`9908`,
+  the test at `9936`) and the mouth routine returns before it draws (`9de3`,
+  `9e39-9e3e`). The engine does the same with a recording. Without one it keeps
+  the talking set it drew before the voices, which by the same test the
+  original does not play either (read; left as it was).
 - The text follows the mode as the draw test does (`8d62`): the strip at the
   foot in mode 0, the balloon (rectangle ds:2224, the blue of the dream's
   palette) in mode 1, nothing in mode 2 with a voice. The engine had kept the
@@ -5596,7 +5605,8 @@ the Sega CD have no voices and were not changed.
 - The picked message from the same sender as ds:47A9 is not announced again.
   ds:47A9 is not a `GameState` byte in the engine: it is `GameScreen::_commSender`,
   starting at 0 (the data segment is taken as zeroed; not read at start).
-- Cancel (`29d4`) says PZ029 and does not wait.
+- Cancel (`29d4`) says PZ029, puts the room back and then waits for the file
+  (`29eb`: `jmp aba9`).
 - Engine: `narrate()` and `waitForNarrator()` in `scene_voice.cpp`; the message's
   own line is spoken like any other line (`talkLineVoiced` no longer excludes
   the COMM room).
@@ -5634,13 +5644,22 @@ the Sega CD have no voices and were not changed.
   (`a0f1-a104`). The room view copies ds:28E8 into ds:28E7, the map forces 1.
   Pages go on by clicks in every mode.
 - **The first start** (`cfa0`): no text in the languages 0 and 3, subtitles in
-  the others. The engine follows that until the player chooses: ScummVM's
-  "subtitles" off is no text, on is the strip, or balloons with
-  `dune_speech_balloons`. Without a voice (speech muted, mute, no mixer) it
-  never hides the text. `dune_cd_voice_mode` overrides the mode.
-- A scripted run (`dune_input`, `dune_speedrun`, any `dune_test_` key) without
-  `dune_cd_voice_mode` has no voices and mode 0, so that the older checks and
-  pictures stay as they were.
+  the others.
+- **The engine's rule** (`GameScreen::defaultVoiceMode`), used by the talks and
+  marked by the Mixer Panel. In order:
+  1. the developer key `dune_cd_voice_mode` 0 to 2;
+  2. a scripted run (`dune_input`, `dune_speedrun`, any `dune_test_` key)
+     without that key has mode 0 and no voices, so that the older checks and
+     pictures stay as they were; the value `player` gives such a run the
+     player's rule;
+  3. without a voice (speech muted, mute, no mixer): balloons with
+     `dune_speech_balloons`, else the strip. The text is never hidden;
+  4. ScummVM's `subtitles` once it is stored: off is no text, on is the strip,
+     or balloons with `dune_speech_balloons`;
+  5. else a ticked balloons box (it counts as a choice);
+  6. else the original's first start: no text in English and American.
+  The panel writes `subtitles` and `dune_speech_balloons`, and
+  `dune_cd_voice_mode` too where that key holds 0 to 2.
 
 ### Volumes
 
@@ -5653,6 +5672,9 @@ its music by the AdLib levels `dune_music_level` (230) and, under a voice,
 With the defaults that is 0 steps and 12 steps, 9 dB; a recording of the
 mixer's output showed 8.9 dB.
 
+The case `heard` of `scripts/check_cd_mixer_panel.py` records the mixer's
+output with each slider at both ends.
+
 ### Where the engine differs, and what is missing
 
 - A line without a recording (the Emperor's two sentences, or a file that
@@ -5663,8 +5685,8 @@ mixer's output showed 8.9 dB.
 - The CD's balloon in mode 1 is not the original's: the original puts its left
   edge by the speaker from the table ds:22A8 (`91ce`), with margins of its own
   (`9f6a-9f7c`), and the engine places it by the speaker's mouth as before.
-- Not built yet: the voices of the dreams, the prologue and intro, the COMM
-  room, the shipment, the worm, the flight and the endings.
+- Not built yet: the voices of the prologue's cards, the intro's line and the
+  flight.
 - **Check:** `scripts/check_cd_voices.py` (its parts are listed at its top).
 
 ### The mouths
@@ -5720,6 +5742,8 @@ Where the engine differs:
 - A recording that is longer than its mouth stream keeps the talk row
   ">>>> TALK TO ME <<<<" until the sound ends; the original clears `ds:dc2b`
   at the stream's end.
+- A dream's face does not move with its recording, as in the original (see
+  "Dreams").
 - The popup's head for a captured troop is the captain's only while his line
   has a voice. The original shows HARK's head by the troop's state (`7a6a`);
   without voices the engine shows the Fremen's, as before.
@@ -5753,10 +5777,11 @@ Offsets are in the CD's seg000 and data segment. The floppy has no such panel.
 
 ### The engine
 
-- **Where.** `mixer.h`, `mixer.cpp` (the picture, the hit zones, VOICE TEST, and `GameScreen`'s part). The picture matches `captures/cd-explore/explore-16-leto-1.png` to `explore-19`.
-- **Settings, saved at once.** A language: `dune_language` = ds:ceeb + 1; the panel's words, the sentence banks and the book are loaded again. A language whose files are missing does nothing. A mode: `subtitles` (false for No Subtitles only), `dune_speech_balloons` (Subtitles, Balloons), `speech_mute` = false with No Subtitles. A slider: `dune_voice_level`, `dune_music_level`, `dune_music_voice_level` (0 to 255), then `syncSoundSettings`, which is where the sound code has to read them.
-- **The mode in use.** `GameScreen::defaultVoiceMode`: the dev key `dune_cd_voice_mode` if set, else these two settings. No Subtitles is in use only when voices can sound (not `dune_no_sound`, not muted speech).
+- **Where.** `mixer.h`, `mixer.cpp` (the picture, the hit zones and `GameScreen`'s part, VOICE TEST included). The picture matches `captures/cd-explore/explore-16-leto-1.png` to `explore-19`.
+- **Settings, saved at once.** A language: `dune_language` = ds:ceeb + 1; the panel's words, the sentence banks and the book are loaded again. A language whose files are missing does nothing. A mode: `subtitles` (false for No Subtitles only), `dune_speech_balloons` (Subtitles, Balloons), `speech_mute` = false with No Subtitles. A slider: `dune_voice_level`, `dune_music_level`, `dune_music_voice_level` (0 to 255), then `syncSoundSettings`, where the speech channel and the music read them.
+- **The mode in use.** `GameScreen::defaultVoiceMode`, the one rule of the talks (see "The three ways to show the words"). No Subtitles is in use only when voices can sound (not `dune_no_sound`, not muted speech).
+- **VOICE TEST** (`a553`, `a564`). PF\PF004, indoors or outdoors, on the speech channel, so the music goes down under it; no mouth. The original then waits for the file's end (`a573`: `jmp aba9`); the engine takes taps at once, and closing the panel stops the voice. A voice already sounding when the panel opens is stopped.
 - **Fingers.** The list's rows are 7 lines high: a tap in the list takes the nearest row, and a tap anywhere on a slider's column (35 pixels wide) sets it and starts a drag. A drag needs the button held: a phone's plain swipe sends only pointer moves, a tap sets the level as well.
-- **Ways out.** Done, a press outside, Escape, the compass (which also walks), the book, a head or the plan dot, a game period passing, a load and an ending. That the original lets the command rows, the book, the heads and the compass act through the panel is read in part only (`d820`, `d6b7`, `d694`); the compass is seen in `explore-20`.
+- **Ways out.** Done, a press outside, Escape, the compass (which also walks), the book, a head or the plan dot, a game period passing, a load and an ending. Each of them, and a restart, a new game and the launcher, stops a voice and brings the music back. That the original lets the command rows, the book, the heads and the compass act through the panel is read in part only (`d820`, `d6b7`, `d694`); the compass is seen in `explore-20`.
 - **Left out.** The balance knobs are drawn in the middle and do not move: ScummVM's mixer has no balance for a sound type, and the music's OPL stream has no channel to set. The game's clock stands while the panel is open, as with the engine's other menus; the original's clock pausers read so far (`0ea6`, `177e`, `2c5d`, `aeec`, `b2aa`) do not name the panel.
 - **Check.** `scripts/check_cd_mixer_panel.py`.
