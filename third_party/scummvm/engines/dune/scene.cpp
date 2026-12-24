@@ -5003,7 +5003,9 @@ void GameScreen::companionVerb() {
 	// 5 or 6 line, then the travelling bit (ds:10).
 	const uint16 bit = (uint16)(1 << _talkWho);
 	const bool with = _world.floppy() ? _talkCompanionWasFollowing : (_state.w(GameState::kPersonsWith) & bit) != 0;
-	if (_world.floppy() && _talkKind == kTalkNormal && !_companionResume.valid)
+	// The verb leaves the speaker's topic where it was (floppy ds:4311, CD
+	// ds:47ba: seg000:9533-956c and 95c1-961a do not write it).
+	if ((_world.floppy() || _world.dos()) && _talkKind == kTalkNormal && !_companionResume.valid)
 		_companionResume = _conversation->interruptedTopic();
 	presentVerb(with ? 6 : 5);
 	if (_world.floppy())
@@ -6395,10 +6397,10 @@ void GameScreen::setTalkRows() {
 	if (dos && _talkOverpower) {
 		add(kRowOverpower, "\" OVERPOWER THE PRISONER \"");
 	} else if (_talkWho == World::kFremen) {
-		// Floppy CS:9be0-9bed selects the next COMMAND1 entry when Paul's
-		// met-Stilgar flag is set; both commands use the same callback.
-		const bool ralliedVerb = _world.floppy() && !_world.amiga() &&
-				(_state.b(World::kPaulEvents) & 0x10);
+		// Floppy CS:9be0-9bed, CD seg000:90e7-90f4, select the next COMMAND
+		// entry when Paul's met-Stilgar flag is set; both commands use the
+		// same callback.
+		const bool ralliedVerb = _world.dos() && (_state.b(World::kPaulEvents) & 0x10);
 		add(kRowWorkForMe, ralliedVerb ? "\" RALLY ME \"" : "\" WORK FOR ME \"");
 	} else if (_talkWho >= World::kFremenChief)
 		add(kRowGiveOrders, "GIVE ORDERS TO TROOP");

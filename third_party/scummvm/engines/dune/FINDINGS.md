@@ -3353,6 +3353,10 @@ the same recruitment callback. The English command bank names those entries
 `WORK FOR ME` and `RALLY ME`, respectively. This is an event flag, rather
 than a direct comparison with the story phase.
 
+The DOS CD has the same test (`seg000:90ed-90f4`, ids `0x96` and `0x97`), and
+the engine offers `" RALLY ME "` on it too (`check_floppy_room_people.py
+cd-held-fort-rally`; the CD was not replayed).
+
 The original was observed in the chapter-17 sietch with phase `0x2e` and the
 flag set. A second run from a copied save with only that flag cleared remained
 at phase `0x2e` and displayed `WORK FOR ME`. The engine's focused check accepts
@@ -4296,6 +4300,7 @@ rules are the same apart from data addresses and the three numbers below:
 | WORK FOR ME: refusal, rally, new room records | `a0b7`, `a0dd-a10c` | `95fa`, `9620-964f` |
 | Threat | `a048` | `9584-95be` |
 | Verb of the other speakers, chosen when the talk opens | `9bb6-9bf5`, from `9ee7` | `90bd-90fc`, from `9409` |
+| `" RALLY ME "` once Paul has met Stilgar | `9be6-9bed` | `90ed-90f4` |
 | Close of a talk, page of rows | `a278`, `31a2` (`ds:2599`) | `97cf`, `2efb` (`ds:1f0f`) |
 | Captain's sentence | `9e40-9e51` | `9356-9367` |
 
@@ -4314,7 +4319,9 @@ The verb answers leave the talk's topic cursor alone as on the floppy: `TALK
 TO ME` reads and writes `ds:47ba` (`9486-94a5`), and `95c1-9652` and
 `9584-95be` do not write it, nor does the line walk they call (`9f9e`, which
 keeps its place in `ds:477c`). The engine now goes on with the topic after an
-accepted or refused recruitment and after a threat. The CD also counts
+accepted or refused recruitment and after a threat, and after COME WITH ME and
+STAY HERE, whose callbacks (`9533-956c`, `95e2-961a`) do not write it either.
+The CD also counts
 `ds:47dc` for the threat's line (`95b7`); its readers number the line's voice
 (`a6f1`), and the engine plays no voices.
 
@@ -4324,7 +4331,8 @@ fortress empty (with the troops held in its room 3), could open another
 troop's orders, put the threat in the captain's own menu, where one threat was
 all there was, cleared the list of threats after every talk, named the wrong
 direction for the captain's fort, returned to the first page of rows after
-every talk, and ended the talk after a threat or a recruitment.
+every talk, ended the talk after a threat, a recruitment, COME WITH ME or
+STAY HERE, and offered `" WORK FOR ME "` where Paul had met Stilgar.
 
 **What was run (none of it in the original program).**
 
@@ -4363,9 +4371,7 @@ a battle's end. No CD picture of any of these rooms was compared with the
 original.
 
 **Not switched on the CD**, although the code reads the same: the zoom drawn
-once a talk and the people kept behind a follower (`3af9`); `" RALLY ME "` once
-Paul has met Stilgar (`90ed-90f4`); the topic kept after COME WITH ME and STAY
-HERE (`9533`, `95e2`). The last two are floppy rules from before this work.
+once a talk and the people kept behind a follower (`3af9`).
 
 ## The compass in a battle (2026-12-23)
 

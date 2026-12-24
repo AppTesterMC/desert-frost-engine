@@ -864,6 +864,40 @@ CASES = {
         ),
         'summary': "on the CD a follower's talk closing after the fortress turned sietch lists its people",
     },
+    # The met-Stilgar flag is set in the fortress save, so the verb is RALLY ME
+    # (CD 90ed-90f4); the rally takes the room's Fremen (troop 30, CD 961b).
+    'cd-held-fort-rally': {
+        'release': 'cd',
+        'script': 'cd-room-people-held-fort-rally.script',
+        'sha256': FORT,
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'command Fremen',
+            "We've been compelled to work for the Harkonnens",
+            'Talk command: " RALLY ME "',
+            'These Harkonnens have despised us',
+            'Troops: troop 30 rallied',
+            'Tap: conversation page',
+            'My men and I are so grateful to you for having freed us.',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 30\n',
+        ),
+        'summary': 'on the CD the freed slaves rally on RALLY ME, go on with their topic and give orders as troop 30',
+    },
+    # COME WITH ME and STAY HERE leave the topic cursor too (CD 9533, 95e2).
+    'cd-companion-topic': {
+        'release': 'cd',
+        'script': 'cd-room-people-companion-topic.script',
+        'sha256': FORT,
+        'expected': (
+            'command JESSICA',
+            'Talk command: " STAY HERE "',
+            "Oh no Paul!  I don't like this place",
+            'Tap: conversation page',
+            'You were invited to drink the Water of Life.',
+        ),
+        'summary': "on the CD Jessica's topic goes on after STAY HERE",
+    },
     # Guard: an unmodified floppy village save's bytes below ds:1158 in the CD
     # start save. The smuggler is listed once, as on the floppy; the engine
     # before the change passes this too (it had no chiefs or companions here).
