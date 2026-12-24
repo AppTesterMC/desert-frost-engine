@@ -358,9 +358,16 @@ bool Conversation::findEntry() {
 					_pages.push_back(current);
 				// The line's first words too, so a log (or a script trace) shows who said what.
 				Common::String preview = _pages.empty() ? Common::String() : _pages[0];
-				for (uint i = 0; i < preview.size(); ++i)
-					if ((byte)preview[i] < 0x20)
+				for (uint i = 0; i < preview.size();) {
+					const byte c = (byte)preview[i];
+					if (c == SentenceBank::kSmallFont || c == SentenceBank::kLargeFont) {
+						preview.deleteChar(i); // a font switch is no space between words
+						continue;
+					}
+					if (c < 0x20)
 						preview.setChar(' ', i);
+					++i;
+				}
 				if (preview.size() > 60)
 					preview = Common::String(preview.c_str(), 60) + "...";
 				_log.line(Common::String::format("Dialogue: entry %u, condition %u, sentence %u, action %u, %u page(s): \"%s\"",
