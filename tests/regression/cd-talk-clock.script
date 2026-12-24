@@ -1,0 +1,30 @@
+# Real-time run for scripts/check_cd_talk_clock.py: load the CD's new game
+# (Log 1), tap the Duke in the throne room, and keep his talk up for 130 s
+# (the clock runs in real time); then close it with STOP TALKING, and save
+# the globe into Log 2 to read the time word back.
+wait 150
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 179      # LOAD GAME
+wait 150
+click left 160 163      # Log 1
+wait 150
+click left 160 163      # EXIT GLOBE
+wait 150
+click left 160 163      # EXIT MAPS: the throne room
+wait 2000
+click left 198 70       # the Duke: his talk opens
+wait 130000             # the talk stays up; the clock runs
+click left 160 187      # STOP TALKING (the verbs are up after his line)
+wait 1500
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # SAVE GAME
+wait 150
+click left 160 171      # Log 2
+wait 300
+quit

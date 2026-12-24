@@ -6409,7 +6409,9 @@ void GameScreen::update() {
 		}
 		// The original's Duncan stock offer also runs the timer with its
 		// ARGUE/ACCEPT/REFUSE menu open; other bargaining is unverified.
-		const bool floppyRoomTalk = _world.floppy() && !_world.amiga() && !_world.segaCd() &&
+		// The DOS CD's timer pausers are the floppy's five (CD 0ea6, 177e, 2c5d,
+		// aeec, b2aa): a room talk is not one of them, so the clock runs in it.
+		const bool floppyRoomTalk = _world.dos() &&
 				_mode == kTalk && _talkKind == kTalkNormal && (!_talkBargain || _talkWho == 3) && !_pendingWakeUp &&
 				!_cockpit && !_cabinView && !_sceneActive && !_visionDream && !_ending &&
 				_menu == kMenuNone && !duneDemoActive() &&
