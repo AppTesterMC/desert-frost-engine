@@ -438,15 +438,21 @@ def part_sound(runner, data):
 
     def find(haystack, needle):
         """Where needle fits best, and the normalised correlation there."""
+        if len(haystack) <= len(needle):
+            return 0, 0.0
         size = 1
         while size < len(haystack) + len(needle):
             size *= 2
+        places = len(haystack) - len(needle)
         spectrum = np.fft.rfft(haystack, size) * np.conj(np.fft.rfft(needle, size))
-        corr = np.fft.irfft(spectrum, size)[:max(1, len(haystack) - len(needle))]
-        at = int(np.argmax(corr))
-        part = haystack[at:at + len(needle)]
-        scale = np.linalg.norm(part) * np.linalg.norm(needle[:len(part)])
-        return at, float(np.dot(part, needle[:len(part)]) / scale) if scale else 0.0
+        corr = np.fft.irfft(spectrum, size)[:places]
+        # Over the loudness of each stretch, or the loudest one would win.
+        total = np.concatenate(([0.0], np.cumsum(haystack * haystack)))
+        energy = total[len(needle):len(needle) + places] - total[:places]
+        scale = np.sqrt(np.maximum(energy, 1.0)) * np.linalg.norm(needle)
+        match = np.where(energy > 1e4, corr / scale, 0.0)
+        at = int(np.argmax(match))
+        return at, float(match[at])
 
     # 1. The voice alone: the recording is in what the mixer sent out.
     run = runner.run('sound-voice', talk, common, audio='disk')
@@ -478,13 +484,21 @@ def part_sound(runner, data):
     if min(len(control), len(duck)) < 12 * rate:
         check(False, 'sound: music in both runs', '%d, %d samples' % (len(control), len(duck)))
         return
-    # The two songs start a little apart; line them up on the three seconds before the talk.
-    at, match = find(control[rate:6 * rate], duck[2 * rate:4 * rate])
-    shift = at + rate - 2 * rate
+    # The two runs start a little apart; line the songs up on the music before the talk.
+    needle = int(2.5 * rate)
+    at, match = find(control[:9 * rate], duck[needle:4 * rate])
+    shift = at - needle
     check(match > 0.9, 'sound: the same music in both runs', 'correlation %.3f' % match)
+
+    def sounding(wave):
+        """Where the recording ends: the disk driver goes on with silence once the game has quit."""
+        loud = np.nonzero(np.abs(wave) > 16)[0]
+        return int(loud[-1]) if len(loud) else 0
+
+    end = min(sounding(duck), sounding(control) - shift) - rate // 2
     window = rate // 10
     ratio = []
-    for start in range(rate, min(len(duck), len(control) - shift) - window, window):
+    for start in range(max(rate, -shift), end - window, window):
         a, b = duck[start:start + window], control[start + shift:start + shift + window]
         level = np.sqrt(np.mean(b * b))
         ratio.append((start / rate, np.sqrt(np.mean(a * a)) / level if level > 50 else None))
