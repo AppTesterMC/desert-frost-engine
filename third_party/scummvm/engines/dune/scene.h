@@ -750,6 +750,7 @@ private:
 	bool waitPanelTransition(uint32 millis);
 	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
 	void playFloppyVisionGlance(bool medium);
+	void waitForFirstDream();
 	void playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette);
 	Common::Array<Common::Event> _panelDeferredInput;
 	Common::Event _panelLastMouseEvent;

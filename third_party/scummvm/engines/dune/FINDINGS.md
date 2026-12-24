@@ -4021,6 +4021,16 @@ fails the missing-glance check. Existing REC/DEM sessions
 deliberately retain their prior timing and do not yet render these glances;
 night-battle behavior and fully matched long-campaign timing remain unverified.
 
+**The first vision's dream (2026-12-24).** At phase 0x14, alone in the desert,
+1000 ticks without input bring the first vision (floppy 2e8c-2ea9, CD
+2ba1-2bbe). It adds 0x3b6 to the last input's time, so the idle count stands
+at 0x32, and loops on the idle check, taking no input, until the dream at
+0x1c2: 400 ticks, about 2 s, with the two glance windows on the way
+(2eaf-2eb9, CD 2bc4-2bce). The engine showed the dream at once; both DOS
+releases wait now (`waitForFirstDream`, `scripts/check_dos_first_vision.py`).
+The glances are drawn on the floppy only; the CD's were not read in its
+video driver.
+
 ## Floppy room scan after a COMM reply
 
 After the original floppy viewed a two-times shipment reply, it redrew the

@@ -789,6 +789,28 @@ void GameScreen::updateDesertHarvester(uint32 now) {
 
 // ---- Vision messages ---------------------------------------------------------------
 
+void GameScreen::waitForFirstDream() {
+	// 2e8c-2eb9 (CD 2ba1-2bce): the first vision adds 0x3b6 ticks to the last
+	// input's time, so the idle count stands at 0x32, and the desert waits,
+	// taking no input, until the dream at 0x1c2 (400 ticks, 2 s), with the
+	// floppy's fine and medium glance on the way (2e62-2e73).
+	_log.line("Vision: the first dream comes in 400 ticks");
+	const uint32 start = _system->getMillis();
+	beginBlockingInput();
+	while (!_quitRequested) {
+		const uint32 ticks = 0x32 + (_system->getMillis() - start) * 1000u / 4993u;
+		if (ticks >= 0x1c2)
+			break;
+		if (_world.floppy() && ticks < 0x96)
+			playFloppyVisionGlance(false);
+		else if (_world.floppy() && ticks >= 0xfa && ticks < 0x15e)
+			playFloppyVisionGlance(true);
+		else
+			waitPanelTransition(5);
+	}
+	endBlockingInput();
+}
+
 void GameScreen::checkIdle(uint32 now, bool pendingFoldCallback) {
 	// idle_room_message_check (seg000:2b2a), run while the room waits. A
 	// harness run keeps its clock (and so the messages) stopped unless it
@@ -817,7 +839,9 @@ void GameScreen::checkIdle(uint32 now, bool pendingFoldCallback) {
 		if (_desert && !_state.w(GameState::kPersonsWith) && idle >= kIdleFirstVisionMillis) {
 			_world.firstVision();
 			runPhaseTriggers();
-			_idleStart = now;
+			if (_world.dos())
+				waitForFirstDream();
+			_idleStart = _system->getMillis();
 			presentVision(true);
 		}
 		return;
