@@ -1,0 +1,223 @@
+/* ScummVM - Graphic Adventure Engine
+ *
+ * ScummVM is the legal property of its developers, whose names
+ * are too numerous to list here. Please refer to the COPYRIGHT
+ * file distributed with this source distribution.
+ *
+ * This file is part of the Dune engine.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+#include "common/config-manager.h"
+#include "common/events.h"
+#include "common/system.h"
+#include "common/util.h"
+
+#include "dune/debug.h"
+#include "dune/mixer.h"
+#include "dune/resource.h"
+#include "dune/scene.h"
+#include "dune/sprite.h"
+
+namespace Dune {
+namespace Mixer {
+
+namespace {
+
+// The panel's origin (ds:2886). Everything below is relative to it.
+const int kLeft = 40, kTop = 1;
+
+// The sliders' records: x (ds:2890, 2898, 28a0), the track's top (0x22) and
+// the settings behind them (ds:288e 255, 2896 230, 289e 140: 021c writes the
+// last one at every start over the 180 in the program).
+const int kSliderX[kSliderCount] = { 12, 50, 88 };
+const int kSliderY = 34;
+const char *const kSliderKeys[kSliderCount] = { "dune_voice_level", "dune_music_level", "dune_music_voice_level" };
+const byte kSliderDefaults[kSliderCount] = { 255, 230, 140 };
+
+// The balance knobs (ds:28a6, 28ae, 28b6): x, y 0x67, and the values they
+// start with, 120 being the middle. ScummVM's mixer has no balance for a
+// kind of sound, so they are drawn and stay.
+const int kBalanceX[3] = { 17, 55, 93 };
+const int kBalanceY = 103;
+const byte kBalances[3] = { 100, 120, 140 };
+
+// The list (ds:28c7): rows of 7 pixels from (134, 39). ds:28cf gives the
+// language of a row, ds:28dc the row of a language.
+const int kListX = 134, kListY = 39, kRowHeight = 7;
+const byte kLanguageRow[kLanguages] = { 0, 2, 3, 1, 4, 5, 6 };
+const int kModeRow = 10;
+
+// MIXR.HSQ: the panel, a slider's track and knob, 25 balance knobs, then a
+// lit and a dark picture of each language and, from language number 8, of
+// each mode (a436-a444).
+enum {
+	kFramePanel = 0,
+	kFrameTrack = 1,
+	kFrameKnob = 2,
+	kFrameBalance = 3,
+	kFrameMarks = 28
+};
+
+} // namespace
+
+byte level(Slider slider) {
+	if (!ConfMan.hasKey(kSliderKeys[slider]))
+		return kSliderDefaults[slider];
+	return (byte)CLIP<int>(ConfMan.getInt(kSliderKeys[slider]), 0, 255);
+}
+
+void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint language, byte mode) {
+	Common::Array<byte> data;
+	if (!resources.load("MIXR.HSQ", data))
+		return;
+	Sprite sheet(system, data);
+	sheet.setPalette();
+	// a3f0: the panel, the sliders (a4c6), the balance knobs (a47d), then the
+	// language's mark (a42c) and the mode's (a44c).
+	sheet.drawFrame(kFramePanel, view, kLeft, kTop);
+	for (uint i = 0; i < kSliderCount; ++i) {
+		const int x = kLeft + kSliderX[i], y = kTop + kSliderY;
+		sheet.drawFrame(kFrameTrack, view, x, y);
+		sheet.drawFrame(kFrameKnob, view, x, y + ((255 - level((Slider)i)) >> 2));
+	}
+	for (uint i = 0; i < ARRAYSIZE(kBalances); ++i)
+		sheet.drawFrame(kFrameBalance + kBalances[i] / 10, view, kLeft + kBalanceX[i], kTop + kBalanceY);
+	if (language < kLanguages)
+		sheet.drawFrame(kFrameMarks + 2 * language, view, kLeft + kListX, kTop + kListY + kLanguageRow[language] * kRowHeight);
+	if (mode < kModes)
+		sheet.drawFrame(kFrameMarks + 2 * (8 + mode), view, kLeft + kListX, kTop + kListY + (kModeRow + mode) * kRowHeight);
+}
+
+} // namespace Mixer
+
+// ---- The panel in the game --------------------------------------------------
+
+void GameScreen::openMixer() {
+	_menuRowSkip = _roomRowSkip;
+	_mode = kMixer;
+	_menu = kMenuOptions;
+	_log.line(Common::String::format("Mixer: open (language %u, mode %u, levels %u %u %u)", _resources.language(),
+			_voiceMode, Mixer::level(Mixer::kVoices), Mixer::level(Mixer::kMusic),
+			Mixer::level(Mixer::kMusicDuringVoices)));
+	requestPanelFold(); // its menu is pushed (d32f)
+	drawCdMusicMenu();
+}
+
+void GameScreen::closeMixer(const char *why) {
+	_log.line(Common::String::format("Mixer: closed (%s)", why));
+	_menu = kMenuNone;
+	_mode = kRoom;
+	ConfMan.flushToDisk();
+	_voiceMode = defaultVoiceMode(); // a541: ds:28e7 becomes the default
+	// The menu is popped: the room's records and a portrait under the panel
+	// are as they were (a550).
+	restoreRowPage();
+	_keepPortrait = true;
+	requestPanelFold();
+	drawRoom();
+}
+
+// The panel over the room's picture and the CD's music commands under it
+// (DNCDPRG DS:201a). The room behind stays as it was drawn, as in the
+// original, with its exits lit on the compass.
+void GameScreen::drawCdMusicMenu() {
+	RowAction actions[Panel::kCommandRows];
+	int arguments[Panel::kCommandRows];
+	uint16 commands[Panel::kCommandRows];
+	uint count = 0;
+	auto add = [&](RowAction action, int argument, const char *label, bool prefix = false) {
+		const uint16 id = _panel.findCommand(label, prefix);
+		if (id != 0xffff && count < Panel::kCommandRows) {
+			actions[count] = action;
+			arguments[count] = argument;
+			commands[count++] = id;
+		}
+	};
+	if (_menu == kMenuMusicOrder) {
+		add(kRowMusicOrder, 1, "STANDARD ORDER");
+		add(kRowMusicOrder, 3, "SHUFFLE");
+		add(kRowMenuBack, 0, "Cancel", true);
+	} else if (_menu == kMenuQuit) {
+		add(kRowConfirmExit, 0, "YES I WANT TO EXIT GAME");
+		add(kRowCancelExit, 0, "NO I WISH TO CONTINUE");
+	} else {
+		add(kRowMusic, 0, "MUSIC OFF");
+		add(kRowMusic, 1, "MUSIC ON (GAME RELATIVE)");
+		add(kRowMusicOrderMenu, 0, "MUSIC ON (CD-STYLE)");
+		add(kRowExitGame, 0, "EXIT GAME");
+		add(kRowMenuBack, 0, "Done", true);
+	}
+	setRows(actions, arguments, commands, count);
+	bool exits[4] = { false, false, false, false };
+	bool canLeave = false;
+	roomNav(exits, canLeave);
+	if (_sceneActive || (_desert && !_walking) || (kNightBattleView && _battle)) // as drawRoom
+		for (uint d = 0; d < 4; ++d)
+			exits[d] = false;
+	const int selected = _menu == kMenuOptions ? (!_musicOn ? 0 : (_musicOrder & 1) ? 2 : 1) : -1;
+	_panel.draw(_surface, exits, selected, -1, day());
+	// Over the command box's top, Paul's head included.
+	Mixer::draw(_system, _resources, _surface.surfacePtr(), _resources.language() - 1, _voiceMode);
+	debugOverlay(*_surface.surfacePtr());
+	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
+	presentPanel();
+}
+
+void GameScreen::cdMusicCommand(int row) {
+	switch (_rowActions[row]) {
+	case kRowMusic:
+	case kRowMusicOrder:
+		_musicOrder = _rowActions[row] == kRowMusicOrder ? (byte)_rowArguments[row] : 0;
+		if (_musicOn != (_rowArguments[row] != 0))
+			toggleMusic();
+		break;
+	case kRowMusicOrderMenu:
+		_menu = kMenuMusicOrder;
+		drawCdMusicMenu();
+		return;
+	case kRowExitGame:
+		_menu = kMenuQuit;
+		drawCdMusicMenu();
+		return;
+	case kRowConfirmExit:
+		_quitRequested = true;
+		return;
+	case kRowCancelExit:
+	case kRowMenuBack:
+		if (_menu != kMenuOptions) {
+			_menu = kMenuOptions;
+			drawCdMusicMenu();
+			return;
+		}
+		break;
+	default:
+		return;
+	}
+	closeMixer(_rowActions[row] == kRowMenuBack ? "Done" : "a music row");
+}
+
+void GameScreen::mixerEvent(const Common::Event &event) {
+	int row = -1, arrow = -1;
+	if (event.type == Common::EVENT_LBUTTONDOWN &&
+			_panel.hitTest(event.mouse.x, event.mouse.y, row, arrow) == Panel::kActionCommand && row >= 0)
+		cdMusicCommand(row);
+	else if (event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_ESCAPE)
+		closeMixer("Escape");
+}
+
+} // namespace Dune

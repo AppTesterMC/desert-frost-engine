@@ -36,6 +36,7 @@
 #include "dune/dialogue.h"
 #include "dune/hnm.h"
 #include "dune/map.h"
+#include "dune/mixer.h"
 #include "dune/panel.h"
 #include "dune/portraits.h"
 #include "dune/sound.h"
@@ -219,7 +220,7 @@ private:
 		kTalk,
 		kBook,
 		kTroop, ///< a troop's orders: its figures in a box over the room or the map
-		kMixer, ///< the CD room mixer music commands
+		kMixer, ///< the CD's Mixer Panel over a room, with the music commands (mixer.cpp)
 		kMirror ///< the palace bedroom's mirror: Paul's reflection and the game menu
 	};
 
@@ -267,7 +268,7 @@ private:
 		kRowCompanion,  ///< " COME WITH ME " / " STAY HERE " (characters)
 		kRowAskMore,    ///< ASK FOR MORE INFORMATION (troop contact)
 		kRowMirror,     ///< LOOK AT MIRROR (palace bedroom)
-		kRowMixer,      ///< Mixer Panel (CD rooms; the panel is not built)
+		kRowMixer,      ///< Mixer Panel (CD rooms)
 		kRowOthers,     ///< "  Others...": the next page of rows, or the first (CD d45d)
 		kRowMirrorAway, ///< Look away from the mirror
 		kRowBargain,    ///< ARGUE / ACCEPT / REFUSE (rowArgument = the ds:9f value)
@@ -736,8 +737,13 @@ private:
 	bool mirrorWithChani() const;
 	/** The DOS programs move both faces in the mirror; real time only. */
 	void updateMirror(uint32 now);
+	// ---- The CD's Mixer Panel (mixer.cpp) ----
+	void openMixer();
+	void closeMixer(const char *why);
+	/** The panel over the room's picture, the music commands under it. */
 	void drawCdMusicMenu();
 	void cdMusicCommand(int row);
+	void mixerEvent(const Common::Event &event);
 	void drawResults();
 	void openTroop(uint troopId, bool fromMap);
 	void drawTroop();
