@@ -467,6 +467,14 @@ void GameScreen::beginVoiceFace() {
 	_faceStart = false;
 	if (!_talkSheet)
 		return;
+	// A dream is spoken with a still face: ds:EA holds the message's id
+	// through 9ef1 (2bf7 to 2c7a), and then 9908 starts no animation (9936)
+	// and 9de3 draws no mouth (9e39).
+	if (_visionDream) {
+		_faceVoiced = false;
+		_talkAnimating = false;
+		return;
+	}
 	Sprite *sheet = _talkSheet;
 	uint person = _talkWho, variant = _talkVariant, restSet = talkRestSet();
 	uint troop = _visionDream && _dreamTroop ? _dreamTroop : _world.troopForPerson(person);

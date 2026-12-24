@@ -11,13 +11,15 @@ on. Names are computed here from DIALOGUE, not copied from the engine.
 
 Cases:
   dream        the harvester-loss dream (group 16, list 4): the sender's voice
-               with the generic numbers, a click ends the dream and the voice
+               with the generic numbers, a still face, a click ends the dream
+               and the voice
   dream-text   the same dream in the three text modes: the strip at the foot in
                mode 0, the balloon in mode 1, no text in mode 2
   game-over    the Water of Life's ending (CD): the caption's voice with the
                take none, WHAT ? says it again with B and stops the first
   comm         the COMM room: VIEW NEW MESSAGES, the narrator, a message from the
-               Emperor (his narrator line, the wait, his line), a click stops it
+               Emperor (his narrator line, the wait, his line with his mouth), a
+               click stops it
   comm-cancel  VIEW NEW MESSAGES and then Cancel (PZ029)
   shipment     the shipment's narrator (PZ027I) before the departure
   worm         CALL A WORM (PZ2BC), a click on a place (its name), the ride waits
@@ -89,6 +91,9 @@ def case_dream(engine, out, data):
     after = text.splitlines()[tap:] if tap >= 0 else []
     check(tap >= 0 and not any(l.startswith('Voice: over') for l in after),
           'nothing goes on after the click', 'the voice was cut, not finished')
+    # ds:EA holds the message's id here, and then 9908 starts no animation and
+    # 9de3 draws no mouth (9936, 9e39).
+    check(spoken >= 0 and not any(l.startswith('Mouth') for l in text.splitlines()), "the dream's face is still")
 
 
 def case_dream_text(engine, out, data):
@@ -180,6 +185,8 @@ def case_comm(engine, out, data):
     stop = index_of(log, 'Voice: stopped (talk over)')
     check(stop >= 0 and index_of(log, 'Voice: PL') < stop,
           'a click on the view stops the Emperor\'s line', 'stop line %d' % stop)
+    check(index_of(log, 'Mouth: portrait 11,', index_of(log, 'COMM: sender 11')) >= 0,
+          "the Emperor's mouth moves in the console's talk")
 
 
 def case_comm_cancel(engine, out, data):
