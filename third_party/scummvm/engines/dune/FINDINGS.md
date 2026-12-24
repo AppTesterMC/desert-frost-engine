@@ -4617,6 +4617,13 @@ and STAY HERE (above), with which both count `ds:1b`:
 | Bargaining count and listener cleared on the return to the room | `3065-30bd` | `2db1-2e07` |
 | Lines of the start-up phase triggers stay said | | original CD new-game save |
 
+The recruitment goes through the same routine as COME WITH ME and counts
+`ds:1b` too (`CS:a0ab`, CD `95ee`); the engine does not count it, on either
+release. Nothing can tell the difference: the only lines that read the counter
+are in lists 5 and 6 of characters 0, 2 and 4 (dialogue dumps of both
+releases), a new talk and TALK TO ME clear it (`CS:9f47`, CD `947a`), and no
+other instruction that names its address was found in either program.
+
 **Not switched on the CD**: the zoom drawn once a talk (`3af9`, `3b03`,
 ds:47a4; see "The floppy zooms once a talk" above, where the captures of the
 CD's day one show another picture). The rule is still floppy only.
