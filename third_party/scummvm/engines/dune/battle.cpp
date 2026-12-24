@@ -181,6 +181,17 @@ void World::seedBattleGauge(uint index) {
 	_state.setB(0xfd, (byte)(battleGauge(index) | 1));
 }
 
+void World::setBattleSprite(uint index) {
+	// location_arrival_hostility_check, CD 505f-5075 (floppy 5e1e-5e37): a
+	// sietch 0x2f, the palace, a village and the Harkonnen palace 0x30, a
+	// fortress 0x33 on the CD and 0x31 + (type & 3) on the floppy.
+	const byte type = location(index).type;
+	byte sprite = type < Location::kPalace ? 0x2f : 0x30;
+	if (type >= Location::kFortressMin && type <= Location::kFortressMax)
+		sprite = dosFloppy() ? 0x31 + (type & 3) : 0x33;
+	_state.setB(ds(0x11dd), sprite);
+}
+
 bool World::placeInBattle(uint index) const {
 	// location_has_battle, seg000:627e.
 	const Location l = location(index);

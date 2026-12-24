@@ -790,6 +790,12 @@ public:
 	byte battleGauge(uint index);
 	/** seg000:6144: ds:fd = the gauge | 1. */
 	void seedBattleGauge(uint index);
+	/**
+	 * DOS: the sprite of ATTACK.HSQ a night battle shows between sky and ground,
+	 * kept in ds:11dd (floppy ds:11ea), 0x31 until a battle at a place sets it.
+	 */
+	void setBattleSprite(uint index);
+	byte battleSprite() const { return _state.b(ds(0x11dd)); }
 	/** actions_time_in_day_4 (CD 1f64, floppy 227c): the Harkonnen raid on a sietch. */
 	void harkonnenRaid();
 	/** The byte that skips the next raid (CD ds:11bc, floppy ds:11c9), set by every attack period (739e). */

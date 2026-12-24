@@ -938,6 +938,10 @@ bool GameScreen::battleCheck() {
 		emperorEnding();
 		return true;
 	}
+	// Each period of a battle sets its picture again (floppy 1f2f-1f3a); the
+	// period a raid begins in does not (2318-2328).
+	if (_battle && _world.dos() && _world.placeInBattle(_world.currentLocation()))
+		_world.setBattleSprite(_world.currentLocation());
 	if (!_battle && _state.b(0x2b) && !_desert && _world.placeInBattle(_world.currentLocation())) {
 		// A Harkonnen raid on the sietch where Paul is (CD 2000-2010, floppy
 		// 2318-2328): he is moved to its room 1, and the night battle begins.
@@ -1476,11 +1480,17 @@ void GameScreen::drawNightBattle() {
 	// The room draw in a battle (CD 2dd3-2df8, floppy 308c): ds:46df = 0 and
 	// stage_28_night_attack_start (CD 0acd, floppy 0c51): ATTACK.HSQ (its
 	// colours 0, 128-183 and 240-254, the panel's green), sprite 2 tiled
-	// from the top and 3 from y 81, the backdrop by the place's kind at
-	// (0, 76) (505f-5075) and sprite 1 at (0, 134); the particle task every
+	// from the top and 3 from y 81, the kept backdrop sprite at (0, 76)
+	// (505f-5075) and sprite 1 at (0, 134); the particle task every
 	// 3 ticks (0b10). The attack's sound (SN3, 0b1e) is not played.
 	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
 	_panel.applyPalette();
+	// The DOS programs draw the sprite they kept (ds:11dd), which a loaded
+	// game still holds; the Amiga goes by the place's kind, as before.
+	const byte type = _world.placeType();
+	const uint16 backdrop = _world.dos() ? _world.battleSprite()
+			: type < Location::kPalace ? 0x2f
+			: (type == Location::kHarkonnenPalace || type < Location::kFortressMin) ? 0x30 : 0x33;
 	if (!_nightAttack) {
 		if (!_resources.load("ATTACK.HSQ", _attackData)) {
 			_log.line("Battle: ATTACK.HSQ missing");
@@ -1490,10 +1500,6 @@ void GameScreen::drawNightBattle() {
 		_attackSheet = new Sprite(_system, _attackData);
 		_attackSheet->setPalette();
 		_nightAttack = new NightAttack(_system, *_attackSheet);
-		const byte type = _world.placeType();
-		const uint16 backdrop = type < Location::kPalace ? 0x2f
-				: (type == Location::kHarkonnenPalace || type < Location::kFortressMin) ? 0x30 : 0x33;
-		_nightAttack->setBackdrop(backdrop);
 		_attackLast = _system->getMillis();
 		// 0b1c-0b1e: sound effect 3 (SN3.HSQ on the CD, SD3.HSQ on the floppy).
 		Common::Array<byte> voc;
@@ -1502,8 +1508,14 @@ void GameScreen::drawNightBattle() {
 			_attackSound = new Sound(_system);
 			_attackSound->playVOC(voc);
 		}
-		_log.line(Common::String::format("Battle: the night battle at place %u (backdrop %#x)", _world.currentLocation(), backdrop));
+		_log.line(Common::String::format("Battle: the night battle at place %u", _world.currentLocation()));
+		_battleBackdrop = 0;
 	}
+	if (backdrop != _battleBackdrop) {
+		_log.line(Common::String::format("Battle: backdrop %#x", backdrop));
+		_battleBackdrop = backdrop;
+	}
+	_nightAttack->setBackdrop(backdrop);
 	_attackSheet->setPalette();
 	_nightAttack->applySkyPalette();
 	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
@@ -4100,6 +4112,8 @@ bool GameScreen::arrivalIsFatal(uint place) {
 		_battle = true;
 		_state.setB(0x2b, 1); // 5058
 		_world.seedBattleGauge(place); // 505c -> 6144: ds:fd
+		if (_world.dos())
+			_world.setBattleSprite(place); // 505f-5075
 		_log.line(Common::String::format("Arrival: place %u is in battle, Paul joins it", place));
 		return false;
 	}

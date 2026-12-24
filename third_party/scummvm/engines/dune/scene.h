@@ -785,6 +785,7 @@ private:
 	Sprite *_attackSheet = nullptr;
 	Common::Array<byte> _attackData;
 	uint32 _attackLast = 0;
+	uint16 _battleBackdrop = 0; ///< the sprite last logged
 	void drawNightBattle();
 	void endNightBattle();
 	void updateNightBattle(uint32 now);

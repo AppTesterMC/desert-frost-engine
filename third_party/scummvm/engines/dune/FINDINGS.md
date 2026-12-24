@@ -2244,10 +2244,19 @@ battle, or at a place not the Atreides' with Fremen attacking it), every
 room draw goes the night-attack way (2dd3). It clears ds:46df (no sky
 light) and draws ATTACK.HSQ (colours 0, 128-183 and 240-254, so the panel
 turns green): sprite 2 tiled from the top, sprite 3 from y 81, the backdrop
-at (0, 76) and sprite 1 at (0, 134). The backdrop is patched by the place's
-kind at 505f-5075: 0x2f for a sietch, 0x30 for the palace, a village or the
-Harkonnen palace, and 0x33 for a fortress. The intro's night attack uses
-0x31. The particle task runs every 3 ticks (0b10), and SN3 plays (0b1e).
+at (0, 76) and sprite 1 at (0, 134). The backdrop is a kept byte, CD
+ds:11dd, floppy ds:11ea, 0x31 in both executables (the intro's night attack
+draws it). It is patched by the place's kind at 505f-5075 (floppy
+`5e1e-5e37`): 0x2f for a sietch, 0x30 for the palace, a village or the
+Harkonnen palace, and for a fortress 0x33 on the CD but 0x31 + (type & 3)
+on the floppy. Only the arrival (floppy `4288`) and each period of a battle
+(floppy `1f2f-1f3a`) write it; the start of a raid does not (`2318-2328`),
+and a loaded game holds what was saved (read; `endgame/endless-play`
+ep-0-room shows 0x31). The engine keeps the byte so since 2026-12-24 (DOS
+floppy and CD; the Amiga goes by the kind, as before):
+`scripts/check_night_battle.py` on staged saves of both releases; ep-0-room's
+view 4.17 % before, 0.87 % after (the particles). The particle task runs
+every 3 ticks (0b10), and SN3 plays (0b1e).
 The compass box is blank (floppy 329f).
 
 The first room's menu is SEE DUNE MAP, MASSIVE ATTACK, FIGHT FOR A WHOLE

@@ -64,8 +64,9 @@ public:
 	/**
 	 * The backdrop between the sky and the ground (the icon list at CD
 	 * ds:11dd, patched by location_arrival_hostility_check 505f-5075): 0x31
-	 * in the intro; in the game 0x2f for a sietch, 0x30 for the palace, a
-	 * village or the Harkonnen palace, 0x33 for a fortress.
+	 * in the intro and until a battle is met; then 0x2f for a sietch, 0x30
+	 * for the palace, a village or the Harkonnen palace, and for a fortress
+	 * 0x33 on the CD, 0x31-0x34 on the floppy (World::setBattleSprite).
 	 */
 	void setBackdrop(uint16 sprite) { _backdrop = sprite; }
 	/** set_massive_attack (CD 7317 / 7391): the denser fire during MASSIVE ATTACK. */
