@@ -2027,6 +2027,18 @@ ticks, each step moving the live colours by (target - live) / steps left,
 truncated. A room draw clears ds:46df (2e05, 08f0, ui_teardown_room_view
 18de), so the blend stops when the view is left.
 
+A flight keeps ds:46df: the periods that pass in it, skipped steps too, arm
+the blend, and the arrival's set_sky_palette leaves the colours that are
+already blending, so the place appears in the old light (ds:4233 still 0x12
+to 0x13 in the captures of c5-02, c5-19, c13-02; the engine switched at once
+until 2026-12-24, `scripts/check_dos_flight_sky.py`). The CD flight was read,
+not compared with a capture of a period passing in it. The step task writes
+the DAC under a talk too (captures/chapters ch05 c5-20-g1, 2.5 s after
+c5-19, shows the finished light), and a room without a sky ends the blend
+(c11-03-room2: ds:4233 = 0). The engine's arrival after SKIP TO DESTINATION
+comes about a second sooner than the original's, so its blend is that much
+further along at the same moment (c5-19, c11-02, c13-02).
+
 WAIT FOR EVENING (0f48) goes to period 12 of today, WAIT FOR MORNING (0f67)
 to period 0 of the next day (only from period 11). Before dawn (EVENING from
 periods 0-1, MORNING from 11-12) the record of time + 2 is set first (0fb2).
@@ -2063,9 +2075,8 @@ comparison is [floppy-evening.script](../../../../tests/regression/floppy-evenin
   `drawCdDesert` for its open desert; the CD's draw_SAL leaves sheet 0's
   palette alone.
 - The Amiga keeps its own table (`amigaSkyRecord`, the same rule).
-- Checks: `scripts/check_sky_light.sh` (floppy blend and pixels at e05/e39,
-  CD palace front pixels and the still); fidelity scenario `evening`
-  (captures/evening, real time).
+- Checks: the comparison scene `evening` (captures/evening, real time) and
+  `scripts/check_dos_flight_sky.py`.
 - Not built: the engine's cockpit on the CD still draws SKY.HSQ.
 
 ### The CD's open desert (2026-12-24)

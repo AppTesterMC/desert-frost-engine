@@ -496,6 +496,7 @@ private:
 	Common::String _pendingFlightDump; ///< dump runs: a flight frame to write once on screen
 	uint32 _mntNextFrame = 0;
 	Common::String _lastFlightRows; ///< the flight's verbs as last logged
+	bool _skyInFlight = false;      ///< a flight is up: the sky's blend goes on over it
 	bool startCdFlightView();
 	void drawCdFlightView(byte terrainAhead);
 	void stopCdFlightView();

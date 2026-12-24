@@ -651,8 +651,8 @@ void GameScreen::updateSkyBlend(uint32 now) {
 	// ui_teardown_room_view CD 18de) or at 0.
 	if (!_sky.steps)
 		return;
-	if (_mode != kRoom && _mode != kTalk) {
-		_sky.steps = 0;
+	if ((_mode != kRoom && _mode != kTalk && !_skyInFlight) || (_world.dos() && !_sky.active)) {
+		_sky.steps = 0; // a room without a sky left ds:46df clear
 		return;
 	}
 	bool stepped = false;
@@ -665,12 +665,20 @@ void GameScreen::updateSkyBlend(uint32 now) {
 		_sky.next += kSkyStepMillis;
 		stepped = true;
 	}
-	if (!stepped || _mode != kRoom)
+	if (!stepped || _skyInFlight)
 		return;
-	writeSkyLight();
+	if (_mode == kRoom) {
+		writeSkyLight();
+		_system->updateScreen();
+	} else if (_world.dos() && _mode == kTalk && !_visionDream && !_cabinView) {
+		// The step task writes the DAC under a talk too; the view is drawn
+		// again so that the portrait's own colours stay on top.
+		drawTalk();
+	} else {
+		return;
+	}
 	if (!_sky.steps)
 		_log.line(Common::String::format("Sky: record %u reached", (uint)_sky.record + 8));
-	_system->updateScreen();
 }
 
 uint32 GameScreen::roomSpiralMillis(uint steps, uint refreshRemainder) const {
@@ -3367,6 +3375,13 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		loadDialogue();
 	}
 	_mode = kMap;
+	// ds:46df stays set in flight: a running sky blend goes on over it and
+	// into the arrival.
+	struct InFlight {
+		bool &flag;
+		InFlight(bool &f) : flag(f) { flag = true; }
+		~InFlight() { flag = false; }
+	} inFlight(_skyInFlight);
 	// The floppy draws the flight as the desert view; the CD plays its MNT
 	// videos (not yet), so it keeps the flat map with the trail.
 	Common::Array<byte> dunesData;
@@ -3548,6 +3563,10 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 			amigaSkyPalette(_system, _resources, _state.w(GameState::kGameTime), true);
 		} else {
 			drawSky(_system, _resources, view, kSkyNarrow, 320, skyPalette(), true);
+			if (_world.dos()) {
+				updateSkyBlend(_system->getMillis());
+				setSkyPalette(false); // the hour's light, or the running blend (floppy 3b13)
+			}
 		}
 		const uint32 nowMillis = _system->getMillis();
 		// A frame every 16 ticks (546D); the eighth frame since the last step
@@ -3829,6 +3848,10 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		if (step % 16 == 0) {
 			_world.advanceTime(1);
 			++periods;
+			// The period's events arm the sky's blend in flight too (floppy
+			// 3b7b, CD 38e1), skipped steps included.
+			if (_world.dos())
+				skyPeriodChanged(!isFastCapture());
 		}
 		// travel_route_hostile_zone_check (seg000:4182): flying to a place
 		// that is not the Atreides', every step over Harkonnen land (cell

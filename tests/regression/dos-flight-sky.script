@@ -1,0 +1,40 @@
+# The sky's blend through a flight (scripts/check_dos_flight_sky.py): Log 1 is
+# a constructed save at phase 0x4f, one period before the sunset record. A
+# worm ride to a point of the desert, TOWARDS NEAREST PLACE and at once SKIP
+# TO DESTINATION, so that the sixteenth step (the next period) falls in the
+# skipped stretch. In real time.
+wait 2000
+click left 160 163      # SEE DUNE MAP
+wait 2000
+click left 35 176       # the globe
+wait 3000
+click left 160 179      # LOAD GAME
+wait 2500
+click left 160 163      # Log 1: back on the globe
+wait 2000
+click left 160 163      # EXIT GLOBE
+wait 2500
+click left 160 163      # EXIT MAPS: Paul's room
+wait 2500
+click left 275 189      # compass, down arrow: Jessica's room
+wait 1000
+click left 275 189
+wait 1000
+click left 275 189
+wait 1000
+click left 275 189      # the palace front
+wait 1000
+click left 275 189      # out on foot
+wait 1500
+click left 160 171      # row 2: CALL A WORM
+wait 2500
+click left 95 60        # the worm map: a point to the north-west
+wait 50000              # the call, the worm, the ride out (CD: about 12 steps)
+click left 160 171      # row 2: TOWARDS NEAREST PLACE
+wait 500
+click left 160 163      # row 1: SKIP TO DESTINATION
+wait 700
+checkpoint arrived
+wait 9000               # 0x40 steps of 0x10 ticks: about 5 s
+checkpoint later
+quit

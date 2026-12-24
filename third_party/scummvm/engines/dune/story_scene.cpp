@@ -518,6 +518,7 @@ void GameScreen::drawCdFlightView(byte terrainAhead) {
 	Common::Array<byte> ornypanData;
 	if (_resources.load("ORNYPAN.HSQ", ornypanData))
 		Sprite(_system, ornypanData).setPalette();
+	updateSkyBlend(_system->getMillis());
 	setSkyPalette(true);
 	_panel.applyPalette();
 	const byte black[3] = { 0, 0, 0 };
@@ -574,7 +575,10 @@ void GameScreen::playArrivalVideo(byte placeType) {
 	Common::Array<byte> video;
 	if (!_resources.load(name, video))
 		return;
-	setVideoSkyPalette();
+	if (_world.dos() && _sky.steps)
+		setSkyPalette(true); // the old light goes on into the clip (388d)
+	else
+		setVideoSkyPalette();
 	HnmPlayer player(_system);
 	const HnmPlayer::Result r = player.play(video, name);
 	_log.line(Common::String::format("Travel: %s approach clip (result %d)", name, (int)r));
