@@ -237,6 +237,11 @@ public:
 	 * battle (CS:a323), a troop is rallied (CS:a0e3).
 	 */
 	void buildRoomTroops();
+	/** The last build stands for the room Paul is now moved to (a talk open while the place turns sietch). */
+	void keepRoomTroops() {
+		if (_builtRoom >= 0)
+			_builtRoom = (int)roomKey();
+	}
 	/**
 	 * The troops standing in the current room (classifyRoomTroops), as of the
 	 * last build, in a battle too: a period that leaves one running flags no

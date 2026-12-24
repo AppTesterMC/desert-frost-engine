@@ -239,6 +239,23 @@ def main():
         print(f'FAIL a raid begins around Paul: chiefs, ds:2b, ds:4297, chiefs {got}, expected {expected}',
               file=sys.stderr)
 
+    # The held fortress two days after it fell (its record's byte 0x0b behind the
+    # day), with Paul in room 3.
+    data, build, _, call, read, write = machine('fort', ((0x154 + 11, (30,)),), FORT_PLACE, 3)
+    record = 0x100 + 28 * FORT_PLACE
+    write(0x4297, (0,))
+    call(0x7b90, stop=0x7bb3, di=record)
+    got = (read(0x4297, 1)[0], read(4, 2), read(0x0b, 1)[0], read(record + 8, 1)[0])
+    got += build()[:3]
+    expected = (0x80, bytes((2, 3)), 2, 3, (FREMEN, CHIEF, CHIEF + 1, CHIEF + 2), (2, 1, 15), 30)
+    if got == expected:
+        print(f'PASS fortress turns sietch: redraw flag {got[0]:#x}, Paul from room 3 to room {got[2]}, '
+              f'type {got[3]:#x}; rows {[hex(r) for r in got[4]]}, chiefs {list(got[5])}, Fremen {got[6]}')
+    else:
+        failed += 1
+        print(f'FAIL fortress turns sietch: flag, ds:4-5, ds:0b, type, rows, chiefs, Fremen {got}, '
+              f'expected {expected}', file=sys.stderr)
+
     # A period in a battle (CS:1f2f). The captain's threat list holds one
     # speaker (ds:ee 2, ds:ed 0x1d, as after Jessica); his troop's motivation
     # is 0x46. Each result: ds:2b and ds:4297 after the period, the captain in

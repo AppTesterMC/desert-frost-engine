@@ -831,16 +831,35 @@ void GameScreen::passTime(uint slots) {
 	Common::Array<uint> before;
 	if (rowsUp)
 		hiredHere(before);
+	const uint place = _world.currentLocation();
+	const byte type = _world.placeType();
 	_world.advanceTime(slots);
+	bool arrived = false;
 	if (rowsUp) {
 		Common::Array<uint> after;
 		hiredHere(after);
-		for (uint i = 0; i < after.size(); ++i)
-			if (Common::find(before.begin(), before.end(), after[i]) == before.end()) {
-				_world.buildRoomTroops();
-				_world.captainEnters();
-				break;
-			}
+		for (uint i = 0; i < after.size() && !arrived; ++i)
+			arrived = Common::find(before.begin(), before.end(), after[i]) == before.end();
+	}
+	// Floppy CS:7b49: the fortress Paul is in turning sietch flags a redraw
+	// whatever room he is in and with no room menu needed (CS:1eec-1ef1 ->
+	// 1f15). It reads the sietch's rooms and builds the people.
+	const bool turned = _world.dosFloppy() && _world.currentLocation() == place && _world.placeType() != type;
+	bool build = arrived || turned;
+	if (turned) {
+		_room = _world.room(); // a sietch has no room 3: Paul is in room 2
+		refreshRooms();
+		if (_mode == kTalk) {
+			// The engine leaves the talk open, so the speaker keeps his slot
+			// until it closes, and the close builds the people.
+			_world.keepRoomTroops();
+			_roomTurned = true;
+			build = false;
+		}
+	}
+	if (build) {
+		_world.buildRoomTroops();
+		_world.captainEnters();
 	}
 	_clockStart = _system->getMillis();
 	// The periods' sky refresh (CD 38e1 from 1b43): a blend in play, at once
@@ -954,6 +973,7 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipm
 		_world.captainEnters(); // 31c9
 	}
 	_roomPeopleKept = false;
+	_roomTurned = false;
 	refreshRooms();
 	updateRoomVars();
 	if (_world.placeType() == Location::kHarkonnenPalace && number == 2 && !skipsRules() &&
@@ -5657,7 +5677,8 @@ void GameScreen::endConversation() {
 	// they were after a companion who still follows (a2c5 -> a130) and
 	// during a battle (ds:2b: the view does not zoom there, a2d1 skips a319).
 	const bool follows = _talkWho < 16 && (_state.w(GameState::kPersonsWith) & (1 << _talkWho));
-	const bool peopleKept = _world.dosFloppy() && (_state.b(0x2b) || (_talkCompanionWasFollowing && follows));
+	const bool peopleKept = _world.dosFloppy() && !_roomTurned &&
+			(_state.b(0x2b) || (_talkCompanionWasFollowing && follows));
 	if (_talkRowSkipKept) {
 		_talkRowSkipKept = false;
 		if (peopleKept && _talkRowPlace == _world.currentLocation() && _talkRowRoom == _world.room()) {

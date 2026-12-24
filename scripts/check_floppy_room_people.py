@@ -62,6 +62,9 @@ BATTLE_ARRIVAL_SHA256 = 'bccb1278483af51d947f28cd0908ed8b4b6285e82a6142dbdb8412e
 # The sietch one period before a raid: the clock at day 40 period 3, the
 # rolling word ds:0 with bit 15, no skip left by an attack period (ds:11c9).
 RAID_PATCH = SIETCH_PATCH + ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02)), (0x11c9, (0x00,)))
+# The held fortress's record (ds:0154), byte 0x0b: the day it fell, set so that
+# its two days run out at the next day's first period and it turns sietch.
+FORT_TURNS_PATCH = ((0x15f, (39,)),)
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -349,6 +352,53 @@ CASES = {
         ),
         'unexpected': ('-> (null)',),
         'summary': 'a tap on the fifth to the eighth chief names him and opens his talk',
+    },
+    # The fortress Paul is in turns sietch (floppy CS:7b49: the redraw flag's
+    # bit 7). The original's conversion and builder, run by themselves
+    # (check_floppy_room_people_original.py), give the rows; the game was not.
+    'fort-turns': {
+        'script': 'floppy-room-commands-fort-turns.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'patched_sha256': '63b5a5ed0144bb913fbacaa6e9be5d3a8a485e40e6941099839356ba40bb8724',
+        'expected': (
+            'Room 3 of place 3 (type 0x2b',
+            'Battle: fortress 3 becomes a sietch',
+            'Room 2 of place 3 (type 0x3, SIET.SAL #4',
+            'Room rows: [3rd Fremen Chief] [JESSICA] [CHANI]',
+            'Room rows: [SEE DUNE MAP] [Fremen] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+        ),
+        'unexpected': ('Room 3 of place 3 (type 0x3,',),
+        'summary': 'a fortress turning sietch moves Paul from room 3 to room 2 and lists its people',
+    },
+    # The engine keeps the talk open, so the speaker keeps his slot until it
+    # closes. A guard against building them under the talk, which gives troop
+    # 2 the speaker's slot.
+    'fort-turns-talk': {
+        'script': 'floppy-room-commands-fort-turns-talk.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'patched_sha256': '63b5a5ed0144bb913fbacaa6e9be5d3a8a485e40e6941099839356ba40bb8724',
+        'expected': (
+            'command Fremen Chief',
+            'Battle: fortress 3 becomes a sietch',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'summary': "the chief's orders stay his troop's when the fortress turns sietch during the talk",
+    },
+    'fort-turns-follower': {
+        'script': 'floppy-room-commands-fort-turns-follower.script',
+        'sha256': FORT,
+        'patch': FORT_TURNS_PATCH,
+        'patched_sha256': '63b5a5ed0144bb913fbacaa6e9be5d3a8a485e40e6941099839356ba40bb8724',
+        'expected': (
+            'command JESSICA',
+            'Battle: fortress 3 becomes a sietch',
+            'Talk command: STOP TALKING',
+            'Room rows: [SEE DUNE MAP] [Fremen] [Fremen Chief] [2nd Fremen Chief] [  Others...]',
+        ),
+        'summary': "after a follower's talk during which the fortress turned sietch, its people are listed",
     },
     # Nine hired troops in room 2: the original's counter wraps (floppy
     # CS:344e), its people builder lists one chief, the ninth troop (26).

@@ -3861,6 +3861,13 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
 - **A raid builds the list around Paul.** `CS:2318-2328` moves him to room 1
   of the sietch, flags the redraw and sets `ds:2b`, so the build that follows
   puts the sietch's troops in room 1.
+- **A taken fortress turns sietch under Paul.** Two days after it fell
+  (`CS:7b90-7baf`) `7b23` moves him to room 1 or 2 where he is there, and
+  sets bit 7 of `ds:4297` (`7b49`). With that bit the period's end asks for no
+  room menu and no room number (`CS:1eec-1ef1 -> 1f15`): unless the map is up
+  or several periods are being passed, the room is drawn and its people are
+  built. By the code that redraw first pops the open menus (`CS:cd06`), a
+  talk's with them; that was not run.
 - **A battle's periods keep the tables too.** `CS:1f2f` recounts the battle
   (`5dfb`) and flags a redraw only when that leaves `ds:2b` clear
   (`1f49-1f4e`).
@@ -3900,8 +3907,8 @@ classification and reads it for the rows, the figures, the portrait and the
 verbs. It builds it where the room is drawn (entry, load, leaving the map, a
 talk that closes and builds the room again), after a rally, after a period in
 which a hired troop arrives while the rows show (room 2, or room 1 in a
-battle), as a raid begins around Paul, and at the end of a battle, the
-captain's state with it. It classifies at each use only in a room nothing was
+battle), as a raid begins around Paul, when the fortress he is in turns
+sietch, and at the end of a battle, the captain's state with it. It classifies at each use only in a room nothing was
 built for. The CD, the Amiga and the Sega CD are unchanged.
 `check_floppy_room_people.py chiefs-period`, `chiefs-arrival`,
 `chiefs-arrival-closed` and `chiefs-arrival-room` walk the constructed states;
@@ -3919,10 +3926,21 @@ on a state the original cannot make (Paul in room 3 with a battle to end).
 The engine can still reach that room in a battle, because its blank compass
 takes clicks (seen on the same save with Paul at the front).
 
+When the fortress turns sietch the engine also reads the sietch's rooms: it
+had kept the fortress's room table, so that room 2 showed another picture and
+a Paul standing in room 3 stayed in a room 3 of the sietch. With the kept
+classification the old chiefs alone stayed listed until Paul left the room.
+During a talk the engine leaves the talk open, keeps the speaker's slot, and
+builds the people as it closes, after a companion's too.
+`check_floppy_room_people.py fort-turns`, `fort-turns-talk` and
+`fort-turns-follower` walk the held fortress with its byte `0x0b` set to 39;
+the original's conversion and builder were run by themselves on it
+(`check_floppy_room_people_original.py`).
+
 Not established: the game itself was not run for any of this; that a departed
-troop's chief stays listed rests on the code and has no check; a change of
-the place under Paul (`CS:7b49`) and what the redraw at a battle's end does
-to an open talk were not run. By a reading of its code, the engine's talk with a
+troop's chief stays listed rests on the code and has no check; the redraw
+after a conversion or at a battle's end was not run, nor what it does to an
+open talk. By a reading of its code, the engine's talk with a
 contacted troop on the map still takes its troop from the room's chiefs
 where there are any, not from the slot the original writes (`CS:87c3`).
 
