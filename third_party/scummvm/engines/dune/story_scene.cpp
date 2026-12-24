@@ -229,6 +229,7 @@ void GameScreen::startSceneOverTalk() {
 void GameScreen::sceneStep() {
 	// menu_callback_choice_continue (seg000:171a): the next action byte, a
 	// byte offset into the table at cs:1475; 0xff ends the scene.
+	stopVoice("scene goes on");
 	auto arg = [&]() -> byte { return _sceneCursor < _scene.size() ? _scene[_sceneCursor++] : 0xff; };
 	if (_finalPicture == 1) {
 		// seg000:14f7: the second FINAL picture follows the first.
@@ -311,6 +312,7 @@ void GameScreen::sceneStep() {
 
 void GameScreen::endScene() {
 	// seg000:11736: back to the room the scene started in.
+	stopVoice("scene over");
 	_sceneActive = false;
 	_cast.clear();
 	_sceneKiss = 0;

@@ -287,6 +287,10 @@ public:
 	uint16 voiceNumber() const { return (uint16)(_current.sentence + 1); }
 	bool voiceGeneric() const { return _character == kVoiceGenericGroup; }
 	byte voiceTake() const { return (byte)((_pageIndex ? _pageIndex - 1 : 0) | _take.value); }
+	byte voiceTakeValue() const { return _take.value; } ///< ds:47e0 alone
+	byte lineAction() const { return _current.action(); }
+	/** Byte 2 bit 0x10: with no text chosen, this line still shows its balloon (a0f1). */
+	bool lineForcesBalloon() const { return (_current.flags2 & 0x10) != 0; }
 	/** Draws the random takes (89d3); the host's own source, so the story's chances stay as they are. */
 	void setVoiceRandom(Common::RandomSource *random) { _voiceRandom = random; }
 

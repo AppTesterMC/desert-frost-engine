@@ -35,6 +35,7 @@ MODULE_OBJS := \
 	segacd_resources.o \
 	segacd_world.o \
 	scene.o \
+	scene_voice.o \
 	shipment.o \
 	sky.o \
 	sprite.o \
