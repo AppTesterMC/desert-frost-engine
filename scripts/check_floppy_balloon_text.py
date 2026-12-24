@@ -39,10 +39,10 @@ with the original's capture c2-07-talk4 and goes on to the hint about a sietch
 nearby, which needs a room too (621; the text of capture c2-09-talk6); the other
 two start a new game and ask the same troop on the map and then in the room.
 
-Each case also compares a strip at the balloon's left edge with the same strip
-of the original's capture, in the six bits a colour channel the DOS game has:
-the balloon starts at the speaker's own x (ds:28fe, 9cc3-9ccf), so no room
-shows between the speaker and the box. The strips avoid the parts of the
+A case with a strip also compares the pixels at the balloon's left edge with
+the same place of the original's capture, in the six bits a colour channel the
+DOS game has: the balloon starts at the speaker's own x (ds:28fe, 9cc3-9ccf),
+so no room shows between the speaker and the box. The strips avoid the parts of the
 portraits that move. Only their SHA-256 is kept here.
 
 This does not establish real-time pacing. The saves are not in the
@@ -331,7 +331,7 @@ def main():
                                     cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
         if result.returncode == 0 or log_path.is_file():
             break
-    if 'log' in case:
+    if 'ends' in case:  # the balloon is read from the log alone: no frame is compared
         log = log_path.read_text(errors='replace') if log_path.is_file() else ''
         line = next((row for row in log.splitlines() if case['log'] in row), None)
         if result.returncode or line is None or not line.endswith(case['ends']):
@@ -361,13 +361,14 @@ def main():
             return 0
     left, right, top, bottom = case['window']
     rows = ink_rows(frame, case['ink'], left, right, top, bottom)
-    box, expected = case['edge']
-    strip = Image.open(frame).convert('RGB').crop(box).point(lambda value: value >> 2)
-    edge = hashlib.sha256(strip.tobytes()).hexdigest()
-    if edge != expected:
-        print(f'FAIL {args.case}: the pixels in {box} are not the original\'s; artifacts: {out}',
-              file=sys.stderr)
-        return 1
+    if 'edge' in case:
+        box, expected = case['edge']
+        strip = Image.open(frame).convert('RGB').crop(box).point(lambda value: value >> 2)
+        edge = hashlib.sha256(strip.tobytes()).hexdigest()
+        if edge != expected:
+            print(f'FAIL {args.case}: the pixels in {box} are not the original\'s; artifacts: {out}',
+                  file=sys.stderr)
+            return 1
     if result.returncode or rows != case['rows']:
         print(f'FAIL {args.case}: engine exit {result.returncode}; rows {rows} not the original\'s {case["rows"]}; '
               f'artifacts: {out}', file=sys.stderr)
