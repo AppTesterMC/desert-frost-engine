@@ -793,6 +793,7 @@ private:
 	 */
 	bool viewDrawsSky(uint room) const;
 	bool noteViewSky();
+	void dissolveSceneShot();
 	void dissolveView(const byte *oldPalette);
 	int _viewSky = -1;           ///< ds:423c / CD 46e0; -1 before the first present
 	bool _outerTransition = false; ///< the present is the drawer of another transition

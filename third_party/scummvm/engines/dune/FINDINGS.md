@@ -5394,8 +5394,9 @@ Inside another transition nothing extra is shown (`30e9-30f0`, CD
 `2e36-2e3d`). A scene keeps the flag over itself (floppy `1ad7`/`1b1c`, CD
 `1742`/`1787`). The CD's arrival video takes the compared value down by one
 (`48d1`), which forces the effect. A village has one room, so no walk there
-dissolves. Scene action 9 (floppy `1834-1840`, CD `148d-1495`) uses effect
-0x10 whatever the sky; the engine does not.
+dissolves. Scene action 9 (floppy `1835-183a`, CD `148d-1495`) uses effect
+0x10 whatever the sky, and so does the engine; only the script at cs:128f
+uses it, for its second shot of room 2.
 `scripts/check_dos_view_dissolve.py`.
 
 ### The dream (effect 0x06)

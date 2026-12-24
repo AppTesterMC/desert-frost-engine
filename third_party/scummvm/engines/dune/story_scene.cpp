@@ -255,6 +255,8 @@ void GameScreen::sceneStep() {
 			refreshRooms();
 			updateRoomVars();
 			_sceneKiss = 0;
+			if (op == 0x12)
+				dissolveSceneShot();
 			break; // falls into action 02: redraw and step on
 		}
 		case 0x04: // action 02: redraw, step on

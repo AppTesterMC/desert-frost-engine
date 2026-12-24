@@ -96,17 +96,25 @@ def script_for(walks, cd):
     return '\n'.join(load + ['quit', ''])
 
 
-def run(engine, data, out, script, packed, cd):
+# The last scene (cs:128f): its action 9 brings the second shot of room 2 in
+# with the same effect, though neither shot has a sky (floppy 1835-183a, CD
+# 148d-1495). A queued dream with no line lets the engine start it.
+FINALE = ['wait 100', 'wait 2600'] + ['click left 160 163', 'wait 2500'] * 9 + ['quit', '']
+
+
+def run(engine, data, out, script, packed, cd, setup=None):
     (out / 'saves').mkdir(parents=True)
     (out / 'frames').mkdir()
     (out / 'movie').mkdir()
-    (out / 'saves' / ('DUNE37S1.SAV' if cd else 'DUNE21S1.SAV')).write_bytes(packed)
+    if packed:
+        (out / 'saves' / ('DUNE37S1.SAV' if cd else 'DUNE21S1.SAV')).write_bytes(packed)
     (out / 'input.script').write_text(script)
     config = out / 'game.ini'
     config.write_text('[scummvm]\ndune_room_scans=1\ndune_scene_scripts=1\ndune_rng_seed=1\n'
                       'dune_floppy_start=99\ndune_intro_start=99\ndune_no_music=1\ndune_real_time=1\n'
                       f'savepath={out}/saves\ndune_checkpoint_dir={out}/frames\n'
-                      f'dune_record={out}/movie\ndune_input={out}/input.script\n')
+                      f'dune_record={out}/movie\ndune_input={out}/input.script\n'
+                      + (f'dune_story_setup={setup}\ndune_skip_cd_story=1\n' if setup else ''))
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log = out / 'saves/dune-ios.log'
     for _ in range(3):
@@ -172,9 +180,9 @@ def check_dissolve(frames, before, after):
             return f'sweep {step}: {wrong} pixels are not the driver\'s'
     # The pictures the sweeps run between: the view before the walk (its first
     # sweep has covered one pixel in sixteen) and the view after it.
-    if alike(old, pixels(before)) < 0.90:
+    if before and alike(old, pixels(before)) < 0.90:
         return f'it does not start from the view before the walk ({alike(old, pixels(before)):.0%} alike)'
-    if alike(new, pixels(after)) < 0.95:
+    if after and alike(new, pixels(after)) < 0.95:
         return f'it does not end on the view after the walk ({alike(new, pixels(after)):.0%} alike)'
     return None
 
@@ -224,10 +232,19 @@ def main():
         if problems:
             failures.append(f'{case}: ' + '; '.join(problems))
     release = 'CD' if cd else 'floppy'
+    folder = out / 'finale'
+    code = run(engine, data, folder, '\n'.join(FINALE), None, cd, 'vision-idle-no-line-pending-scene')
+    found = sweeps(folder / 'movie')
+    wrong = f'engine exit {code}' if code else f'{len(found)} dissolves recorded, 1 expected' if len(found) != 1 else \
+        check_dissolve(found[0], None, None)
+    if wrong:
+        failures.append(f'finale: {wrong}')
+    else:
+        counted += 1
     if failures:
         print(f'FAIL view dissolve ({release}): ' + ' | '.join(failures) + f'; artifacts: {out}', file=sys.stderr)
         return 1
-    print(f'PASS view dissolve ({release}, {", ".join(args.cases)}): {counted} dissolves, every one of their 32 '
+    print(f'PASS view dissolve ({release}, {", ".join(args.cases)}, the last scene): {counted} dissolves, every one of their 32 '
           f'sweeps as the driver draws it, and none between two views alike; artifacts: {out}')
     return 0
 

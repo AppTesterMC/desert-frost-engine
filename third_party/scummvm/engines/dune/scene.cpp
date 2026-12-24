@@ -802,6 +802,21 @@ bool GameScreen::noteViewSky() {
 	return !isFastCapture() || isRecording() || (_walkSietchExit && isDuneHarnessRun());
 }
 
+void GameScreen::dissolveSceneShot() {
+	// Action 9's shot comes in through the view dissolve whatever its sky
+	// (floppy 1835-183a, CD 148d-1495: al = 0x10); action 0 cuts.
+	if (!_world.dos() || (isFastCapture() && !isRecording()) || _quitRequested)
+		return;
+	byte oldPalette[256 * 3];
+	_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
+	_mode = kRoom;
+	_holdPresent = true;
+	drawRoom();
+	_holdPresent = false;
+	_log.line("View: dissolve for the scene's next shot");
+	dissolveView(oldPalette);
+}
+
 void GameScreen::dissolveView(const byte *oldPalette) {
 	// Effect 0x10 (floppy segvga 2c63, 2c4a and 2c82; the CD driver's 2dc3 is
 	// the same code): the 152 view rows go to colour 0 and come back as the
