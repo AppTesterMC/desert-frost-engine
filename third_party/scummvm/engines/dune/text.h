@@ -77,6 +77,7 @@ public:
 	bool load(uint language = 1);
 	bool loaded() const { return !_commands.empty() && !_phrases[0].empty(); }
 	bool dosFloppy() const;
+	bool dosCd() const;
 
 	/**
 	 * A sentence with its codes resolved: printable text, '\r' for line

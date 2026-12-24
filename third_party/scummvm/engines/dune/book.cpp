@@ -96,8 +96,20 @@ bool Book::open() {
 	return true;
 }
 
+uint Book::topicCount() const {
+	return _resources.dosCd() ? (uint)kCdTopicCount : (uint)kTopicCount;
+}
+
+uint16 Book::rowCommand(uint row) const {
+	if (!_resources.dosCd())
+		return (uint16)(kCommandAllTopics + row);
+	if (row == kTopicAll)
+		return kCdCommandAllTopics;
+	return (uint16)(row < kCdTopicCount ? kCdCommandFirstTopic + row - 1 : kCdCommandCloseBook);
+}
+
 void Book::setTopic(uint topic) {
-	_topic = topic < kTopicCount ? topic : kTopicAll;
+	_topic = topic < topicCount() ? topic : kTopicAll;
 	_cover = false;
 	_page = 0;
 	paginate();
@@ -155,8 +167,14 @@ void Book::collect() {
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
 		Paragraph paragraph;
 		paragraph.topic = topic;
-		if (!_resources.dosFloppy() || character != kEncyclopediaCharacter)
+		if (_resources.dosCd()) {
+			// seg000:b05c-b05f, b135: a header that begins with a space is none.
+			paragraph.header = _sentences.command(kCdJournalHeaderBase + character);
+			if (paragraph.header.hasPrefix(" "))
+				paragraph.header.clear();
+		} else if (!_resources.dosFloppy() || character != kEncyclopediaCharacter) {
 			paragraph.header = _sentences.command(kJournalHeaderBase + character);
+		}
 		paragraph.text = _sentences.text((uint16)((entry.sentence + 1) | SentenceBank::kPhraseFlag),
 				_dialogue.secondPhraseFile(entryOffset), _state);
 		_paragraphs.push_back(paragraph);

@@ -7034,17 +7034,18 @@ void GameScreen::drawBook() {
 	// The command box lists the topics; the chosen one shows pressed.
 	uint16 rows[Panel::kCommandRows];
 	for (uint i = 0; i < Panel::kCommandRows; ++i)
-		rows[i] = (uint16)(Book::kCommandAllTopics + i);
+		rows[i] = _book->rowCommand(i);
 	_panel.setCommandRows(rows, Panel::kCommandRows);
 	const bool floppyBook = _world.floppy() && !_world.amiga();
-	if (floppyBook) {
-		// Floppy CS:ae96-aebb greys the topics that have no page.
-		for (uint i = 1; i < Panel::kCommandRows; ++i)
+	const bool dosBook = floppyBook || _resources.dosCd();
+	if (dosBook) {
+		// Floppy CS:ae96-aebb, CD af00-af25, grey the topics that have no page.
+		for (uint i = 1; i < _book->topicCount(); ++i)
 			_panel.setRowDisabled(i, !_book->topicAvailable(i));
 	}
 	_panel.setBookOpen(true);
 	const bool exits[4] = { false, false, false, false };
-	_panel.draw(_surface, exits, _book->onCover() && !floppyBook ? -1 : (int)_book->topic(), -1, day());
+	_panel.draw(_surface, exits, _book->onCover() && !dosBook ? -1 : (int)_book->topic(), -1, day());
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
@@ -7475,7 +7476,9 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			// The box where the compass stands closes the book too (the
 			// original's explore capture: a click at (275,176), then the room).
 			const bool exitBox = event.mouse.y >= 152 && event.mouse.x >= 236;
-			if (action == Panel::kActionBook || exitBox)
+			// The CD's fifth row is "Close book" (menu ds:2044, seg000:b18b).
+			if (action == Panel::kActionBook || exitBox || (action == Panel::kActionCommand && row >= (int)_book->topicCount() &&
+					_resources.dosCd()))
 				closeBook();
 			else if (action == Panel::kActionCommand && row >= 0)
 				bookAction(kBookTopic, row);

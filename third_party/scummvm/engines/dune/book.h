@@ -70,7 +70,14 @@ public:
 		kTopicAll = 0,
 		kTopicCount = 5,
 		kCommandAllTopics = 214, ///< COMMANDx sentence of the first command row
-		kJournalHeaderBase = 230 ///< COMMANDx sentence of "And the Duke said to Paul:"
+		kJournalHeaderBase = 230, ///< COMMANDx sentence of "And the Duke said to Paul:"
+		// The DOS CD's own numbers (its menu ds:2034, seg000:b05c): no
+		// Politics; ALL, PAUL ON DUNE, SPICE, THE FREMEN and Close book.
+		kCdTopicCount = 4,
+		kCdCommandAllTopics = 226,
+		kCdCommandCloseBook = 227,
+		kCdCommandFirstTopic = 228,
+		kCdJournalHeaderBase = 242
 	};
 
 	Book(OSystem *system, Resource &resources, StartupLog &log, Panel &panel, SentenceBank &sentences,
@@ -84,6 +91,10 @@ public:
 	uint page() const { return _page; }
 	uint pageCount() const { return _pages.size(); }
 	bool topicAvailable(uint topic) const;
+	/** The topics the release's book has; the row numbered so is the CD's "Close book". */
+	uint topicCount() const;
+	/** COMMANDx sentence of command row @p row. */
+	uint16 rowCommand(uint row) const;
 
 	void setTopic(uint topic);
 	/** From the cover: the first page; otherwise the next page when there is one. */
