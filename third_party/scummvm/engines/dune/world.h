@@ -456,8 +456,6 @@ public:
 	bool friendlyPlace(uint index) const;
 	/** Harkonnen troops at a place, and Fremen troops attacking it (seg000:5082). */
 	void countHostiles(uint index, uint &harkonnen, uint &attacking) const;
-	/** The place panel's battle gauge (floppy CS:6e98): 128 even, more for the attackers. */
-	byte battleBalance(uint index) const;
 	/** compute_area_controlled_percentages (seg000:bfe3): ds:a2 Atreides, ds:a4 Harkonnen. */
 	void computeAreas();
 	/** The SEE RESULTS figures and their arrows; @p page when the page is drawn. */
@@ -796,8 +794,11 @@ public:
 	void dailyRoomFixup();
 	/** STAY HERE in the open desert: the record keeps the desert position (ds:4 longitude, ds:6 fine << 8 | row). */
 	void settleCharacterInDesert(uint index, uint16 longitude, int16 latitude, byte fine);
-	/** seg000:60f8: the battle gauge at @p index (0x80 even, higher the Fremen ahead). */
-	byte battleGauge(uint index);
+	/**
+	 * The battle gauge at @p index (floppy 6e98, CD 60f8): 0x80 even, higher
+	 * the Fremen ahead. The place panel and ds:fd (the chiefs' lines) read it.
+	 */
+	byte battleGauge(uint index) const;
 	/** seg000:6144: ds:fd = the gauge | 1. */
 	void seedBattleGauge(uint index);
 	/**

@@ -147,18 +147,21 @@ uint World::battleLoss(uint x, uint id) {
 	return MIN<uint>(t[kPopulation], v >= 65536 ? 255 : v / 256);
 }
 
-byte World::battleGauge(uint index) {
-	// seg000:60f8 (floppy likewise): over the place's chain (6603, every
-	// troop): the Harkonnens' men (H), and for the Fremen fighting there
-	// (occupation 6) their men (F), the Harkonnens they killed (word 0x0c)
-	// and their own losses (word 0x0e). Each side's share still standing is
-	// men x 256 / (men + losses); the gauge is 0x80 + 128 x (Fremen share -
-	// Harkonnen share) / the larger share (0x80 when both are 0).
+byte World::battleGauge(uint index) const {
+	// floppy 6e98-6ee3 with its callback 6ef5 (CD 60f8-6143): over the place's
+	// chain (every troop): the Harkonnens' men (H), and for the Fremen
+	// fighting there (occupation 6) their men (F), the Harkonnens they killed
+	// (word 0x0c) and their own losses (word 0x0e). Each side's share still
+	// standing is men x 256 / (men + losses); the gauge is 0x80 + 128 x
+	// (Fremen share - Harkonnen share) / the larger share (0x80 when both are
+	// 0). The dividend is 256 D sign-extended the original's way, so a
+	// negative difference gets 255 added before the division (cwd, two xchg,
+	// idiv at 6ed8-6edd).
 	Common::Array<uint> ids;
 	troopsAt(index, ids);
 	uint h = 0, f = 0, killed = 0, lost = 0;
 	for (uint i = 0; i < ids.size(); ++i) {
-		const byte *t = troopRecord(ids[i]);
+		const byte *t = _state.vars + kTroopTable + (ids[i] - 1) * kTroopSize;
 		if (harkonnen(t)) {
 			h += t[kPopulation];
 		} else if (t[kOcc] == 6) {
@@ -170,7 +173,8 @@ byte World::battleGauge(uint index) {
 	const int fremen = (f + lost) ? (int)((f << 8) / (f + lost)) : 0;
 	const int harkonnenShare = (h + killed) ? (int)((h << 8) / (h + killed)) : 0;
 	const int big = MAX(fremen, harkonnenShare);
-	int ratio = big ? ((fremen - harkonnenShare) * 256) / big : 0;
+	const int difference = fremen - harkonnenShare;
+	const int ratio = big ? (difference * 256 + (difference < 0 ? 255 : 0)) / big : 0;
 	return (byte)((ratio >> 1) + 0x80);
 }
 

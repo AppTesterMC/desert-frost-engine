@@ -1424,7 +1424,7 @@ void MapScreen::drawPlacePanel(Graphics::ManagedSurface &surface, const Panel &p
 	row += 12;
 	if (battle) {
 		text("Battle:", x + 4, row, kindInk, false);
-		drawOnmap(surface, 0x8e + ((_world.battleBalance(index) + 15) >> 5), x + 51, row + 6);
+		drawOnmap(surface, 0x8e + ((_world.battleGauge(index) + 15) >> 5), x + 51, row + 6);
 		return;
 	}
 	// The place's equipment, one column a kind, its pieces stacked and closed

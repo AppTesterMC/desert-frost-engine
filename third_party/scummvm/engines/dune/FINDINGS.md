@@ -2557,7 +2557,7 @@ releases unless stated.
 
 ### The battle gauge
 
-The gauge is 60f8, over the place's chain:
+The gauge is 60f8 (floppy 6e98, callback 6ef5), over the place's chain:
 
 - the Harkonnens' men H;
 - for the Fremen fighting there (occupation 6), their men F, the Harkonnens
@@ -2565,7 +2565,16 @@ The gauge is 60f8, over the place's chain:
 
 Each side's share still standing is men × 256 / (men + losses). The gauge
 is 0x80 + 128 × (Fremen share − Harkonnen share) / the larger share, as a
-byte. ds:fd = gauge | 1 is set when Paul lands in a battle (505c) or is in
+byte. The division is a signed `idiv` of $256 D$ for the difference $D$ of
+the shares, but a negative $D$ is extended with ones below (`cwd` and two
+`xchg`, floppy `6ed8`-`6edd`, CD `6138`-`613d`), so the dividend is
+$256 D + 255$; the quotient is truncated toward zero and halved with `sar`.
+In a nearly even battle that is 0x7f or 0x81 one way and not the other. The
+engine had two copies, `battleGauge` for ds:fd and `battleBalance` for the
+place panel, both without the 255; `World::battleGauge` now serves both.
+Run: `scripts/check_battle_gauge.py` (the original's two routines and the
+engine's function on the same 4000 made-up chains; 1129 differed before,
+none after). ds:fd = gauge | 1 is set when Paul lands in a battle (505c) or is in
 a raided sietch (2010). The chiefs' contact lines read it (conditions
 600-602: "we have nearly routed the Harkonnens", "very close", "severe
 losses").
@@ -3024,7 +3033,8 @@ recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
   "No wind-trap". Then "Equipment:" and "none", or one column a kind (ONMAP
   0x63, 0x68, 0x71, 0x72, 0x73, 0x74, 0x77) with a piece per unit, closed up
   to fit. In a battle, "Battle:" and the gauge ONMAP 0x8e + (balance + 15) / 32
-  at (51,31), the balance from floppy 6e98-6ee3.
+  at (51,31), the balance from floppy 6e98-6ee3
+  (`World::battleGauge`, see "The battle gauge").
 - Place markers sit where troop icons do (CS:7069 -> b544), not on their map
   cell: the engine had drawn them a pixel left and two low.
 - Engine: `MapScreen::drawPlacePanel`, `GameScreen::drawMapScreen` (DOS only).
