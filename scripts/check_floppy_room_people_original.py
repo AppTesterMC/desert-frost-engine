@@ -26,7 +26,16 @@ in a battle.
 These are the original's routines run on a data segment, not the game: callees
 that only draw, stage the village's smugglers, stage the place for the
 conditions or set the battle gauge return at once, and no click, talk, redraw
-or clock is exercised. The code segment, the saves and the emulator are
+or clock is exercised.
+
+FIGHT FOR A WHOLE DAY (CS:138b) and the redraw that ends WAIT FOR EVENING or
+MORNING (CS:136d) run with their periods (CS:139f) and their drawing left out,
+as far as the return from the builder they reach. The troop a period would
+capture is marked before the call, and the menu records the desert's rows are
+copied from, which lie outside the code segment, are written with their
+command numbers.
+
+The code segment, the saves and the emulator are
 supplied by the user and are not part of the repository.
 """
 import argparse
@@ -74,6 +83,7 @@ ROOM_MENU, TALK_MENU = 0x2598, 0x2608
 MENU_STACK = 0x282a
 # Troop 26, the ninth hired troop once it has arrived, and the fortress.
 ARRIVING, FORT_PLACE = 26, 3
+PERIODS = 0x139f  # the routine that passes CX periods
 
 
 def data_segment(path, expected_sha256, patch):
@@ -104,7 +114,7 @@ def main():
         raise SystemExit('unexpected floppy code segment')
     saves = {'fort': (args.fort_save, room_checks.FORT), 'village': (args.village_save, VILLAGE_SHA256)}
 
-    def machine(save, patch, place, room):
+    def machine(save, patch, place, room, stubs=()):
         """The builder's run for Paul in this room, and the means to go on from there."""
         data = data_segment(saves[save][0], saves[save][1], patch)
         cpu = unicorn.Uc(unicorn.UC_ARCH_X86, unicorn.UC_MODE_16)
@@ -113,7 +123,7 @@ def main():
         cpu.mem_write(DATA_SEGMENT << 4, data)
         # Drawing reset, smuggler staging, place staging, the drawing at a
         # battle's end and its gauge: return at once.
-        for callee in (0xa37a, 0x2630, 0x35ca, 0x0ca5, 0x6ee4):
+        for callee in (0xa37a, 0x2630, 0x35ca, 0x0ca5, 0x6ee4) + stubs:
             cpu.mem_write((CODE_SEGMENT << 4) + callee, b'\xc3')
 
         def write(offset, values):
@@ -170,7 +180,13 @@ def main():
         write(0x0b, (room,))
         write(0x114e, struct.pack('<H', record))
         write(0x42b2, bytes(0x16))  # the classifier's results, so that none is left from before
-        return data, build, lookup, call, read, write
+        def count_at(entry):
+            hits = []
+            cpu.hook_add(unicorn.UC_HOOK_CODE, lambda *_: hits.append(entry),
+                         begin=(CODE_SEGMENT << 4) + entry, end=(CODE_SEGMENT << 4) + entry)
+            return hits
+
+        return data, build, lookup, call, read, write, count_at
 
     failed = 0
     for name, save, patch, place, room, rows, slots, fremen, captain in RUNS:
@@ -194,7 +210,7 @@ def main():
             ('arrival, room shown', (), 2, ROOM_MENU, 1),
             ('arrival in a battle, talk open', room_checks.BATTLE_ON_PATCH, 1, TALK_MENU, 0),
             ('arrival in a battle, room shown', room_checks.BATTLE_ON_PATCH, 1, ROOM_MENU, 1)):
-        _, build, lookup, call, read, write = machine('fort', arrival + battle, FORT_PLACE, room)
+        _, build, lookup, call, read, write, _ = machine('fort', arrival + battle, FORT_PLACE, room)
 
         def chain():
             troops, current = [], read(0x100 + 28 * FORT_PLACE + 9, 1)[0]
@@ -225,7 +241,7 @@ def main():
 
     # A raid begins around Paul in room 1 (CS:2312-232b, after the pops of bx,
     # the place he is in, and dx, its room 1): nobody is listed there before.
-    data, build, _, call, read, write = machine('fort', room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1)
+    data, build, _, call, read, write, _ = machine('fort', room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1)
     got = (build()[1],)
     write(0x4297, (0,))
     call(0x2312, bx=struct.unpack('<H', read(6, 2))[0], dx=(data[0x100 + 28 * FORT_PLACE + 8] << 8) | 1)
@@ -241,7 +257,7 @@ def main():
 
     # The held fortress two days after it fell (its record's byte 0x0b behind the
     # day), with Paul in room 3.
-    data, build, _, call, read, write = machine('fort', ((0x154 + 11, (30,)),), FORT_PLACE, 3)
+    data, build, _, call, read, write, _ = machine('fort', ((0x154 + 11, (30,)),), FORT_PLACE, 3)
     record = 0x100 + 28 * FORT_PLACE
     write(0x4297, (0,))
     call(0x7b90, stop=0x7bb3, di=record)
@@ -268,7 +284,7 @@ def main():
             ("battle over, the captain's room", over, 3, (0, 1, 31, 0, 0x46)),
             ('battle over, room 1', over, 1, (0, 1, 0, 2, 0x1d)),
             ('battle goes on', goes_on, 3, (1, 0, 31, 2, 0x1d))):
-        _, build, _, call, read, write = machine('fort', patch, FORT_PLACE, room)
+        _, build, _, call, read, write, _ = machine('fort', patch, FORT_PLACE, room)
         captain = build()[3]
         write(0xed, (0x1d,))
         write(0xee, struct.pack('<H', 2))
@@ -285,6 +301,50 @@ def main():
             failed += 1
             print(f'FAIL {name}: ds:2b, ds:4297, captain, ds:ee, ds:ed {got}, expected {expected}',
                   file=sys.stderr)
+
+    # The verbs that pass several periods end by drawing the room again. Left
+    # out: the periods, the transition and what else only draws.
+    drawing = (PERIODS, 0xd59b, 0xbf7b, 0xadab, 0xd10b, 0xd343, 0x3034, 0x3144, 0x1b64, 0xc3b9)
+    troop15 = 0x8aa + 27 * 14
+    for name, desert, entry, periods in (('FIGHT FOR A WHOLE DAY', False, 0x138b, 16),
+                                         ('the redraw of a wait in the desert', True, 0x136d, 0)):
+        _, build, _, call, read, write, count_at = machine(
+            'fort', room_checks.EIGHT_CHIEFS_PATCH + room_checks.BATTLE_ON_PATCH if not desert
+            else room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1 if not desert else 2, drawing)
+        built = build()[1]
+        passed = count_at(PERIODS)
+        if desert:
+            write(6, (0,))  # ds:6 is 0x80 only at a place
+            for record, command in ((0x286e, 0x8e), (0x2876, 0x9c), (0x2846, 0x99), (0x284a, 0x9a)):
+                write(record, struct.pack('<HH', command, 0))
+        else:
+            write(troop15 + 3, (read(troop15 + 3, 1)[0] | 0x20,))  # captured
+        for offset in (0x4235, 0x42d0, 0x11d6):
+            write(offset, (0,))
+        write(0x2599, (0x10,))  # a later page of rows
+        write(0x2598 + 2, bytes(128))
+        call(entry, stop=0x3184)
+        rows, at = [], 0x259a
+        while struct.unpack('<H', read(at, 2))[0] and len(rows) < 32:
+            rows.append(struct.unpack('<H', read(at, 2))[0] & 0x3fff)
+            at += 4
+        count = read(0x42c6, 1)[0]
+        chiefs = tuple((struct.unpack('<H', read(0x42b4 + 2 * k, 2))[0] - 0x8aa) // 27 + 1 for k in range(count))
+        got = (built, len(passed), read(0x2599, 1)[0], chiefs)
+        if desert:
+            expected = (before, periods, 0, ())
+            listed = [r for r in rows if CAPTAIN <= r <= PROSPECTOR]
+            good = got == expected and not listed and rows[:2] == [0x8e, 0x9c] and rows[2] in (0x99, 0x9a)
+        else:
+            expected = (before, periods, 0, (1, 14, 17, 3, 16, 12, 9))
+            good = got == expected and PROSPECTOR in rows
+        if good:
+            print(f'PASS {name}: {got[1]} periods, then the builder with the first page of rows; '
+                  f'chiefs {list(got[0])} before and {list(got[3])} after, rows {[hex(r) for r in rows]}')
+        else:
+            failed += 1
+            print(f'FAIL {name}: chiefs before, periods, skip, chiefs {got}, rows {[hex(r) for r in rows]}, '
+                  f'expected {expected}', file=sys.stderr)
     return 1 if failed else 0
 
 

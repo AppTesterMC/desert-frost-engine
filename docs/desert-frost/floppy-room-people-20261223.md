@@ -23,8 +23,9 @@ releases.
   captain is staged in a copy of it, so that state is constructed.
 - **Original routine run by itself:** the people builder `CS:3334`, with its
   classifier `CS:33cb-3499`, and for the chiefs' slots also the lookup
-  `CS:768f-7698` and the arrival of a troop `CS:9053`, and for a battle's end
-  `CS:1f2f`, executed in a CPU emulator on the data segment kept in a save.
+  `CS:768f-7698` and the arrival of a troop `CS:9053`, for a battle's end
+  `CS:1f2f`, and for the end of a whole day of fighting and of a wait
+  `CS:138b` and `136d`, executed in a CPU emulator on the data segment kept in a save.
   Callees that only draw, stage or set the battle gauge return at once. This
   is not the game: no input, talk or clock is involved.
 - **Original code reading:** a disassembly read without running it.
@@ -42,6 +43,7 @@ releases.
 | The chiefs' slots last until the room's people are built again: a troop arriving during a talk does not take the chief's orders | Routine run by itself: builder, lookup `768f-7698`, arrival `9053`, builder again, under the talk's and the room's menu; code `CS:315a`, `a323`, `a0e3`, `90c5-90f3`, `1eee-1f12`; clock during a talk: the captain replay's memory. The game was not run for the arrival | `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`, `chiefs-arrival-room` |
 | In a battle too the slots last until the room's people are built again. The builds there are the room's drawing (entry, landing, load), an arrival under room 1's rows, a raid that begins around Paul, a rally and the battle's end; a talk's close is not one | Routine run by itself: arrival `9053` in room 1 with `ds:2b` set, under the talk's and the room's menu, and the end of a raid `2312-232b` followed by the builder; code `CS:90e4-90f1`, `2318-2328`, `a2d1`, `1f49-1f4e`. The game was not run | `battle-arrival`, `battle-arrival-kept`, `battle-arrival-room`, `battle-raid`, `battle-landing` |
 | The end of a battle builds the captain's state with the room's people. It shows in no battle of the game: Paul stands in room 1 there, and no captive does | Routine run by itself: `1f2f` with its recount, then the builder, with Paul in the captain's room and in room 1; code `CS:1f49-1f55`, `346d-348e`, `3417-3423` | `captain-battle-end`, on a state the original cannot make |
+| A whole day of fighting ends by building the room's people again, from the first page. The wait verbs end the same way, out in the desert, where no troop is listed | Routine run by itself: `138b` with its periods and drawing left out, one troop marked captured, to the builder's return, and `136d` the same way out in the desert; code `CS:131f-136d`, `139f`, `1f02`, `324e`, `33e4-33eb`. The game was not run | `fight-day` |
 | Nine chiefs: the slot counter wraps | Routine run by itself with eight and nine hired troops in one room; code `CS:344e` | `chiefs-eight`, `chiefs-nine` |
 | The fifth to the eighth chief have their names wherever one is asked for; a tap on one logged a null pointer | Row ids `CS:3386-33c2`; the builder run by itself on the tapped state lists the eight. Undefined behaviour in the C formatter, not a rule of the original | `chiefs-tap` |
 | The fortress Paul is in turning sietch builds the sietch's people and reads its rooms | Routine run by itself: the conversion `CS:7b90-7baf` with Paul in room 3, then the builder; code `CS:7b49`, `1eec-1ef1`. The redraw itself was not run | `fort-turns`, `fort-turns-follower`; `fort-turns-talk` guards the talk that the engine leaves open |
@@ -99,6 +101,7 @@ python3 scripts/check_floppy_room_people_original.py \
 `chiefs-nine`, `chiefs-tap`, `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`,
 `chiefs-arrival-room`, `battle-arrival`, `battle-arrival-kept`,
 `battle-arrival-room`, `battle-raid`, `battle-landing`, `captain-battle-end`,
+`fight-day`,
 `page`, `village`, `fort-turns`, `fort-turns-talk` and
 `fort-turns-follower`. The
 fortress save has SHA-256

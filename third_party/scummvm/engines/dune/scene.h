@@ -483,6 +483,14 @@ private:
 	uint _movingTroop = 0;
 	/** seg000:1bec after time passed: the battle may be over, or Paul dead. */
 	bool battleCheck();
+	/**
+	 * DOS floppy: after WAIT FOR EVENING / MORNING or FIGHT FOR A WHOLE DAY
+	 * the original draws the room again (CS:136d -> 3065 -> 315a), from the
+	 * first page of its rows (31a2) and with its people built (3334). False
+	 * where there is nothing to build: in the open desert, after an ending,
+	 * in the other releases.
+	 */
+	bool rebuildAfterPeriods();
 	/** A worm journey (seg000:4703, travel mode 2). */
 	void rideWormTo(int destination);
 	void speedrunRideWormTo(int destination);

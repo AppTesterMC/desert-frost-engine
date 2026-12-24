@@ -1,0 +1,34 @@
+# The staged battle of battle-arrival (eight chiefs in room 1) with troop 31
+# hard to hurt and only troops 1 and 15 fighting; troop 15 has one man and is
+# captured in the first period. FIGHT FOR A WHOLE DAY, after which the battle
+# still goes on. The original then draws the room again (floppy CS:139d ->
+# 136d), so the captured troop has no chief's row. Its routines were run by
+# themselves (check_floppy_room_people_original.py); the game was not.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+click left 160 179      # row 3: FIGHT FOR A WHOLE DAY
+wait 600
+checkpoint fd-01-after
+click left 160 195      # row 5: Others...: the people, under the battle's rows
+wait 200
+checkpoint fd-02-people
+click left 160 171      # row 2: 2nd Fremen Chief
+wait 400
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 400
+checkpoint fd-03-orders
+quit

@@ -65,6 +65,12 @@ RAID_PATCH = SIETCH_PATCH + ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02)), (0x11c9
 # The held fortress's record (ds:0154), byte 0x0b: the day it fell, set so that
 # its two days run out at the next day's first period and it turns sietch.
 FORT_TURNS_PATCH = ((0x15f, (39,)),)
+# In that battle: troop 31 hard to hurt (+0x15 morale, +0x17, +0x1a men),
+# troops 1 and 15 fighting (occupation 6); troop 15 has one man.
+FIGHT_PATCH = EIGHT_CHIEFS_PATCH + BATTLE_ON_PATCH + (
+    (0xbeb, (0x7f,)), (0xbee, (0xc8,)), (0xbe9, (0x64,)),
+    (0x8ad, (0x06,)), (0x8c4, (0xfa,)), (0x8c1, (0x50,)),
+    (0xa27, (0x06,)), (0xa3e, (0x01,)), (0xa3b, (0x00,)))
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -566,6 +572,25 @@ CASES = {
             'Troops: orders for troop 1\n',
         ),
         'summary': 'landing in a battle lists the chiefs in room 1',
+    },
+    # FIGHT FOR A WHOLE DAY ends by drawing the room again (floppy CS:139d ->
+    # 136d -> 3334), in a battle that goes on too: the troop captured in the
+    # first period is no chief any more, and the later slots move up.
+    'fight-day': {
+        'script': 'floppy-room-commands-fight-day.script',
+        'sha256': FORT,
+        'patch': FIGHT_PATCH,
+        'patched_sha256': '72b0842cd3f5bbf3af1c275151ced48e66c5044a3f11d1d3a9d7a96a0daf4ce4',
+        'expected': (
+            'command FIGHT FOR A WHOLE DAY',
+            'Battle: troop 15 is captured',
+            'command   Others...',
+            'Room rows: [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [Prospector Chief] [  Others...]',
+            'command 2nd Fremen Chief',
+            'Troops: orders for troop 14\n',
+        ),
+        'unexpected': ('Troops: orders for troop 15\n', 'Battle: the battle at place 3 is over'),
+        'summary': 'after a whole day of fighting the chiefs are those of the troops still in the room',
     },
     # After RALLY ME the menu is the new chief's (floppy CS:a0f6-a106 keeps
     # the rallied troop's slot); his orders are that troop's. The original's

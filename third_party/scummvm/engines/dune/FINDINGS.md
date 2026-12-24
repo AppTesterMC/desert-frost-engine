@@ -3871,6 +3871,22 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
 - **A battle's periods keep the tables too.** `CS:1f2f` recounts the battle
   (`5dfb`) and flags a redraw only when that leaves `ds:2b` clear
   (`1f49-1f4e`).
+- **The verbs that pass several periods draw the room at their end.** FIGHT
+  FOR A WHOLE DAY (`CS:138b`) passes single periods until `ds:2b` clears or 16
+  have passed; WAIT FOR EVENING and MORNING (`131f-136a`) pass theirs in one
+  call. `139f` sets `ds:4236`, so no period's end of theirs draws the room
+  (`1f02`, `1f1f`). Both go on to `136d`, which draws it (`1be8 -> 3065 ->
+  315a`) from the first page of its rows (`31a2`) and builds its people
+  (`3334`), in a battle that goes on too. The wait verbs are rows of the open
+  desert only (`31a2 -> 324e`, `ds:6` not `0x80`), where the classifier returns
+  at once (`33e4-33eb`): their draw lists no troop, and a place's people are
+  built when Paul is back in it. `check_floppy_room_people_original.py` runs
+  `138b` and `136d` with the periods and the drawing left out. The engine had
+  built nothing after a whole day, so a troop captured in it kept a chief's
+  row, and GIVE ORDERS from that row opened its orders. It now builds them
+  after the verb (`check_floppy_room_people.py fight-day`). The original shows
+  that draw through transition `0x2a`; the engine's whole day draws at once
+  (read, not changed).
 - **The end of a battle and the captain.** The build flagged there is the
   whole builder, the captain's state included (`CS:346d-348e`: `ds:ee`
   cleared, `ds:ed` and his record's flag set from his troop). It finds a

@@ -878,6 +878,19 @@ void GameScreen::passTime(uint slots) {
 		drawRoom(); // the day counter, and the sky when the hour turned
 }
 
+bool GameScreen::rebuildAfterPeriods() {
+	// The periods of these verbs draw nothing themselves (CS:139f sets
+	// ds:4236, which the period's end reads at 1f02 and 1f1f). Out in the
+	// desert, the only place with the wait verbs (31a2 -> 324e), the
+	// classifier returns at once (CS:33e4-33eb).
+	if (!_world.dosFloppy() || _mode != kRoom || _desert || _ending || _quitRequested)
+		return false;
+	_roomRowSkip = 0;
+	_world.buildRoomTroops();
+	_world.captainEnters();
+	return true;
+}
+
 bool GameScreen::battleCheck() {
 	// night_attack_period_step (seg000:1bec): a death pending in the battle
 	// (ds:46d9 = 6, COMMAND 0xc0) ends the game; a battle over clears ds:2b.
@@ -1959,6 +1972,10 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			// seg000:0fc5: up to 16 periods, until the battle is over.
 			for (uint n = 0; n < 16 && _battle && _mode == kRoom; ++n)
 				passTime(1);
+			// Floppy CS:139d: the room is drawn again, so a troop the battle
+			// took is off the list. A battle that ended built it (battleCheck).
+			if (_battle && rebuildAfterPeriods())
+				drawRoom();
 			return;
 		case kRowContinue:
 			sceneStep();
@@ -2036,6 +2053,7 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 				return; // the ending, or a battle
 			if (_state.b(GameState::kPhase) == 0x14)
 				_idleStart = _system->getMillis() - 5000;
+			rebuildAfterPeriods(); // floppy CS:136d; the spiral draws
 			spiralPresent(actionTime);
 			// The frame tasks do not run during a transition: the blend's
 			// first due step runs as soon as the spiral returns. The DOS
