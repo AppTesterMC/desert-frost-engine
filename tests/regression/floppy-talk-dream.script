@@ -1,0 +1,18 @@
+# Fast-capture walk to the saboteurs' vision talk (tests/fidelity
+# saboteurs-message.script, the same patched save as Log 1): back in the
+# palace room Paul idles until the queued message comes as the dream.
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the patched save)
+wait 6000               # the save loads, back on the globe
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+click left 160 163      # row 1: EXIT MAPS: back to the room where the save was made
+wait 8000               # the message comes as the dream
+checkpoint dr-01-dream
+quit

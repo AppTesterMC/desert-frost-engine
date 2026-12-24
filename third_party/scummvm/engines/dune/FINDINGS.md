@@ -710,6 +710,16 @@ once per character because it is not repeatable in the data.
   either. Each drawn line takes 10 from ds:42e4 (`984d`), which is therefore
   0 after a whole page, so `9701-9705` never keeps the old balloon: `9875`
   closes it and `96e3` starts again with the whole text.
+- **The vision talk is a balloon too** on the DOS floppy: the speaker's x
+  (`9cc3`, the table at ds:28FE), the three descriptors with their random
+  step up and the margins above. The engine drew a box of its own,
+  (152,17)-(317,102), with the words 159 wide; it now takes the talk's path,
+  and for the saboteurs' chief the balloon is (144,16)-(316,102) with the
+  text from x 156, 144 wide. The original bends each frame with the dream
+  wave; with that wave taken off the engine's frame, the balloon (x 160-311,
+  y 17-100) matched sabm-1-message and sabm-2-later pixel for pixel (449 and
+  456 pixels differed before). `check_floppy_balloon_text.py dream` reads the
+  balloon from the log. The CD keeps its subtitle strip.
 - **Small letters inside a sentence.** Dialogue code 0x06 selects the 7-row
   font and 0x08 the 9-row one, for measuring (floppy `9abf-9ad5`, CD
   `8f0d-8f23`) and for drawing (floppy `97e8-9810`, CD `8bf6-8c17`); the glyphs
@@ -728,10 +738,8 @@ once per character because it is not repeatable in the data.
 - **Not established.** The measuring font is not reset between the two
   layout passes (`995d`, `99a7`), so a page that ends small and is stepped up
   to the next balloon is measured partly small in the original; read, not
-  run, and not reproduced. The DOS floppy dream (its own 85-row box,
-  `layoutTalkPage` with `_visionDream`) still shows at most eight lines: it
-  is not a balloon in the same code path and was not checked. The German
-  ten-line page is laid out whole, but no capture of it was made.
+  run, and not reproduced. The German ten-line page is laid out whole, but no
+  capture of it was made.
 
 ## The story systems
 

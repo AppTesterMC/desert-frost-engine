@@ -26,6 +26,11 @@ drawn by CS:97e0) stay in a sentence. The engine's log shows such a byte as a
 space: a word with a u umlaut reads "W ste", not "Wste".
 small-thought: the thought that ends a Fremen's greeting is in the 7-row font
 (dialogue code 0x06, floppy CS:97e8-9810).
+dream: the saboteurs' vision talk takes a talk's balloon, the speaker's origin
+and margins (floppy CS:9947-99ab). Its save is patched (tests/fidelity
+saboteurs-message). The original's frame is shifted row by row by the dream
+wave, so the case reads the balloon from the engine's log; the wave removed,
+the engine's balloon matched the original's pixels when this was measured.
 
 Each case also compares a strip at the balloon's left edge with the same strip
 of the original's capture, in the six bits a colour channel the DOS game has:
@@ -93,6 +98,7 @@ STILLSUIT_ROWS = ((11, 19, 130, 280), (21, 29, 130, 280), (31, 39, 130, 280), (4
 # high and ending at x 284.
 THOUGHT_SAVE_SHA256 = 'a91fba05925cd2996f41ccced6c7e69ee5718d1e3574d092a0185fb9622f8b3e'
 THOUGHT_ROWS = ((36, 44, 154, 299), (46, 52, 154, 299), (56, 63, 154, 233), (66, 72, 154, 284))
+DREAM_SAVE_SHA256 = '512c72505075530e2c8a58597e0f43d0c185d50d001577d5ba61e71096476747'
 
 CASES = {
     'small-thought': {
@@ -106,6 +112,17 @@ CASES = {
         'window': (150, 300, 8, 104),
         'rows': THOUGHT_ROWS,
         'summary': 'the thought in brackets is in the small font',
+    },
+    'dream': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': DREAM_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-talk-dream.script',
+        'config': 'dune_real_time=true\n',  # the idle wait for a vision runs on the clock
+        'log': 'Vision: the balloon from (',
+        'ends': '(144, 16) to (316, 102), 2 lines',
+        'summary': "the vision talk takes the speaker's balloon",
     },
     'greeting': {
         'save': None,
@@ -269,6 +286,15 @@ def main():
                                     cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=120)
         if result.returncode == 0 or log_path.is_file():
             break
+    if 'log' in case:
+        log = log_path.read_text(errors='replace') if log_path.is_file() else ''
+        line = next((row for row in log.splitlines() if case['log'] in row), None)
+        if result.returncode or line is None or not line.endswith(case['ends']):
+            print(f'FAIL {args.case}: engine exit {result.returncode}; balloon line {line!r}; artifacts: {out}',
+                  file=sys.stderr)
+            return 1
+        print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
+        return 0
     frame = out / 'frames' / (case['frame'] + '.png')
     if not frame.is_file():
         print(f'FAIL {args.case}: engine exit {result.returncode}; no frame {case["frame"]}; artifacts: {out}',

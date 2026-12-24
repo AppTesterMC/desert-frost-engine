@@ -5643,7 +5643,9 @@ static void layoutSubtitleLines(const Panel &panel, const Common::String &text, 
 } // namespace
 
 bool GameScreen::usesFloppyBalloon() const {
-	return _world.floppy() && !_world.amiga() && !_visionDream;
+	// The floppy's vision talk takes a talk's balloon too: the speaker's
+	// origin, the descriptor choice and the margins (floppy CS:9947-99ab).
+	return _world.floppy() && !_world.amiga() && (!_visionDream || _world.dosFloppy());
 }
 
 bool GameScreen::usesDialogueStrip() const {
@@ -5657,20 +5659,7 @@ void GameScreen::layoutTalkPage() {
 		_panel.wrapText(_talkLastPage, 176, false, _talkLines);
 		return;
 	}
-	if (_visionDream) {
-		if (_world.floppy() && !_world.amiga() && !_world.segaCd()) {
-			// DOS selects a dialogue descriptor before drawing a dream, too
-			// (floppy 9947-9993). That selection shares the gameplay RNG.
-			// Preserve its random call while retaining the dream's existing box.
-			for (uint i = 0; i + 1 < ARRAYSIZE(kBalloons); ++i) {
-				Common::Array<SubtitleLine> nativeLines;
-				layoutSubtitleLines(_panel, _talkLastPage, kBalloons[i].width - 40 - 16, true, nativeLines);
-				if ((int)nativeLines.size() * 10 + 32 < kBalloons[i].height) {
-					_world.floppyDisplayRandom(1);
-					break;
-				}
-			}
-		}
+	if (_visionDream && !usesFloppyBalloon()) {
 		// Floppy saboteur dream: the window runs from (152,17) through (316,101).
 		_talkBox = Common::Rect(152, 17, 317, 102);
 		_panel.wrapText(_talkLastPage, _talkBox.width() - 6, false, _talkLines, true);
@@ -5724,6 +5713,9 @@ void GameScreen::layoutTalkPage() {
 			break;
 		}
 	}
+	if (_visionDream)
+		_log.line(Common::String::format("Vision: the balloon from (%d, %d) to (%d, %d), %u lines",
+				_talkBox.left, _talkBox.top, _talkBox.right, _talkBox.bottom, _talkLines.size()));
 }
 
 void GameScreen::drawContactLine(int x, int y, int height) {
