@@ -2487,17 +2487,19 @@ releases unless stated.
   eight Fremen troops, counting those bound for it and a gathering about to
   march, the bot now gives its freed troops SPECIALIZE IN ARMY.
   **Known failures** of the campaign bot (seeds 1-12 on both DOS releases; the
-  other 22 runs finish): CD seed 12 and floppy seed 5. Both come from the
-  bot's planning. Without the call-back both finish, but CD seed 1 and floppy
-  seed 2 do not: any change in the bot's orders changes its whole run. On CD
-  seed 12 the bot rides with Paul to defend sietch 54 while that battle is
-  being lost (57 of 180 Fremen are left against 255 Harkonnens when he
-  arrives), and he dies there on day 37. On floppy seed 5 it sends its army
+  other 22 runs finish): CD seed 1 and floppy seed 5. Both come from the
+  bot's planning. CD seed 1, the default of `check_speedrun.sh campaign`,
+  blocks since the DOS CD trains its army with Gurney's word as the floppy
+  does (CD 6c71-6c83, 7203-7210): ten fortresses are left on day 117, and
+  with that one change taken out it finishes on day 41 as before. CD seed 12,
+  which blocked until then, finishes. On floppy seed 5 the bot sends its army
   against the last fortress (669 Harkonnens); the troops arrive one by one and
   are taken, each ninth arrival removes a captured one, raids take sietches
-  back, and four fortresses are left. Sending no more than eight troops was
-  tried: floppy seed 5 finished, CD seeds 2, 9 and 12 did not, so it was not
-  kept. The full game was not run.
+  back, and four fortresses are left. Before the CD's change, without the
+  call-back floppy seed 5 and CD seed 12 finished, but CD seed 1 and floppy
+  seed 2 did not: any change in the bot's orders changes its whole run.
+  Sending no more than eight troops was tried then: floppy seed 5 finished,
+  CD seeds 2, 9 and 12 did not, so it was not kept. The full game was not run.
   The call-back is for the DOS releases only, as the rule is: it first ran on
   the Amiga too and changed its runs (seeds 1, 3, 4 and 6 ended differently).
   `check_amiga_campaign_bot.py` pins the ending of seed 4 as the engine before
