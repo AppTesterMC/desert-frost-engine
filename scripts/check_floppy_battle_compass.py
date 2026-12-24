@@ -36,8 +36,10 @@ FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
 # A battle flag (ds:2b) with no attacker: the next period ends the battle.
 BATTLE_PATCH = ((0x2b, (0x01,)),)
 BATTLE_SHA256 = '44dba49a098a6e0d990252b241e4836aac570e4c17d32ffbd4c17fc872516e28'
-# The compass box: the panel's fill (colour 240) from 254,162 to 297,194.
-COMPASS_BOX = (254, 162, 297, 194)
+# The compass box: the panel's fill (colour 240) of columns 254-295 and rows
+# 162-192 (floppy CS:d135-d14d, ds:2974 = 254, 162, 296, 193, the far edges
+# outside). Column 296 and row 193 are the panel's art.
+COMPASS_BOX = (254, 162, 296, 193)
 
 ROOM_LINE = re.compile(r'Room (\d+) of place (\d+) \(type')
 
