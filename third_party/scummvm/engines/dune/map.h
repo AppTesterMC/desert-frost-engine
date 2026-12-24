@@ -126,6 +126,8 @@ public:
 	void centreOn(uint locationIndex);
 	/** The flat map's centre button and its opening (floppy CS:68fb): the view round Paul. */
 	void centreOnPaul();
+	/** The flat view's first row for a centre row. */
+	int16 viewTop(int centre) const;
 	/** Paul in the open desert (ds:8 = 0xff): his own position (ds:4, ds:6) instead of a place's. */
 	void setPaulInDesert(bool desert, uint16 longitude, int16 latitude) {
 		_paulInDesert = desert;

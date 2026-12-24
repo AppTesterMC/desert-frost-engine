@@ -432,11 +432,21 @@ bool MapScreen::selectPoint(int x, int y) {
 	return true;
 }
 
+int16 MapScreen::viewTop(int centre) const {
+	// DOS holds the row of the view's centre within 75 rows of the equator
+	// (floppy CS:b5c0-b5f2, CD b6c3-b6f5) and draws from 18 rows above it, so
+	// the far north and south come to the middle. The other releases hold the
+	// view's first row.
+	if (_world.dos())
+		return (int16)(CLIP<int>(centre, -75, 75) - 18);
+	return (int16)CLIP<int>(centre - 18, -75, 75);
+}
+
 void MapScreen::centreOn(uint locationIndex) {
 	const Location l = _world.location(locationIndex);
 	// The renderer's first band is the view latitude; eighteen bands down is
 	// the middle of the view, where the place should sit.
-	_latitude = CLIP<int16>((int16)(l.latitude - 18), -75, 75);
+	_latitude = viewTop((int16)l.latitude);
 	_longitude = l.longitude;
 	seedGlobe(l.longitude, (int16)l.latitude);
 }
@@ -461,7 +471,7 @@ void MapScreen::centreOnPaul() {
 	uint16 longitude;
 	int16 latitude;
 	paulPosition(longitude, latitude);
-	_latitude = CLIP<int16>((int16)(latitude - 18), -75, 75);
+	_latitude = viewTop(latitude);
 	_longitude = longitude;
 	seedGlobe(longitude, latitude);
 }
@@ -520,7 +530,7 @@ bool MapScreen::projectPosition(uint16 longitude, int16 latitude, int &x, int &y
 
 void MapScreen::scroll(int dx, int dy) {
 	_longitude = (uint16)(_longitude + dx * 0x1002);
-	_latitude = CLIP<int16>((int16)(_latitude + dy * 12), -75, 75);
+	_latitude = viewTop((int16)(_latitude + 18 + dy * 12));
 }
 
 void MapScreen::rotate(int deltaPhase, int deltaTilt) {
@@ -631,7 +641,12 @@ void MapScreen::drawIcons(Graphics::ManagedSurface &surface) {
 	memset(_index, 0xff, sizeof(_index));
 	if (!_icons)
 		return;
-	Graphics::Surface *target = surface.surfacePtr();
+	// DOS clips the places to the map's window, inside its frame (floppy
+	// CS:7069, rectangle ds:423f = 4,4,316,148), as it does the figures.
+	const bool clip = _world.dos() && _mode == kFlat;
+	const int inset = clip ? 4 : 0;
+	Graphics::Surface window = surface.surfacePtr()->getSubArea(Common::Rect(inset, inset, 320 - inset, clip ? 148 : surface.h));
+	Graphics::Surface *target = &window;
 	const uint count = _world.locationCount();
 	for (uint i = 0; i < count; ++i) {
 		const Location l = _world.location(i);
@@ -656,9 +671,9 @@ void MapScreen::drawIcons(Graphics::ManagedSurface &surface) {
 		const int left = x - width / 2, top = y - height / 2;
 		uint16 farWidth, farHeight;
 		if (_world.dos() && kind == 0 && farSietch(l) && _icons->frameSize(frame + 5, farWidth, farHeight))
-			_icons->drawFrame(frame + 5, target, x - farWidth / 2, y - farHeight / 2);
+			_icons->drawFrame(frame + 5, target, x - farWidth / 2 - inset, y - farHeight / 2 - inset);
 		else
-			_icons->drawFrame(frame, target, left, top);
+			_icons->drawFrame(frame, target, left - inset, top - inset);
 		// Hit map: the near icon's box, first come first served.
 		for (int py = MAX(0, top); py < MIN(152, top + (int)height); ++py)
 			for (int px = MAX(0, left); px < MIN(320, left + (int)width); ++px)
@@ -933,7 +948,27 @@ uint MapScreen::hitTroop(int x, int y) const {
 		if (x > ic.left && x < ic.left + ic.width && y > ic.top && y < ic.top + ic.height)
 			return _world.troop(ic.id).hired() ? ic.id : 0;
 	}
-	return 0;
+	// A finger is wider than a figure of 15 points: on a touch screen a tap
+	// beside one reaches it, within the 20 points that reach a place, unless a
+	// place is nearer. With a mouse the original's test above is the only one.
+	if (!_world.dos() || !_system->hasFeature(OSystem::kFeatureTouchscreen))
+		return 0;
+	int best = 20;
+	uint troop = 0;
+	for (uint i = 0; i < _troopIcons.size(); ++i) {
+		const TroopIcon &ic = _troopIcons[i];
+		if (ic.id == 0 || !_world.troop(ic.id).hired())
+			continue;
+		const int d = ABS(x - (ic.left + ic.width / 2)) + ABS(y - (ic.top + ic.height / 2));
+		if (d < best) {
+			best = d;
+			troop = ic.id;
+		}
+	}
+	int placeDistance = 20;
+	if (nearestPlace(x, y, placeDistance) >= 0 && placeDistance <= best)
+		return 0;
+	return troop;
 }
 
 bool MapScreen::tickTroopIcons(uint32 now) {
@@ -1702,7 +1737,8 @@ void MapScreen::drawInfoBox(Graphics::ManagedSurface &surface, const Panel &pane
 	}
 	lines.push_back(line);
 	for (uint i = 0; i < lines.size() && i < 4; ++i)
-		panel.drawText(surface, lines[i].c_str(), box.left + 10, box.top + 8 + (int)i * 10, 243, false); // the pen colour is inherited (not set by seg000:5bb0); the recording's text is this dark blue
+		// Pen 0xf0 on DOS (floppy CS:697d, CD 5bdf); elsewhere the recording's blue.
+		panel.drawText(surface, lines[i].c_str(), box.left + 10, box.top + 8 + (int)i * 10, _world.dos() ? 0xf0 : 243, false);
 }
 
 uint MapScreen::patchNumber(Common::String &text, uint value) {

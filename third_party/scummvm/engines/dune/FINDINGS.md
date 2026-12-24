@@ -3026,9 +3026,8 @@ be one cell larger (the palace and the sietch beside it: 19 for 18). DOS
 releases only.
 Run: `scripts/check_map_place_panel.py`.
 
-**Open:** the original holds the map view's centre row within 75 rows of the
-equator (floppy CS:b5c0-b5f2); the engine limits the view's top row instead,
-so it can centre no further north than row 57.
+The original holds the map view's centre row within 75 rows of the equator
+(floppy CS:b5c0-b5f2); see "Small things of the flat map" (2026-12-25).
 
 **SEE RESULTS: the globe's colours (built 2026-09-29).** Research, addresses
 and captures: `notes/globe-results.md`. The VGA driver draws each globe pixel
@@ -5526,3 +5525,18 @@ Not read: the floppy's waits at 1273 and ae82 (CD 0ea6, aeec), and whether the
 book or the mixer stop the count; there the engine still stands (it now keeps
 what it had counted). The CD also waits while ds:dc2b is set (ef70), probably
 sound playback; not reproduced.
+
+### Small things of the flat map (2026-12-25)
+
+- The centre row of the view is held within 75 rows of the equator and the
+  view starts 18 rows above it (floppy CS:b5c0-b5f2, CD b6c3-b6f5), so rows
+  58 to 75 and -75 to -58 come to the middle. The engine held the first row.
+  The cockpit's and the flight's centring are unchanged (not read).
+- Places are clipped to the map's window, as the figures are.
+- The caption DUNE MAP is printed with pen 0xf0 (floppy CS:697d, CD 5bdf).
+- Motivation in the troop box is ds:36, the derived value (CD 6efd), through
+  the box's own sentence.
+- A figure is 15 points; on a touch screen only, a tap beside one reaches the
+  nearest hired troop within 20 points (the distance that reaches a place),
+  unless a place is nearer. With a mouse the original's test is the only one
+  (not from the original; OSystem::kFeatureTouchscreen).
