@@ -2244,6 +2244,10 @@ MODIFY EQUIPMENT, MOVE TROOP and a fifth row. The fifth is patched when the
 contact opens (782d: `mov ax,52h; cmp [46f3],1; adc ax,0`): CUT CONTACT (0x53
 CD, 0x49 floppy) on a map visit, NO MORE ORDERS when the room's GIVE ORDERS
 TO TROOP opened the map (5a03 bumps ds:46f3; that close returns to the room).
+A march ordered there leaves the popup for the map's own menu and zeroes the
+count (8770: 877a), so the next contact from the map is an ordinary one. The
+engine had kept it, and that contact offered NO MORE ORDERS and left the map
+for the room (`scripts/check_troop_orders.py`, "room march").
 The static record holds NO MORE ORDERS on the CD and CUT CONTACT on the
 floppy, which is why a memory dump alone suggests the releases differ.
 

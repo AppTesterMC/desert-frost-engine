@@ -4748,9 +4748,11 @@ void GameScreen::searchForEquipment() {
 
 void GameScreen::closeTroopForMarch() {
 	// A troop sent off leaves the popup for the map's own menu (floppy
-	// CS:946a, CD 8770).
+	// CS:946a, CD 8770). The orders the room opened end there too (CD 877a
+	// zeroes ds:46f3): the next contact from the map is the map's own.
 	if (!_troopFromMap)
 		return;
+	_troopFromRoom = false;
 	if (_map)
 		_map->setFocusedTroop(0);
 	_mode = kMap;

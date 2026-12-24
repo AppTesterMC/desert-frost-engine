@@ -24,6 +24,10 @@ and takes the old job again through 7865: the quarrel bits 0x30 go, the class
 bit is set and the clocks restart (word 0x0a the time, 0x0c and 0x0e zero).
 An accepted army or ecology job takes the harvester (7852-7859).
 
+A march ordered in the room's popup (GIVE ORDERS TO TROOP) closes it as on the
+map and ends the room's count (CD ds:46f3, zeroed at 877a): the next contact
+from the map offers CUT CONTACT, not NO MORE ORDERS.
+
 With nothing free at the place the place's box says "none", and its title,
 "Sietch: (unused eqp.)", stands 5 rows lower (floppy 8b69, CD 7e58: bx grows
 for the line and is not put back before 8a6a [7d59] draws the title).
@@ -206,6 +210,33 @@ def espionage(engine, data, out, release, refused):
     return failures
 
 
+def room_march(engine, data, out, release):
+    """ESPIONAGE ordered from the chief in the room, then a contact from the map."""
+    state = in_sietch(engine, data, out / 'new', release)
+    if not state:
+        return ['the engine wrote no start save (see %s)' % (out / 'new')]
+    packed, body, base = state
+    body[base + TROOP_1 + 3] = 4  # training for the army
+    prefix, _, _, load_row = RELEASES[release]
+    shown = out / 'room'
+    chief = 171 if release == 'floppy' else 179  # the CD has Mixer Panel above
+    log = run(engine, data, shown,
+              click(160, 163) + click(35, 176) + click(160, load_row) + click(160, 163) + click(160, 163)
+              + click(160, 163) + click(160, chief) + click(160, 171) + click(160, 171) + 'checkpoint spy\n'
+              + click(160, 171) + click(160, 171) + 'checkpoint contact\n',  # CONTACT FREMEN TROOPS
+              {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))}, release)
+    spying = log.find('Troops: troop 1 goes spying')
+    if spying < 0:
+        return ['the order from the room did not go through (see %s)' % shown]
+    later = log[spying:]
+    contact = later.find('Troops: orders for troop ')
+    if contact < 0:
+        return ['no contact from the map after the order (see %s)' % shown]
+    if 'CUT CONTACT' not in later[contact:]:
+        return ['the contact from the map does not offer CUT CONTACT (see %s)' % shown]
+    return []
+
+
 def order(engine, data, out, release, refused):
     """CHANGE TROOP OCCUPATION, SPECIALIZE IN ARMY on a spice troop with a
     harvester; with @p refused it is repairing, has a quarrel and old clocks."""
@@ -372,6 +403,8 @@ def main():
             failures += ['%s order %s: %s' % (release, name, f) for f in
                          order(engine, folder, out / (release + '-order-' + name), release, refused)]
         failures += ['%s title: %s' % (release, f) for f in title(engine, folder, out / (release + '-title'), release)]
+        failures += ['%s room march: %s' % (release, f) for f in
+                     room_march(engine, folder, out / (release + '-room-march'), release)]
     for failure in failures:
         print('FAIL troop orders:', failure)
     if failures:
