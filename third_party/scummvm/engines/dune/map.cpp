@@ -1597,10 +1597,14 @@ void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, cons
 			Graphics::Surface view = target->getSubArea(Common::Rect(0, 0, 320, 152));
 			_renderer->draw(view, _latitude, _longitude);
 		}
-		// The frame around the map (dune-rust draw_background): four
-		// nested outlines in the panel's light colours.
-		byte colour = 0xfc;
-		for (int i = 0; i < 4; ++i, colour -= 2) {
+		// The frame around the map: four nested outlines in the panel's
+		// colours, i counting from the outermost. The DOS programs draw from
+		// the inside out, 0xfc first and 2 less each time (floppy CS:6907-692a,
+		// CD 5b69-5b8c, rectangle ds:423f = 4,4,316,148), so 0xf6 is outside.
+		// The Amiga and the Sega CD keep 0xfc outside.
+		byte colour = _world.dos() ? 0xf6 : 0xfc;
+		const int step = _world.dos() ? 2 : -2;
+		for (int i = 0; i < 4; ++i, colour += step) {
 			surface.hLine(i, i, 319 - i, colour);
 			surface.hLine(i, 151 - i, 319 - i, colour);
 			surface.vLine(i, i, 151 - i, colour);

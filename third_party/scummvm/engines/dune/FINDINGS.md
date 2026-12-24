@@ -2946,6 +2946,14 @@ OPTIONS & QUIT GAME. Hot zones
 from the CD executable at 0x111A0: the book (24, 155)-(69, 176), the five
 command rows 92..228 x 159 + 8 i, Paul's head on the box's top edge.
 
+**The flat map's frame.** Floppy CS:6907-692a (CD 5b69-5b8c) draws four
+outlines round the map's rectangle ds:423f = (4,4)-(316,148), from the inside
+out: colour 0xfc next to the map, then 0xfa, 0xf8 and 0xf6, the outermost.
+The engine drew them the other way round on the DOS releases until
+2026-12-24; the flight's minimap already had them right. The Amiga and the
+Sega CD keep the frame they had. Run: `scripts/check_map_place_panel.py`
+(floppy and CD).
+
 **SEE RESULTS: the globe's colours (built 2026-09-29).** Research, addresses
 and captures: `notes/globe-results.md`. The VGA driver draws each globe pixel
 from the live map cell through one of two paths, chosen by the results flag

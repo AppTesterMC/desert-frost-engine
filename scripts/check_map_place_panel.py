@@ -28,6 +28,10 @@ SIETCH_STATUS = 0x100 + 11 * 28 + 10
 # Troop 3's record (at that sietch), and the contact range's byte.
 TROOP = 0x8aa + 2 * 27
 RANGE = 0x1174
+# The flat map's frame, from the outer outline in (colours 0xf6, 0xf8, 0xfa,
+# 0xfc on the screen), in the VGA's six bits, as the original's pictures of
+# both releases show it.
+FRAME = ((20, 28, 37), (26, 34, 44), (33, 41, 50), (41, 48, 56))
 
 
 def click(x, y):
@@ -88,6 +92,13 @@ def check_release(engine, data, out, release):
             return ['the map was not clicked through (see %s)' % shown]
         frames[name] = Image.open(path).convert('RGB')
     failures = []
+
+    # Floppy CS:6907-692a, CD 5b69: the frame's four outlines, dark outside.
+    im = frames['cancelled']
+    for k, colour in enumerate(FRAME):
+        seen = {tuple(c >> 2 for c in im.getpixel(p)) for p in ((k, 100), (319 - k, 100), (10, k), (10, 151 - k))}
+        if seen != {colour}:
+            failures.append('outline %d of the map frame is %s, not %s (see %s)' % (k, sorted(seen), colour, shown))
 
     def panel(name, x, y, height):
         # One colour round the box and its black fill just inside.
