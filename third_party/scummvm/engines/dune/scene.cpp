@@ -5720,7 +5720,7 @@ struct SubtitleLine {
 };
 
 static void layoutSubtitleLines(const Panel &panel, const Common::String &text, int budget, bool dosRules,
-		Common::Array<SubtitleLine> &lines) {
+		Common::Array<SubtitleLine> &lines, int indent = 0) {
 	Common::Array<Common::String> words;
 	auto commit = [&](int remaining) {
 		SubtitleLine l;
@@ -5739,7 +5739,7 @@ static void layoutSubtitleLines(const Panel &panel, const Common::String &text, 
 		lines.back().advance = 6;
 		lines.back().pad = 0;
 	};
-	int remaining = budget;
+	int remaining = budget - indent;
 	Common::String word;
 	for (uint i = 0; i <= text.size(); ++i) {
 		const char c = i < text.size() ? text[i] : ' ';
@@ -5795,6 +5795,14 @@ static void layoutSubtitleLines(const Panel &panel, const Common::String &text, 
 }
 
 } // namespace
+
+void layoutBookText(const Panel &panel, const Common::String &text, int width, int indent, Common::Array<BookLine> &lines) {
+	Common::Array<SubtitleLine> set;
+	layoutSubtitleLines(panel, text, width, true, set, indent);
+	lines.clear();
+	for (uint i = 0; i < set.size(); ++i)
+		lines.push_back(BookLine{set[i].words, set[i].advance, set[i].pad});
+}
 
 bool GameScreen::usesFloppyBalloon() const {
 	// The floppy's vision talk takes a talk's balloon too: the speaker's

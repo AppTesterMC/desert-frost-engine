@@ -44,6 +44,19 @@ class SentenceBank;
 class Sprite;
 class StartupLog;
 
+/** A line of text as the DOS balloons and the CD book set it: the words and the pixels between them. */
+struct BookLine {
+	Common::Array<Common::String> words;
+	int advance, pad; ///< Each gap is advance wide, the first pad of them one pixel more.
+};
+
+/**
+ * The DOS line layout (CD seg000:8e16, floppy CS:99d3) in the 9-row font,
+ * @p width pixels wide, the first line @p indent pixels shorter. Defined in
+ * scene.cpp beside the balloons, which use the same routine.
+ */
+void layoutBookText(const Panel &panel, const Common::String &text, int width, int indent, Common::Array<BookLine> &lines);
+
 /**
  * The book behind the panel's book icon: Paul's journal.
  *
@@ -59,10 +72,14 @@ class StartupLog;
  *    recorded by the conversation code (GameState::notebook) and shown
  *    under the speaker's header (COMMAND 230 + character).
  *
- * The layout (page tile, ink colour 94, drop capitals) follows swift-dune's
- * Book.swift; how the original paginates is not recovered, so paragraphs
- * are set in the 9-row font, 14 lines a page, a tap on the right half of
- * the page turning forward and on the left half back.
+ * The DOS CD (seg000:b039) shows the journal alone, one recorded line to a
+ * page, laid out as a balloon between x 60 and 270 and centred in the height,
+ * with the entry's number top right and its topic bottom right.
+ *
+ * The other releases' layout (page tile, ink colour 94, drop capitals)
+ * follows swift-dune's Book.swift: paragraphs in the 9-row font, 14 lines a
+ * page, a tap on the right half of the page turning forward and on the left
+ * half back.
  */
 class Book {
 public:
@@ -89,7 +106,7 @@ public:
 	bool onCover() const { return _cover; }
 	uint topic() const { return _topic; }
 	uint page() const { return _page; }
-	uint pageCount() const { return _pages.size(); }
+	uint pageCount() const;
 	bool topicAvailable(uint topic) const;
 	/** The topics the release's book has; the row numbered so is the CD's "Close book". */
 	uint topicCount() const;
@@ -109,6 +126,8 @@ private:
 		uint topic;
 		Common::String header; ///< The speaker, for journal lines.
 		Common::String text;
+		byte flags2;   ///< DOS CD: the entry's topic bits.
+		uint number;   ///< DOS CD: the page number, the line's place in the journal.
 	};
 	struct Row {
 		Common::String text;
@@ -119,6 +138,7 @@ private:
 	void collect();
 	void wrap(const Common::String &text, int narrowLines, Common::Array<Common::String> &lines) const;
 	void paginate();
+	void drawCdPage(Graphics::ManagedSurface &surface);
 
 	OSystem *_system;
 	Resource &_resources;
@@ -135,6 +155,7 @@ private:
 	uint _page;
 	Common::Array<Paragraph> _paragraphs;
 	Common::Array<Common::Array<Row> > _pages;
+	Common::Array<uint> _lines; ///< DOS CD: the paragraphs of the topic, one page each.
 };
 
 } // namespace Dune

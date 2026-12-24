@@ -12,6 +12,9 @@ first page), so no game picture is kept here.
 - rows: the command box reads ALL TOPICS, TOPIC: PAUL ON DUNE, TOPIC: SPICE,
   TOPIC: THE FREMEN (both grey on day one) and Close book, which closes it
   (menu ds:2034, grey rows seg000:af00-af25).
+- page: the first page of a new game's book is the original's: one line to a
+  page between x 60 and 270, black letters, the capital, the ornament, the
+  number (b039-b103).
 - read: a journal word's entry is at dialogue base + 2 + 4 x index (b164): a
   new game's book reads the two lines the start-up recorded.
 - record: the book holds the recorded lines only (no encyclopedia paragraph
@@ -43,6 +46,10 @@ import dune_save_patch
 # The original's pictures, as rectangles (x0, y0, x1, y1): explore-02-book.
 COMMAND_BOX = (92, 159, 228, 199)
 COVER_COMMANDS_SHA256 = '90886e81c783736fb0182cdf675dc79864f0aff4e9a59daa082fa0fd8293e035'
+
+# explore-03-book-politics, the first page, right of the film strip.
+PAGE_VIEW = (40, 0, 320, 152)
+PAGE_SHA256 = '70da4eb41c89344c76694fb01f90ad1657ae480a49b51efbb9dad844c202026c'
 
 NEW_GAME = 'wait 500\n'
 OPEN_BOOK = 'click left 48 166\nwait 200\n'
@@ -246,6 +253,14 @@ def check_rows(args, wrong):
     return "the CD's rows, and Close book closes it"
 
 
+def check_page(args, wrong):
+    run = Run(args.engine, args.cd_data, args.out / 'page', NEW_GAME + OPEN_BOOK + click(160, 171) + PICTURE.format('page'))
+    if run.code:
+        wrong.append('engine exit %d' % run.code)
+    same(run, 'page', PAGE_VIEW, PAGE_SHA256, 'the page', wrong)
+    return "the first page is the original's"
+
+
 def check_read(args, wrong):
     run = Run(args.engine, args.cd_data, args.out / 'read', NEW_GAME + OPEN_BOOK)
     if run.code:
@@ -255,7 +270,7 @@ def check_read(args, wrong):
     return 'the journal words are read at base + 2 + 4 x index'
 
 
-CASES = {'older': check_older, 'order': check_order, 'read': check_read, 'record': check_record, 'rows': check_rows,
+CASES = {'older': check_older, 'order': check_order, 'page': check_page, 'read': check_read, 'record': check_record, 'rows': check_rows,
          'save': check_save}
 
 

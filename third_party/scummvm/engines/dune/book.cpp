@@ -64,10 +64,21 @@ enum {
 	kLineHeight = 10,
 	kLinesPerPage = 14,
 	kDropCapLines = 3,
-	kDropCapWidth = 34
+	kDropCapWidth = 34,
+	// The DOS CD's page (descriptor ds:2265, seg000:8d22-8d40 and b039-b103).
+	kCdTextLeft = 60,
+	kCdTextWidth = 210,
+	kCdTextTop = 10,
+	kCdTextHeight = 132,
+	kCdInkColour = 100,
+	kCdNumberColour = 83,
+	kCdOrnamentFrame = 4,
+	kCdTitleCommand = 258 ///< COMMANDx of topic 0; Paul Atreides, Spice, The Fremen follow (b0be-b0c5).
 };
 
 static const char kDropCapLetters[] = "ADELOPSTU"; // BOOK.HSQ frames 5-13
+// How far the CD moves the pen past each of those capitals (seg000:d0d9).
+static const byte kCdDropCapWidths[] = { 33, 30, 28, 33, 25, 24, 24, 23, 31 };
 
 Book::Book(OSystem *system, Resource &resources, StartupLog &log, Panel &panel, SentenceBank &sentences,
 		Dialogue &dialogue, Conditions &conditions, GameState &state) :
@@ -96,6 +107,10 @@ bool Book::open() {
 	return true;
 }
 
+uint Book::pageCount() const {
+	return _resources.dosCd() ? _lines.size() : _pages.size();
+}
+
 uint Book::topicCount() const {
 	return _resources.dosCd() ? (uint)kCdTopicCount : (uint)kTopicCount;
 }
@@ -113,7 +128,7 @@ void Book::setTopic(uint topic) {
 	_cover = false;
 	_page = 0;
 	paginate();
-	_log.line(Common::String::format("Book: topic %u, %u page(s)", _topic, _pages.size()));
+	_log.line(Common::String::format("Book: topic %u, %u page(s)", _topic, pageCount()));
 }
 
 void Book::nextPage() {
@@ -121,7 +136,7 @@ void Book::nextPage() {
 		setTopic(_topic);
 		return;
 	}
-	if (_page + 1 < _pages.size())
+	if (_page + 1 < pageCount())
 		++_page;
 }
 
@@ -169,7 +184,11 @@ void Book::collect() {
 		const uint topic = (entry.flags2 >> 2) & 0x0f;
 		Paragraph paragraph;
 		paragraph.topic = topic;
+		paragraph.flags2 = entry.flags2;
+		paragraph.number = i + 1;
 		if (_resources.dosCd()) {
+			// seg000:b157-b171: only bits 2-4 choose the topic.
+			paragraph.topic = (entry.flags2 & 0x1c) >> 2;
 			// seg000:b05c-b05f, b135: a header that begins with a space is none.
 			paragraph.header = _sentences.command(kCdJournalHeaderBase + character);
 			if (paragraph.header.hasPrefix(" "))
@@ -221,6 +240,14 @@ void Book::wrap(const Common::String &text, int narrowLines, Common::Array<Commo
 
 void Book::paginate() {
 	_pages.clear();
+	_lines.clear();
+	if (_resources.dosCd()) {
+		// seg000:b147-b179: a line with no topic bits is in every topic.
+		for (uint i = 0; i < _paragraphs.size(); ++i)
+			if (_topic == kTopicAll || !_paragraphs[i].topic || _paragraphs[i].topic == _topic)
+				_lines.push_back(i);
+		return;
+	}
 
 	Common::Array<Row> rows;
 	for (uint i = 0; i < _paragraphs.size(); ++i) {
@@ -287,7 +314,7 @@ void Book::draw(Graphics::ManagedSurface &surface) {
 	Graphics::Surface view;
 	view.create(kPageWidth, kPageHeight, Graphics::PixelFormat::createFormatCLUT8());
 	const bool amiga = amigaRelease();
-	const byte ink = amiga ? kAmigaInkColour : kInkColour;
+	const byte ink = amiga ? kAmigaInkColour : _resources.dosCd() ? kCdNumberColour : kInkColour; // the page's edge
 	if (amiga) {
 		_sheet->drawFrame(_cover ? kAmigaCoverFrame : kAmigaPageFrame, &view, 0, 0);
 	} else if (_cover) {
@@ -305,6 +332,8 @@ void Book::draw(Graphics::ManagedSurface &surface) {
 	surface.copyRectToSurface(view, 0, 0, Common::Rect(0, 0, kPageWidth, kPageHeight));
 	view.free();
 
+	if (!_cover && _resources.dosCd())
+		drawCdPage(surface);
 	if (_cover || _page >= _pages.size())
 		return;
 	const Common::Array<Row> &rows = _pages[_page];
@@ -316,6 +345,51 @@ void Book::draw(Graphics::ManagedSurface &surface) {
 			_panel.drawText(surface, rows[i].text.c_str(), kTextLeft + (rows[i].indented ? kDropCapWidth : 0), y,
 					ink, false);
 	}
+}
+
+void Book::drawCdPage(Graphics::ManagedSurface &surface) {
+	if (_page >= _lines.size())
+		return;
+	const Paragraph &paragraph = _paragraphs[_lines[_page]];
+	// The header and the sentence are one text (b059-b07d); the sentence's
+	// further pages are not shown (b08e draws one).
+	Common::String text = paragraph.header.empty() ? paragraph.text : paragraph.header + " " + paragraph.text;
+	for (uint i = 0; i < text.size(); ++i)
+		if ((byte)text[i] == SentenceBank::kPageBreak)
+			text = Common::String(text.c_str(), i);
+
+	// d0ff: the page's first letter is a capital from the sheet if it has one.
+	const char *letter = text.empty() ? nullptr : strchr(kDropCapLetters, text[0]);
+	const int cap = letter && *letter ? (int)(letter - kDropCapLetters) : -1;
+	const int indent = cap < 0 ? 0 : kCdDropCapWidths[cap] - _panel.textWidth(Common::String(text[0]).c_str(), false);
+	Common::Array<BookLine> lines;
+	layoutBookText(_panel, text, kCdTextWidth, indent, lines);
+
+	// 8b66-8b88: the lines are centred in the box.
+	int y = kCdTextTop + MAX<int>(0, kCdTextHeight - (int)lines.size() * kLineHeight) / 2;
+	for (uint i = 0; i < lines.size(); ++i, y += kLineHeight) {
+		int x = kCdTextLeft, pad = lines[i].pad;
+		for (uint j = 0; j < lines[i].words.size(); ++j) {
+			Common::String word = lines[i].words[j];
+			if (!i && !j && cap >= 0) {
+				_sheet->drawFrame(kFirstLetterFrame + cap, surface.surfacePtr(), x, MAX(0, y - 19));
+				x += kCdDropCapWidths[cap];
+				word.deleteChar(0);
+			}
+			_panel.drawText(surface, word.c_str(), x, y, kCdInkColour, false);
+			x += _panel.textWidth(word.c_str(), false) + lines[i].advance + (pad-- > 0 ? 1 : 0);
+		}
+	}
+	// b094-b0b2: the ornament halfway between the text and row 140.
+	if (y <= 140 && y + (140 - y) / 2 < 138)
+		_sheet->drawFrame(kCdOrnamentFrame, surface.surfacePtr(), 147, y + (140 - y) / 2);
+	// b0b5-b0d1: no topic under the journal's first line.
+	if (paragraph.number > 1)
+		_panel.drawText(surface, _sentences.command(kCdTitleCommand + ((paragraph.flags2 & 0x0c) >> 2)).c_str(), 250, 139,
+				kCdInkColour, false);
+	// b0d4-b100: two small digits, the first blank below ten.
+	Common::String number = Common::String::format("%2u", paragraph.number % 100);
+	_panel.drawText(surface, number.c_str(), 306, 3, kCdNumberColour, true);
 }
 
 } // namespace Dune
