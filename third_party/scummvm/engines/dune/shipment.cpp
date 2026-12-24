@@ -88,8 +88,16 @@ void GameScreen::playShipmentJourney() {
 		return;
 	}
 	Sprite stars(_system, starData), receiver(_system, receiverData);
+	// The CD's three effects are the floppy's samples under other names
+	// (table ds:31ff, floppy ds:3141): 1 the ship, 9 the console, 0x0a the
+	// projection.
+	const bool cd = !_world.floppy();
+	const char *const shipSound = cd ? "SN1.HSQ" : "SD1.HSQ";
+	const char *const consoleSound = cd ? "SN9.VOC" : "SD9.HSQ";
+	const char *const projectionSound = cd ? "SNA.HSQ" : "SDA.HSQ";
 	auto sound = [&](const char *name, uint releaseMillis) {
 		if (_resources.load(name, voc)) {
+			_log.line(Common::String::format("Shipment: sound %s", name));
 			if (releaseMillis)
 				_shipmentSound.playLoopedVOC(voc, releaseMillis);
 			else
@@ -97,7 +105,7 @@ void GameScreen::playShipmentJourney() {
 		}
 	};
 
-	// Floppy 28e9. The command panel already lists Duncan, but the ship is
+	// Floppy 28e9, CD 25d7. The command panel already lists Duncan, but the ship is
 	// projected on the unoccupied room before he stands up to give his report.
 	drawRoom(-1, -1, false);
 	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
@@ -126,10 +134,19 @@ void GameScreen::playShipmentJourney() {
 		drawCommReceiver(receiver, glow, frame & 3);
 		return present(45);
 	};
+	// The receiver: twenty frames of the incoming signal and thirteen of the
+	// connection. The floppy sounds the console at both (2b30, 2aa9); the CD
+	// is silent here (2806, 2795).
+	_log.line("Shipment: receiver, 20 frames");
+	if (!cd)
+		sound(consoleSound, 0);
 	for (uint frame = 0; frame < 20; ++frame)
 		if (!signal(2, frame))
 			return;
-	sound("SD9.HSQ", 0);
+	dumpScreen(_system, "shipment-receiver");
+	_log.line("Shipment: receiver, 13 frames");
+	if (!cd)
+		sound(consoleSound, 0);
 	for (uint frame = 0; frame < 13; ++frame) {
 		const uint pulse = frame & 7;
 		if (!signal(2 + MIN<uint>(pulse, 8 - pulse), frame))
@@ -144,8 +161,10 @@ void GameScreen::playShipmentJourney() {
 	copyView(view, *projection.surfacePtr());
 	stars.setPalette();
 	stars.drawFrame(0x1b, projection.surfacePtr(), 140, 39);
-	sound("SDA.HSQ", 6000);
+	_log.line("Shipment: the projection");
+	sound(projectionSound, 6000);
 	scatterTo(view, *projection.surfacePtr(), present);
+	dumpScreen(_system, "shipment-projection");
 	if (!present(505, true))
 		return;
 	drawPan(*sky.surfacePtr(), 24);
@@ -159,11 +178,14 @@ void GameScreen::playShipmentJourney() {
 	if (!present(1000, true))
 		return;
 	dumpScreen(_system, "shipment-stars");
+	// The CD speaks PZ027I.VOC here and waits for it (2619, 2633); the
+	// engine plays no voices yet.
 	// Loading SD1 and entering its first pose took 11 ms at 12 MIPS.
 	if (!present(11))
 		return;
 	// Floppy 2950 releases the engine loop after the nineteenth 60 ms pose.
-	sound("SD1.HSQ", 19 * 60);
+	sound(shipSound, 19 * 60);
+	_log.line(Common::String::format("Shipment: departure, %u poses", flight.size() / 6));
 	for (uint i = 0; i + 6 <= flight.size(); i += 6) {
 		const byte *pose = flight.data() + i;
 		copyView(*sky.surfacePtr(), view);
@@ -184,15 +206,20 @@ void GameScreen::playShipmentJourney() {
 	if (!present(83))
 		return;
 	copyView(view, *sky.surfacePtr());
-	sound("SDA.HSQ", 6000);
+	_log.line("Shipment: the way back");
+	sound(projectionSound, 6000);
 	mosaicTo(view, *sky.surfacePtr(), *projection.surfacePtr(), present);
 	if (!present(75))
 		return;
 	scatterTo(view, *room.surfacePtr(), present);
-	sound("SD9.HSQ", 0);
-	for (int i = 4; i >= 0; --i)
+	sound(consoleSound, 0);
+	for (int i = 4; i >= 0; --i) {
 		if (!signal(2 + i, i))
 			return;
+		if (i == 2)
+			dumpScreen(_system, "shipment-folding");
+	}
+	_log.line("Shipment: the receiver folded");
 	drawRoom();
 }
 

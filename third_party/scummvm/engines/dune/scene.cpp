@@ -1094,7 +1094,7 @@ void GameScreen::showRoom(uint number, bool shipmentEntry) {
 		debugSetScene(Common::String::format("place-%u/room-%u", _world.currentLocation(), number));
 	_voiceMode = defaultVoiceMode(); // 1877: the room view restores ds:28E7
 	_panel.setHeadIndex(_state.b(GameState::kHeadIndex));
-	if (shipment && _world.floppy() && !_world.amiga() && !isFastCapture())
+	if (shipment && _world.dos() && !isFastCapture())
 		playShipmentJourney();
 	else
 		drawRoom();

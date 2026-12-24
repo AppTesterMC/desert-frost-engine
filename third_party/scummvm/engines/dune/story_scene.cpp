@@ -2849,7 +2849,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		waterOfLifeSetup();
 		return;
 	}
-	if (what == "comm") {
+	if (what == "comm" || what == "shipment") {
 		_state.setB(GameState::kPhase, 0x14);
 		_world.firstVision();
 		runPhaseTriggers();
@@ -2862,6 +2862,12 @@ void GameScreen::storySetup(const Common::String &what) {
 		_state.setW(World::kSpiceStock, 200);
 		_world.setPosition(0, 8);
 		showRoom(8);
+		if (what == "shipment") {
+			// 100 (x 10 kg) agreed with Duncan and armed (ds:c0, ds:1158):
+			// it leaves as Paul next walks into this room.
+			_state.setW(World::kAgreed, 100);
+			_state.setW(0x1158, 0xffff); // the CD's latch
+		}
 	}
 }
 

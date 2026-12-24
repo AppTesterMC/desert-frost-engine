@@ -243,6 +243,9 @@ bool World::loadInitialData() {
 	// words at DS:15db; the word after the thirtieth position is -1.
 	if (_floppy && found + 0x1691 <= image.size() && READ_LE_UINT16(image.data() + found + 0x168f) == 0xffff)
 		_shipmentFlight.assign(image.data() + found + 0x15db, image.data() + found + 0x168f);
+	// The CD has the same thirty records at DS:15b2 (seg000:263f).
+	if (!_floppy && found + 0x1668 <= image.size() && READ_LE_UINT16(image.data() + found + 0x1666) == 0xffff)
+		_shipmentFlight.assign(image.data() + found + 0x15b2, image.data() + found + 0x1666);
 	findSceneScripts(image);
 	_log.line(Common::String::format("World: initial data from %s at %u (%u bytes)", used, found, available));
 	return findTables();

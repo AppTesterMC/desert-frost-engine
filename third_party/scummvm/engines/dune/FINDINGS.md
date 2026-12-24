@@ -877,9 +877,9 @@ capstone (the OpenRakis listing drops some instructions), are in
 player's executable: the phase-scene handler's immediates (seg000:a1f7) and
 the map lesson's bytes (0e 10 ff) locate them on both releases.
 
-**Decisions:** the shipment's star-field animation, the COMM console
-animation, the ornithopter parked in the desert and the scenes' transitions
-are not drawn; the scenes skip themselves
+**Decisions:** the ornithopter parked in the desert and the scenes'
+transitions are not drawn (the shipment journey and the COMM receiver are,
+see "The shipment journey" and "The COMM room"); the scenes skip themselves
 in dump and harness runs unless started directly (`dune_story_setup`, the
 story regression scenarios). The desert offers TAKE AN ORNITHOPTER as a row,
 standing for the parked ornithopter's hotspot. The final attack chooses its
@@ -1469,6 +1469,32 @@ original to compare.
   nothing. The music call `ad5e` before DEAD.HNM is not traced. The Amiga and
   the Sega CD keep their screens.
 - **Check.** `scripts/check_dos_game_over.py ENGINE OUT`.
+
+## The shipment journey (2026-12-24)
+
+- **Gate.** Walking into room 8 with an agreed amount and Duncan there: CD
+  `35c8-35de` (ds:0b == 8, ds:c0 & ds:1158, ds:12 & 8) calls `2566`; floppy
+  `3880` calls `2878`. A redraw does not run it.
+- **Steps** (times in 5 ms ticks; CD `25d7-26a3`, floppy `28e9-29a6`): the
+  closed console with twenty frames of the incoming signal (`2806`) and
+  thirteen of the connection (`2795`), 9 ticks each; transition 8 to the
+  projection (STARS.HSQ sprite 0x1b at (140,39)); 100 ticks; transition 6 to
+  the stars with pan 24 and pans 23-0, 12 ticks each; 200 ticks; thirty
+  poses of the ship (records sprite, x, y at ds:15b2, floppy ds:15db, the
+  same 180 bytes, ended by 0xffff), 12 ticks each; 25 frames panning back;
+  transition 6 to the projection, transition 8 to the room; five folding
+  frames (`2773`, floppy `2a7f`).
+- **Sounds.** CD table ds:31ff, floppy ds:3141: the projection SNA.HSQ
+  (floppy SDA), the ship SN1.HSQ (SD1), the console SN9.VOC (SD9); the pairs
+  hold the same samples. The floppy sounds the console at the start of both
+  receiver loops (`2b30`, `2aa9`) and on the way back; the CD only on the
+  way back.
+- **Not built.** The CD speaks PZ027I.VOC before the departure (`2619`) and
+  waits for it (`2633`, `aba9`); the engine plays no CD voices.
+- **The engine.** `GameScreen::playShipmentJourney` (shipment.cpp) on both
+  DOS releases; the floppy had no sound before the first twenty frames.
+- **Check.** `scripts/check_dos_shipment_journey.py ENGINE OUT`
+  (`dune_story_setup=shipment`).
 
 ## The palace plan
 
