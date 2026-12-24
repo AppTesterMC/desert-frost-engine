@@ -1759,10 +1759,10 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 	if (!_keepPortrait && pressedRow < 0 && pressedArrow < 0)
 		dropPortrait();
 	_keepPortrait = false;
-	if (_lingerSheet && (_desert || _battle || _sceneActive || _lingerPlace != _world.currentLocation() ||
+	if (_lingerSheet && (_desert || (_battle && !_lingerUnseen) || _sceneActive || _lingerPlace != _world.currentLocation() ||
 			_lingerRoom != _room))
 		dropPortrait();
-	if (_lingerSheet)
+	if (_lingerSheet && !_lingerUnseen)
 		drawPortrait(*_lingerSheet, _lingerAnimation, 0);
 
 	bool exits[4] = { false, false, false, false };
@@ -5835,8 +5835,14 @@ void GameScreen::endConversation() {
 	const bool portraitStays = _mode == kTalk && _talkKind == kTalkNormal && _world.dos() && !_desert &&
 			!_sceneActive && !_talkZoomed && !_state.b(0x2b) && _talkWho < 16 &&
 			(_state.w(GameState::kPersonsWith) & (1 << _talkWho)) && _talkSheet;
-	if (portraitStays) {
+	// In a battle (ds:2b) the close puts the view back without the portrait
+	// (floppy CS:a2e0, CD 9840) and draws no room: the speaker's area and the
+	// view stay the talk's hit areas all the same (CS:9f28 and 9efb).
+	const bool unseenStays = _mode == kTalk && _talkKind == kTalkNormal && _world.dos() && !_desert &&
+			!_sceneActive && _state.b(0x2b) && _talkSheet;
+	if (portraitStays || unseenStays) {
 		dropPortrait();
+		_lingerUnseen = unseenStays;
 		_lingerSheet = _talkSheet;
 		_lingerWho = _talkWho;
 		_lingerAnimation = talkAnimationSet() + _talkIdle;
@@ -6146,6 +6152,7 @@ void GameScreen::drawPortrait(Sprite &sheet, uint animation, uint frame) {
 void GameScreen::dropPortrait() {
 	delete _lingerSheet;
 	_lingerSheet = nullptr;
+	_lingerUnseen = false;
 }
 
 void GameScreen::drawTalk() {

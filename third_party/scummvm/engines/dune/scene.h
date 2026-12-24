@@ -750,6 +750,7 @@ private:
 	uint _lingerAnimation = 0;  ///< the sheet's rest animation
 	uint _lingerPlace = 0, _lingerRoom = 0;
 	bool _keepPortrait = false; ///< the next drawRoom keeps that portrait
+	bool _lingerUnseen = false; ///< a talk in a battle: the hit areas stay, the portrait is gone
 	bool _talkZoomed = false;   ///< the view was zoomed on this talk's speaker (ds:42fb bit 7, CD 47a4)
 	void dropPortrait();
 	/** Draw a talking head's sheet over the view, with its colours. */

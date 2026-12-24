@@ -1,0 +1,29 @@
+# After a talk in a battle the room is not drawn again (floppy CS:a2e0, CD
+# 9840): the portrait goes, the view stays the talk's hit area, and a click
+# there draws the room, which builds its people (floppy 9efb-9f22 -> 3065).
+# The state: the fortress save with a battle going on.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # row 4: LOAD GAME
+wait 150
+click left 160 163      # row 1: Log 1 (the save)
+wait 150
+click left 160 163      # row 1: EXIT GLOBE
+wait 150
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 300                # the room draws
+checkpoint tr-00-room
+click left 160 195      # row 5: Others...: the companions
+wait 150
+click left 160 179      # row 3: JESSICA: talk
+wait 150
+click left 160 179      # row 3: STOP TALKING
+wait 300
+checkpoint tr-01-closed
+click left 250 30       # the view, beside the speaker: the room is drawn again
+wait 300
+checkpoint tr-02-redrawn
+quit

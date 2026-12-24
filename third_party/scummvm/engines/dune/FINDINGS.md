@@ -4116,10 +4116,6 @@ builds the people as it closes, after a companion's too.
 its byte `0x0b` set to 39; the original's conversion and builder were run by
 themselves on it (`check_floppy_room_people_original.py`).
 
-Open: after a talk in a battle, a click in the view outside the rows draws the
-room again (`CS:9efb-9f22 -> 3065`), which builds its people; the engine does
-not (read, not run).
-
 Not established: the game itself was not run for any of this; that a lost or
 captured troop's chief stays listed over single periods and MASSIVE ATTACK
 rests on the code and has no check; the story events that pass periods through
@@ -4225,7 +4221,8 @@ room and draws the head's current frame again. Outside travel (`ds:11d6`, CD
 a speaker who still follows Paul then ends at `a130` (CD `9673`), which only
 handles the companion boxes. So the portrait stays on the picture of the room
 (`cp-15-view`, `cp-18-view`, `cp-19-page1`). In a battle it is taken away
-(`a2e0`, CD `9840`).
+(`a2e0`, CD `9840`); what it leaves behind is under "After a talk in a
+battle" below.
 
 - **The head goes on moving.** `a537` is not called, so the timer task `a454`
   stays; the memory of `cp-15-view` has `ds:4328` `0xd0` and the task's frame
@@ -4713,3 +4710,14 @@ from the chapter callbacks at `1408`, `150a` and `1567` and from dialogue
 action 3, `a9fe`): the line stays up, " Continue..." is the row and the
 speaker's other lines are not offered. The engine waited for one more press on
 TALK TO ME.
+
+### After a talk in a battle
+
+In a battle (`ds:2b`) the close takes the portrait off the view (`a2e0`, CD
+`9840`) and draws no room. It switches off the balloon's area only, so the
+portrait's (`9f28`) and the view's (`9efb`) stay, as after a companion's talk:
+a click where the portrait was opens the talk again, any other click on the
+view draws the room, which builds its people (`9efb -> 3065`), and then
+counts. This rests on the code; that the portrait's area is still hit there is
+inferred: of the routines that switch areas off (`a346`, `a389`, `9875`), the
+close in a battle runs only the balloon's.

@@ -1,0 +1,26 @@
+# As floppy-talk-rules-battle, on a constructed CD save (CD 9840).
+wait 1000               # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 5000
+click left 35 176       # the planet's globe icon: the globe
+wait 4000
+click left 160 179      # row 3 of the CD's globe: LOAD GAME
+wait 2600
+click left 160 163      # row 1: Log 1 (the constructed save)
+wait 2000
+click left 160 163      # row 1: EXIT GLOBE
+wait 3000
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000
+checkpoint tr-00-room
+click left 160 195        # row 5: Others...
+wait 2000
+click left 160 187        # row 4: JESSICA: talk
+wait 2000
+click left 160 187        # row 4: STOP TALKING
+wait 3000
+checkpoint tr-01-closed
+click left 250 30         # the view, beside the speaker: the room is drawn again
+wait 3000
+checkpoint tr-02-redrawn
+quit

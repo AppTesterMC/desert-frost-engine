@@ -20,7 +20,7 @@ import subprocess
 import sys
 
 import dune_save_patch
-from check_floppy_room_people import cd_save
+from check_floppy_room_people import FORT, cd_save
 
 CHAPTER_2 = '287b3fd5cf8cb3a3abb5a67c963a15addeb684835a7c1ab041e697ddd4672add'
 CHAPTER_5 = 'c2622980aeed5838238899a4999e369db648c928162742fbf659a87e361f1266'
@@ -53,6 +53,14 @@ CASES = {
         'expected': ('checkpoint tr-01-message', 'Tap: conversation page', 'COMM: the message is closed by a click in the view',
                      'checkpoint tr-02-viewed'),
         'summary': 'a click in the view closes a message of the communication room',
+    },
+    'battle': {
+        'script': 'floppy-talk-rules-battle.script',
+        'sha256': FORT,
+        'patch': ((0x2b, (0x01,)),),
+        'expected': ('command JESSICA', 'checkpoint tr-01-closed', 'Tap: room 1: the room is drawn again',
+                     'checkpoint tr-02-redrawn'),
+        'summary': 'after a talk in a battle a click in the view draws the room again',
     },
 }
 for name, case in list(CASES.items()):
