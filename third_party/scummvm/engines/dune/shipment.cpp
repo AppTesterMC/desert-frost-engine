@@ -302,6 +302,9 @@ void GameScreen::playShipmentJourney() {
 		if (!present(999, true)) // 0xc8 ticks at 200.3 Hz (262d)
 			return;
 		waitForNarrator();
+		// The poses keep their own time from the end of the wait; else those
+		// the narrator overran would all be passed over.
+		deadline = _system->getMillis();
 	}
 	// Loading SD1 and entering its first pose took 11 ms at 12 MIPS.
 	if (!present(11))

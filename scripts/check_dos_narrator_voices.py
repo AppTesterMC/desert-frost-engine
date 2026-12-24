@@ -170,8 +170,10 @@ def case_comm(engine, out, data):
     # VIEW NEW MESSAGES (PZ02A), the Emperor's row (PZ025: 0x1a + sender 11), the wait
     # for the narrator, the Emperor's line (PL, his folder, base 155), a click on the
     # view ends it.
+    # The pick takes about 5 s to the line's first sound (the narrator, then the
+    # console's frames by the clock), and the line lasts 3 s: the click is inside it.
     script = ['wait 4000', 'checkpoint room', 'click left 160 171', 'wait 6000', 'checkpoint list',
-              'click left 160 163', 'wait 9000', 'checkpoint message', 'click left 20 20', 'wait 3000',
+              'click left 160 163', 'wait 6800', 'checkpoint message', 'click left 20 20', 'wait 3000',
               'checkpoint after', 'quit']
     log, _ = harness.run(engine, out, 'cd', script, comm_config(), seconds=200)
     voices = [l for l in log.splitlines() if l.startswith(('Voice', 'COMM: message', 'COMM: sender'))]
