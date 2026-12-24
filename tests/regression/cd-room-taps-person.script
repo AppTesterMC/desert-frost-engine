@@ -8,7 +8,7 @@ wait 150
 click left 35 176       # the globe
 wait 150
 click left 160 179      # LOAD GAME
-wait 150
+wait 1200               # the panel folds (0.7 s) and takes no click
 click left 160 163      # Log 1
 wait 150
 click left 160 163      # EXIT GLOBE
