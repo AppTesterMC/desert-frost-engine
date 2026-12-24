@@ -176,6 +176,20 @@ So the CD palace codes 97-100 (slot 6) and the floppy's 1-4 (slot 0) both
 mean POR rooms 0-3, the CD greenhouse 207 is SERRE room 14, the floppy village
 129 is VILG room 0 and its fortress 145 FORT room 0 (`World::sheetFor`).
 
+**A village's byte is replaced before it is used** (`World::drawnRoom`). In
+room 1 of a place of type 0x21, `draw_room_scene` takes the first byte of the
+place record (ds:114e, the first name: 1, 3, 5, 6, 9 or 11) instead of the
+table's byte: floppy CS:3c6d-3c80 ORs in 0x80, so the sheet is VILG.HSQ and
+the record VILG.SAL first name - 1; the CD, 3a02-3a12, takes it as it is, slot
+0, after drawing the VIL still, so there the record gives only the places of
+the people. VILG.SAL has full records 0, 2, 4, 5, 8 and 10, with 4, 3, 3, 4, 4
+and 3 markers, on both releases; the others are empty. The engine drew record
+0 in every village, so five of the six looked wrong and their people stood on
+record 0's markers. Read in both programs; the floppy picture compared with
+the original's (smugglers-trade t-00-village, view 61.03% before, 0.00% after).
+No CD village was compared with a capture. The Amiga picks its own picture by
+the first name (code 0x5328).
+
 **The world** (`world.cpp`) is the executable's initial data segment, read
 from the player's own DNCDPRG.EXE (raw, at file offset 63152) or DUNEPRG.EXE
 (LZEXE 0.91 packed, "LZ91" at offset 28, unpacked after UNLZEXE's algorithm)
@@ -1899,7 +1913,8 @@ stills carry no palette. Then `draw_SAL` does not open sheet 0 (GENERIC, 3b68),
 so the sky record's tail stays on the panel: blue by day. The engine drew the
 PALACE.HNM picture (its sky a flat violet) and re-applied GENERIC's colours
 (the yellow panel of F1c). DP1.HSQ under record 9 matches cd-speedrun-day1
-sp-03 pixel for pixel.
+sp-03 pixel for pixel. A village's VILG.SAL record, which gives the places of
+its people, follows the first name too (above, "The room byte").
 
 ### The blend
 

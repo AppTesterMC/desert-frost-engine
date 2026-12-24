@@ -781,11 +781,15 @@ CASES = {
         'script': 'floppy-room-commands-village-load.script',
         'sha256': '5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004',
         'expected': (
-            'Room 1 of place 20 (type 0x21',
+            # Tuono-Pyons' first name is 3, so the village is VILG.SAL record 2
+            # (3 markers), not the
+            # table's record 0 (floppy CS:3c6d-3c80).
+            'Room people: place 20 room 2 (3 markers',
+            'Room 1 of place 20 (type 0x21, VILG.SAL #2)',
             'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [Smuggler] [HARAH]',
         ),
-        'unexpected': ('[Smuggler] [Smuggler]',),
-        'summary': "a smuggler's record kept in the save does not list him twice",
+        'unexpected': ('[Smuggler] [Smuggler]', 'VILG.SAL #0'),
+        'summary': "the village is drawn from its region's record and the smuggler is listed once",
     },
 
     # The DOS CD, from constructed CD states (cd_save: the engine's own CD start
@@ -1045,11 +1049,14 @@ CASES = {
         'script': 'cd-room-people-village.script',
         'sha256': '5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004',
         'expected': (
-            'Room 1 of place 20 (type 0x21',
+            # The CD keeps the VIL still and takes only the markers from
+            # VILG.SAL record first name - 1 (seg000:3a02-3a12).
+            'Room people: place 20 room 2 (3 markers',
+            'Room 1 of place 20 (type 0x21, VILG.SAL #2)',
             'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [Mixer Panel] [Smuggler] [HARAH]',
         ),
-        'unexpected': ('[Smuggler] [Smuggler]',),
-        'summary': "a smuggler's record kept in a CD save does not list him twice (guard)",
+        'unexpected': ('[Smuggler] [Smuggler]', 'VILG.SAL #0'),
+        'summary': "the CD village takes its region's markers and lists the smuggler once",
     },
     # The CD twins of the floppy's battle cases and of chiefs-tap: the same
     # states as constructed CD saves. The CD's room has " Mixer Panel" among

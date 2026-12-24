@@ -206,6 +206,14 @@ public:
 	static const char *salFile(byte placeType);
 	/** Sprite sheet for a room, from the release's slot table. */
 	Common::String sheetFor(const RoomRecord &room) const;
+	/**
+	 * The record a room is drawn from. DOS: in room 1 of a village (type
+	 * 0x21) the original replaces the room byte by the place's first name
+	 * before it reads the SAL record (floppy CS:3c6d-3c80, with 0x80 for
+	 * sheet slot 8, VILG.HSQ; CD seg000:3a02-3a12, plain, markers only), so
+	 * the village and its people's places are VILG.SAL record first - 1.
+	 */
+	RoomRecord drawnRoom(const RoomRecord &record, uint room) const;
 	/** The CD's arrival video of a place kind; its last picture stays behind the exterior rooms. */
 	static const char *arrivalVideo(byte placeType);
 	/** The floppy release (DUNEPRG.EXE): loose files, SIET0/VILG/FORT exteriors, 13-byte longer layout. */

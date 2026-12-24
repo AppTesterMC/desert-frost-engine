@@ -509,6 +509,13 @@ Common::String World::sheetFor(const RoomRecord &room) const {
 	return name ? name : "";
 }
 
+RoomRecord World::drawnRoom(const RoomRecord &record, uint room) const {
+	RoomRecord drawn = record;
+	if (dos() && room == 1 && placeType() == Location::kVillageMin)
+		drawn.code = location(currentLocation()).firstName | (floppy() ? 0x80 : 0);
+	return drawn;
+}
+
 const char *World::arrivalVideo(byte placeType) {
 	// RESOURCE_LIST_HNM entries 6-10 in the CD executable: SIET, PALACE,
 	// PALACE, FORT, FORT for the five place kinds of sub_15E4F.

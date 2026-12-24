@@ -1271,6 +1271,11 @@ void GameScreen::composeView(bool includeOccupants) {
 	const byte placeType = _world.placeType();
 	const bool palace = placeType == Location::kPalace;
 	const bool floppy = _world.floppy();
+	RoomRecord drawn;
+	if (record) {
+		drawn = _world.drawnRoom(*record, _room); // the village's region (floppy 3c6d)
+		record = &drawn;
+	}
 
 	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
 
@@ -1839,7 +1844,7 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 	if (pressedRow < 0 && pressedArrow < 0)
 		_log.line(Common::String::format("Room %u of place %u (type %#x, %s #%u): %s", _room,
 				_world.currentLocation(), _world.placeType(), World::salFile(_world.placeType()),
-				record ? record->salRoom() : 0, _viewOk ? "drawn" : "FAILED"));
+				record ? _world.drawnRoom(*record, _room).salRoom() : 0, _viewOk ? "drawn" : "FAILED"));
 
 	// The command box (build_room_command_records, seg000:2efb, then the
 	// people present). Commands are resolved by text because CD and floppy
