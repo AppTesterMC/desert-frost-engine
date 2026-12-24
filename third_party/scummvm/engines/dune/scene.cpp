@@ -6674,6 +6674,7 @@ void GameScreen::update() {
 	// A retained 70-second original idle shows one tick; the initial timer
 	// phase and continuous RNG behavior are not yet matched.
 	if (endingMenu()) {
+		updateVoice(); // the caption's voice ends here too
 		uint periods = takeDuneHarnessPeriods();
 		const uint32 now = _system->getMillis();
 		if (!_clockStart)

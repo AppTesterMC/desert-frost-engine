@@ -1155,6 +1155,7 @@ void GameScreen::leaveGameOver() {
 	// CS:b28d -> 1199 (also RESTART, 1197) and CD b3b0 -> 0e49: a game left
 	// by a new one or a saved one runs its picture first; the game's own song
 	// comes back with the game.
+	stopVoice("game over left");
 	if (_world.floppy())
 		playDeathAnimation(true);
 	else
@@ -1186,6 +1187,7 @@ void GameScreen::emperorEnding() {
 	if (endingMenu())
 		_state.setW(GameState::kGameTime, 0x16c5);
 	if (endingMenu()) {
+		stopVoice("game over"); // nothing sounds on into the death
 		// The music turns to the death's song (CS:11c7 -> ad2d, CD 0e66 ->
 		// ad5e: table entry 0x0d is song 3), if music plays at all. The
 		// original fades the old one out first; the engine does not.

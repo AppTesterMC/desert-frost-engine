@@ -16,7 +16,9 @@ Cases:
   dream-text   the same dream in the three text modes: the strip at the foot in
                mode 0, the balloon in mode 1, no text in mode 2
   game-over    the Water of Life's ending (CD): the caption's voice with the
-               take none, WHAT ? says it again with B and stops the first
+               take none, WHAT ? says it again with B and stops the first; it is
+               heard to its end, and RESTART and LOAD GAME stop it before
+               DEAD2.HNM (the load uses an original CD save, DUNE_CD_SAVE)
   comm         the COMM room: VIEW NEW MESSAGES, the narrator, a message from the
                Emperor (his narrator line, the wait, his line with his mouth), a
                click stops it
@@ -27,8 +29,11 @@ Cases:
 The game files are the user's own; nothing of them is stored.
 """
 import argparse
+import os
 import re
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -138,7 +143,8 @@ def dream_config(mode):
 def case_game_over(engine, out, data):
     # Water of Life (ending 3): Stilgar says the caption (PF, folder F). WHAT ? says it
     # again with the other take; the first call has none, the second B.
-    script = ['wait 15000', 'checkpoint plate', 'click left 160 187', 'wait 1500', 'checkpoint what', 'quit']
+    script = ['wait 15000', 'checkpoint plate', 'click left 160 187', 'wait 1500', 'checkpoint what',
+              'wait 18000', 'quit']
     config = ['dune_cd_voice_mode=2', 'dune_story_setup=water-of-life', 'dune_real_time=true',
               'dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1']
     log, _ = harness.run(engine, out, 'cd', script, config, seconds=200)
@@ -147,10 +153,29 @@ def case_game_over(engine, out, data):
     names = [l for l in voices if l.startswith('Voice: PF\\PF')]
     check(len(names) >= 2 and names[0].startswith('Voice: PF\\PFFFFI.VOC,') and names[1].startswith('Voice: PF\\PFFFFIB.VOC,'),
           'the caption is said as PFFFF and then, by WHAT ?, PFFFFIB', ' | '.join(names[:3]) or 'no voice')
+    check(len(voices) > 1 and voices[-1] == 'Voice: over', 'the caption is heard to its end on the game over',
+          voices[-1] if voices else 'no voice')
     what = index_of('\n'.join(voices), 'Ending: WHAT ?')
     stopped = index_of('\n'.join(voices), 'Voice: stopped (WHAT ?)')
     check(what >= 0 and stopped > what and names[:2] and not any(l.startswith('Voice: over') for l in voices[:what]),
           'WHAT ? stops the caption in the middle', 'WHAT ? line %d, stop line %d' % (what, stopped))
+
+    # The way out in the middle of the caption: RESTART GAME, then LOAD GAME and
+    # its first log.
+    script = ['wait 15000', 'click left 160 187', 'wait 500', 'click left 160 163', 'wait 4000', 'quit']
+    log, _ = harness.run(engine, out / 'restart', 'cd', script, config, seconds=200)
+    left = index_of(log, 'Voice: stopped (game over left)')
+    check(left >= 0 and index_of(log, 'Ending: DEAD2.HNM', left) > left and
+          index_of(log, 'Voice: P', left) < 0, 'RESTART GAME stops the caption before DEAD2.HNM', 'line %d' % left)
+    save = Path(os.environ.get('DUNE_CD_SAVE', harness.captures().parent / 'C/DUNECD/DUNE37S0.SAV'))
+    with tempfile.TemporaryDirectory() as saves:
+        shutil.copy(save, Path(saves) / save.name.replace('S0.', 'S1.'))
+        script = ['wait 15000', 'click left 160 187', 'wait 500', 'click left 160 171', 'wait 500',
+                  'click left 160 163', 'wait 6000', 'quit']
+        log, _ = harness.run(engine, out / 'load', 'cd', script, config, saves=saves, seconds=200)
+    left = index_of(log, 'Voice: stopped (game over left)')
+    check(left >= 0 and index_of(log, 'Saves: slot 0 loaded', left) > left and
+          index_of(log, 'Voice: over', left) < 0, 'LOAD GAME stops the caption', 'line %d' % left)
 
 def comm_config():
     return ['dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1', 'dune_real_time=true',

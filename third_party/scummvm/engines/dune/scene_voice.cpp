@@ -361,7 +361,7 @@ void GameScreen::startEndingVoice() {
 	const int portrait = endingPortrait(_endingCode);
 	if (portrait < 0 || !voicesOn() || _world.floppy())
 		return;
-	stopVoice("WHAT ?");
+	stopVoice("game over");
 	VoiceLine line;
 	line.speaker = (byte)portrait;
 	line.number = 0xfff;
@@ -380,6 +380,7 @@ void GameScreen::speakEndingCaption() {
 	// still -1, so the same routine runs as at the first showing).
 	if (!_ending)
 		return;
+	stopVoice("WHAT ?");
 	startEndingVoice();
 }
 
