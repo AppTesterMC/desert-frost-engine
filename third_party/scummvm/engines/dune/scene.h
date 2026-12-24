@@ -976,6 +976,7 @@ private:
 	mutable Panel _panel;
 	Sound _pageSound{_system}; ///< SN2 (CD) / SD2 (floppy): a page turns
 	Sound _shipmentSound; // the final receiver beep continues as Duncan opens his report
+	Sound _voiceTest{_system}; ///< the Mixer Panel's VOICE TEST
 	Sound _harvesterSound; ///< SN5 (CD) / SD5 (floppy): a working harvester in view
 	Graphics::ManagedSurface _surface;
 	Mode _mode;

@@ -35,6 +35,8 @@ class OSystem;
 namespace Dune {
 
 class Resource;
+class Sound;
+struct GameState;
 
 /**
  * The DOS CD's Mixer Panel (CD seg000:a3f0-a6a0): its picture (MIXR.HSQ at
@@ -55,6 +57,7 @@ enum {
 enum HitKind {
 	kOutside,   ///< not on the panel: it closes
 	kNothing,   ///< on the panel, on nothing
+	kVoiceTest,
 	kLanguage,  ///< value: the original's language index (ds:ceeb), dune_language - 1
 	kMode,      ///< value: the mode (ds:28e7)
 	kSlider     ///< value: the Slider
@@ -84,6 +87,12 @@ void storeMode(byte mode);
 
 /** Draw the panel over the view, with the marks of @p language and @p mode. */
 void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint language, byte mode);
+
+/**
+ * VOICE TEST (CD a553): PF\PF004, the indoor (I) or the outdoor (O) take.
+ * The one place to change when the voices have their own channel.
+ */
+bool playVoiceTest(Resource &resources, Sound &sound, const GameState &state);
 
 } // namespace Mixer
 
