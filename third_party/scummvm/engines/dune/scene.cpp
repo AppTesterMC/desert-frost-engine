@@ -2470,10 +2470,11 @@ void GameScreen::drawMapScreen() {
 		// The row keeps its name while the overlay is up (it toggles it, as
 		// the panel's close box does).
 		add(kRowDensity, 0, "SEE SPICE DENSITY", false, phase < 5);
-		// Floppy CS:948f-94ba also checks the active scene before counting
-		// equipment. Palace and village rooms from 3 up have no map takeoff.
+		// Floppy CS:948f-94ba (DOS CD seg000:8795-87c3) also checks the
+		// active scene before counting equipment. Palace and village rooms
+		// from 3 up have no map takeoff.
 		const byte scene = _state.b(World::kCurrentScene);
-		const bool noTakeoff = _world.floppy() && !_world.amiga() &&
+		const bool noTakeoff = _world.dos() &&
 				(scene == 0xff || (scene >= Location::kPalace && _state.b(World::kCurrentRoom) >= 3));
 		add(kRowOrnithopter, 0, "TAKE AN ORNITHOPTER", false, noTakeoff || parkedOrnis() == 0);
 		if (phase >= 5)

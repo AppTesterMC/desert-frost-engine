@@ -1,0 +1,20 @@
+# Fast-capture run for scripts/check_cd_map_takeoff.py: the CD's start-of-game
+# save (Log 1), back in the throne room, then row 1 SEE DUNE MAP: the flat map
+# with TAKE AN ORNITHOPTER greyed (CD 8795-87c3: a palace room from 3 up).
+wait 150
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 179      # LOAD GAME
+wait 150
+click left 160 163      # Log 1
+wait 150
+click left 160 163      # EXIT GLOBE
+wait 150
+click left 160 163      # EXIT MAPS: the throne room
+wait 2000
+click left 160 163      # SEE DUNE MAP: the flat map from the throne room
+wait 1500
+checkpoint map-throne
+quit
