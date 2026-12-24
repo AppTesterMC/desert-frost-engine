@@ -1,0 +1,33 @@
+# The DOS CD's open desert, from a new game (scripts/check_cd_desert.py).
+# Paul's room, Jessica's, the passage, the mirror room and the palace front
+# by the compass's down arrow, then out on foot: two more steps south, one
+# more, one east. The fourth command row is Mixer Panel.
+wait 2000
+click left 275 189
+wait 1000
+click left 275 189
+wait 1000
+click left 275 189
+wait 1000
+click left 275 189
+wait 1000
+checkpoint front
+click left 275 189
+wait 1000
+checkpoint south-1
+click left 275 189
+wait 1000
+checkpoint south-2
+click left 275 189
+wait 1000
+checkpoint south-3
+click left 275 189
+wait 1000
+checkpoint south-4
+click left 290 176
+wait 1000
+checkpoint east
+click left 160 183
+wait 1500
+checkpoint mixer
+quit

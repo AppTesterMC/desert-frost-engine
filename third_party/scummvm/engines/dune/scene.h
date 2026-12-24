@@ -365,6 +365,8 @@ private:
 	/** After a DOS load: take up the desert position a save holds. */
 	void restoreSavedDesert();
 	void drawDesert();
+	/** The CD's open desert: a painted picture for the position (CD 380c). */
+	void drawCdDesert(Graphics::Surface &view);
 	// ---- The walk out into the desert (desert.cpp, notes/desert-walk-spec.md) ----
 	/** Leave the place on foot through exit @p exit (0xFB-0xFF; floppy 422C). */
 	void walkOut(byte exit);

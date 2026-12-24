@@ -371,6 +371,8 @@ void GameScreen::drawWalkView() {
 	const bool tall = _walkLng == 0x2001 || _walkLng == 0x3001; // the original's quirk (3.1)
 	if (_world.amiga()) {
 		amigaDesertView(_system, _resources, view, _state.w(GameState::kGameTime));
+	} else if (!_world.floppy()) {
+		drawCdDesert(view);
 	} else {
 		drawSky(_system, _resources, view, tall ? kSkyLarge : kSkyNarrow, 320, skyPalette(), true);
 		setSkyPalette(false); // the hour's light, or the running blend (floppy 3b13)

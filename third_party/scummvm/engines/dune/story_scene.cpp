@@ -619,14 +619,93 @@ void GameScreen::drawDesert() {
 		amigaSkyGradient(*_surface.surfacePtr());
 	} else {
 		Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
-		drawSky(_system, _resources, view, kSkyNarrow, 320, skyPalette(), true);
-		setSkyPalette(false); // the hour's light, or the running blend (floppy 3b13)
-		_surface.fillRect(Common::Rect(0, 77, 320, 152), 0xbf); // floppy 3AF8: the sand from y 77
-		drawLandscape(view, _walkLng, _walkLat, 0, _walkLng, false);
+		if (!_world.floppy()) {
+			drawCdDesert(view);
+		} else {
+			drawSky(_system, _resources, view, kSkyNarrow, 320, skyPalette(), true);
+			setSkyPalette(false); // the hour's light, or the running blend (floppy 3b13)
+			_surface.fillRect(Common::Rect(0, 77, 320, 152), 0xbf); // floppy 3AF8: the sand from y 77
+			drawLandscape(view, _walkLng, _walkLat, 0, _walkLng, false);
+		}
 	}
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);
 	_viewOk = true;
+}
+
+void GameScreen::drawCdDesert(Graphics::Surface &view) {
+	// draw_room_scene's open desert on the CD (37b2 -> 37eb -> 380c): no
+	// landscape is built, a painted picture is chosen from the position
+	// and drawn under SKYDN's record of the hour. ds:1150 is the place
+	// Paul last arrived at or left.
+	const Location p = _world.location(_world.currentLocation());
+	// ds:1972 and ds:1977: the pictures of that place and their number by
+	// its kind (sietch DS0-4, palace DP1 DP0 DP2 DP3, village VILn and
+	// DV1-4, fortress DF1-4, Harkonnen palace DH0-3).
+	uint base = 0x84, count = 4;
+	if (p.type <= Location::kSietchMax) {
+		base = 0x3c;
+		count = 5;
+	} else if (p.type == Location::kPalace) {
+		base = 0x72;
+	} else if (p.isVillage()) {
+		base = 0x7f;
+		count = 5;
+	} else if (p.isFortress()) {
+		base = 0x76;
+	}
+	// 3820-3845: due north or south of that place (its longitude, any
+	// latitude) its picture number is the fine latitude (ds:7).
+	uint id;
+	if (_walkLng == p.longitude && _walkFine < count) {
+		id = base + _walkFine;
+		if (id == 0x7f)
+			id = 0x7a + MIN<uint>(p.firstName >> 1, 5);
+	} else {
+		// 384a-388a: by a hash of the position, the green pictures
+		// (VG01-VG10) where the place is marked exhausted or one of the
+		// four cells around holds sprouts, else the dunes (DN20-DN38).
+		bool green = (p.status & 1) != 0;
+		const int cell = _world.mapCell(_walkLng, _walkLat);
+		const Common::Array<byte> &m = _world.map();
+		for (int at = cell - 1; cell >= 0 && at <= cell + 2; ++at)
+			if (at >= 0 && (uint)at < m.size() && (m[at] & 0x30) == 0x10)
+				green = true;
+		const uint16 hash = (uint16)(((((uint)(byte)_walkLat << 8) | _walkFine) ^ _walkLng) + 1);
+		id = green ? 0x88 + hash % 10 : 0x42 + hash % 19;
+	}
+	// The CD's resource table (ds:31ff) names these ids.
+	Common::String name;
+	if (id >= 0x88)
+		name = Common::String::format("VG%02u.HSQ", id - 0x87);
+	else if (id >= 0x84)
+		name = Common::String::format("DH%u.HSQ", id - 0x84);
+	else if (id >= 0x80)
+		name = Common::String::format("DV%u.HSQ", id - 0x7f);
+	else if (id >= 0x7a)
+		name = Common::String::format("VIL%u.HSQ", id - 0x79);
+	else if (id >= 0x76)
+		name = Common::String::format("DF%u.HSQ", id - 0x75);
+	else if (id >= 0x72)
+		name = Common::String::format("DP%u.HSQ", id == 0x72 ? 1 : id == 0x73 ? 0 : id - 0x72);
+	else if (id >= 0x42)
+		name = Common::String::format("DN%u.HSQ", id - 0x42 + 20);
+	else
+		name = Common::String::format("DS%u.HSQ", id - 0x3c);
+	setSkyPalette(true);
+	Common::Array<byte> data;
+	if (!_resources.load(name.c_str(), data)) {
+		_log.line(Common::String::format("Desert: %s missing", name.c_str()));
+		return;
+	}
+	Sprite still(_system, data);
+	still.setPalette(); // only the VG pictures carry colours of their own
+	still.drawFrame(0, &view, 0, 0);
+	const Common::String what = Common::String::format("Desert: picture %s", name.c_str());
+	if (what != _lastBackdrop) {
+		_lastBackdrop = what;
+		_log.line(what);
+	}
 }
 
 // ---- Vision messages ---------------------------------------------------------------

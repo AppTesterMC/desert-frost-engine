@@ -823,7 +823,7 @@ player's executable: the phase-scene handler's immediates (seg000:a1f7) and
 the map lesson's bytes (0e 10 ff) locate them on both releases.
 
 **Decisions:** the shipment's star-field animation, the COMM console
-animation, the desert's MNT/DUNES views and ornithopter, the vision dream's
+animation, the ornithopter parked in the desert, the vision dream's
 shimmer and the scenes' transitions are not drawn; the scenes skip themselves
 in dump and harness runs unless started directly (`dune_story_setup`, the
 story regression scenarios). The desert offers TAKE AN ORNITHOPTER as a row,
@@ -933,8 +933,8 @@ release.
   191.
 - **Not yet done:**
   - the harvester overlay (`56DE`, partly inferred);
-  - the decay of `ds:F4` when time passes;
-  - the CD's desert stills (`380c`); the CD draws the floppy landscape.
+  - the decay of `ds:F4` when time passes.
+- **The CD's desert** is not this landscape: see "The CD's open desert" below.
 
 ## The ornithopter: cockpit, steering and sightings
 
@@ -2055,15 +2055,40 @@ comparison is [floppy-evening.script](../../../../tests/regression/floppy-evenin
   `setSkyPalette` (388d), `skyPeriodChanged` (38e1, at once in capture runs
   except for the WAIT verbs), `updateSkyBlend` (3916), `spiralPresent`
   (transition 0x2a, paced at 11 ms a step, fitted to the capture), the WAIT
-  verbs as 0f48/0f67; `drawBackdropStill` (380c) for the CD's first rooms;
-  the CD's draw_SAL leaves sheet 0's palette alone.
+  verbs as 0f48/0f67; `drawBackdropStill` (380c) for the CD's first rooms and
+  `drawCdDesert` for its open desert; the CD's draw_SAL leaves sheet 0's
+  palette alone.
 - The Amiga keeps its own table (`amigaSkyRecord`, the same rule).
 - Checks: `scripts/check_sky_light.sh` (floppy blend and pixels at e05/e39,
   CD palace front pixels and the still); fidelity scenario `evening`
   (captures/evening, real time).
-- Not built: the CD's desert stills (380c's DN20-DN38 / VG01-VG10 terrain
-  tiles); the engine's desert and cockpit on the CD still draw the floppy's
-  landscape under SKY.HSQ.
+- Not built: the engine's cockpit on the CD still draws SKY.HSQ.
+
+### The CD's open desert (2026-12-24)
+
+`draw_room_scene` (37b2) with ds:8 = 0xff and no flight goes 37eb -> 380c: no
+landscape is built, a painted picture fills the view under SKYDN's record of
+the hour. P = ds:1150, the place last arrived at or left.
+
+- On P's longitude (any latitude) the picture number is the fine latitude
+  (ds:7): P's kind gives the base (ds:1972: 0x3c DS0, 0x72 DP1, 0x7f
+  village, 0x76 DF1, 0x84 DH0) and the count (ds:1977: 5, 4, 5, 4, 4). The
+  village's number 0 is 0x7a + first name / 2 (VILn), 1-4 are DV1-DV4; the
+  palace's are DP1, DP0, DP2, DP3.
+- Elsewhere (384a-388a): with $h = ((lat \cdot 256 + fine) \oplus lng) + 1$
+  in 16 bits, VG01-VG10 (0x88 + h mod 10) when P's status has bit 0 or one of
+  the four map cells from the one before Paul's (407e, b58b) holds sprouts
+  ((b & 0x30) == 0x10), else DN20-DN38 (0x42 + h mod 19).
+- The VG pictures carry colours 17-31 and 224-239 of their own.
+- No ornithopter is drawn and no people stand there; the rows end with Mixer
+  Panel (2faa-2fd5 -> 2fa3).
+- `scripts/check_cd_desert.py`; captures/worm-ride-cd cdw-01-desert (DP0)
+  matches the engine in the view. The other pictures and the VG branch come
+  from the code and were not compared.
+- The horizon routine after the still (4e12) draws nothing on the CD: it
+  works out a sprite number (ds:196a from ds:196d by the place's kind) that
+  no other code reads, the leftover of the floppy's building in the
+  landscape (586b).
 
 ## The map contact's rows and view (2026-09-29)
 
