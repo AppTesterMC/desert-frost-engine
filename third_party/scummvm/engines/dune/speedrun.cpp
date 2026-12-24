@@ -406,6 +406,26 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 	uint won = 0;
 	int target = -1, stage = -1;
 	Common::Array<uint> group;
+	// A troop freed after its capture stands apologizing (occupation 0x22,
+	// 75af) until it gets a new job, and a ninth Fremen troop arriving at its
+	// place makes it leave the game (85cc). Where more than eight would be,
+	// it goes back to training first, as a player does in the troop's popup.
+	auto makeRoom = [&](int place, uint coming) {
+		if (place < 0 || !_world.friendlyPlace((uint)place) || _world.placeInBattle((uint)place))
+			return;
+		uint there = coming;
+		for (uint id = 1; id <= World::kTroops; ++id)
+			if (_world.troop(id).id && !_world.troop(id).harkonnen() && _world.troopPlace(id) == place)
+				++there;
+		for (uint id = 1; there > 8 && id <= World::kTroops && speedrunAlive() && !_battle; ++id) {
+			const Troop t = _world.troop(id);
+			if (!t.id || t.harkonnen() || !t.hired() || id == World::kProspectorTroop || t.occupation != 0x22 ||
+					_world.troopPlace(id) != place)
+				continue;
+			speedrunLog(Common::String::format("troop %u, freed after its capture at place %d, back to army training", id, place));
+			speedrunOrders(id, kJobTraining, false, -2);
+		}
+	};
 	for (uint round = 0; round < 400 && speedrunAlive(); ++round) {
 		// A raid can catch Paul while he waits at the gathering site. Fight
 		// that battle through the same attack/save-reload route before waiting.
@@ -501,6 +521,9 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 		}
 		if (forts.empty() && hidden.empty())
 			break;
+		// Also for the marches already under way (see makeRoom below).
+		for (uint i = 0; i < _world.locationCount() && speedrunAlive() && !_battle; ++i)
+			makeRoom((int)i, 0);
 		// Recruiting (items 34, 37, 39): Paul visits the friendly places with
 		// Fremen not yet hired (freed prisoners, new sietches) and rallies them.
 		if (target < 0) {
@@ -737,11 +760,8 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 				// No soldier free is too weak even for an empty fort.
 				if (group.empty() || sum * 10 < bestH * (noRewinds ? 25u : 7u)) {
 					speedrunLog(Common::String::format("weakest fort %d too strong for now (Harkonnen %u, army %u)", target, bestH, sum));
-					// A troop freed after its capture stands apologizing
-					// (occupation 0x22, 75af) and stays so until it gets a new
-					// job. Such troops are no part of the army above, so a
-					// short army calls them back, as a player does in the
-					// troop's popup.
+					// A troop freed after its capture is no part of the army
+					// above, so a short army calls them back.
 					for (uint id = 1; id <= World::kTroops && speedrunAlive() && !_battle; ++id) {
 						const Troop t = _world.troop(id);
 						const int at = _world.troopPlace(id);
@@ -774,6 +794,11 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 								stage = (int)i;
 							}
 						}
+					uint coming = 0;
+					for (uint k = 0; k < group.size(); ++k)
+						if (_world.troopPlace(group[k]) != stage)
+							++coming;
+					makeRoom(stage, coming);
 					for (uint k = 0; k < group.size(); ++k)
 						if (_world.troopPlace(group[k]) != stage)
 							_world.issueMoveOrder(group[k], (uint)stage);

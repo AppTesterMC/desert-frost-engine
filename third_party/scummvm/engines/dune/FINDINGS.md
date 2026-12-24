@@ -2236,6 +2236,14 @@ releases unless stated.
   emulator on a constructed state and compares the chain, slots, place words
   and the removed troop with the save the engine writes after the arrival.
   The CD code was read, not run.
+- **The campaign bot.** With the rule, `check_speedrun.sh campaign` blocked on
+  the CD with seed 1: arrivals at its gathering places removed troops freed
+  after their capture, and the army ran short. Where a place holds more than
+  eight Fremen troops, counting those bound for it and a gathering about to
+  march, the bot now gives its freed troops SPECIALIZE IN ARMY. Seeds 1-6 then
+  pass on the CD, and on the floppy all but seed 5, which ends with four
+  fortresses left (troops removed at two of its places; not traced further).
+  The engine before passed all but CD seed 2. The full game was not run.
 
 ### The troop walk
 
