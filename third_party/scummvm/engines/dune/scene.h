@@ -492,9 +492,10 @@ private:
 	 */
 	void buildPeopleOnRedraw();
 	/**
-	 * DOS floppy: after WAIT FOR EVENING / MORNING or FIGHT FOR A WHOLE DAY
-	 * the original draws the room again (CS:136d -> 3065 -> 315a), from the
-	 * first page of its rows (31a2) and with its people built (3334). False
+	 * DOS: after WAIT FOR EVENING / MORNING or FIGHT FOR A WHOLE DAY the
+	 * original draws the room again (floppy CS:136d -> 3065 -> 315a, CD
+	 * seg000:0fa7 -> 2db1 -> 2eb2), from the first page of its rows (31a2,
+	 * CD 2efb) and with its people built (3334, CD 3090). False
 	 * where there is nothing to build: in the open desert, after an ending,
 	 * in the other releases.
 	 */

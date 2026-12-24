@@ -889,10 +889,11 @@ void GameScreen::passTime(uint slots) {
 void GameScreen::buildPeopleOnRedraw() {
 	if (!_world.dos())
 		return;
-	// The original's redraw closes an open talk (CS:3065 -> 315a -> cd7a, and
-	// cd06 for a fortress turned sietch: the talk menu's close is CS:a278).
-	// The engine leaves the talk open instead, so the speaker keeps his slot
-	// until it closes, and the close builds the people.
+	// The original's redraw closes an open talk (CS:3065 -> 315a -> cd7a, CD
+	// 2db1 -> 2eb2 -> d338, and cd06, CD d2bd, for a fortress turned sietch:
+	// the talk menu's close is CS:a278, CD 97cf). The engine leaves the talk
+	// open instead, so the speaker keeps his slot until it closes, and the
+	// close builds the people.
 	if (_mode == kTalk) {
 		_world.keepRoomTroops();
 		_buildAtTalkClose = true;
@@ -903,11 +904,12 @@ void GameScreen::buildPeopleOnRedraw() {
 }
 
 bool GameScreen::rebuildAfterPeriods() {
-	// The periods of these verbs draw nothing themselves (CS:139f sets
-	// ds:4236, which the period's end reads at 1f02 and 1f1f). Out in the
-	// desert, the only place with the wait verbs (31a2 -> 324e), the
-	// classifier returns at once (CS:33e4-33eb).
-	if (!_world.dosFloppy() || _mode != kRoom || _desert || _ending || _quitRequested)
+	// The periods of these verbs draw nothing themselves (CS:139f, CD 0fd9,
+	// sets ds:4236, CD 46da, which the period's end reads at 1f02 and 1f1f,
+	// CD 1bbf and 1bdc). Out in the desert, the only place with the wait verbs
+	// (31a2 -> 324e), the classifier returns at once (CS:33e4-33eb, CD
+	// 3140-3147).
+	if (!_world.dos() || _mode != kRoom || _desert || _ending || _quitRequested)
 		return false;
 	_roomRowSkip = 0;
 	_world.buildRoomTroops();
@@ -936,8 +938,9 @@ bool GameScreen::battleCheck() {
 		_battle = true;
 		_room = _world.room();
 		refreshRooms();
-		// Floppy CS:2321 flags a redraw (1eec -> 315a): the room's people
-		// are built with ds:2b set, so its troops stand in room 1.
+		// Floppy CS:2321, CD seg000:2009, flags a redraw (1eec -> 315a, CD
+		// 1ba9 -> 2eb2): the room's people are built with ds:2b set, so its
+		// troops stand in room 1.
 		buildPeopleOnRedraw();
 		_log.line(Common::String::format("Battle: the Harkonnens attack place %u with Paul there", _world.currentLocation()));
 	}

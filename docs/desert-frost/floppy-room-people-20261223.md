@@ -28,7 +28,8 @@ behaviour.
   `CS:1f2f`, and for the end of a whole day of fighting and of a wait
   `CS:138b` and `136d`, executed in a CPU emulator on the data segment kept in a save.
   Callees that only draw, stage or set the battle gauge return at once. This
-  is not the game: no input, talk or clock is involved.
+  is not the game: no input, talk or clock is involved. The CD's counterparts
+  in `seg000` were run the same way on the CD states (`--release cd`).
 - **Original code reading:** a disassembly read without running it.
 - **Engine check:** `scripts/check_floppy_room_people.py`, which loads a
   hash-checked save, applies the case's staging patch and walks there with
@@ -63,6 +64,10 @@ places where the room is built again. Of the five battle checks
 `battle-arrival` and `battle-arrival-kept` fail on the earlier state; the other
 three guard builds that an engine keeping its tables in a battle must make.
 
+Each battle case above and `chiefs-tap` has a `cd-` twin on a constructed CD
+save. Of those only `cd-fight-day` fails without the whole-day build on the CD;
+the others guard rules the CD already had when they were written.
+
 ## The original's routine on states of the engine
 
 A temporary build of this branch saved its state each time it listed the rows
@@ -87,7 +92,10 @@ whether play in the original would reach that state.
 
 The CD's addresses, the numbers that differ, what was run and what was
 only read are in the engine findings, "The DOS CD has the same room rules".
-None of it was replayed in the CD program. The original's CD builder
+None of it was replayed in the CD program. The CD routines for the chiefs'
+lookup, the arrival of a troop, a raid, a battle's end, a fortress turning
+sietch, a whole day of fighting and the redraw of a wait were run by
+themselves on the states of the floppy's cases. The original's CD builder
 (`seg000:3090`), run on 11,481 CD states of an engine that classifies anew at
 every draw, lists the same rows as the engine on all of them; before the
 change it listed other people in 165 of 5,782.
@@ -104,6 +112,11 @@ python3 scripts/check_floppy_room_people.py CASE \
 python3 scripts/check_floppy_room_people_original.py \
   --floppy-code PATH_TO_FLOPPY_CODE_SEGMENT --fort-save PATH_TO_FORTRESS_SAVE \
   --village-save PATH_TO_VILLAGE_SAVE --unicorn-dir PATH_TO_UNICORN_PACKAGE
+
+python3 scripts/check_floppy_room_people_original.py --release cd \
+  --cd-program PATH_TO_DNCDPRG_EXE --cd-start PATH_TO_CD_ENGINE_START_SAVE \
+  --fort-save PATH_TO_FORTRESS_SAVE --village-save PATH_TO_VILLAGE_SAVE \
+  --unicorn-dir PATH_TO_UNICORN_PACKAGE
 ```
 
 `CASE` is one of `prospector`, `held-fort`, `held-fort-rally`,
@@ -139,8 +152,10 @@ and the code segment
   people; the engine does not. Read, not run; open.
 - The engine's blank compass takes clicks during a battle, so Paul can leave
   room 1 there, which the original does not allow. Not changed here.
-- A period of the clock that ends while a later page of room rows shows: the
-  engine returns to the first page; the original was not replayed for it.
+- A period of the clock that ends while a later page of room rows shows keeps
+  the page unless the original builds its rows again (engine findings, "The
+  page of rows over a period and over a menu"). The code was read; the original
+  was not replayed for it.
 - The room entry scan stages a troop for every chief where the floppy stages
   one for the Fremen only (`CS:a1a5-a1b0`), and a travelling companion's
   record does not move with Paul. Both predate these changes.

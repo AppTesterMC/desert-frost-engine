@@ -3987,9 +3987,9 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   leaves, is merged away or is captured sets nothing, so his chief stays listed
   over single periods and MASSIVE ATTACK (`CS:807b -> 1ed0`, which draws only
   where the battle ends), and over those only.
-- **A raid builds the list around Paul.** `CS:2318-2328` moves him to room 1
-  of the sietch, flags the redraw and sets `ds:2b`, so the build that follows
-  puts the sietch's troops in room 1.
+- **A raid builds the list around Paul.** `CS:2318-2328` (CD `seg000:2000-2013`)
+  moves him to room 1 of the sietch, flags the redraw and sets `ds:2b`, so the
+  build that follows puts the sietch's troops in room 1.
 - **A taken fortress turns sietch under Paul.** Two days after it fell
   (`CS:7b90-7baf`, CD `seg000:6e28-6e47`) `7b23` (CD `6dbb`) moves him to
   room 1 or 2 where he is there, and sets bit 7 of `ds:4297` (`7b49`, CD
@@ -4019,7 +4019,9 @@ writes of the spoken slot `ds:42c8` (`CS:3fc4`, `9e7e`, `a106`).
   row, and GIVE ORDERS from that row opened its orders. It now builds them
   after the verb (`check_floppy_room_people.py fight-day`). The original shows
   that draw through transition `0x2a`; the engine's whole day draws at once
-  (read, not changed).
+  (read, not changed). The DOS CD has the same code (FIGHT `0fc5-0fd7`, the
+  waits `0f48-0fa4`, `0fd9` setting `ds:46da`, the draw `0fa7 -> 2db1`) and is
+  given the same build (`cd-fight-day`, which fails without it).
 - **The redraw closes an open talk; the engine keeps it.** Where a period's
   end draws the room under a talk because a battle ended (`CS:1f55`) or a raid
   moved Paul (`2321`), it goes `1eee -> 1f09-1f12` to `3065` and `315a`, which
@@ -4060,7 +4062,7 @@ one that ends sets it, and the builder after it clears `ds:ee` with Paul put
 in room 3 and leaves it with Paul in room 1. The arrival is also run in a
 battle with Paul in room 1, with the same results, and the end of a raid
 (`CS:2312-232b`) on the eight-chief data, after which the builder lists the
-eight in room 1.
+eight in room 1. With `--release cd` it runs the CD's routines the same way.
 
 The engine worked the slots out anew at every use. The arrival during the
 first chief's talk then gave troop 26 slot 0, and `GIVE ORDERS` opened its
@@ -4497,6 +4499,8 @@ rules are the same apart from data addresses and the numbers below:
 | Troop behind a chief | `768f-7698` | `68f5-68fe` |
 | Arrival of a troop flags a redraw | `90c5-90f3` | `83c9-83f7` |
 | End of a battle flags a redraw | `1f49-1f55` | `1c06-1c12` |
+| A raid begins the battle around Paul | `2318-232b` | `2000-2013` |
+| A whole day of fighting and a wait draw the room at their end | `131f-136d`, `138b-139d`, `139f` | `0f48-0fa7`, `0fc5-0fd7`, `0fd9` |
 | A fortress turns sietch under Paul | `7b90-7baf`, `7b49` | `6e28-6e47`, `6de1` |
 | WORK FOR ME: refusal, rally, new room records | `a0b7`, `a0dd-a10c` | `95fa`, `9620-964f` |
 | Threat | `a048` | `9584-95be` |
@@ -4569,16 +4573,21 @@ STAY HERE, and offered `" WORK FOR ME "` where Paul had met Stilgar.
   preflight and `check_map_troops.sh` (no fixture save; it skips itself).
 
 The checks for this section on the CD are the `cd-*` cases of
-`scripts/check_floppy_room_people.py` (fourteen walks of the CD engine on
+`scripts/check_floppy_room_people.py` (twenty-two walks of the CD engine on
 constructed CD saves, with the CD's own scripts in
 `tests/regression/cd-room-people-*.script`) and
 `scripts/check_floppy_room_people_original.py --release cd` (the original CD
 routines on the same states). The arrival with room 2 shown and the end of a
 battle are walked by `cd-chiefs-arrival-room` and `cd-captain-battle-end`; the
 latter's state, a battle with Paul in room 3, is one the game does not make.
+The floppy's battle cases and `chiefs-tap` have `cd-` twins (`cd-battle-*`,
+`cd-fight-day`, `cd-chiefs-tap`). The arrival in a battle, the raid, a whole
+day of fighting and the redraw of a wait were also run in the original's CD
+routines, by themselves.
 
-**Only read:** the close of a talk during a battle or while travelling. No CD
-picture of any of these rooms was compared with the original.
+**Only read:** the close of a talk while travelling, and in the original the
+close of a talk during a battle (`cd-battle-arrival-kept` walks the engine's).
+No CD picture of any of these rooms was compared with the original.
 
 **The floppy's other talk rules** are on the CD too (2026-12-24), where the CD
 code reads the same. Besides `" RALLY ME "` and the topic after COME WITH ME
