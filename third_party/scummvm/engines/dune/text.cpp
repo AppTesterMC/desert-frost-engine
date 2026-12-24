@@ -84,8 +84,9 @@ Common::String SentenceBank::command(uint index) const {
 	uint length;
 	const byte *p = entry(_commands, index, length);
 	Common::String out;
+	const byte first = !_resources.amiga() && !_resources.segaCd() ? 0x15 : 0x20; // as expand()
 	for (uint i = 0; p && i < length; ++i)
-		if (p[i] >= 0x20 && p[i] < 0x80)
+		if (p[i] >= first && p[i] < 0x80)
 			out += (char)p[i];
 	return out;
 }
@@ -134,7 +135,9 @@ void SentenceBank::expand(const byte *p, uint length, bool secondPhraseFile, con
 		if (c < 0x80) {
 			if (c == 0x0d)
 				out += '\r';
-			else if (c >= 0x20)
+			else if (c >= 0x20 || (c >= 0x15 && !_resources.amiga() && !_resources.segaCd()))
+				// The DOS game draws every byte from 0x15 (floppy 97e0, and
+				// 9a99 counts its width): the German letters are among them.
 				out += (char)c;
 			// 0x06, 0x08 and the other control bytes are layout hints of the
 			// original renderer.

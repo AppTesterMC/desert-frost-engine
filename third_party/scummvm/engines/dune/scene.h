@@ -113,7 +113,7 @@ public:
 	/** Kept for the palace dumps: the palace rooms are numbered as in palace.h. */
 	void showPalaceRoom(uint number) { showRoom(number); }
 	/** Fly to a place and land in its entrance. */
-	void travelTo(uint locationIndex);
+	void travelTo(uint locationIndex, bool avoidUnsafe = false);
 	/** The flat map (optionally choosing a destination) or the globe. */
 	void openMap(MapScreen::Mode mode, bool selectDestination, bool fromFlatView = false);
 	bool inMap() const { return _mode == kMap; }
@@ -313,9 +313,9 @@ private:
 	void drawMapScreen();
 	void leaveMap();
 	/** Fly to a place; returns where the flight ended (a sietch found on the way may be chosen). */
-	uint flyTo(uint locationIndex);
+	uint flyTo(uint locationIndex, bool avoidUnsafe = false);
 	/** Fly toward a map position (a place, or the desert when @p target < 0). */
-	uint flyToward(uint16 targetLongitude, int16 targetLatitude, int target);
+	uint flyToward(uint16 targetLongitude, int16 targetLatitude, int target, bool avoidUnsafe = false);
 	/** Fly toward a desert point picked on the map, then land at the nearest known place. */
 	void travelToward(uint16 longitude, int16 latitude);
 	/** Ornithopters parked on the place's pad (location byte 21; Paul's at the palace). */
@@ -328,7 +328,9 @@ private:
 		kTalkComm,   ///< a COMM message: " Viewed" / WHAT ?
 		kTalkVision  ///< a vision message (the sender speaks, or the dream)
 	};
-	void openTalk(uint character);
+	void openTalk(uint character, bool stageFigures = true);
+	/** Whether a scan or script stages @p character's troop (seg000:96f1). */
+	bool stagesScannedFigures(uint character) const;
 	/** Present @p character's list @p list, one line, with @p speaker's portrait. */
 	void presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind);
 	/** Start the script at @p cdOffset; @p holdLine keeps its triggering line until Continue. */
@@ -484,22 +486,23 @@ private:
 	/** seg000:1bec after time passed: the battle may be over, or Paul dead. */
 	bool battleCheck();
 	/**
-	 * DOS floppy: the original draws the room again (a fortress turns sietch,
+	 * DOS: the original draws the room again (a fortress turns sietch,
 	 * a battle begins or ends, a troop arrives), which builds its people.
 	 * With a talk open the build waits for the talk to close.
 	 */
 	void buildPeopleOnRedraw();
 	/**
-	 * DOS floppy: after WAIT FOR EVENING / MORNING or FIGHT FOR A WHOLE DAY
-	 * the original draws the room again (CS:136d -> 3065 -> 315a), from the
-	 * first page of its rows (31a2) and with its people built (3334). False
+	 * DOS: after WAIT FOR EVENING / MORNING or FIGHT FOR A WHOLE DAY the
+	 * original draws the room again (floppy CS:136d -> 3065 -> 315a, CD
+	 * seg000:0fa7 -> 2db1 -> 2eb2), from the first page of its rows (31a2,
+	 * CD 2efb) and with its people built (3334, CD 3090). False
 	 * where there is nothing to build: in the open desert, after an ending,
 	 * in the other releases.
 	 */
 	bool rebuildAfterPeriods();
 	/** A worm journey (seg000:4703, travel mode 2). */
-	void rideWormTo(int destination);
-	void speedrunRideWormTo(int destination);
+	void rideWormTo(int destination, bool avoidUnsafe = false);
+	void speedrunRideWormTo(int destination, bool avoidUnsafe = false);
 	void speedrunShowRoom(uint room, bool wait = false);
 	void speedrunEnterRoom(uint room, bool wait = false);
 	void speedrunStartConversation(uint character);
@@ -510,6 +513,7 @@ private:
 	void speedrunMouseClick(int x, int y, const char *what);
 	bool speedrunAlive();
 	void speedrunCampaignSetup();
+	bool speedrunIndependentAttack(uint fort, int target, Common::Array<uint> &army);
 	void speedrunCampaign(bool attackPalace = true);
 	void speedrunEcologyCampaign(bool conquerForts);
 	void speedrunFinalAttack();
@@ -610,7 +614,7 @@ private:
 	Conversation::Position _wakeResume; ///< the talk the wake-up line interrupted, to go on after it
 	Conversation::Position _companionResume;
 	bool _talkCompanionWasFollowing = false; ///< the verb installed when entering this NPC's menu
-	bool _seatCompanionOnClose = false; ///< floppy seats a newly following companion on talk close
+	bool _seatCompanionOnClose = false; ///< DOS seats a newly following companion on talk close
 	uint32 _idleStart = 0;
 	bool _troopEquipment = false;   ///< the MODIFY EQUIPMENT panel is up (seg000:7cbb)
 	Common::Rect _equipRects[2][7]; ///< hit zones: the troop's items, the place's free ones
@@ -721,15 +725,32 @@ private:
 	static const bool kNightBattleView = true;
 	uint _roomRowSkip = 0;      ///< the room menu's skip (records), paged by " Others..."
 	bool _keepRowSkip = false;  ///< the next drawRoom keeps the page
+	uint _menuRowSkip = 0;      ///< the page the palace plan or the message list was opened from
+	void restoreRowPage();      ///< DOS: that menu closes: back to its page
 	bool _talkFromRow = false;  ///< set around a room row's startConversation, for openTalk
-	bool _roomPeopleKept = false; ///< DOS floppy: the room shown next keeps its people as built (talk close, CS:a278)
-	bool _buildAtTalkClose = false; ///< DOS floppy: the original drew the room again under this talk; its close builds the people
-	bool _talkOverpower = false; ///< DOS floppy: this talk's verb is " OVERPOWER THE PRISONER " (set when the menu is built)
-	bool floppyOverpowerVerb() const;
-	bool _talkRowSkipKept = false; ///< DOS floppy: this talk was opened from a room row (see endConversation)
+	bool _roomPeopleKept = false; ///< DOS: the room shown next keeps its people as built (talk close, CS:a278, CD 97cf)
+	bool _buildAtTalkClose = false; ///< DOS: the original drew the room again under this talk; its close builds the people
+	bool _talkOverpower = false; ///< DOS: this talk's verb is " OVERPOWER THE PRISONER " (set when the menu is built)
+	bool overpowerVerb() const;
+	bool _talkRowSkipKept = false; ///< DOS: this talk was opened from a room row (see endConversation)
 	uint _talkRowSkip = 0;      ///< the page of room rows that talk was opened from,
 	uint _talkRowPlace = 0;     ///< the place and
 	uint _talkRowRoom = 0;      ///< the room it was opened in
+	/**
+	 * DOS: after a talk with a companion who still follows the program draws
+	 * nothing again (floppy CS:a2c5 -> a130, CD 9825 -> 9673): his portrait
+	 * stays on the view until a picture is drawn over it, and stays his hit
+	 * area (floppy 9f28, CD 945b).
+	 */
+	Sprite *_lingerSheet = nullptr;
+	uint _lingerWho = 0;
+	uint _lingerAnimation = 0;  ///< the sheet's rest animation
+	uint _lingerPlace = 0, _lingerRoom = 0;
+	bool _keepPortrait = false; ///< the next drawRoom keeps that portrait
+	bool _talkZoomed = false;   ///< the view was zoomed on this talk's speaker (ds:42fb bit 7, CD 47a4)
+	void dropPortrait();
+	/** Draw a talking head's sheet over the view, with its colours. */
+	void drawPortrait(Sprite &sheet, uint animation, uint frame);
 	/** The night battle (CD 0acd / floppy 0c51, drawn for every room while ds:2b is set, CD 2dd3). */
 	NightAttack *_nightAttack = nullptr;
 	class Sound *_attackSound = nullptr; ///< SN3 (CD) / SD3 (floppy): the night battle (CD 0b1c)
@@ -765,6 +786,8 @@ private:
 	bool usesDialogueStrip() const;
 	bool usesFloppyBalloon() const;
 	void layoutTalkPage();
+	/** The DOS troop popup's line, in its area from (x, y). */
+	void drawContactLine(int x, int y, int height);
 	void drawBubble(const Common::Array<Common::String> &lines, uint first, uint count, const Common::Rect &box, byte ink, int pad = 12);
 	uint bubbleLines() const;
 

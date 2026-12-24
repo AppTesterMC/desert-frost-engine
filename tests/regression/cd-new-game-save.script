@@ -1,0 +1,12 @@
+# Fast-capture run for scripts/check_cd_talk_rules.py startup: save a new CD
+# game into Log 2 from the globe.
+wait 150
+click left 160 163      # SEE DUNE MAP
+wait 150
+click left 35 176       # the globe
+wait 150
+click left 160 187      # SAVE GAME
+wait 150
+click left 160 171      # Log 2
+wait 200
+quit

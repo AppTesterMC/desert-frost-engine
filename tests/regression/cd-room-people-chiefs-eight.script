@@ -1,0 +1,46 @@
+# Fast-capture walk on the DOS CD from a constructed save (scripts/
+# check_floppy_room_people.py cd-chiefs-eight). The save is the CD's own start-of-game
+# save with the floppy's held-fortress bytes below ds:1158 and the case's
+# patch on top: a constructed state, not one the original made. The CD's room
+# menu has " Mixer Panel" as row 2, so the people start one row lower than on
+# the floppy; the talk menus are the CD's (a chief: TALK TO ME, GIVE ORDERS TO
+# TROOP, " WHAT ? ", STOP TALKING).
+wait 1000               # the new game's throne room settles
+move 160 163
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 5000               # the map draws
+move 35 176
+click left 35 176       # the planet's globe icon: the globe opens
+wait 4000
+move 160 179
+click left 160 179      # row 3 of the globe: LOAD GAME: the list of logs
+wait 2600
+move 160 163
+click left 160 163      # row 1: Log 1 (the constructed save): back on the globe
+wait 2000
+move 160 163
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000
+move 160 163
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000
+move 275 164
+click left 275 164      # compass, up arrow: room 2 (the fortress's room with the chiefs)
+wait 2000
+checkpoint room2
+move 160 195
+click left 160 195      # row 5: Others...: the second page (the third chief first)
+wait 2000
+checkpoint c8-02-page2
+move 160 179
+click left 160 179      # row 3: Prospector Chief: talk
+wait 2000               # his line shows
+move 160 171
+click left 160 171      # row 2: GIVE ORDERS TO TROOP: the prospectors' troop 3
+wait 2000
+checkpoint c8-03-orders
+move 160 195
+click left 160 195      # row 5: NO MORE ORDERS: back to the room, its first page
+wait 2000
+checkpoint c8-04-room
+quit

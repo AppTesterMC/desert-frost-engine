@@ -36,6 +36,14 @@ FORT_ZOOM = '822b84e088bb41444179b0abbb07fa0bf93f62bfbbde92f80face7a3b0c5779f'
 # part right of a follower's portrait and below the balloon, where the chief
 # and the captain stand.
 BESIDE_FOLLOWER = (140, 106, 320, 150)
+# What a follower's portrait and the room behind him fill after the talk, on
+# both sides of the original's pointer at (160,80): cp-15-view.
+PORTRAIT_LEFT, PORTRAIT_RIGHT = (0, 0, 159, 152), (170, 0, 320, 152)
+JESSICA_LEFT = '199d467207a8f2241cbe8afaea9931aec4c960b745d482576a18cf965b9ecdbc'
+JESSICA_RIGHT = 'ffc7ac7848fba6ec34bfd2857defaaf7991773358ae25d41cb2e33fa01427f2a'
+VIEW = (0, 0, 320, 152)
+# The room after a talk that draws it again: cp-11-room3.
+ROOM_3 = '0982b27061ab66e15d181ba2d6bb99b5e3b3e2b706b0f32b8973a21cb5c3f21c'
 # The captain's hands, left of the balloon.
 CAPTAIN_HANDS = (30, 85, 104, 125)
 # The panel's two boxes for the people who travel with Paul.
@@ -67,7 +75,9 @@ CASES = {
         'summary': 'the zoomed room stays put when the recruitment is accepted',
     },
     # Jessica and Chani follow Paul and have no marker: the room stays as it
-    # is behind them. Original: cp-13 and cp-16 of the staged captain replay.
+    # is behind them, and their portraits stay on it after the talk. Original:
+    # cp-13 to cp-19 of the staged captain replay. In cp-18 the portrait's
+    # eyes and mouth have moved on, so only what lies beside them is compared.
     'follower-talk': {
         'script': 'floppy-room-commands-captain.script',
         'sha256': FORT,
@@ -77,8 +87,31 @@ CASES = {
         'pictures': (
             ('cp-13-jessica', BESIDE_FOLLOWER, '18d97c6cb4706087118320e987e26acf95e7c66c55a68ec8fee2ad4e225c5c13'),
             ('cp-16-chani', BESIDE_FOLLOWER, 'b9bfa70ad5a0f46be4add09cd0eadfe66484278231f731b6dc4affe97989b959'),
+            ('cp-15-view', PORTRAIT_LEFT, JESSICA_LEFT),
+            ('cp-15-view', PORTRAIT_RIGHT, JESSICA_RIGHT),
+            ('cp-18-view', PORTRAIT_RIGHT, '4aaa377085a381c70c9f8bd744ac838f303c5810dfa7217eb28740a61531eacc'),
+            ('cp-18-view', (0, 100, 159, 152), 'a8e312feb2ce72a730a35162639f9cb5bd5165735333cb5c4eb8f81e7e41f0b0'),
+            ('cp-19-page1', VIEW, '35b88573b864fd8bd045ca83491621b1cf7d954793a1f06371dbcb11074f7794'),
         ),
-        'summary': 'the people of the room stay drawn behind a follower who talks',
+        'summary': 'a follower talks before the people of the room, and his portrait stays after the talk',
+    },
+    # The same walk with more clicks: what keeps the portrait and what takes
+    # it away. The original's pictures are those of the captain replay (the
+    # portrait of cp-15, the room of cp-11); the period, the second talk and
+    # the two redraws were read from its code (floppy CS:1ed3, 9f28, 9efb),
+    # not replayed.
+    'follower-portrait': {
+        'script': 'floppy-people-drawing-portrait.script',
+        'sha256': FORT,
+        'patch': CAPTAIN_PATCH,
+        'patched_sha256': CAPTAIN_SHA256,
+        'expected': ('command JESSICA', 'Harness: 1 periods pass', 'command   Others...', 'portrait at (60, 60) -> ',
+                     'Talk command: STOP TALKING', 'the room is drawn again', 'command   Others...', 'command JESSICA',
+                     'command SEE DUNE MAP'),
+        'pictures': tuple((name, box, expected) for name in ('fp-01-closed', 'fp-02-period', 'fp-03-page1', 'fp-04-again')
+                          for box, expected in ((PORTRAIT_LEFT, JESSICA_LEFT), (PORTRAIT_RIGHT, JESSICA_RIGHT)))
+                    + (('fp-05-redrawn', VIEW, ROOM_3), ('fp-06-map-back', VIEW, ROOM_3)),
+        'summary': 'the portrait outlasts a period and the pages of rows, can be clicked, and goes with a redraw',
     },
     # Both companions have overpowered the captain: his hands are cuffed.
     # Original: cp-20 and cp-22 of the staged captain replay.

@@ -12,6 +12,24 @@ greeting in a new game keeps its first line justified.
 short-last-line (RP-10): the captain's greeting keeps its justified lines;
 only its last line is short.
 nine-lines (RP-6): the Fremen's nine-line stillsuit page is one balloon.
+empty-line: Duke Leto's "Gurney Halleck has disappeared!" page has a line
+break with no word before it, which takes a row (CS:9a84-9a86). The whole box
+right of the portrait is compared with the original's capture c13-06-jcome.
+troop-report and troop-line: the popup over the map lays out and draws the
+contacted troop's line as the balloons do (CS:8768-8777, then 99d3), in ink
+0xf0 from the popup's x + 0x49: the report with its empty lines and the lines
+a carriage return ends left unjustified (c8-10-ask2), and a justified answer
+(c8-10-ask1). The report's "none", drawn with the equipment, is outside the
+compared area: the engine does not draw it.
+german-letters: with the German text the letters below the space (0x15-0x1f,
+drawn by CS:97e0) stay in a sentence. The engine's log shows such a byte as a
+space: a word with a u umlaut reads "W ste", not "Wste".
+
+Each case also compares a strip at the balloon's left edge with the same strip
+of the original's capture, in the six bits a colour channel the DOS game has:
+the balloon starts at the speaker's own x (ds:28fe, 9cc3-9ccf), so no room
+shows between the speaker and the box. The strips avoid the parts of the
+portraits that move. Only their SHA-256 is kept here.
 
 This does not establish real-time pacing. The saves are not in the
 repository: for a case that loads one, --saves names the folder that holds it,
@@ -34,6 +52,25 @@ import dune_save_patch
 # the first line is justified to x 278. The engine before the fix (RP-10) gave
 # 266.
 GREETING_ROWS = ((49, 56, 136, 278), (59, 67, 136, 192))
+# The strips at the balloons' left edges: (first x, first y, end x, end y) and
+# the SHA-256 of the pixels in the original's captures named above. The
+# engine before the fix started each box 28 columns further right.
+GREETING_EDGE = ((100, 16, 124, 102), 'fdfc4c3d67920e40033266c11a914482f021fa846179ac610bce6f1763ed6a93')
+CAPTAIN_EDGE = ((84, 16, 108, 102), 'ee6b0b1c2edc79fb6c6a8edd18c00f8d303cbbdaf9a78189fa169bcc9ad071c5')
+STILLSUIT_EDGE = ((100, 8, 118, 105), 'fc46967b5188408b85279c329dc2763f0dd09aea257a03148fecb401ef087ac0')
+# The day route's save at the start of chapter 7 (day-route-v2/ch06/saves).
+CHAPTER7_SAVE_SHA256 = 'd8f88cf2010b78723589dc66c601a98861828898ab04fbdc60ba143ec908ada8'
+# From the original's capture c13-06-jcome.png. The engine before the fix had no
+# empty line: it drew three rows and one empty row less.
+EMPTY_LINE_ROWS = ((31, 39, 136, 285), (51, 59, 136, 286), (61, 69, 136, 286), (71, 77, 136, 205))
+EMPTY_LINE_BOX = ((100, 16, 300, 102), 'c234e4d804512b205d22741aba435c756e61a4555d714b5643c6a0f26b850133')
+# From the original's captures c8-10-ask2.png and c8-10-ask1.png.
+REPORT_ROWS = ((9, 15, 78, 198), (19, 27, 78, 151), (49, 57, 78, 123), (62, 62, 78, 124))
+REPORT_BOX = ((72, 4, 232, 57), '34a90f09f6a592f873029a0d3dc0eef81683d5a353ea04ad08c947205ed7b21c')
+LINE_ROWS = ((19, 27, 78, 224), (29, 37, 78, 224), (39, 47, 78, 224), (49, 57, 78, 193))
+LINE_BOX = ((72, 4, 232, 72), '1ad9c63d84285484ebef81b880e3561905dc94c155fd43cf83ee1764585d297e')
+# The chapters run's save at the start of chapter 8 (ch07/saves/DUNE21S1.SAV).
+CHAPTER8_SAVE_SHA256 = '5469b02acea5c5adf9dd87e08c9828bec513b44cc5073a2eeb0ed5fe3761fe2a'
 # DUNE21S1.SAV, the fortress save the captain's case stages (see
 # check_floppy_room_people.py). Its captain greets Paul in room 3.
 # The original's balloon for the greeting: 44-52, 54-62 and 66-72 are its
@@ -59,6 +96,7 @@ CASES = {
         'ink': (40, 20, 0),
         'window': (118, 296, 8, 104),
         'rows': GREETING_ROWS,
+        'edge': GREETING_EDGE,
         'summary': "Leto's greeting keeps its first line justified",
     },
     'short-last-line': {
@@ -71,6 +109,7 @@ CASES = {
         'ink': (40, 20, 0),
         'window': (118, 296, 8, 104),
         'rows': CAPTAIN_ROWS,
+        'edge': CAPTAIN_EDGE,
         'summary': "the captain's greeting keeps its justified lines; only the last line is short",
     },
     'nine-lines': {
@@ -83,7 +122,58 @@ CASES = {
         'ink': (16, 0, 0),
         'window': (126, 296, 8, 104),
         'rows': STILLSUIT_ROWS,
+        'edge': STILLSUIT_EDGE,
         'summary': 'the nine-line stillsuit page is one balloon, as the original shows it',
+    },
+    'empty-line': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': CHAPTER7_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-talk-empty-line.script',
+        'frame': 'c13-06-jcome',
+        'ink': (40, 20, 0),
+        'window': (118, 296, 8, 104),
+        'rows': EMPTY_LINE_ROWS,
+        'edge': EMPTY_LINE_BOX,
+        'summary': 'a line break with no word before it takes a row, as the original shows it',
+    },
+    'troop-report': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': CHAPTER8_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-troop-report.script',
+        'frame': 'c8-10-ask2',
+        'ink': (12, 28, 48),
+        'window': (78, 229, 8, 71),
+        'rows': REPORT_ROWS,
+        'edge': REPORT_BOX,
+        'summary': "the troop's report is laid out as the original shows it",
+    },
+    'troop-line': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': CHAPTER8_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'script': 'floppy-troop-report.script',
+        'frame': 'c8-10-ask1',
+        'ink': (12, 28, 48),
+        'window': (78, 229, 8, 71),
+        'rows': LINE_ROWS,
+        'edge': LINE_BOX,
+        'summary': "the troop's justified answer is laid out as the original shows it",
+    },
+    'german-letters': {
+        'save': 'DUNE21S1.SAV',
+        'sha256': CHAPTER8_SAVE_SHA256,
+        'patch': (),
+        'patched_sha256': None,
+        'config': 'dune_language=3\n',
+        'script': 'floppy-troop-report.script',
+        'frame': 'c8-10-ask2',
+        'log': 'von W ste bedeckt',
+        'summary': 'the German sentences keep their letters below the space',
     },
 }
 
@@ -148,7 +238,7 @@ def main():
                       'dune_rng_seed=1\ndune_floppy_start=99\ndune_intro_start=99\n'
                       'dune_no_music=1\nsavepath=' + str(out / 'saves') + '\n'
                       'dune_checkpoint_dir=' + str(out / 'frames') + '\n'
-                      'dune_input=' + str(script) + '\n')
+                      'dune_input=' + str(script) + '\n' + case.get('config', ''))
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy', SDL_RENDER_DRIVER='software')
     log_path = out / 'saves' / 'dune-ios.log'
     # A headless start sometimes fails before the game is picked while other
@@ -165,8 +255,22 @@ def main():
         print(f'FAIL {args.case}: engine exit {result.returncode}; no frame {case["frame"]}; artifacts: {out}',
               file=sys.stderr)
         return 1
+    if 'log' in case:
+        if result.returncode or case['log'].encode() not in log_path.read_bytes():
+            print(f'FAIL {args.case}: engine exit {result.returncode}; the log has no "{case["log"]}"; artifacts: {out}',
+                  file=sys.stderr)
+            return 1
+        print(f'PASS {args.case}: {case["summary"]}; artifacts: {out}')
+        return 0
     left, right, top, bottom = case['window']
     rows = ink_rows(frame, case['ink'], left, right, top, bottom)
+    box, expected = case['edge']
+    strip = Image.open(frame).convert('RGB').crop(box).point(lambda value: value >> 2)
+    edge = hashlib.sha256(strip.tobytes()).hexdigest()
+    if edge != expected:
+        print(f'FAIL {args.case}: the pixels in {box} are not the original\'s; artifacts: {out}',
+              file=sys.stderr)
+        return 1
     if result.returncode or rows != case['rows']:
         print(f'FAIL {args.case}: engine exit {result.returncode}; rows {rows} not the original\'s {case["rows"]}; '
               f'artifacts: {out}', file=sys.stderr)

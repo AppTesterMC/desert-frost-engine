@@ -11,9 +11,10 @@ rules themselves are described in
 section "Floppy room people: chiefs, forts and the captain".
 
 No statement here covers real-time pacing, a natural campaign, complete
-save-state parity or another release. The DOS CD, Amiga and Sega CD keep
-their earlier behaviour except for the time step, which changes on both DOS
-releases.
+save-state parity or another release. The corrections were made for the DOS
+floppy. The DOS CD has the same code for these rules and was given them
+afterwards; see "The DOS CD" below. The Amiga and Sega CD keep their earlier
+behaviour.
 
 ## Evidence classes used
 
@@ -27,7 +28,8 @@ releases.
   `CS:1f2f`, and for the end of a whole day of fighting and of a wait
   `CS:138b` and `136d`, executed in a CPU emulator on the data segment kept in a save.
   Callees that only draw, stage or set the battle gauge return at once. This
-  is not the game: no input, talk or clock is involved.
+  is not the game: no input, talk or clock is involved. The CD's counterparts
+  in `seg000` were run the same way on the CD states (`--release cd`).
 - **Original code reading:** a disassembly read without running it.
 - **Engine check:** `scripts/check_floppy_room_people.py`, which loads a
   hash-checked save, applies the case's staging patch and walks there with
@@ -62,6 +64,10 @@ places where the room is built again. Of the five battle checks
 `battle-arrival` and `battle-arrival-kept` fail on the earlier state; the other
 three guard builds that an engine keeping its tables in a battle must make.
 
+Each battle case above and `chiefs-tap` has a `cd-` twin on a constructed CD
+save. Of those only `cd-fight-day` fails without the whole-day build on the CD;
+the others guard rules the CD already had when they were written.
+
 ## The original's routine on states of the engine
 
 A temporary build of this branch saved its state each time it listed the rows
@@ -82,6 +88,18 @@ build is not part of the branch.
 The states come from the engine. This tests which people a state lists, not
 whether play in the original would reach that state.
 
+## The DOS CD
+
+The CD's addresses, the numbers that differ, what was run and what was
+only read are in the engine findings, "The DOS CD has the same room rules".
+None of it was replayed in the CD program. The CD routines for the chiefs'
+lookup, the arrival of a troop, a raid, a battle's end, a fortress turning
+sietch, a whole day of fighting and the redraw of a wait were run by
+themselves on the states of the floppy's cases. The original's CD builder
+(`seg000:3090`), run on 11,481 CD states of an engine that classifies anew at
+every draw, lists the same rows as the engine on all of them; before the
+change it listed other people in 165 of 5,782.
+
 ## Reproduce
 
 The saves, the original's code segment and the emulator package stay local.
@@ -94,6 +112,11 @@ python3 scripts/check_floppy_room_people.py CASE \
 python3 scripts/check_floppy_room_people_original.py \
   --floppy-code PATH_TO_FLOPPY_CODE_SEGMENT --fort-save PATH_TO_FORTRESS_SAVE \
   --village-save PATH_TO_VILLAGE_SAVE --unicorn-dir PATH_TO_UNICORN_PACKAGE
+
+python3 scripts/check_floppy_room_people_original.py --release cd \
+  --cd-program PATH_TO_DNCDPRG_EXE --cd-start PATH_TO_CD_ENGINE_START_SAVE \
+  --fort-save PATH_TO_FORTRESS_SAVE --village-save PATH_TO_VILLAGE_SAVE \
+  --unicorn-dir PATH_TO_UNICORN_PACKAGE
 ```
 
 `CASE` is one of `prospector`, `held-fort`, `held-fort-rally`,
@@ -104,7 +127,9 @@ python3 scripts/check_floppy_room_people_original.py \
 `battle-arrival-room`, `battle-raid`, `battle-landing`, `captain-battle-end`,
 `fight-day`, `battle-end-talk`, `battle-raid-talk`,
 `page`, `village`, `fort-turns`, `fort-turns-talk` and
-`fort-turns-follower`. The
+`fort-turns-follower`. The `cd-*` cases also need `--cd-start`, a
+`DUNE37S1.SAV` the CD engine wrote at a game's start, and the CD data as
+`--game-data`. The
 fortress save has SHA-256
 `a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447`, the
 village save `5655720ddeedaaaf1f74673e6dc3265853e307222ebc5770e61ba0dd87f51004`
@@ -113,12 +138,8 @@ and the code segment
 
 ## Not established
 
-- The DOS CD has the same classifier (`seg000:316e`), chief labels and threat
-  code. Nothing of it was changed except the time step. Its builder
-  (`seg000:3090`), run in the same way on 5,782 CD states of the engine, lists
-  other people in 165 of them: in battles, in fortresses, at the Harkonnen
-  palace and in sietches with more than four chiefs. One of the 165 is the
-  Leto option again.
+- Any CD behaviour as a replay of the CD program. The CD rules rest on its
+  code, on its builder run by itself and on engine runs.
 - A natural beaten captain, a sietch or palace holding troops under the
   classifier, and nine hired troops brought into one room by play.
 - The arrival of a troop during a talk or in an open room was not played in
@@ -131,8 +152,10 @@ and the code segment
   people; the engine does not. Read, not run; open.
 - The engine's blank compass takes clicks during a battle, so Paul can leave
   room 1 there, which the original does not allow. Not changed here.
-- A period of the clock that ends while a later page of room rows shows: the
-  engine returns to the first page; the original was not replayed for it.
+- A period of the clock that ends while a later page of room rows shows keeps
+  the page unless the original builds its rows again (engine findings, "The
+  page of rows over a period and over a menu"). The code was read; the original
+  was not replayed for it.
 - The room entry scan stages a troop for every chief where the floppy stages
   one for the Fremen only (`CS:a1a5-a1b0`), and a travelling companion's
   record does not move with Paul. Both predate these changes.

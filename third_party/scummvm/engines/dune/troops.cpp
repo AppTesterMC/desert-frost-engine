@@ -154,8 +154,8 @@ void World::unlinkTroop(uint id) {
 }
 
 uint World::linkTroop(uint id, uint index) {
-	// seg000:851f: Fremen take the first free slot from 1, Harkonnens from 9;
-	// the troop joins the end of the chain.
+	// seg000:851f (floppy 921b): Fremen take the first free slot from 1,
+	// Harkonnens from 9; the troop joins the end of the chain.
 	Common::Array<uint> ids;
 	troopsAt(index, ids);
 	for (uint i = 0; i < ids.size(); ++i)
@@ -182,9 +182,9 @@ uint World::linkTroop(uint id, uint index) {
 		locationByte(index, 9) = (byte)id;
 	else
 		troopByte(ids.back(), kTroopNext) = (byte)id;
-	if (!harkonnen && slot > 8) {
-		// seg000:85cc: a Fremen troop past slot 8 evicts the first captured
-		// Harkonnen troop there.
+	if (!harkonnen && slot > 8 && !dos()) {
+		// The Amiga and the Sega CD keep the engine's earlier rule: a Fremen
+		// troop past slot 8 evicts the first captured Harkonnen troop there.
 		for (uint i = 0; i < ids.size(); ++i)
 			if ((troopByte(ids[i], kTroopBits) & kHarkonnenBit) && (troopByte(ids[i], kTroopOccupation) & 0x20)) {
 				removeFromPlay(ids[i]);
@@ -192,6 +192,28 @@ uint World::linkTroop(uint id, uint index) {
 			}
 	}
 	return slot;
+}
+
+void World::makeRoomForArrival(uint id, uint index) {
+	// seg000:85cc (floppy 92c8), called by an arrival only (83c3, floppy
+	// 90bf): a Fremen troop that took a slot above 8 is unlinked, the first
+	// troop of the place without the Harkonnen bit and with occupation bit
+	// 0x20 (held or freed people who do not work for Paul yet) leaves the
+	// game, and the arriving troop is linked again into the free slot.
+	const byte *t = troopRecord(id);
+	if (!dos() || (t[kTroopBits] & kHarkonnenBit) || t[kTroopSlot] <= 8)
+		return;
+	unlinkTroop(id);
+	Common::Array<uint> ids;
+	troopsAt(index, ids);
+	for (uint i = 0; i < ids.size(); ++i)
+		if (!(troopByte(ids[i], kTroopBits) & kHarkonnenBit) && (troopByte(ids[i], kTroopOccupation) & 0x20)) {
+			_log.line(Common::String::format("Troops: troop %u leaves the game at place %u to make room for troop %u",
+					ids[i], index, id));
+			removeFromPlay(ids[i]);
+			break;
+		}
+	linkTroop(id, index);
 }
 
 void World::registerEquipment(uint id, uint index, int sign, byte mask) {
@@ -207,12 +229,15 @@ void World::registerEquipment(uint id, uint index, int sign, byte mask) {
 }
 
 void World::removeFromPlay(uint id) {
-	// seg000:66b1: the troop leaves the game.
+	// seg000:66b1 (floppy 744b): the troop leaves the game. The DOS releases
+	// write 0xfbc as its place, an address past the places, and leave its
+	// equipment byte; the Amiga and the Sega CD keep the engine's 0.
 	unlinkTroop(id);
-	WRITE_LE_UINT16(&troopByte(id, kTroopLocation), 0);
+	WRITE_LE_UINT16(&troopByte(id, kTroopLocation), dos() ? 0xfbc : 0);
 	troopByte(id, kTroopOccupation) = 0xa0;
 	troopByte(id, kTroopPopulation) = 0;
-	troopByte(id, kTroopEquipment) = 0;
+	if (!dos())
+		troopByte(id, kTroopEquipment) = 0;
 }
 
 bool World::wouldQuarrel(uint id, uint place) const {
@@ -996,6 +1021,7 @@ void World::troopArrive(uint id) {
 	}
 	occ &= ~kMoving;
 	linkTroop(id, index);
+	makeRoomForArrival(id, index);
 	registerEquipment(id, index, +1);
 	const byte job = occ & 0x0f;
 	if ((occ & 0x80) && friendlyPlace(index) && !(d.status & 0x02)) {

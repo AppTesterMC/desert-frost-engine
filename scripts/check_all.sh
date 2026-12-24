@@ -55,13 +55,14 @@ list="$out/jobs.txt"
 if [ "$speedrun" = 1 ]; then
 	[ "$full" = 1 ] && echo "speedrun-full	$script_dir/check_speedrun.sh full" >> "$list"
 	echo "speedrun-campaign	$script_dir/check_speedrun.sh campaign" >> "$list"
+	echo "campaign-bot-regressions	$script_dir/check_campaign_bot_regressions.sh" >> "$list"
 fi
 echo "verify	python3 $script_dir/dune_regress.py verify" >> "$list"
 echo "other-releases	$script_dir/check_other_releases.sh" >> "$list"
 for f in "$script_dir"/check_*.sh; do
 	name=$(basename "$f" .sh)
 	case "$name" in
-		check_all|check_dune_build|check_speedrun|check_other_releases) continue ;;
+		check_all|check_dune_build|check_speedrun|check_campaign_bot_regressions|check_other_releases) continue ;;
 	esac
 	echo "${name#check_}	$f" >> "$list"
 done

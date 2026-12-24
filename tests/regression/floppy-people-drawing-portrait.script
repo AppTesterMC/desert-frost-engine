@@ -1,0 +1,66 @@
+# Fast-capture walk from the retained original save made in the held
+# Arrakeen-Timin fortress, with the constructed captain state: what a
+# follower's portrait does after his talk. Not real-time pacing.
+wait 150                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 150               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 150               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 150               # the list opens
+click left 160 163      # row 1: Log 1 (the fortress save)
+wait 150               # the save loads, back on the globe
+checkpoint fo-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 150               # the map draws
+checkpoint fo-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 150               # the room draws
+checkpoint fo-00-room
+# Troop 31 (Harkonnen, occupation bit 0x20, motivation 0x46) is linked into
+# the place's chain, and Jessica's and Chani's records stand with Paul, so
+# they follow him. Each companion's threat takes 0x29 from the captain.
+click left 275 164      # compass, up arrow: room 2
+wait 150               # the room draws
+click left 258 177      # compass, left arrow: room 3: the captain greets Paul
+wait 150               # his line shows
+checkpoint cp-10-greeting
+click left 160 179      # row 3: STOP TALKING
+wait 150                # room 3
+click left 160 195      # row 5: Others...: the companions
+wait 150
+click left 160 163      # row 1: JESSICA: talk
+wait 150                # her line shows
+click left 160 179      # row 3: STOP TALKING: her portrait stays
+wait 150
+checkpoint fp-01-closed
+periods 1               # a period of the clock ends
+wait 300
+checkpoint fp-02-period
+click left 160 179      # row 3: Others...: the first page, the portrait stays
+wait 150
+checkpoint fp-03-page1
+click left 160 195      # row 5: Others...: the second page
+wait 150
+click left 60 60        # her portrait: she is spoken to again
+wait 150
+click left 160 179      # row 3: STOP TALKING
+wait 150
+checkpoint fp-04-again
+click left 300 40       # the rest of the view: the room is drawn again
+wait 150
+checkpoint fp-05-redrawn
+click left 160 195      # row 5: Others... (the rows are on their first page)
+wait 150
+click left 160 163      # row 1: JESSICA
+wait 150
+click left 160 179      # row 3: STOP TALKING
+wait 150
+click left 160 179      # row 3: Others...: the first page
+wait 150
+click left 160 163      # row 1: SEE DUNE MAP: the map takes the view
+wait 150
+click left 160 163      # row 1: EXIT MAPS: the room is drawn without her
+wait 150
+checkpoint fp-06-map-back
+quit

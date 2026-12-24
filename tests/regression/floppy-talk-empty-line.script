@@ -1,0 +1,93 @@
+# Fast-capture walk from the original's save at the start of chapter 7 of the
+# day route (day-route-v2/ch06/saves/DUNE21S1.SAV, Log 1) to Duke Leto's
+# "Gurney Halleck has disappeared!" page, whose second line is empty. The
+# waits and clicks are those of the original's replay, so the last frame
+# answers its capture c13-06-jcome.
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch07-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch07-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint ch07-00-room
+click left 275 189      # compass, down arrow: the walkway (12)
+wait 3000               # the room draws
+click left 291 176      # compass, right arrow: the equipment room (2)
+wait 3000               # the room draws
+click left 275 164      # compass, up arrow: the corridor (7)
+wait 3000               # the room draws
+click left 275 164      # compass, up arrow: the hall (4)
+wait 3000               # the room draws
+checkpoint c13-01-hall
+click left 275 164      # compass, up arrow: the throne room (10): the scene starts
+wait 3500               # the room draws and the scene's first line shows
+checkpoint c13-02-throne
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+click left 160 163      # row 1: Continue...: the scene's next line (14 in all: the balcony gathering)
+wait 3000               # the next line or shot shows
+checkpoint c13-03-scene-over
+click left 160 179      # row 3: JESSICA: “Oh Paul! Now I can feel this power in you!…”
+wait 2500               # her line shows
+checkpoint c13-04-j1
+click left 160 80       # view: next line “Have you realized the importance of the change in you…”
+wait 2500               # the line shows
+checkpoint c13-04-j2
+click left 160 80       # view: next line “You are now able to contact the Fremen within a certain range…”
+wait 2500               # the line shows
+checkpoint c13-04-j3
+click left 160 80       # view: next line “Because of the presence of such great quantities of spice…”
+wait 2500               # the line shows
+checkpoint c13-04-j4
+click left 160 80       # view, after the last line: closes the talk
+wait 2500               # back to the throne room
+checkpoint c13-04-j5
+click left 160 171      # row 2: DUKE LETO ATREIDES: “Gurney Halleck has disappeared!…”
+wait 2500               # his line shows
+checkpoint c13-05-l1
+click left 160 80       # view: next line “Try to find Gurney with your mother”
+wait 2500               # the line shows
+checkpoint c13-05-l2
+click left 160 80       # view, after the last line: closes the talk
+wait 2500               # back to the throne room
+checkpoint c13-05-l3
+click left 160 179      # row 3: JESSICA: “I wonder where Gurney can be”
+wait 2500               # her line shows
+checkpoint c13-06-j
+click left 160 171      # row 2: " COME WITH ME ": Jessica comes along
+wait 2500               # her answer shows
+checkpoint c13-06-jcome
+quit

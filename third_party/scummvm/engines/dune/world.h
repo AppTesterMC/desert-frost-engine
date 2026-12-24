@@ -228,14 +228,17 @@ public:
 	void stageSmugglers(uint index);
 	/** The DOS floppy release, not the floppy-like Amiga or the Sega CD. */
 	bool dosFloppy() const { return _floppy && !_amiga && !segaCd(); }
+	/** A DOS release, floppy or CD: the two programs share the room people's rules. */
+	bool dos() const { return !_amiga && !segaCd(); }
 	/**
-	 * DOS floppy: classify the current room's troops and keep the result, as
-	 * the original keeps its tables (ds:42b2, 42b4, 42c4, 42c6, 42c7) from
-	 * one build of the room's people to the next. Call it where the original
-	 * builds them: the room is drawn (CS:3181, also after an arrival, as a
-	 * battle begins around Paul and as one ends, and after FIGHT FOR A WHOLE
-	 * DAY or a wait, CS:136d), a talk closes outside a battle (CS:a323), a
-	 * troop is rallied (CS:a0e3).
+	 * DOS: classify the current room's troops and keep the result, as the
+	 * original keeps its tables (floppy ds:42b2, 42b4, 42c4, 42c6, 42c7; CD
+	 * ds:4756, 4758, 4768, 476a, 476b) from one build of the room's people to
+	 * the next. Call it where the original builds them: the room is drawn
+	 * (floppy CS:3181, CD seg000:2eda, also after an arrival, as a battle
+	 * begins around Paul and as one ends, and after FIGHT FOR A WHOLE DAY or a
+	 * wait, CS:136d, CD 0fa7), a talk closes outside a battle (a323, CD 9883),
+	 * a troop is rallied (a0e3, CD 9626).
 	 */
 	void buildRoomTroops();
 	/** The last build stands for the room Paul is now moved to (the room is drawn again under a talk). */
@@ -246,20 +249,21 @@ public:
 	/**
 	 * The troops standing in the current room (classifyRoomTroops), as of the
 	 * last build, in a battle too: a period that leaves one running flags no
-	 * redraw (CS:1f49-1f4e). So a lost or captured troop's chief stays listed
-	 * over single periods and MASSIVE ATTACK, and over those only. They are
-	 * classified anew only where nothing was built for Paul's room.
+	 * redraw (floppy CS:1f49-1f4e, CD 1c06-1c0b). So a lost or captured
+	 * troop's chief stays listed over single periods and MASSIVE ATTACK, and
+	 * over those only. They are classified anew only where nothing was built
+	 * for Paul's room.
 	 */
 	void roomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint *prospectorSlot = nullptr) const;
 	/**
 	 * A defeated Harkonnen troop at the place (the captain, seg000:316e), 0
-	 * none. On the DOS floppy the answer for the current place is the captain
+	 * none. On the DOS releases the answer for the current place is the captain
 	 * standing in the current room (roomTroops) unless anyRoom is set.
 	 */
 	uint captainTroop(uint index, bool anyRoom = false) const;
 	/** seg000:932e: before the captain speaks, stage the fort he knows of. */
 	void prepareCaptain();
-	/** seg000:31c9 (floppy likewise): the captain joins the room: ds:ee = 0, ds:ed and his record's flag 0x10. */
+	/** seg000:31c9 (floppy CS:346d): the captain joins the room: ds:ee = 0, ds:ed and his record's flag 0x10. */
 	void captainEnters();
 	/** seg000:9584: OVERPOWER THE PRISONER; true when he is overpowered now. */
 	bool overpowerCaptain(uint speaker);
@@ -805,13 +809,14 @@ private:
 	const Common::Array<byte> *_segaCdProgram = nullptr;
 	bool loadSegaCdData();  ///< segacd_world.cpp
 	/**
-	 * Floppy CS:3412: the troops of the current place standing in the
-	 * current room: the hired ones (chiefs, by slot), the last one not hired
+	 * Floppy CS:3412, CD seg000:316e: the troops of the current place standing
+	 * in the current room: the hired ones (chiefs, by slot), the last one not hired
 	 * yet (the Fremen) and a beaten Harkonnen troop (the captain); 0 for
 	 * none. The original has eight chief slots and takes its counter modulo
-	 * 8 (CS:344e), so a ninth chief takes the first slot again and the count
-	 * starts over. prospectorSlot receives the slot of the prospectors'
-	 * troop plus one, as noted when that troop was placed (ds:42c7), else 0.
+	 * 8 (CS:344e, CD 31aa), so a ninth chief takes the first slot again and
+	 * the count starts over. prospectorSlot receives the slot of the
+	 * prospectors' troop plus one, as noted when that troop was placed
+	 * (ds:42c7, CD 476b), else 0.
 	 */
 	void classifyRoomTroops(Common::Array<uint> &chiefs, uint &fremen, uint &captain, uint &prospectorSlot) const;
 	uint roomKey() const { return (currentLocation() << 8) | room(); }
@@ -852,6 +857,8 @@ private:
 	byte *troopRecord(uint id);
 	void unlinkTroop(uint id);
 	uint linkTroop(uint id, uint index);
+	/** An arriving DOS Fremen troop at a full place (seg000:85cc). */
+	void makeRoomForArrival(uint id, uint index);
 	void registerEquipment(uint id, uint index, int sign, byte mask = 0xff);
 	void removeFromPlay(uint id);
 	void applyJob(uint id, byte job);

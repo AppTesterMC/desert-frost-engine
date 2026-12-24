@@ -141,7 +141,7 @@ enum {
 void GameScreen::presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind) {
 	if (!loadDialogue())
 		return;
-	openTalk(speaker);
+	openTalk(speaker, stagesScannedFigures(speaker));
 	_talkKind = kind;
 	stageIllnessNames(speaker);
 	_conversation->start(character, list, mask, true, true);
@@ -408,7 +408,8 @@ bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
 		const uint who = people[i];
 		const uint group = MIN<uint>(who, World::kFremenChief);
 		if (const uint troop = _world.troopForPerson(who))
-			stageTroopForConditions(troop); // the Fremen's lines read their troop
+			if (stagesScannedFigures(who))
+				stageTroopForConditions(troop); // the Fremen's lines read their troop
 		if (_conversation->hasLine(group, 4, mask)) {
 			_log.line(Common::String::format("Room: character %u speaks on entry", who));
 			presentLine(who, group, 4, mask, kTalkNormal);
@@ -2097,10 +2098,11 @@ void GameScreen::storySetup(const Common::String &what) {
 			showRoom(3);
 			_log.line(Common::String::format("Story setup: captain troop %u at fort %d, ds:ed %#x, overpowered %d", troopId, fort,
 					_state.b(0xed), _world.captainOverpowered() ? 1 : 0));
-			// The DOS floppy offers the verb in a companion's menu (CS:9bb6),
-			// so Gurney comes along there; the others still ask the captain.
+			// The DOS releases offer the verb in a companion's menu (floppy
+			// CS:9bb6, CD 90bd), so Gurney comes along there; the others still
+			// ask the captain.
 			uint asked = World::kCaptain;
-			if (_world.dosFloppy()) {
+			if (_world.dos()) {
 				asked = 4;
 				if (inConversation())
 					endConversation(); // the captain's greeting
@@ -2856,6 +2858,8 @@ void GameScreen::epidemicSetup() {
 	auto verb = [&](uint who) {
 		_talkWho = who;
 		_mode = kTalk;
+		// The verb follows the state the menu was built with.
+		_talkCompanionWasFollowing = (_state.w(GameState::kPersonsWith) >> who) & 1;
 		companionVerb();
 		for (uint guard = 0; talking() && guard < 40; ++guard)
 			advanceConversation();
@@ -3033,9 +3037,9 @@ void GameScreen::chaniSetup(bool gurney) {
 		applyStory();
 	};
 	auto verb = [&](uint who) {
-		// Floppy companion verbs use the following state captured on opening
+		// DOS companion verbs use the following state captured on opening
 		// the talk; exercise the same initialization as the normal menu.
-		if (_resources.dosFloppy())
+		if (_world.dos())
 			startConversation(who);
 		else {
 			_talkWho = who;

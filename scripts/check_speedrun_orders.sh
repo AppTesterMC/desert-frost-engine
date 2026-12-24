@@ -26,13 +26,15 @@ for release in ${DUNE_ORDER_RELEASES:-floppy cd}; do
 	DUNE_SKIP_BUILD=1 DUNE_RUN_ROOT="$run" DUNE_DATA="$data" \
 		"$script_dir/test_dune_scummvm_sdl.sh" speedrun orders 1 >"$run/runner.log" 2>&1 || code=$?
 	log="$run/saves/dune-ios.log"
+	expected=6
+	[ "$release" != floppy ] || expected=8
 	if [ "$code" -eq 0 ] && [ -f "$log" ] &&
-		[ "$(grep -c 'order-check PASS' "$log")" -eq 6 ] &&
+		[ "$(grep -c 'order-check PASS' "$log")" -eq "$expected" ] &&
 		grep -q 'Troops: troop 2 refuses the order' "$log" &&
 		! grep -Eq 'order-check FAIL|set directly|ORDER BYPASS' "$log"; then
-		echo "PASS speedrun-orders $release: legal occupation accepted; disabled move, missing prospecting row and refusal preserve state; miners and prospectors avoid raid exposure"
+		echo "PASS speedrun-orders $release: legal and refused orders, safe fields, and release-specific attack controls"
 	else
-		echo "FAIL speedrun-orders $release: expected six menu-action/field-safety assertions and a refusal, engine exit $code (see $log)"
+		echo "FAIL speedrun-orders $release: expected $expected order-check assertions and a refusal, engine exit $code (see $log)"
 		status=1
 	fi
 done

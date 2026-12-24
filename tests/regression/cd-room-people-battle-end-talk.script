@@ -1,0 +1,44 @@
+# Fast-capture walk on the DOS CD from a constructed save
+# (scripts/check_floppy_room_people.py cd-battle-end-talk): the CD's own
+# start-of-game save with the floppy's held-fortress bytes below ds:1158 and
+# the case's patch on top, a state the original did not make. The floppy's
+# battle-end-talk: a battle with nobody left to fight, and the period that
+# ends it passes while the second chief talks. The original draws the room
+# again (seg000:1c12), which closes the talk; the engine leaves it open and
+# his orders stay his own troop's.
+wait 1000               # the new game's throne room settles
+move 160 163
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 5000               # the map draws
+move 35 176
+click left 35 176       # the planet's globe icon: the globe opens
+wait 4000
+move 160 179
+click left 160 179      # row 3 of the globe: LOAD GAME: the list of logs
+wait 2600
+move 160 163
+click left 160 163      # row 1: Log 1 (the constructed save): back on the globe
+wait 2000
+move 160 163
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000
+move 160 163
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000
+move 160 195
+click left 160 195      # row 5: Others...: the people, under the battle's rows
+wait 2000
+move 160 179
+click left 160 179      # row 3: 2nd Fremen Chief: talk
+wait 2000
+periods 1               # the battle ends under his talk
+wait 600
+move 160 171
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 2000
+checkpoint be-01-orders
+move 160 195
+click left 160 195      # row 5: NO MORE ORDERS: the talk closes
+wait 2000
+checkpoint be-02-room
+quit
