@@ -1496,6 +1496,37 @@ original to compare.
 - **Check.** `scripts/check_dos_shipment_journey.py ENGINE OUT`
   (`dune_story_setup=shipment`).
 
+## The COMM room (2026-12-24)
+
+- **The room's picture follows the messages.** Building the rows of palace
+  room 8 (CD `2f5d-2f83`, floppy `3204-322a`), with at least one message
+  listed (ds:c8), writes the room record's code (ds:1248, floppy ds:1255):
+  0x26 (PALACE.SAL #5), 0x27 (#6, the console shows its signal) while one is
+  unread (ds:c9), 0x28 with a sender on the receiver (ds:47a9, floppy
+  ds:4300). The captures of day three show #6 before the list is opened.
+  The engine writes 0x26 or 0x27 as it enters the room.
+- **The receiver.** VIEW NEW MESSAGES: twenty frames of the incoming signal
+  (CD `2806`, floppy `2b17`), nine ticks each. Picking a sender: thirteen
+  frames of the connection (`2795`, `2aa1`), then transition 8 with sound
+  0x0a to the sender's face: COMM.HSQ sprite 0x1e + person at the bytes of
+  ds:225d + 2 * person (floppy ds:28b5), x then y (`28a1-28de`,
+  `2bad-2be7`). The message zooms round that point; the enlarged room is
+  without the face.
+- **Closing** (`28e1-2907`, `2bea-2c10`): a message of variant 0x0c (ds:24,
+  the Emperor's answer to nothing sent) first ends the game with code 7
+  (`215f`); then transition 8 to the room, sound 9 and five folding frames,
+  counter 4..0 (`2773`, `2a7f`). Each folding frame draws the four random
+  signal rows from the stream that also flips the balloon's coin (floppy
+  `998d`).
+- **Sounds.** The floppy sounds the console (SD9) as the incoming and the
+  connecting frames begin; the CD's two loops are silent. Both sound the
+  face (SDA / SNA) and the closing (SD9 / SN9).
+- **Not built.** The CD's voices (PZ02AI/BI at the list, PZ0xxI at the pick,
+  the cancel's 0x29) and its waits for them.
+- **The engine.** Both DOS releases; the CD had no animation, face or sound.
+  Capture runs skip the transitions and waits and still draw the folding
+  rows' random numbers. The Amiga and the Sega CD are unchanged.
+
 ## The palace plan
 
 The red dot in the compass box of the Atreides palace opens a floor plan of the palace over the view (`ui_draw_palace_plan`, CD `seg000:18ee`, `sub_118EE` in `DNCDPRG_RECENT.ASM`). It works from day 1 and needs no story event. It was checked against the original floppy on Spice86: `captures/palace-plan` and `captures/palace-plan-people`, and the fidelity scenarios `palace-plan` and `palace-plan-people`.

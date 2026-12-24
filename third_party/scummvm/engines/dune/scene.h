@@ -359,6 +359,11 @@ private:
 	bool maybeStartScene();
 	void openComm(bool seen);
 	void animateCommReceiver(bool incoming);
+	/** The sender's face in the console: COMM.HSQ sprite 0x1e + sender (CD 28b5, floppy 2bbe). */
+	Common::Point commFacePosition(uint sender) const;
+	void drawCommFace(uint sender);
+	void revealCommSender(uint sender);
+	void closeCommSender(uint sender, bool animate);
 	void rollCommSignalRows();
 	void playShipmentJourney();
 	void drawCommReceiver(Sprite &console, uint glow, uint panelFrame);

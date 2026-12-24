@@ -80,6 +80,120 @@ void mosaicTo(Graphics::Surface &view, const Graphics::Surface &old, const Graph
 
 } // namespace
 
+Common::Point GameScreen::commFacePosition(uint sender) const {
+	// The packed (x, y) words are at CD DS:225D and floppy DS:28B5.
+	static const uint16 kCommFacePositions[] = {
+		0xfff2, 0x050c, 0xff0a, 0x0b09, 0x0000, 0x0000,
+		0x0140, 0x0098, 0x000a, 0x128b, 0x109c, 0x0c9d
+	};
+	if (sender >= ARRAYSIZE(kCommFacePositions))
+		return Common::Point(-1, -1);
+	const uint16 position = kCommFacePositions[sender];
+	return Common::Point(position & 0xff, position >> 8);
+}
+
+void GameScreen::drawCommFace(uint sender) {
+	Common::Array<byte> bytes;
+	const Common::Point at = commFacePosition(sender);
+	if (at.x < 0 || !_resources.load("COMM.HSQ", bytes))
+		return;
+	Sprite console(_system, bytes);
+	console.drawFrame(0x1e + sender, _surface.surfacePtr(), at.x, at.y);
+}
+
+namespace {
+
+// The three effects of the COMM room (table ds:31ff, floppy ds:3141).
+const char *commSound(bool cd, uint id) {
+	if (id == 9)
+		return cd ? "SN9.VOC" : "SD9.HSQ";
+	return cd ? "SNA.HSQ" : "SDA.HSQ";
+}
+
+} // namespace
+
+void GameScreen::revealCommSender(uint sender) {
+	// CD 28a1-28de (floppy 2bad-2be7): after the connection, transition 8
+	// shows the sender's face in the console, with sound 0x0a.
+	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+	Graphics::ManagedSurface before(320, 152, Graphics::PixelFormat::createFormatCLUT8());
+	Graphics::ManagedSurface face(320, 152, Graphics::PixelFormat::createFormatCLUT8());
+	copyView(view, *before.surfacePtr());
+	drawCommFace(sender);
+	copyView(view, *face.surfacePtr());
+	copyView(*before.surfacePtr(), view);
+	Common::Array<byte> voc;
+	const char *name = commSound(!_world.floppy(), 0x0a);
+	if (_resources.load(name, voc)) {
+		_log.line(Common::String::format("COMM: sound %s", name));
+		_shipmentSound.playVOC(voc);
+	}
+	const Common::Point at = commFacePosition(sender);
+	_log.line(Common::String::format("COMM: sender %u appears at (%d, %d)", sender, at.x, at.y));
+	scatterTo(view, *face.surfacePtr(), [&](uint millis) {
+		_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+		waitPumping(millis);
+		recordFrame(_system, millis);
+		return !_quitRequested;
+	});
+	_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
+	_system->updateScreen();
+	dumpScreen(_system, "comm-sender");
+}
+
+void GameScreen::closeCommSender(uint sender, bool animate) {
+	// CD 29b2-29b5 and 28e1-2907 (floppy 2ca9-2cac and 2bea-2c10): the face
+	// with its sound, transition 8 to the room without it, then the console
+	// folds: sound 9 and five frames, counter 4..0 (2773, floppy 2a7f).
+	Common::Array<byte> bytes, voc;
+	if (!animate) {
+		// The five folding frames draw their random rows all the same: the
+		// balloon's coin (998d) comes from the same stream.
+		for (uint i = 0; i < 5; ++i)
+			rollCommSignalRows();
+		return;
+	}
+	if (!_resources.load("COMM.HSQ", bytes))
+		return;
+	Sprite console(_system, bytes);
+	auto sound = [&](uint id) {
+		const char *name = commSound(!_world.floppy(), id);
+		if (_resources.load(name, voc)) {
+			_log.line(Common::String::format("COMM: sound %s", name));
+			_shipmentSound.playVOC(voc);
+		}
+	};
+	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+	auto present = [&](uint millis) {
+		_system->copyRectToScreen(view.getPixels(), view.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+		waitPumping(millis);
+		recordFrame(_system, millis);
+		return !_quitRequested;
+	};
+	Graphics::ManagedSurface room(320, 152, Graphics::PixelFormat::createFormatCLUT8());
+	composeView(true);
+	copyView(view, *room.surfacePtr());
+	drawCommFace(sender);
+	sound(0x0a);
+	if (!present(5))
+		return;
+	scatterTo(view, *room.surfacePtr(), present);
+	_log.line("COMM: the receiver folds, 5 frames");
+	sound(9);
+	for (int i = 4; i >= 0; --i) {
+		rollCommSignalRows();
+		drawCommReceiver(console, 2 + i, i & 3);
+		if (i == 2)
+			dumpScreen(_system, "comm-folding");
+		if (!present(45))
+			return;
+	}
+	drawCommReceiver(console, 1, 0);
+	present(45);
+}
+
 void GameScreen::playShipmentJourney() {
 	Common::Array<byte> starData, receiverData, voc;
 	const Common::Array<byte> &flight = _world.shipmentFlight();

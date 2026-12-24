@@ -1071,6 +1071,11 @@ void GameScreen::showRoom(uint number, bool shipmentEntry) {
 	}
 	_roomPeopleKept = false;
 	_buildAtTalkClose = false;
+	// CD 2f5d-2f83 (floppy 3204-322a): building the COMM room's rows writes
+	// its picture into the room record (ds:1248): PALACE.SAL #5, or #6 while
+	// a message is unread (the console shows its signal).
+	if (_world.dos() && _world.placeType() == Location::kPalace && number == 8 && _world.sightingCount())
+		_state.setB(_world.ds(0x1248), _state.b(0xc9) ? 0x27 : 0x26);
 	refreshRooms();
 	updateRoomVars();
 	if (_world.placeType() == Location::kHarkonnenPalace && number == 2 && !skipsRules() &&
@@ -2003,7 +2008,7 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 	if (_sceneActive && _sceneContinueLit && _rowActions[0] == kRowContinue && pressedRow < 0)
 		pressedRow = 0;
 	_panel.draw(_surface, exits, pressedRow, pressedArrow, day());
-	if (_commList >= 0 && _world.floppy() && !_world.amiga()) {
+	if (_commList >= 0 && _world.dos()) {
 		Common::Array<byte> bytes;
 		if (_resources.load("COMM.HSQ", bytes)) {
 			Sprite console(_system, bytes);
@@ -2064,13 +2069,21 @@ void GameScreen::rollCommSignalRows() {
 }
 
 void GameScreen::animateCommReceiver(bool incoming) {
-	if (!_world.floppy() || _world.amiga())
+	if (!_world.dos())
 		return;
 	Common::Array<byte> bytes;
 	if (!_resources.load("COMM.HSQ", bytes))
 		return;
 	Sprite console(_system, bytes);
 	const uint frames = incoming ? 20 : 13;
+	_log.line(Common::String::format("COMM: %s, %u frames", incoming ? "incoming signal" : "connecting", frames));
+	// The floppy sounds the console as each begins (2b30, 2aa9); the CD's
+	// two loops are silent (281c, 2795).
+	Common::Array<byte> voc;
+	if (_world.floppy() && _resources.load("SD9.HSQ", voc)) {
+		_log.line("COMM: sound SD9.HSQ");
+		_shipmentSound.playVOC(voc);
+	}
 	for (uint frame = 0; frame < frames; ++frame) {
 		// Floppy 2add-2b11. DL enters each burst as 0x0f; the next row
 		// rejects the previous sparkle before picking its sprite.
@@ -2227,6 +2240,8 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			byte variant = 0;
 			const byte person = _world.viewSighting((uint)_rowArguments[row], variant);
 			animateCommReceiver(false);
+			if (_world.dos() && !isFastCapture())
+				revealCommSender(person);
 			_state.setB(0x24, variant);
 			_state.setB(0xe9, person);
 			_commList = -1;
@@ -6284,6 +6299,19 @@ void GameScreen::endConversation() {
 	}
 	if (_mode == kTalk && _talkKind == kTalkNormal && _conversation)
 		_world.talkEnded(MIN<uint>(_talkWho, World::kFremenChief)); // 2997 -> 97cf
+	if (_mode == kTalk && _talkKind == kTalkComm && _world.dos()) {
+		// The message is closed with the receiver (CD 29a9-29b5).
+		// 28e1: a message of variant 0x0c (the Emperor's last answer) ends
+		// the game; the ending waits for the receiver to close (215f, 0d8e).
+		if (_state.b(0x24) == 0x0c && !_pendingEnding) {
+			_pendingEnding = "As Paul Atreides failed";
+			_pendingEndingCode = 7;
+		}
+		_state.setB(0x24, 0);
+		_log.line(Common::String::format("COMM: viewed, person %u, unread %u, record flags %02x", _talkWho, _state.b(0xc9),
+				_talkWho < World::kCharacters ? _state.vars[World::kCharacterTable + _talkWho * World::kCharacterSize + 15] : 0));
+		closeCommSender(_talkWho, !isFastCapture());
+	}
 	if (_seatCompanionOnClose) {
 		_seatCompanionOnClose = false;
 		const int home = joinCompanion(_talkWho);
@@ -6778,16 +6806,12 @@ void GameScreen::drawTalk() {
 		// bp = 6) over the view; no anchor, no zoom (3b21).
 		Common::Point p = _talkWho < ARRAYSIZE(_personPos) ? _personPos[_talkWho] : Common::Point(-1, -1);
 		if (_talkKind == kTalkComm && !_world.amiga()) {
-			// COMM uses the projected sender's position to zoom the clean room backdrop.
-			// The packed (x, y) words are at CD DS:225D and floppy DS:28B5.
-			static const uint16 kCommFacePositions[] = {
-				0xfff2, 0x050c, 0xff0a, 0x0b09, 0x0000, 0x0000,
-				0x0140, 0x0098, 0x000a, 0x128b, 0x109c, 0x0c9d
-			};
-			if (_talkWho < ARRAYSIZE(kCommFacePositions)) {
-				const uint16 position = kCommFacePositions[_talkWho];
-				p = Common::Point(position & 0xff, position >> 8);
-			}
+			// A COMM message zooms round the sender's face in the console.
+			// The enlarged room is without the face (the captures of day
+			// three show none behind the portrait).
+			const Common::Point face = commFacePosition(_talkWho);
+			if (face.x >= 0)
+				p = face;
 		}
 		// Floppy 3d68 zooms once a talk (3d72: bit 7 of ds:42fb, set at 3d97,
 		// cleared as the menu closes), so the picture stays when an accepted

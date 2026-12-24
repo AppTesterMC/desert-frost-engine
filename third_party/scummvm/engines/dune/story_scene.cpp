@@ -2849,7 +2849,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		waterOfLifeSetup();
 		return;
 	}
-	if (what == "comm" || what == "shipment") {
+	if (what == "comm" || what == "comm-final" || what == "comm-thufir" || what == "shipment") {
 		_state.setB(GameState::kPhase, 0x14);
 		_world.firstVision();
 		runPhaseTriggers();
@@ -2861,6 +2861,20 @@ void GameScreen::storySetup(const Common::String &what) {
 		duncan[3] = 1;
 		_state.setW(World::kSpiceStock, 200);
 		_world.setPosition(0, 8);
+		if (what == "comm-final") {
+			// Only the Emperor's last answer (variant 0x0c, 24a3) waits.
+			_state.setB(0xc8, 0);
+			_state.setB(0xc9, 0);
+			_world.addSighting(0x0c0b);
+		}
+		if (what == "comm-thufir") {
+			// Thufir Hawat listens too: he has something to say after a
+			// message (DIALOGUE list 4, conditions 141-143, ds:23 == 6).
+			byte *thufir = _state.vars + World::kCharacterTable + 2 * World::kCharacterSize;
+			thufir[0] = 8;
+			thufir[1] = Location::kPalace;
+			thufir[3] = 1;
+		}
 		showRoom(8);
 		if (what == "shipment") {
 			// 100 (x 10 kg) agreed with Duncan and armed (ds:c0, ds:1158):
