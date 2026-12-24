@@ -14,10 +14,10 @@ ds:4758[ds:476c]), then the routine for the arrival of a troop (floppy
 CS:9053, CD 8357) for a troop due at the fortress, the lookup again, the
 builder again and the lookup once more. The menu that is up (ds:2840 on the
 floppy, ds:21da on the CD), the talk's or the room's, is read before the
-arrival flags a redraw (ds:4297, CD ds:473b). On the floppy they run outside
-a battle with Paul in room 2, and with him in a battle (ds:2b) in room 1. A
-raid's last instructions (CS:2312-232b), which move Paul to room 1 and begin
-the battle, run before the builder on the eight-chief data.
+arrival flags a redraw (ds:4297, CD ds:473b). They run outside a battle with
+Paul in room 2, and with him in a battle (ds:2b) in room 1. A raid's last
+instructions (floppy CS:2312-232b, CD 1ffa-2013), which move Paul to room 1
+and begin the battle, run before the builder on the eight-chief data.
 
 The battle cases run what a period does at the end of a battle (floppy
 CS:1f2f, CD 1bec, with their recounts CS:5dfb and CD 503c) on states with
@@ -46,12 +46,12 @@ that only draw, stage the village's smugglers, stage the place for the
 conditions or set the battle gauge return at once, and no click, talk, redraw
 or clock is exercised.
 
-FIGHT FOR A WHOLE DAY (CS:138b) and the redraw that ends WAIT FOR EVENING or
-MORNING (CS:136d) run with their periods (CS:139f) and their drawing left out,
-as far as the return from the builder they reach. The troop a period would
-capture is marked before the call, and the menu records the desert's rows are
-copied from, which lie outside the code segment, are written with their
-command numbers.
+FIGHT FOR A WHOLE DAY (floppy CS:138b, CD 0fc5) and the redraw that ends WAIT
+FOR EVENING or MORNING (CS:136d, CD 0fa7) run with their periods (CS:139f, CD
+0fd9) and their drawing left out, as far as the return from the builder they
+reach. The troop a period would capture is marked before the call, and the
+menu records the desert's rows are copied from, which are in no save, are
+written with their command numbers.
 
 The programs, the saves and the emulator are supplied by the user and are not
 part of the repository.
@@ -82,12 +82,18 @@ RELEASES = {
         id_offset=0, entry=0x3334, stubs=(0xa37a, 0x2630, 0x35ca, 0x0ca5, 0x6ee4), lookup=(0x768f, 0x769c),
         arrival=0x9053, battle=0x1f2f, rows=0x2596, room_menu=0x2598, count=0x42c6, slots=0x42b4,
         fremen=0x42b2, captain=0x42c4, chief=0x42c8, flag=0x4297, menu_pointer=0x2840,
-        menu_stack=0x282a, talk_menu=0x2608, conversion=(0x7b90, 0x7bb3)),
+        menu_stack=0x282a, talk_menu=0x2608, conversion=(0x7b90, 0x7bb3), raid=0x2312, periods=0x139f,
+        drawing=(0xd59b, 0xbf7b, 0xadab, 0xd10b, 0xd343, 0x3034, 0x3144, 0x1b64, 0xc3b9), fight_day=0x138b,
+        wait_redraw=0x136d, built=0x3184, quiet=(0x4235, 0x42d0, 0x11d6),
+        desert_rows=((0x286e, 0x8e), (0x2876, 0x9c), (0x2846, 0x99), (0x284a, 0x9a))),
     'cd': dict(
         id_offset=0x0a, entry=0x3090, stubs=(0x98e6, 0x2318, 0x331e, 0x0b21, 0x6144), lookup=(0x68f5, 0x6902),
         arrival=0x8357, battle=0x1bec, rows=0x1f0c, room_menu=0x1f0e, count=0x476a, slots=0x4758,
         fremen=0x4756, captain=0x4768, chief=0x476c, flag=0x473b, menu_pointer=0x21da,
-        menu_stack=0x21c4, talk_menu=0x1f7e, conversion=(0x6e28, 0x6e4b)),
+        menu_stack=0x21c4, talk_menu=0x1f7e, conversion=(0x6e28, 0x6e4b), raid=0x1ffa, periods=0x0fd9,
+        drawing=(0xdbb2, 0xc07c, 0xae04, 0xd717, 0xd95b, 0x2d74, 0x2e98, 0x17e6, 0xc4cd), fight_day=0x0fc5,
+        wait_redraw=0x0fa7, built=0x2edd, quiet=(0x46d9, 0x4774, 0x11c9),
+        desert_rows=((0x220c, 0x98), (0x2214, 0xa8), (0x21e0, 0xa5), (0x21e4, 0xa6))),
 }
 
 # COMMAND1 ids of the rows: 0x7a the captain, 0x7b the smuggler, 0x7c the
@@ -120,7 +126,6 @@ RUNS = (
 )
 # Troop 26, the ninth hired troop once it has arrived, and the fortress.
 ARRIVING, FORT_PLACE = 26, 3
-PERIODS = 0x139f  # the routine that passes CX periods
 
 
 def released(release, rows):
@@ -289,11 +294,11 @@ def main():
     before = (1, 15, 14, 17, 3, 16, 12, 9)
     flag_at, menu_pointer, menu_stack = constants['flag'], constants['menu_pointer'], constants['menu_stack']
     talk_menu, room_menu = constants['talk_menu'], constants['room_menu']
-    states = [('arrival, talk open', (), 2, talk_menu, 0), ('arrival, room shown', (), 2, room_menu, 1)]
-    if release == 'floppy':
-        states += [('arrival in a battle, talk open', room_checks.BATTLE_ON_PATCH, 1, talk_menu, 0),
-                   ('arrival in a battle, room shown', room_checks.BATTLE_ON_PATCH, 1, room_menu, 1)]
-    for name, battle, room, menu, flag in states:
+    for name, battle, room, menu, flag in (
+            ('arrival, talk open', (), 2, talk_menu, 0),
+            ('arrival, room shown', (), 2, room_menu, 1),
+            ('arrival in a battle, talk open', room_checks.BATTLE_ON_PATCH, 1, talk_menu, 0),
+            ('arrival in a battle, room shown', room_checks.BATTLE_ON_PATCH, 1, room_menu, 1)):
         _, build, lookup, call, read, write, _ = machine('fort', arrival + battle, FORT_PLACE, room)
 
         def chain():
@@ -323,22 +328,22 @@ def main():
             failed += 1
             print(f'FAIL {release} {name}: {got}, expected {expected}', file=sys.stderr)
 
-    if release == 'floppy':
-        # A raid begins around Paul in room 1 (CS:2312-232b, after the pops of bx,
-        # the place he is in, and dx, its room 1): nobody is listed there before.
-        data, build, _, call, read, write, _ = machine('fort', room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1)
-        got = (build()[1],)
-        write(0x4297, (0,))
-        call(0x2312, bx=struct.unpack('<H', read(6, 2))[0], dx=(data[0x100 + 28 * FORT_PLACE + 8] << 8) | 1)
-        got += (read(0x2b, 1)[0], read(0x4297, 1)[0], build()[1])
-        expected = ((), 1, 1, before)
-        if got == expected:
-            print(f'PASS a raid begins around Paul: ds:2b {got[1]}, ds:4297 {got[2]}, chiefs before none, '
-                  f'after the flagged build {list(got[3])}')
-        else:
-            failed += 1
-            print(f'FAIL a raid begins around Paul: chiefs, ds:2b, ds:4297, chiefs {got}, expected {expected}',
-                  file=sys.stderr)
+    # A raid begins around Paul in room 1 (floppy CS:2312-232b, after the pops
+    # of bx, the place he is in, and dx, its room 1; CD 1ffa-2013): nobody is
+    # listed there before.
+    data, build, _, call, read, write, _ = machine('fort', room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1)
+    got = (build()[1],)
+    write(flag_at, (0,))
+    call(constants['raid'], bx=struct.unpack('<H', read(6, 2))[0], dx=(data[0x100 + 28 * FORT_PLACE + 8] << 8) | 1)
+    got += (read(0x2b, 1)[0], read(flag_at, 1)[0], build()[1])
+    expected = ((), 1, 1, before)
+    if got == expected:
+        print(f'PASS {release} a raid begins around Paul: ds:2b {got[1]}, redraw flag {got[2]}, chiefs before none, '
+              f'after the flagged build {list(got[3])}')
+    else:
+        failed += 1
+        print(f'FAIL {release} a raid begins around Paul: chiefs, ds:2b, redraw flag, chiefs {got}, '
+              f'expected {expected}', file=sys.stderr)
 
     # The held fortress two days after it fell (its record's byte 0x0b behind the
     # day), with Paul in room 3.
@@ -390,49 +395,53 @@ def main():
 
     # The verbs that pass several periods end by drawing the room again. Left
     # out: the periods, the transition and what else only draws.
-    if release != 'floppy':
-        return 1 if failed else 0
-    drawing = (PERIODS, 0xd59b, 0xbf7b, 0xadab, 0xd10b, 0xd343, 0x3034, 0x3144, 0x1b64, 0xc3b9)
     troop15 = 0x8aa + 27 * 14
-    for name, desert, entry, periods in (('FIGHT FOR A WHOLE DAY', False, 0x138b, 16),
-                                         ('the redraw of a wait in the desert', True, 0x136d, 0)):
+    room_menu_at = constants['room_menu']
+    skip_at = room_menu_at + 1  # the page of rows (ds:2599, CD ds:1f0f)
+    offset = constants['id_offset']
+    for name, desert, entry, periods in (('FIGHT FOR A WHOLE DAY', False, constants['fight_day'], 16),
+                                         ('the redraw of a wait in the desert', True, constants['wait_redraw'], 0)):
         _, build, _, call, read, write, hits = machine(
             'fort', room_checks.EIGHT_CHIEFS_PATCH + room_checks.BATTLE_ON_PATCH if not desert
-            else room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1 if not desert else 2, drawing)
+            else room_checks.EIGHT_CHIEFS_PATCH, FORT_PLACE, 1 if not desert else 2,
+            constants['drawing'] + (constants['periods'],))
         built = build()[1]
-        passed = hits(PERIODS)
+        passed = hits(constants['periods'])
         if desert:
             write(6, (0,))  # ds:6 is 0x80 only at a place
-            for record, command in ((0x286e, 0x8e), (0x2876, 0x9c), (0x2846, 0x99), (0x284a, 0x9a)):
+            for record, command in constants['desert_rows']:
                 write(record, struct.pack('<HH', command, 0))
         else:
             write(troop15 + 3, (read(troop15 + 3, 1)[0] | 0x20,))  # captured
-        for offset in (0x4235, 0x42d0, 0x11d6):
-            write(offset, (0,))
-        write(0x2599, (0x10,))  # a later page of rows
-        write(0x2598 + 2, bytes(128))
-        call(entry, stop=0x3184)
-        rows, at = [], 0x259a
+        for quiet in constants['quiet']:
+            write(quiet, (0,))
+        write(skip_at, (0x10,))  # a later page of rows
+        write(room_menu_at + 2, bytes(128))
+        call(entry, stop=constants['built'])
+        rows, at = [], room_menu_at + 2
         while struct.unpack('<H', read(at, 2))[0] and len(rows) < 32:
             rows.append(struct.unpack('<H', read(at, 2))[0] & 0x3fff)
             at += 4
-        count = read(0x42c6, 1)[0]
-        chiefs = tuple((struct.unpack('<H', read(0x42b4 + 2 * k, 2))[0] - 0x8aa) // 27 + 1 for k in range(count))
-        got = (built, len(passed), read(0x2599, 1)[0], chiefs)
+        count = read(constants['count'], 1)[0]
+        chiefs = tuple((struct.unpack('<H', read(constants['slots'] + 2 * k, 2))[0] - 0x8aa) // 27 + 1
+                       for k in range(count))
+        got = (built, len(passed), read(skip_at, 1)[0], chiefs)
+        prospector = FLOPPY_PROSPECTOR + offset
         if desert:
             expected = (before, periods, 0, ())
-            listed = [r for r in rows if CAPTAIN <= r <= FLOPPY_PROSPECTOR]
-            good = got == expected and not listed and rows[:2] == [0x8e, 0x9c] and rows[2] in (0x99, 0x9a)
+            listed = [r for r in rows if CAPTAIN + offset <= r <= prospector]
+            seen, waits = [c for _, c in constants['desert_rows'][:2]], [c for _, c in constants['desert_rows'][2:]]
+            good = got == expected and not listed and rows[:2] == seen and rows[2] in waits
         else:
             expected = (before, periods, 0, (1, 14, 17, 3, 16, 12, 9))
-            good = got == expected and FLOPPY_PROSPECTOR in rows
+            good = got == expected and prospector in rows
         if good:
-            print(f'PASS {name}: {got[1]} periods, then the builder with the first page of rows; '
+            print(f'PASS {release} {name}: {got[1]} periods, then the builder with the first page of rows; '
                   f'chiefs {list(got[0])} before and {list(got[3])} after, rows {[hex(r) for r in rows]}')
         else:
             failed += 1
-            print(f'FAIL {name}: chiefs before, periods, skip, chiefs {got}, rows {[hex(r) for r in rows]}, '
-                  f'expected {expected}', file=sys.stderr)
+            print(f'FAIL {release} {name}: chiefs before, periods, skip, chiefs {got}, '
+                  f'rows {[hex(r) for r in rows]}, expected {expected}', file=sys.stderr)
     return 1 if failed else 0
 
 

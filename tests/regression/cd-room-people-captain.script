@@ -6,7 +6,9 @@
 # Each companion's threat takes 0x29 from the captain; two overpower him and
 # he tells of the fort. Companions and the captain are on the CD's room menu
 # after " Mixer Panel"; a talk's menu has the threat as row 2 (" OVERPOWER THE
-# PRISONER "), " WHAT ? " as row 3 and STOP TALKING as row 4.
+# PRISONER "), " WHAT ? " as row 3 and STOP TALKING as row 4. A click on the
+# view goes on with a talk only until it is over: a follower's portrait then
+# stays on the view and a click on it opens his talk again.
 wait 1000               # the new game's throne room settles
 move 160 163
 click left 160 163      # row 1: SEE DUNE MAP: the flat map
@@ -64,15 +66,6 @@ wait 1200
 move 160 80
 click left 160 80       # view: the next line of the talk
 wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
 checkpoint cp-15-view
 move 160 179
 click left 160 179      # row 3: CHANI, who follows Paul, on the same page
@@ -82,27 +75,6 @@ move 160 171
 click left 160 171      # row 2: OVERPOWER THE PRISONER: two were enough
 wait 2500
 checkpoint cp-17-handcuffed
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
-move 160 80
-click left 160 80       # view: the next line of the talk
-wait 1200
 move 160 80
 click left 160 80       # view: the next line of the talk
 wait 1200

@@ -38,7 +38,7 @@ click left 160 179      # Gurney HALLECK
 wait 2500
 click left 160 171      # " COME WITH ME "
 wait 2500
-click left 160 80
+click left 275 189      # compass: ends the resumed topic
 wait 2500
 checkpoint room
 click left 160 187      # Gurney HALLECK, now a follower

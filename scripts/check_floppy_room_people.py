@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check who the DOS floppy engine lists in a room against the original.
+"""Check who the DOS engine (floppy and CD) lists in a room against the original.
 
 Each case loads a hash-checked floppy save supplied by the user and walks
 there with ordinary clicks in the fast-capture harness. The saves were
@@ -39,14 +39,14 @@ FORT = 'a3eb4360cac26da739cf58dab3ee7925dbb6e464ed7559089035fca9f5da7447'
 FLOPPY_SEGMENT, CD_SEGMENT, CD_SHARED = 4718, 4705, 0x1158
 
 
-def cd_save(cd_start, floppy_packed, patch):
+def cd_save(cd_start, floppy_packed, patch, cd_patch=()):
     """A CD save, packed, built from the engine's CD start save (cd_start: its bytes) and a floppy save.
 
     This is a constructed state, not one the original made: the CD start save
     gives the header, the game's time and the bytes from ds:1158 on; the
     floppy save gives the bytes below ds:1158 (the fortress, its troops and
     its companions); the patch is then applied on top (floppy offsets, which
-    are the CD's below ds:1158).
+    are the CD's below ds:1158). cd_patch writes above that, at CD offsets.
     """
     body = bytearray(dune_save_patch.unpack(cd_start))
     base = len(body) - CD_SEGMENT
@@ -56,6 +56,8 @@ def cd_save(cd_start, floppy_packed, patch):
     for offset, values in patch:
         if offset + len(values) > CD_SHARED:
             raise ValueError('a CD patch above ds:1158 needs the CD offsets')
+        body[base + offset:base + offset + len(values)] = bytes(values)
+    for offset, values in cd_patch:
         body[base + offset:base + offset + len(values)] = bytes(values)
     return dune_save_patch.pack(bytes(body), cd_start)
 
@@ -1014,6 +1016,141 @@ CASES = {
         'unexpected': ('[Smuggler] [Smuggler]',),
         'summary': "a smuggler's record kept in a CD save does not list him twice (guard)",
     },
+    # The CD twins of the floppy's battle cases and of chiefs-tap: the same
+    # states as constructed CD saves. The CD's room has " Mixer Panel" among
+    # its rows. The original's CD routines were run by themselves on these
+    # states (check_floppy_room_people_original.py --release cd); the game was
+    # not.
+    'cd-battle-arrival': {
+        'release': 'cd',
+        'script': 'cd-room-people-battle-arrival.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'expected': (
+            'Room 1 of place 3 (type 0x2b',
+            'Room rows: [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: troop 26 arrives',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('Troops: orders for troop 26\n',),
+        'summary': "on the CD too a ninth troop arriving in a battle during the talk does not take the chief's orders",
+    },
+    'cd-battle-arrival-kept': {
+        'release': 'cd',
+        'script': 'cd-room-people-battle-arrival-kept.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'expected': (
+            'command Fremen Chief',
+            'Troops: troop 26 arrives',
+            'Talk command: STOP TALKING',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'unexpected': ('[Fremen Chief] [JESSICA]',),
+        'summary': 'on the CD too the close of a talk in a battle keeps the eight chiefs as built',
+    },
+    'cd-battle-arrival-room': {
+        'release': 'cd',
+        'script': 'cd-room-people-battle-arrival-room.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + ARRIVAL_PATCH + BATTLE_ON_PATCH,
+        'expected': (
+            'Room 1 of place 3 (type 0x2b',
+            'Troops: troop 26 arrives',
+            'Room rows: [Mixer Panel] [Fremen Chief] [JESSICA] [CHANI] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 26\n',
+        ),
+        'summary': 'on the CD too a troop arriving in a battle while the rows show is listed at once',
+    },
+    'cd-battle-raid': {
+        'release': 'cd',
+        'script': 'cd-room-people-battle-raid.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + SIETCH_PATCH + ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02))),
+        'expected': (
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [Mixer Panel] [JESSICA] [CHANI]',
+            'Battle: the Harkonnens attack place 3 with Paul there',
+            'Room rows: [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [  Others...]',
+            'command Fremen Chief',
+            'Troops: orders for troop 1\n',
+        ),
+        'summary': 'on the CD too a raid that begins around Paul lists the chiefs in room 1',
+    },
+    'cd-battle-raid-talk': {
+        'release': 'cd',
+        'script': 'cd-room-people-battle-raid-talk.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + SIETCH_PATCH + ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02))) + ((0x8ad, (0x22,)), (0x8c8, (0xa0,))),
+        'expected': (
+            'command 2nd Fremen Chief',
+            'Battle: the Harkonnens attack place 3 with Paul there',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15\n',
+            'Room rows: [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [  Others...]',
+        ),
+        'unexpected': ('Troops: orders for troop 14\n',),
+        'summary': "on the CD too the chief's orders stay his troop's when a raid begins during his talk",
+    },
+    'cd-battle-end-talk': {
+        'release': 'cd',
+        'script': 'cd-room-people-battle-end-talk.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + BATTLE_PATCH,
+        'expected': (
+            'command 2nd Fremen Chief',
+            'Battle: the battle at place 3 is over',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 15\n',
+            'Room rows: [SEE DUNE MAP] [TAKE AN ORNITHOPTER] [Mixer Panel] [JESSICA] [CHANI]',
+        ),
+        'unexpected': ('Troops: orders for troop 1\n',),
+        'summary': "on the CD too the chief's orders stay his troop's when the battle ends during his talk",
+    },
+    'cd-fight-day': {
+        'release': 'cd',
+        'script': 'cd-room-people-fight-day.script',
+        'sha256': FORT,
+        'patch': FIGHT_PATCH,
+        # The Emperor's demand day (CD ds:118d, from the CD start save) is the
+        # save's day, or the day that passes ends the game.
+        'cd_patch': ((0x118d, (39, 0)),),
+        'expected': (
+            'command FIGHT FOR A WHOLE DAY',
+            'Battle: troop 15 is captured',
+            'command   Others...',
+            'Room rows: [Mixer Panel] [Fremen Chief] [2nd Fremen Chief] [3rd Fremen Chief] [  Others...]',
+            'command 2nd Fremen Chief',
+            'Troops: orders for troop 14\n',
+        ),
+        'unexpected': ('Troops: orders for troop 15\n', 'Battle: the battle at place 3 is over', 'Story: the ending'),
+        'summary': 'on the CD too the chiefs after a whole day of fighting are those of the troops still in the room',
+    },
+    'cd-chiefs-tap': {
+        'release': 'cd',
+        'script': 'cd-room-people-chiefs-tap.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + SIETCH_PATCH + ((0x8c8, (0xa0,)),),
+        'expected': (
+            'Tap: room 2 view at (155, 35) -> 5th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 3\n',
+            'Tap: room 2 view at (183, 140) -> 6th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 16\n',
+            'Tap: room 2 view at (240, 90) -> 7th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 12\n',
+            'Tap: room 2 view at (30, 100) -> 8th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 9\n',
+        ),
+        'unexpected': ('-> (null)',),
+        'summary': 'on the CD a tap on the fifth to the eighth chief opens his talk and his orders',
+    },
 }
 
 
@@ -1049,7 +1186,8 @@ def main():
         if not (data / 'DNCDPRG.EXE').is_file():
             parser.error('--game-data must be the CD folder (DNCDPRG.EXE) for a CD case')
         (out / 'saves' / 'DUNE37S1.SAV').write_bytes(
-            cd_save(args.cd_start.resolve(strict=True).read_bytes(), seed.read_bytes(), case.get('patch', ())))
+            cd_save(args.cd_start.resolve(strict=True).read_bytes(), seed.read_bytes(), case.get('patch', ()),
+                    case.get('cd_patch', ())))
     else:
         shutil.copyfile(seed, out / 'saves' / seed.name)
         if 'patch' in case:

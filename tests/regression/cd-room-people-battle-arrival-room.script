@@ -1,0 +1,44 @@
+# Fast-capture walk on the DOS CD from a constructed save
+# (scripts/check_floppy_room_people.py cd-battle-arrival-room): the CD's own
+# start-of-game save with the floppy's held-fortress bytes below ds:1158 and
+# the case's patch on top, a state the original did not make. As cd-battle-
+# arrival, but the period ends while the rows show. In a battle Paul stands in
+# room 1, where an arrival under the room's menu draws the room again
+# (seg000:83e8-83f7), so troop 26 takes the first slot at once.
+wait 1000               # the new game's throne room settles
+move 160 163
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 5000               # the map draws
+move 35 176
+click left 35 176       # the planet's globe icon: the globe opens
+wait 4000
+move 160 179
+click left 160 179      # row 3 of the globe: LOAD GAME: the list of logs
+wait 2600
+move 160 163
+click left 160 163      # row 1: Log 1 (the constructed save): back on the globe
+wait 2000
+move 160 163
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000
+move 160 163
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000
+move 160 195
+click left 160 195      # row 5: Others...: the people, under the battle's rows
+wait 2000
+periods 1               # troop 26 arrives while the rows show
+wait 600
+checkpoint br-01-arrived
+move 160 195
+click left 160 195      # row 5: Others...: the people, under the battle's rows
+wait 2000
+checkpoint br-02-people
+move 160 171
+click left 160 171      # row 2: Fremen Chief: talk
+wait 2000
+move 160 171
+click left 160 171      # row 2: GIVE ORDERS TO TROOP
+wait 2000
+checkpoint br-03-orders
+quit

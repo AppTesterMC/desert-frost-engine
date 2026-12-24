@@ -51,6 +51,8 @@ wait 2500
 click left 160 80
 wait 2500
 checkpoint stayed
+click left 160 187      # STOP TALKING: the topic kept after STAY HERE is read to its end
+wait 2500
 click left 160 187      # Gurney HALLECK, who now has a place in the room
 wait 2500
 checkpoint zoomed
