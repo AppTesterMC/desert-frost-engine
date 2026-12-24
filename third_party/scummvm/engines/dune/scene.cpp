@@ -1516,11 +1516,12 @@ void GameScreen::drawNightBattle() {
 		_log.line(Common::String::format("Battle: the night battle at place %u", _world.currentLocation()));
 		_battleBackdrop = 0;
 	}
-	if (backdrop != _battleBackdrop) {
+	// The Amiga keeps the one it began the battle with.
+	if (backdrop != _battleBackdrop && (_world.dos() || !_battleBackdrop)) {
 		_log.line(Common::String::format("Battle: backdrop %#x", backdrop));
 		_battleBackdrop = backdrop;
 	}
-	_nightAttack->setBackdrop(backdrop);
+	_nightAttack->setBackdrop(_battleBackdrop);
 	_attackSheet->setPalette();
 	_nightAttack->applySkyPalette();
 	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
