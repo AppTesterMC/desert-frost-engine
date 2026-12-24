@@ -4716,7 +4716,8 @@ A scene is started by the line that brings it (`CS:1b06`, CD `1771`, called
 from the chapter callbacks at `1408`, `150a` and `1567` and from dialogue
 action 3, `a9fe`): the line stays up, " Continue..." is the row and the
 speaker's other lines are not offered. The engine waited for one more press on
-TALK TO ME.
+TALK TO ME. The routine draws no panel, so the compass stays as the talk had it
+until the scene's first step (`c3-31-talkj` of the chapter captures).
 
 ### After a talk in a battle
 

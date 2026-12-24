@@ -6,7 +6,7 @@ case needs none: it talks in a new game) and plays ordinary clicks of
 tests/regression/floppy-talk-rules-*.script in the fast-capture harness. The
 expectations come from the original's code (see FINDINGS "Talks and
 events"); the original was not run for them. Some states are constructed by
-patching a copy of the save (the "scene" and "battle" cases).
+patching a copy of the save (the "scene" and "battle" cases). Needs Pillow.
 
 The cd-* cases run the CD engine on constructed CD saves (--cd-start, see
 check_floppy_room_people.cd_save), with the CD's story skipped.
@@ -20,6 +20,7 @@ import subprocess
 import sys
 
 import dune_save_patch
+from check_floppy_battle_compass import box_state
 from check_floppy_room_people import FORT, cd_save
 
 CHAPTER_2 = '287b3fd5cf8cb3a3abb5a67c963a15addeb684835a7c1ab041e697ddd4672add'
@@ -54,7 +55,8 @@ CASES = {
         'expected': ('command JESSICA', 'Talk command: " TALK TO ME "', 'Story: chapter -> phase 0xc',
                      'Scene: script 0x1321 starts', 'checkpoint tr-01-line'),
         'count': {'Talk command: " TALK TO ME "': 1},
-        'summary': 'the line that brings the gathering scene starts it at once',
+        'arrows': 'tr-01-line',
+        'summary': 'the line that brings the gathering scene starts it at once, the compass as it was',
     },
     'comm': {
         'script': 'floppy-talk-rules-comm.script',
@@ -159,6 +161,10 @@ def main():
     for part, wanted in case.get('count', {}).items():
         if log.count(part) != wanted:
             failures.append(f'{part!r} seen {log.count(part)} times, expected {wanted}')
+    if 'arrows' in case:
+        picture = out / 'frames' / (case['arrows'] + '.png')
+        if not picture.is_file() or box_state(picture) != 'arrows':
+            failures.append(f'{picture.name}: the compass is not drawn')
     for failure in failures:
         print('FAIL', failure)
     if not failures:

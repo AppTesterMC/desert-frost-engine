@@ -6363,11 +6363,13 @@ void GameScreen::drawTalk() {
 	}
 	setTalkRows();
 	// The recordings keep the room's exits lit while someone talks; a
-	// scripted scene's lines show the compass dark.
+	// scripted scene's lines show the compass dark. On DOS the line a scene
+	// starts over keeps it as it was until the scene's first step (floppy
+	// CS:1b06 draws no panel).
 	bool exits[4] = { false, false, false, false };
 	bool canLeave = false;
 	roomNav(exits, canLeave);
-	if (_sceneActive)
+	if (_sceneActive && (_sceneCursor || !_world.dos()))
 		_panel.setNavMode(Panel::kNavBlank);
 	if (_cabinView) {
 		// menu_go_towards_this_place (floppy ds:2618, CD ds:1f92): GO TOWARDS
