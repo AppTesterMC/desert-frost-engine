@@ -1713,8 +1713,17 @@ void World::runPeriod() {
 		const uint32 gained = (uint32)spent + stock;
 		_state.setW(0xa6, (uint16)(gained >= word(0x1170) ? gained - word(0x1170) : 0));
 		setWord(0x1170, stock);
-		if (dos())
+		if (dos()) {
+			// What Duncan says about yesterday (floppy CS:1fca-1fdc, CD
+			// 1c87-1c99): ds:ae keeps the finished day's figure, ds:b0 what it
+			// gained over the day before and ds:b2 what it lost. His lines
+			// with conditions 171 and 172 wait for one of the two.
+			const uint16 today = _state.w(0xa6), before = _state.w(0xae);
+			_state.setW(0xae, today);
+			_state.setW(0xb0, today > before ? today - before : 0);
+			_state.setW(0xb2, before > today ? before - today : 0);
 			updateResultTrends(false); // seg000:1ca0-1ca3
+		}
 		smugglerRestock(); // seg000:1ca5
 		// The spice troops at work, for the logs (the harvest is per period).
 		uint miners = 0, rate = 0, idle = 0;

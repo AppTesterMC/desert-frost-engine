@@ -1389,6 +1389,7 @@ the maintainer's Spice86 captures of the original. `dsx.py` prints the trade var
   - `stageSmugglers` also clears the offer and the choice (ds:9d, ds:9f) and sets the first item word from ds:0.
   - The new day refills the goods (`smugglerRestock`).
   - The new day computes today's production as the original does, with the spice spent today (ds:1172). It clears that counter and keeps yesterday's stock through `word()`/`setWord()`. The floppy's yesterday's stock had been written to its spent-today word.
+  - Duncan's report on yesterday (2026-12-24, DOS releases). After ds:a6 the new day keeps three more words (floppy 1fca-1fdc, CD 1c87-1c99): ds:ae = the finished day's production and, against the ds:ae of the day before, ds:b0 = the gain or 0 and ds:b2 = the loss or 0. Two lines of Duncan's second list (26) wait for them: the entries with condition 172 (ds:b0 not 0: "Yesterday, we had produced ... better than the day before.") and 173 (ds:b2 not 0: "Yesterday, we only produced ..."), which the floppy prints with ds:ae, ds:b0 and ds:b2 and the CD says without figures. The engine set ds:a6 only, so he never said them. `scripts/check_dos_spice_report.py` hears both on floppy and CD and reads the three words from a save.
 - **`story.cpp`**: `smugglerOffer` (`23a5`), `smugglerChoice` (`241a`/`2432`/`2453`/`2496`) and `smugglerBuy` (`23e6`); `duncanAccept(smugglerBill)` pays, refuses or puts off the bill (`2517`-`2541`).
 - **`scene.cpp` / `story_scene.cpp`**:
   - speaker 13's event 8 makes the offer;
