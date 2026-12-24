@@ -3849,7 +3849,7 @@ Travel mode ds:11c9 (CD) / ds:11d6 (floppy) after the confirm: & 3 = 1 the ornit
 
 Built in `worm.cpp`, `cockpit.cpp` (the map without the cockpit), `scene.cpp` (flight hooks) and `story_scene.cpp` (the DFL2 view). Checked by `scripts/check_worm_ride.sh` and the fidelity scenarios `worm-ride` and `cd-worm-ride`.
 
-Not built: a CD worm ride to a desert point is homing (the original flies it free, with BACK TO STARTING POINT, TOWARDS NEAREST PLACE and the steering arrows); a companion's sighting during a ride shows the ornithopter cabin (the original redraws the worm view, 36cb); the SN8 loop end at frame 0x0b (the VOC plays once).
+Not built: a companion's sighting during a ride shows the ornithopter cabin (the original redraws the worm view, 36cb); the SN8 loop end at frame 0x0b (the VOC plays once).
 
 ## Floppy Fremen recruitment verb
 
@@ -4637,8 +4637,10 @@ under the pointer. `check_floppy_people_drawing.py follower-talk` compares
 those pictures and `follower-portrait` walks the clicks and a period; both
 fail on the engine as it was.
 
-Not built: the head's idle movement (the engine has none during a talk
-either; in `cp-18-view` eyes and mouth have moved on), the pointer's shape
+Not built: the idle movement of the head that stays (in `cp-18-view` eyes
+and mouth have moved on; since 2026-12-24 the engine moves a silent face while
+its talk is open, "Faces and their sets", and after the close leaves it on the
+frame it showed), the pointer's shape
 over the portrait, and the strip of a wider portrait that the original leaves
 beside a narrower follower who talks next (by its code; not replayed). The
 two clicks and the period were read in the original, not replayed. The DOS CD
@@ -5035,7 +5037,8 @@ place (floppy `335d`, then followers with flag 0x40, `33c4`), and its standing
 figures are ds:12 XOR ds:10 (`4014-401c`). That works because it rewrites
 every follower's record as Paul moves: floppy `431d-432e` writes the new room
 and place into the records with flag 0x40, called from the arrival (`42b1`)
-and the change of room (`5529`). The engine does not rewrite them; it lists a
+and the change of room (`5529`). The engine does not rewrite them as it goes
+(only a save made in the open desert gets the new position); it lists a
 traveller by his ds:10 bit instead (`World::peopleInRoom`). Listing only
 matching records without that rewrite would drop companions' rows, so both
 rules are left. A difference was seen only on the patched rescue save, where
