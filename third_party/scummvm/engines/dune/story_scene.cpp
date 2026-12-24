@@ -138,13 +138,15 @@ enum {
 
 } // namespace
 
-void GameScreen::presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind) {
+void GameScreen::presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind, bool roomGreeting) {
 	if (!loadDialogue())
 		return;
 	openTalk(speaker, stagesScannedFigures(speaker));
 	_talkKind = kind;
 	stageIllnessNames(speaker);
 	_conversation->start(character, list, mask, true, true);
+	if (roomGreeting)
+		_conversation->markRoomGreeting();
 	advanceConversation();
 }
 
@@ -430,12 +432,12 @@ void GameScreen::updateRoomVars() {
 		_world.stageLocationForConditions(_world.currentLocation());
 }
 
-bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
+bool GameScreen::roomEntryScan(bool always, bool preserveContext) {
 	// The room-entry scan (seg000:35b4 via 36ee): the first person here
 	// with an eligible topic-4 line says it and the talk opens (93df).
-	// Movement uses pending_room_action 5; a floppy COMM redraw uses 6
-	// and the observed native selector mask 0x20. The native scan may also
-	// deliver a queued vision; that part is not implemented here.
+	// Movement uses pending_room_action 5, a COMM redraw 6. On DOS a said
+	// line comes again unless it has bit 0x20 (roomScanMask). The native
+	// scan may also deliver a queued vision; that part is not implemented.
 	// Capture runs skip it (@p always: a story step that needs it, the
 	// Water of Life's wake-up).
 	if ((fastCapture() && !always && !ConfMan.hasKey("dune_room_scans")) || _sceneActive || !loadDialogue())
@@ -449,9 +451,10 @@ bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
 		if (const uint troop = _world.troopForPerson(who))
 			if (stagesScannedFigures(who))
 				stageTroopForConditions(troop); // the Fremen's lines read their troop
-		if (_conversation->hasLine(group, 4, mask)) {
+		if (_conversation->hasLine(group, 4, roomScanMask())) {
 			_log.line(Common::String::format("Room: character %u speaks on entry", who));
-			presentLine(who, group, 4, mask, kTalkNormal);
+			// From ds:23 = 0x64 (somebody was sent home) no talk follows (CD 359c).
+			presentLine(who, group, 4, roomScanMask(), kTalkNormal, _state.b(0x23) < 0x64);
 			// advanceConversation commits the chapter on the final segment.
 			// The resulting scene (CD 11196/1771) keeps the greeting visible
 			// until Continue instead of requesting another TALK command.

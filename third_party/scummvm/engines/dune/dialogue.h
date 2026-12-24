@@ -185,7 +185,9 @@ public:
 	 */
 	void start(uint character, uint list = 0, byte mask = 0x80, bool oneList = false, bool single = false);
 	bool active() const { return _active; }
-	bool endedRoomGreeting() const { return _single && _list == 4 && _mask == 0x80 && _answered && !_endAfter; }
+	bool endedRoomGreeting() const { return _roomGreeting && _single && _list == 4 && _answered && !_endAfter; }
+	/** The line comes from a room scan: the speaker's own talk follows it (CD 35a6 -> 93df). */
+	void markRoomGreeting() { _roomGreeting = true; }
 	uint character() const { return _character; }
 	/** The next page of text; false when the conversation is over. */
 	bool next(Common::String &page, bool &newSentence);
@@ -207,7 +209,7 @@ public:
 	struct Position {
 		uint character = 0, list = 0, searchOffset = 0;
 		byte mask = 0x80;
-		bool oneList = false, single = false, valid = false;
+		bool oneList = false, single = false, roomGreeting = false, valid = false;
 	};
 	Position position() const {
 		Position p;
@@ -217,6 +219,7 @@ public:
 		p.mask = _mask;
 		p.oneList = _oneList;
 		p.single = _single;
+		p.roomGreeting = _roomGreeting;
 		p.valid = true;
 		return p;
 	}
@@ -241,6 +244,7 @@ public:
 		_mask = p.mask;
 		_oneList = p.oneList;
 		_single = p.single;
+		_roomGreeting = p.roomGreeting;
 		_pages.clear();
 		_pageIndex = 0;
 	}
@@ -285,7 +289,7 @@ private:
 	uint _character, _list, _searchOffset;
 	Dialogue::Entry _current;
 	bool _pendingFinish, _endAfter, _oneList;
-	bool _single = false, _paused = false, _answered = false;
+	bool _single = false, _paused = false, _answered = false, _roomGreeting = false;
 	byte _bargainParty = 0;
 	byte _gate = 0;
 	EventHandler _eventHandler = nullptr;

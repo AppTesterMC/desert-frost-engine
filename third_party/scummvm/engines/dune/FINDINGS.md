@@ -2620,6 +2620,48 @@ Queue leftovers.
 - **Capture runs** skip the scan, as they skip the entry scan, unless
   `dune_room_scans` is set. Check `scripts/check_room_leave.sh`.
 
+### Which said lines come again (2026-12-24)
+
+- **The rule.** A DIALOGUE entry is skipped only when it was said (byte 0
+  bit 7), does not repeat (bit 6 clear) and has a bit of the walk's mask.
+  TALK uses 0x80 (CD `93df`). Every line a room scan presents goes through
+  `96f1` -> `9f8b` (floppy `a1a5` -> `a79b`), which forces **0x20**: entry,
+  leaving, departure and the redraw after a COMM message. So a said line
+  without bits 0x60 comes again whenever its condition holds. The engine
+  used 0x80 and never offered it again. The Amiga and the Sega CD keep 0x80.
+- **Seen in the original.** Floppy, `captures/chapters/day-route-v2/ch11`,
+  `c11-21-inside`: entry 3408 (byte 0 = 0x00, condition 467, the welcome of
+  a chief who is not recruited yet) has been said since chapter 5 (bit 7 set
+  in the DIALOGUE block of that data segment, ds:cfe9), it is the only
+  entry of the list whose condition holds, and the chief says it on entry.
+  No capture shows a said line that stays away against the rule.
+- **Which lines.** In list 4, 105 of 156 floppy entries and 110 of 161 CD
+  entries have neither bit. Floppy entry numbers (conditions on ds bytes):
+  - Leaving a room (ds:23 = 1): 400 (Leto, not while he is met), 736-756
+    (Jessica: phases 8, below 36, below 88, by room), 1844 (phases 35-43),
+    2392 (towards room 5 below phase 92), 2896 (phase 58, not following),
+    3412 (a chief not recruited, towards a room above 3), 4292 (a recruited
+    chief's). All but 400 carry event 2, so Paul is stopped each time, as
+    long as the condition holds; each condition is one play changes (talking
+    moves the phase, WORK FOR ME recruits, the follower can be left), or the
+    move is one of several (the exit outside stays open).
+  - Entering (ds:23 = 5): 404 (Leto, ds:0d = 5 and ds:10 & 0x180), 724
+    (Jessica at place 0x2005), 728 (phase 6, room 2), 2888 (phases 60-63),
+    3408 (b[36] > 35 on the first move inside the place).
+  - Setting out with a follower who does not travel (ds:23 = 7, condition
+    85): 732, 1076, 2400, 2664, 2892 (the CD also has one for person 3).
+  - After a COMM message (ds:23 = 6): 1080-1088 (ds:e9 names the sender).
+  - Reactions to being sent home or to a story step (ds:23 = 17 or 100 and
+    up): one or two per person 1-8.
+  - Persons 9 and 10 (ds:24 = 20 and 40), the chiefs' map and troop answers
+    (15: ds:23 = 10-16) and the flight comments (16: ds:ea, ds:23 = 3).
+- **The departure clears ds:23.** `474b` calls `40d5` at every departure:
+  ds:23 = 7, the scan `36d3`, which ends with ds:23 = 0 (`36e8`). The engine
+  set it only when somebody stayed behind, so an arrival's entry scan could
+  still see a map contact's code and repeat a chief's troop answer.
+- Check `scripts/check_dos_room_line_again.py ENGINE OUT` (entry 728 on two
+  visits to the equipment room).
+
 ### Whose figures a scan stages
 
 - **The rule** (floppy `a1a5-a1b0` and `a215-a220`, CD `96f1-96fc` and

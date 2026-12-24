@@ -1247,8 +1247,12 @@ void GameScreen::leaveCompanionsBehind() {
 	for (uint c = 0; c < World::kCharacters; ++c)
 		if ((_state.b(World::kCharacterTable + c * World::kCharacterSize + 15) & 0x42) == 0x42)
 			leaving.push_back(c);
-	if (leaving.empty())
+	if (leaving.empty()) {
+		// 40d5 sets ds:23 = 7 and the scan's end clears it (36e8) at every
+		// departure, so an arrival's room scan never sees a map contact's code.
+		_state.setB(0x23, 0);
 		return;
+	}
 	_state.setB(0x23, 7);
 	Common::Array<byte> people;
 	_world.peopleInRoom(people);
@@ -2361,7 +2365,7 @@ bool GameScreen::roomLeaveScan(uint room) {
 		if (const uint troop = _world.troopForPerson(who))
 			if (stagesScannedFigures(who))
 				stageTroopForConditions(troop);
-		if (!_conversation->hasLine(group, 4, 0x80))
+		if (!_conversation->hasLine(group, 4, roomScanMask()))
 			continue;
 		_log.line(Common::String::format("Room: character %u speaks as Paul leaves for room %u", who, room));
 		_conversation->armGate();
@@ -2370,7 +2374,8 @@ bool GameScreen::roomLeaveScan(uint room) {
 		const uint16 met = _state.w(GameState::kPersonsMet);
 		openTalk(who, stagesScannedFigures(who));
 		_talkKind = kTalkNormal;
-		_conversation->start(group, 4, 0x80, true, true);
+		_conversation->start(group, 4, roomScanMask(), true, true);
+		_conversation->markRoomGreeting();
 		_state.setW(GameState::kPersonsMet, met);
 		advanceConversation();
 		if (who < 16)
@@ -6419,7 +6424,7 @@ void GameScreen::endConversation() {
 				ConfMan.getBool("dune_test_comm_scan_probe"))
 			_log.line(Common::String::format("Harness: COMM scan operands w00=%04x b23=%u be9=%u bdb=%u",
 					_state.w(GameState::kRandomBits), _state.b(0x23), _state.b(0xe9), _state.b(0xdb)));
-		roomEntryScan(false, 0x20, true);
+		roomEntryScan(false, true);
 	}
 	if (revealFold)
 		_holdPresent = false;

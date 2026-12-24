@@ -247,6 +247,7 @@ void Conversation::start(uint character, uint list, byte mask, bool oneList, boo
 	_active = true;
 	_oneList = oneList;
 	_single = single;
+	_roomGreeting = false;
 	_paused = false;
 	_character = character;
 	_list = list;

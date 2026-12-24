@@ -344,7 +344,14 @@ private:
 	/** Whether a scan or script stages @p character's troop (seg000:96f1). */
 	bool stagesScannedFigures(uint character) const;
 	/** Present @p character's list @p list, one line, with @p speaker's portrait. */
-	void presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind);
+	void presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind, bool roomGreeting = false);
+	/**
+	 * The said mask of the room scans. A line is skipped only when it was said,
+	 * does not repeat and has a bit of the mask: the DOS programs force 0x20
+	 * for every line a scan presents (floppy a79b, CD 9f8b); TALK uses 0x80.
+	 * The Amiga and the Sega CD keep 0x80 here.
+	 */
+	byte roomScanMask() const { return _world.dos() ? 0x20 : 0x80; }
 	/** Start the script at @p cdOffset; @p holdLine keeps its triggering line until Continue. */
 	void startScene(uint16 cdOffset, bool holdLine = false);
 	void sceneStep();
@@ -360,7 +367,7 @@ private:
 	void peopleAtCurrentPosition(Common::Array<byte> &people) const;
 	void updateRoomVars();
 	/** room_person_present_auto_dialogue over the people here (seg000:35b4); true when one speaks. */
-	bool roomEntryScan(bool always = false, byte mask = 0x80, bool preserveContext = false);
+	bool roomEntryScan(bool always = false, bool preserveContext = false);
 	void landInDesert();
 	/** Draw the desert again (the map or the book closes over it). */
 	void showDesert();
