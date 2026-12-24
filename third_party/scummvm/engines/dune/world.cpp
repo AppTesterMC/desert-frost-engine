@@ -1551,6 +1551,10 @@ void World::prospect(uint id, uint index) {
 		_log.line(Common::String::format("Troops: troop %u prospected place %u", id, index));
 	}
 	WRITE_LE_UINT16(&troopByte(id, 0x0e), 100);
+	// CD 7133 (floppy 7e9c): the troop whose popup is up neither marches on
+	// nor stops; a period after the popup closes does it.
+	if (id == _troopOnScreen)
+		return;
 	// seg000:9d5f: with destinations left the prospectors march to the next
 	// (sub_B072); otherwise the job is done and they wait for new orders.
 	if (id == kProspectorTroop && prospectorDestination(0) && issueMoveOrder(id, 0))

@@ -5506,3 +5506,23 @@ Floppy CS:6a84 and 85e2-8704, CD 5ce4 and 78bc-79db.
   orders"); but for occupation 2 the skill word of the job's class, and unless
   marching one line: Repairing, Inactive, the kilograms, Covered Area or the
   losses. Then "Equipment:" and the icons, or "none".
+
+### The clock under the popups (2026-12-25)
+
+Floppy CS:e900 counts ds:4237 down from 12000 only while the stop byte ds:2c74
+is 0; CD ef70, ds:2788. The byte is set by GAME PAUSED (floppy d84f, CD de7b),
+by the SAVE and LOAD GAME lists (floppy b18f, CD b2aa), by "Continue..." scenes
+(floppy 1b13, CD 177e) and by a few waits, not by the map, a troop's orders or
+contact popup, the troop box or the place box (read; captures: a contact popup
+held 28 s passes a period, floppy-map-troops troops-05 to 06). A stopped count
+is kept. A period with a popup up is an ordinary one, after which the boxes and
+the map are drawn again (1f5b). One exception: a prospectors' job that ends in
+that period leaves the popup's troop without its next march or its stop (floppy
+7e9c, CD 7133).
+
+The engine stood still under a troop's popup and started the period over
+afterwards, and ran under the save lists and the scenes. DOS releases only.
+Not read: the floppy's waits at 1273 and ae82 (CD 0ea6, aeec), and whether the
+book or the mixer stop the count; there the engine still stands (it now keeps
+what it had counted). The CD also waits while ds:dc2b is set (ef70), probably
+sound playback; not reproduced.

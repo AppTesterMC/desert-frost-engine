@@ -858,7 +858,11 @@ void GameScreen::passTime(uint slots) {
 		hiredHere(before);
 	const uint place = _world.currentLocation();
 	const byte type = _world.placeType();
+	_world.setTroopOnScreen(_world.dos() && _mode == kTroop ? _troopId : 0);
 	_world.advanceTime(slots);
+	_world.setTroopOnScreen(0);
+	if (isDuneHarnessRun())
+		_log.line(Common::String::format("Clock: time %#x", _state.w(GameState::kGameTime)));
 	if (rowsUp) {
 		Common::Array<uint> after;
 		hiredHere(after);
@@ -6859,17 +6863,35 @@ void GameScreen::update() {
 				_mode == kTalk && _talkKind == kTalkNormal && (!_talkBargain || _talkWho == 3) && !_pendingWakeUp &&
 				!_cockpit && !_cabinView && !_sceneActive && !_visionDream && !_ending &&
 				_menu == kMenuNone && !duneDemoActive();
-		if (!_clockStart || (_mode != kRoom && _mode != kMap && !floppyRoomTalk))
+		// The DOS programs' timer counts the period down while their stop byte
+		// is 0 (floppy ds:2c74, CD ds:2788): it runs with the map, a troop's
+		// popup and the map's boxes up, and stands during a "Continue..." scene
+		// (floppy CS:1b13, CD 177e) and the SAVE and LOAD GAME lists (b18f,
+		// b2aa). A countdown that stands keeps what it had counted.
+		const bool stopped = _world.dos() &&
+				(_sceneActive || _troopScene || _menu == kMenuSave || _menu == kMenuLoad);
+		const bool runs = !stopped && (_mode == kRoom || _mode == kMap || floppyRoomTalk ||
+				(_world.dos() && _mode == kTroop));
+		if (!_clockStart)
 			_clockStart = now;
+		else if (!runs)
+			_clockStart = _world.dos() ? MIN<uint32>(now, _clockStart + (now - _clockLast)) : now;
 		else if (now - _clockStart >= World::kPeriodMillis) {
 			const Mode before = _mode;
 			const bool wasEnding = _ending, wasBattle = _battle;
 			passTime(1);
 			if (floppyEndingMenu())
 				return;
-			if (floppyRoomTalk && (_quitRequested || _mode != before || _ending != wasEnding || _battle != wasBattle))
+			if ((floppyRoomTalk || before == kTroop) &&
+					(_quitRequested || _mode != before || _ending != wasEnding || _battle != wasBattle))
 				return;
+			// What the period changed shows under the popups too (CS 1f5b).
+			if (_world.dos() && _mode == kMap)
+				drawMapScreen();
+			else if (_world.dos() && _mode == kTroop)
+				drawTroop();
 		}
+		_clockLast = now;
 		checkIdle(now);
 		if (floppyEndingMenu())
 			return;

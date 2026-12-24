@@ -979,6 +979,7 @@ private:
 	bool _troopFromRoom; ///< the contact came from a chief in the room: NO MORE ORDERS returns there
 	uint _hireTroop;     ///< troop to hire when the conversation with the Fremen ends
 	uint32 _clockStart;  ///< real time of the last clock slot
+	uint32 _clockLast = 0;            ///< the last update that looked at the clock
 	byte _pendingPhase = 0;       ///< a chapter a spoken line asked for (applied between lines)
 	bool _pendingTriggers = false;
 	uint _orniFrame = 0; ///< orni_anim_frame: 0 parked, 0xff hidden (during take-off)

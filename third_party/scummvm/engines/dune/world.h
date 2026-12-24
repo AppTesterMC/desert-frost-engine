@@ -354,6 +354,8 @@ public:
 	 * mapTroopIconBase() is the release's address of the first byte.
 	 */
 	const Common::Array<byte> &mapTroopIconData() const { return _mapTroopIconData; }
+	/** DOS: the troop whose orders or contact popup is up while a period passes, 0 none. */
+	void setTroopOnScreen(uint id) { _troopOnScreen = id; }
 	uint16 mapTroopIconBase() const { return _mapTroopIconBase; }
 	enum { kMapTroopIconBytes = 0x2c4 };
 	/**
@@ -889,6 +891,7 @@ private:
 	Common::Array<byte> _code;  ///< the executable's image, for the scripted scenes
 	Common::Array<byte> _mapTroopIconData;
 	uint16 _mapTroopIconBase = 0x169b;
+	uint _troopOnScreen = 0;
 	Common::Array<byte> _daySuffixes; ///< see daySuffix()
 	Common::Array<byte> _shipmentFlight;
 	int _scriptBase = -1;
