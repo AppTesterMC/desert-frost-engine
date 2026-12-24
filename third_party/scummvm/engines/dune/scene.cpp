@@ -7609,10 +7609,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					switch (_rowActions[row]) {
 					case kRowRestart:
 						_log.line("Ending: RESTART GAME");
-						// CD 0e47: DEAD2.HNM first, then the new game.
-						if (!_world.floppy())
-							playEndingVideo("DEAD2.HNM");
-						_endingPicture.clear();
+						leaveGameOver();
 						_ending = false;
 						_endingCode = 0;
 						_menu = kMenuNone;
@@ -7632,6 +7629,9 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						break;
 					case kRowLoadSlot:
 						_log.line(Common::String::format("Ending: load slot %u", (uint)_rowArguments[row]));
+						if (ensureSaves() && (uint)_rowArguments[row] < SaveGame::kSlots &&
+								_saves->slotTime((uint)_rowArguments[row]) >= 0)
+							leaveGameOver();
 						if (loadSlot((uint)_rowArguments[row])) {
 							_ending = false;
 							_endingCode = 0;

@@ -465,6 +465,14 @@ private:
 	 * The last picture stays behind the game-over window.
 	 */
 	void playEndingVideo(const char *name);
+	/**
+	 * The floppy's death animation (CS:11d0): 25 frames of DEATH1-3 as the
+	 * game is lost, backwards as the player leaves the game over. The last
+	 * picture stays behind the game-over window.
+	 */
+	void playDeathAnimation(bool reverse);
+	/** RESTART or LOAD from the game over: the floppy's animation backwards, the CD's DEAD2.HNM. */
+	void leaveGameOver();
 	/** The CD speaks the game-over caption (9efd); for the voices to fill. */
 	void speakEndingCaption() {}
 	int endingRowAt(int x, int y) const;
@@ -671,7 +679,7 @@ private:
 	int _endingHoverRow = -2;     ///< panel row lit on the game-over screen, or -1
 	const char *_pendingEnding = nullptr; ///< an ending waiting for the talk to close
 	bool _endingWaits = false;    ///< CD 0d8e: an ending waiting for the COMM receiver to close
-	Common::Array<byte> _endingPicture; ///< the CD's game over: DEAD.HNM's last picture (320x152)
+	Common::Array<byte> _endingPicture; ///< behind the game over: DEAD.HNM's or the death animation's last picture (320x152)
 	Common::Array<byte> _endingColours; ///< and the palette it was shown with
 	byte _pendingEndingCode = 0;  ///< pending_room_screen_request behind _pendingEnding
 	bool _pendingWakeUp = false; ///< Paul drank the Water of Life: he comes to after Stilgar's line (seg000:2d1e)

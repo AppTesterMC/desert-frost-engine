@@ -1061,6 +1061,98 @@ void GameScreen::playEndingVideo(const char *name) {
 	_log.line(Common::String::format("Ending: %s shown, %u frames", name, frames));
 }
 
+void GameScreen::playDeathAnimation(bool reverse) {
+	Common::Array<byte> sheets[3];
+	static const char *const kSheets[3] = { "DEATH1.HSQ", "DEATH2.HSQ", "DEATH3.HSQ" };
+	for (uint i = 0; i < 3; ++i)
+		if (!_resources.load(kSheets[i], sheets[i]))
+			return;
+	// The frames' table is DEATH1's last sheet entry (CS:11e2-11f7): a record
+	// of 32 bytes a frame, up to five (sprite, x, y) triples ended by 0xffff.
+	const Common::Array<byte> &first = sheets[0];
+	const uint sheetTable = first.size() >= 2 ? READ_LE_UINT16(first.data()) : 0;
+	if (sheetTable + 2 > first.size())
+		return;
+	const uint tableSize = READ_LE_UINT16(first.data() + sheetTable);
+	if (tableSize < 2 || sheetTable + tableSize > first.size())
+		return;
+	const uint entry = sheetTable + READ_LE_UINT16(first.data() + sheetTable + tableSize - 2);
+	if (entry + 4 > first.size())
+		return;
+	const uint length = MIN<uint>(READ_LE_UINT16(first.data() + entry + 2), first.size() - entry - 4);
+	const byte *records = first.data() + entry + 4;
+
+	// The hour's sky (3b13, its panel colours too) and DEATH1's frame 0 at
+	// (0, 44) stay behind every frame.
+	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+	drawSky(_system, _resources, view, kSkyNarrow, 320, skyPalette(), true);
+	{
+		Sprite death(_system, first);
+		death.setPalette();
+		death.drawFrame(0, &view, 0, 44);
+	}
+	Common::Array<byte> backdrop(320 * 152);
+	for (int y = 0; y < 152; ++y)
+		memcpy(backdrop.data() + 320 * y, view.getBasePtr(0, y), 320);
+
+	bool fast = fastCapture() || isDuneFastHarness() || isRecording() ||
+			(ConfMan.hasKey("dune_speedrun") && !ConfMan.hasKey("dune_speedrun_watch"));
+	// 25 frames of 0x42 ticks of the 200 Hz timer; back from the 24th of them,
+	// 0x0a ticks each (CS:120a-1236).
+	const uint count = reverse ? 24 : 25;
+	_log.line(Common::String::format("Ending: the death animation, %u frames%s", count, reverse ? " backwards" : ""));
+	for (uint step = 0; step < count && !_quitRequested; ++step) {
+		const uint frame = reverse ? count - 1 - step : step;
+		const uint32 start = _system->getMillis();
+		for (int y = 0; y < 152; ++y)
+			memcpy(view.getBasePtr(0, y), backdrop.data() + 320 * y, 320);
+		Sprite sheet(_system, sheets[frame < 5 ? 0 : frame < 11 ? 1 : 2]);
+		sheet.setPalette();
+		for (uint at = 32 * frame; at + 6 <= length && at < 32 * frame + 30; at += 6) {
+			const uint sprite = READ_LE_UINT16(records + at);
+			if (sprite == 0xffff)
+				break;
+			sheet.drawFrame((uint16)sprite, &view, (int16)READ_LE_UINT16(records + at + 2),
+					(int16)READ_LE_UINT16(records + at + 4));
+		}
+		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+		if (step == 12)
+			dumpScreen(_system, reverse ? "death-back" : "death");
+		if (fast)
+			continue;
+		const uint32 hold = (reverse ? 0x0a : 0x42) * 4993 / 1000;
+		Common::Event event;
+		while (!fast && !_quitRequested && _system->getMillis() - start < hold) {
+			while (pollDuneEvent(_system, event)) {
+				if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+					_quitRequested = true;
+				else if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN)
+					fast = true; // a tap goes to the last picture
+			}
+			_system->delayMillis(5);
+		}
+	}
+	if (reverse)
+		return;
+	_endingPicture.resize(320 * 152);
+	for (int y = 0; y < 152; ++y)
+		memcpy(_endingPicture.data() + 320 * y, view.getBasePtr(0, y), 320);
+	_endingColours.resize(256 * 3);
+	_system->getPaletteManager()->grabPalette(_endingColours.data(), 0, 256);
+}
+
+void GameScreen::leaveGameOver() {
+	// CS:b28d -> 1199 (also RESTART, 1197) and CD b3b0 -> 0e49: a game left
+	// by a new one or a saved one runs its picture first; the game's own song
+	// comes back with the game.
+	if (_world.floppy())
+		playDeathAnimation(true);
+	else
+		playEndingVideo("DEAD2.HNM");
+	_endingPicture.clear();
+}
+
 void GameScreen::emperorEnding() {
 	// pending_room_screen_request 7 (seg000:215f): COMMAND "As Paul Atreides
 	// failed to respond to my spice demands..." and the game is over.
@@ -1084,9 +1176,12 @@ void GameScreen::emperorEnding() {
 	// 0e66 -> 0e6c, bp = 181e); the floppy's has no such call.
 	if (endingMenu())
 		_state.setW(GameState::kGameTime, 0x16c5);
-	if (endingMenu() && !_world.floppy()) {
+	if (endingMenu()) {
 		_endingPicture.clear();
-		playEndingVideo("DEAD.HNM");
+		if (_world.floppy())
+			playDeathAnimation(false);
+		else
+			playEndingVideo("DEAD.HNM");
 	} else if (!_world.floppy()) {
 		headDown("game over");
 	}
@@ -1134,21 +1229,19 @@ void GameScreen::drawEnding() {
 		// frames, the COMMAND caption beside it in ink 240, and the panel
 		// menu. Behind it the floppy has the sky record of the ending clock
 		// and the dunes, the CD DEAD.HNM's last picture.
-		if (_world.floppy()) {
+		if (_endingPicture.size() == 320 * 152) {
+			for (int y = 0; y < 152; ++y)
+				memcpy(_surface.getBasePtr(0, y), _endingPicture.data() + 320 * y, 320);
+			_system->getPaletteManager()->setPalette(_endingColours.data(), 0, 256);
+		} else if (_world.floppy()) {
+			// The death animation's files were missing: its still backdrop.
 			drawSky(_system, _resources, *_surface.surfacePtr(), kSkyNarrow, 320, skyPalette(), true);
-			// DEATH1 frame 0 visually matches the original's dune landmarks
-			// at (0,44). The native asset open is not yet traced, and
-			// palette/pose details remain to be compared independently.
 			Common::Array<byte> deathData;
 			if (_resources.load("DEATH1.HSQ", deathData)) {
 				Sprite death(_system, deathData);
 				death.setPalette();
 				death.drawFrame(0, _surface.surfacePtr(), 0, 44);
 			}
-		} else if (_endingPicture.size() == 320 * 152) {
-			for (int y = 0; y < 152; ++y)
-				memcpy(_surface.getBasePtr(0, y), _endingPicture.data() + 320 * y, 320);
-			_system->getPaletteManager()->setPalette(_endingColours.data(), 0, 256);
 		}
 		// Fill 242 and frame 253 for every ending (floppy 113d, CD 0deb).
 		_surface.fillRect(Common::Rect(21, 4, 80, 63), 242);
