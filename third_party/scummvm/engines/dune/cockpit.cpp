@@ -107,12 +107,14 @@ bool GameScreen::cockpitPlayer(int &x, int &y) const {
 
 int GameScreen::cockpitArrow(int x, int y) const {
 	const int arrow = _map->hitArrow(x, y);
-	if (arrow >= 0 || !_world.floppy() || y >= 155)
+	if (arrow >= 0 || !(_world.floppy() || _world.dos()) || y >= 155)
 		return arrow;
 	// Amiga hunk 0 11356-113dc selects a directional cursor beside the
 	// window (template 1bf06); 102ca dispatches its click to the matching
 	// nav arrow. The floppy cockpit accepts the same 50-pixel horizontal
-	// and 25-pixel vertical bands when steering to a free-flight target.
+	// and 25-pixel vertical bands when steering to a free-flight target, and
+	// so does the DOS CD (seg000:dc74-dcdc; its click dispatch d694 finds the
+	// nav arrow from the same cursor). The Sega CD has no bands.
 	Common::Rect window = windowRect();
 	if (_world.amiga())
 		window.translate(-1, 0);

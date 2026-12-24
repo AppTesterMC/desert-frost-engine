@@ -1,0 +1,13 @@
+# Fast-capture run for scripts/check_cd_cockpit_bands.py: the orni cockpit (the
+# developer key dune_test_cockpit), then a click 30 px left of the map window
+# (81-241 x 45-134), the steering band of the floppy and the DOS CD, and one 20 px
+# above it. A band click steers the map as the nav arrow does.
+wait 500
+checkpoint cockpit-open
+click left 51 90        # 30 px left of the window: the left band (steer west)
+wait 500
+checkpoint cockpit-left
+click left 160 35       # 10 px above the window: the top band (steer north)
+wait 500
+checkpoint cockpit-up
+quit
