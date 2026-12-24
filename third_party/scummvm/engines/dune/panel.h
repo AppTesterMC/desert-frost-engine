@@ -245,6 +245,7 @@ private:
 	LeftPanel _leftPanel;
 	bool _bareBook = false;
 	const byte _disabledInk; ///< DOS redraw_active_command_menu draws greyed verbs in palette entry 0xf5.
+	const bool _dos; ///< the DOS floppy or CD, whose panel has places of its own
 	byte _companions[2] = { 0xff, 0xff };
 	byte _blink[2] = { 0, 0 }; ///< ds:2882, not saved
 	Common::Array<byte> _icons;      ///< ICONES.HSQ

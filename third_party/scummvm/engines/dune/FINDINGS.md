@@ -324,6 +324,17 @@ of one byte per glyph, MSB left.
 `COMMAND1.HSQ` — decoded: an offset table and 333 FF-terminated strings (place
 names, troop occupations, status texts with embedded numeric placeholders).
 
+**The day window.** Floppy CS:1d7c-1de2 (CD 1a34-1a9a): the sun (ICONES 0x4a)
+and the moon (0x4b) stand at the period's pair of the table ds:2508 (CD
+ds:1e7e; a zero x is no sprite) and are clipped to ds:2588 (CD ds:1efe), x 6
+to 29 and y 181 to 189. The day, ((time + 3) >> 4) mod 365, plus 1, is in the
+small font (colours 0xf1fa) at y 190, three figures with blanks (4 wide) for
+the leading zeros (dd9c), from x 11 for 100 and more, 9 for 10 to 99 and 7
+below 10. The engine did not clip (a low sun hung 30 pixels over the rim in
+every room) and centred the number at y 189. Both are built on the DOS
+releases; the Amiga keeps its own. Run: `scripts/check_dos_panel.py` (floppy
+and CD).
+
 **The boxes of the two companions** (floppy `CS:d157-d183`, CD
 `seg000:d763-d78f`, Amiga `103fe-10438`, the same steps): both boxes are drawn
 empty (ICONES `0x40`), then drawn again with `0x41` + the person in

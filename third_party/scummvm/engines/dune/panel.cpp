@@ -38,7 +38,8 @@
 namespace Dune {
 
 Panel::Panel(OSystem *system, Resource &resources)
-	: _system(system), _leftPanel(kLeftBook), _disabledInk(resources.amiga() ? 246 : 245) {
+	: _system(system), _leftPanel(kLeftBook), _disabledInk(resources.amiga() ? 246 : 245),
+	  _dos(!resources.amiga() && !resources.segaCd()) {
 	for (uint i = 0; i < kCommandRows; ++i) {
 		_commandRows[i] = 0xffff;
 		_rowDisabled[i] = false;
@@ -241,12 +242,25 @@ void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pre
 			{ 20, 185, 0, 0 }, { 20, 186, 8, 188 }, { 20, 187, 9, 186 }, { 0, 0, 12, 183 }, { 0, 0, 17, 182 },
 			{ 0, 0, 23, 183 }
 		};
+		// The DOS programs clip both to the window ds:2588 (CD ds:1efe), x 6
+		// to 29 and y 181 to 189, so that a low sun sets behind its rim
+		// (floppy CS:1de3-1e0c, CD 1a9b).
+		const Common::Rect sky = _dos ? Common::Rect(6, 181, 30, 190) : Common::Rect(320, 200);
+		Graphics::Surface window = target->getSubArea(sky);
 		if (kSunMoon[_period][0])
-			icons.drawFrame(0x4a, target, kSunMoon[_period][0], kSunMoon[_period][1]);
+			icons.drawFrame(0x4a, &window, kSunMoon[_period][0] - sky.left, kSunMoon[_period][1] - sky.top);
 		if (kSunMoon[_period][2])
-			icons.drawFrame(0x4b, target, kSunMoon[_period][2], kSunMoon[_period][3]);
-		const Common::String dayText = Common::String::format("%u", day);
-		drawText(surface, dayText.c_str(), 7 + (22 - textWidth(dayText.c_str(), true)) / 2, 189, kLightColour, true);
+			icons.drawFrame(0x4b, &window, kSunMoon[_period][2] - sky.left, kSunMoon[_period][3] - sky.top);
+		if (_dos) {
+			// Floppy CS:1daa-1dda, CD 1a62-1a92: at y 190, three figures with
+			// blanks for the leading zeros (dd9c), from x 11, 9 or 7 as the
+			// number has three, two or one.
+			const int x = day >= 100 ? 11 : day >= 10 ? 9 : 7;
+			drawText(surface, Common::String::format("%3u", day).c_str(), x, 190, kLightColour, true);
+		} else {
+			const Common::String dayText = Common::String::format("%u", day);
+			drawText(surface, dayText.c_str(), 7 + (22 - textWidth(dayText.c_str(), true)) / 2, 189, kLightColour, true);
+		}
 	}
 	if (!(_leftPanel == kLeftOpenBook && _bareBook))
 		drawCompanions(surface);
