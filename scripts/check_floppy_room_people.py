@@ -50,17 +50,18 @@ ARRIVAL_SHA256 = '8bb3e235b6d5e69c5b2b360909908bfdaa7654ac4cfc16de43ec52d0ab9e0a
 BATTLE_PATCH = ((0x2b, (0x01,)),)
 # Paul in room 3 (ds:4 and ds:0b) instead of the front.
 ROOM_3_PATCH = ((0x04, (0x03,)), (0x0b, (0x03,)))
+# The fortress as a sietch: Paul's place type (ds:05, ds:08) and the record's
+# (ds:015c) 3, no longer held (ds:015e).
+SIETCH_PATCH = ((0x05, (0x03,)), (0x08, (0x03,)), (0x15c, (0x03,)), (0x15e, (0x10,)))
 # A battle that goes on: the fortress's status (ds:015e, 0x18) with bit 1, and
 # troop 31 (Harkonnen) linked after troop 30 as its attacker.
 ATTACK_PATCH = ((0x15e, (0x1a,)), (0xbba, (0x1f,)), (0xbd7, (0x04, 0x54, 0x01)), (0xbee, (0xff,)))
 # The same with Paul in it (ds:2b).
 BATTLE_ON_PATCH = BATTLE_PATCH + ATTACK_PATCH
 BATTLE_ARRIVAL_SHA256 = 'bccb1278483af51d947f28cd0908ed8b4b6285e82a6142dbdb8412e26e974dea'
-# The fortress as a sietch (ds:05, ds:08 and the place's type 3, no longer
-# held), one period before a raid: the clock at day 40 period 3, the rolling
-# word ds:0 with bit 15, no skip left by an attack period (ds:11c9).
-RAID_PATCH = ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02)), (0x05, (0x03,)), (0x08, (0x03,)),
-              (0x15c, (0x03,)), (0x15e, (0x10,)), (0x11c9, (0x00,)))
+# The sietch one period before a raid: the clock at day 40 period 3, the
+# rolling word ds:0 with bit 15, no skip left by an attack period (ds:11c9).
+RAID_PATCH = SIETCH_PATCH + ((0x00, (0x00, 0x80)), (0x02, (0x83, 0x02)), (0x11c9, (0x00,)))
 CAPTAIN_ROWS = (
     'Room 3 of place 3 (type 0x2b',
     'Room rows: [SEE DUNE MAP] [Harkonnen Captain] [Fremen] [Fremen Chief] [  Others...]',
@@ -324,6 +325,30 @@ CASES = {
             'Room rows: [8th Fremen Chief] [JESSICA] [CHANI] [  Others...]',
         ),
         'summary': 'eight chiefs are listed by slot, the prospectors as Prospector Chief',
+    },
+    # The same eight as figures: each later chief has a name (the engine
+    # before passed a null name to its log for them).
+    'chiefs-tap': {
+        'script': 'floppy-room-commands-chiefs-tap.script',
+        'sha256': FORT,
+        'patch': EIGHT_CHIEFS_PATCH + SIETCH_PATCH + ((0x8c8, (0xa0,)),),
+        'patched_sha256': '1d001657e964f8c111cfb9fe389774c1244deef0a1ec2e51b3c2544b522a3316',
+        'expected': (
+            'Tap: room 2 view at (155, 35) -> 5th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 3\n',
+            'Tap: room 2 view at (183, 140) -> 6th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 16\n',
+            'Tap: room 2 view at (240, 90) -> 7th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 12\n',
+            'Tap: room 2 view at (30, 100) -> 8th Fremen Chief',
+            'Talk command: GIVE ORDERS TO TROOP',
+            'Troops: orders for troop 9\n',
+        ),
+        'unexpected': ('-> (null)',),
+        'summary': 'a tap on the fifth to the eighth chief names him and opens his talk',
     },
     # Nine hired troops in room 2: the original's counter wraps (floppy
     # CS:344e), its people builder lists one chief, the ninth troop (26).

@@ -43,6 +43,7 @@ releases.
 | In a battle too the slots last until the room's people are built again. The builds there are the room's drawing (entry, landing, load), an arrival under room 1's rows, a raid that begins around Paul, a rally and the battle's end; a talk's close is not one | Routine run by itself: arrival `9053` in room 1 with `ds:2b` set, under the talk's and the room's menu, and the end of a raid `2312-232b` followed by the builder; code `CS:90e4-90f1`, `2318-2328`, `a2d1`, `1f49-1f4e`. The game was not run | `battle-arrival`, `battle-arrival-kept`, `battle-arrival-room`, `battle-raid`, `battle-landing` |
 | The end of a battle builds the captain's state with the room's people. It shows in no battle of the game: Paul stands in room 1 there, and no captive does | Routine run by itself: `1f2f` with its recount, then the builder, with Paul in the captain's room and in room 1; code `CS:1f49-1f55`, `346d-348e`, `3417-3423` | `captain-battle-end`, on a state the original cannot make |
 | Nine chiefs: the slot counter wraps | Routine run by itself with eight and nine hired troops in one room; code `CS:344e` | `chiefs-eight`, `chiefs-nine` |
+| The fifth to the eighth chief have their names wherever one is asked for; a tap on one logged a null pointer | Row ids `CS:3386-33c2`; the builder run by itself on the tapped state lists the eight. Undefined behaviour in the C formatter, not a rule of the original | `chiefs-tap` |
 | Each speaker's threat counts once | Memory of the captain replay: `ds:ee` still `0x0002` after Jessica's talk closed; code `CS:a054`, `a2c5`. The second request was not replayed | `captain-twice` |
 | The menu's verb is chosen when the talk opens | Picture of the captain replay after the second helper's success; code `CS:9bb6` called from `9ee7` and `a10c` only. The second click was not replayed | `captain-twice` |
 | The place staged before a period's events is staged again after them | Captain replay in which the clock stepped during his talk: pictures and memory (`ds:11db` unchanged, name word 9 `0xd4` then `0xd1`); code floppy `CS:1eaf`, `1ec8`; CD `seg000:1b6c`, `1b85` (read only) | `captain-period` |
@@ -94,7 +95,7 @@ python3 scripts/check_floppy_room_people_original.py \
 `CASE` is one of `prospector`, `held-fort`, `held-fort-rally`,
 `held-fort-orders`, `held-fort-rally-orders`, `captain`, `captain-record`,
 `captain-twice`, `captain-period`, `captain-fremen`, `chiefs-eight`,
-`chiefs-nine`, `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`,
+`chiefs-nine`, `chiefs-tap`, `chiefs-period`, `chiefs-arrival`, `chiefs-arrival-closed`,
 `chiefs-arrival-room`, `battle-arrival`, `battle-arrival-kept`,
 `battle-arrival-room`, `battle-raid`, `battle-landing`, `captain-battle-end`,
 `page` and `village`. The

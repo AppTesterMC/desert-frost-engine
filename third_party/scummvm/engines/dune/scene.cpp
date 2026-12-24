@@ -1473,7 +1473,9 @@ static const char *const kCharacterCommands[World::kCharacters] = {
 };
 
 const char *GameScreen::characterName(uint who) {
-	static const char *const kChiefs[] = { "Fremen Chief", "2nd Fremen Chief", "3rd Fremen Chief", "4th Fremen Chief" };
+	// The chiefs by slot (COMMAND1 0x7d-0x84).
+	static const char *const kChiefs[] = { "Fremen Chief", "2nd Fremen Chief", "3rd Fremen Chief", "4th Fremen Chief",
+			"5th Fremen Chief", "6th Fremen Chief", "7th Fremen Chief", "8th Fremen Chief" };
 	if (who < World::kFremenChief)
 		return kCharacterCommands[who];
 	if (who - World::kFremenChief < ARRAYSIZE(kChiefs))
@@ -1560,12 +1562,10 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 	// travelling bits are the engine's source for the original flag 0x40.
 	const uint16 with = _state.w(GameState::kPersonsWith);
 	// Floppy CS:3386-33c2 names the chiefs after the first "2nd Fremen
-	// Chief" to "8th Fremen Chief" (COMMAND1 0x7e-0x84) and, from phase 5,
+	// Chief" to "8th Fremen Chief" (characterName) and, from phase 5,
 	// replaces the label of the chief of troop record ds:08e0 with 0x85,
 	// "Prospector Chief". Only the DOS floppy is compared with its original.
 	const bool dosFloppy = _world.floppy() && !_world.amiga() && !_world.segaCd();
-	static const char *const kLaterChiefs[] = { "5th Fremen Chief", "6th Fremen Chief", "7th Fremen Chief",
-			"8th Fremen Chief" };
 	// The label goes to the slot noted when the prospectors were placed
 	// (ds:42c7, CS:33a9-33be), whichever troop holds it after a wrap.
 	uint prospectorSlot = 0;
@@ -1580,13 +1580,9 @@ void GameScreen::addRoomRows(RowAction *actions, int *arguments, uint16 *command
 			if (companion != (pass != 0))
 				continue;
 			const char *name = characterName(people[i]);
-			if (dosFloppy && people[i] >= World::kFremenChief) {
-				const uint chief = people[i] - World::kFremenChief;
-				if (chief >= 4 && chief < 4 + ARRAYSIZE(kLaterChiefs))
-					name = kLaterChiefs[chief - 4];
-				if (phase >= 5 && chief + 1 == prospectorSlot)
-					name = "Prospector Chief";
-			}
+			if (dosFloppy && phase >= 5 && people[i] >= World::kFremenChief &&
+					people[i] - World::kFremenChief + 1u == prospectorSlot)
+				name = "Prospector Chief";
 			add(kRowTalk, people[i], name);
 		}
 }
@@ -7269,8 +7265,11 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		// People take precedence over the parked ornithopter and the
 		// outdoor entrance. Inside a room a click on empty scenery is inert.
 		const int who = personAt(event.mouse.x, event.mouse.y);
+		// characterName has no name past the eighth chief, and the releases
+		// that do not wrap the slots can stand a ninth.
+		const char *name = who >= 0 ? characterName((uint)who) : "nothing";
 		_log.line(Common::String::format("Tap: room %u view at (%d, %d) -> %s", _room, event.mouse.x, event.mouse.y,
-				who >= 0 ? characterName((uint)who) : "nothing"));
+				name ? name : "a further Fremen Chief"));
 		if (who >= 0) {
 			startConversation((uint)who);
 		} else if (_world.floppy() && !_world.amiga() && _room == 1 && !_state.b(0x11d6)) {

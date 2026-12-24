@@ -62,6 +62,11 @@ RUNS = (
     # The ninth hired troop (26) took the first slot again; the count is 1.
     ('chiefs-nine', 'fort', room_checks.NINE_CHIEFS_PATCH, 3, 2, (CHIEF,), (26,), 0, 0),
     ('village', 'village', (), 20, 1, (SMUGGLER, HARAH), (), 0, 0),
+    # The eight in a sietch's room 2, troop 2 an unhired one: the chiefs a tap
+    # opens in check_floppy_room_people.py chiefs-tap.
+    ('chiefs-tap', 'fort', room_checks.CASES['chiefs-tap']['patch'], 3, 2,
+     (FREMEN, CHIEF, CHIEF + 1, CHIEF + 2, CHIEF + 3, PROSPECTOR, CHIEF + 5, CHIEF + 6, CHIEF + 7),
+     (1, 15, 14, 17, 3, 16, 12, 9), 30, 0),
 )
 # The room menu of the arrival cases' staging: ds:2598 the room's rows,
 # ds:2608 the talk menu. ds:2840 points at the word naming the one that is up.
