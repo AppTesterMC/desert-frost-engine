@@ -318,7 +318,12 @@ void GameScreen::endScene() {
 	delete _talkSheet;
 	_talkSheet = nullptr;
 	_log.line("Scene: over");
+	// The scripted scenes save and restore the value the view dissolve
+	// compares with (floppy CS:1b06 / 1ad7, CD 1771 / 1742) and bring the
+	// room back through the spiral (CS:1370, CD 0faa): no dissolve here.
+	_outerTransition = true;
 	showRoom(_sceneReturnRoom ? _sceneReturnRoom : _room);
+	_outerTransition = false;
 }
 
 void GameScreen::showFinal(uint picture) {

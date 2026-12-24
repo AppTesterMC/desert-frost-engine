@@ -111,7 +111,7 @@ public:
 	/** A new game: the executable's initial data, then the throne room. */
 	void startNewGame();
 	/** Show a room of the current place (1-based in its room table; also used by dump runs). */
-	void showRoom(uint number, const uint32 *sietchExitClick = nullptr, bool shipmentEntry = false);
+	void showRoom(uint number, bool shipmentEntry = false);
 	/** Kept for the palace dumps: the palace rooms are numbered as in palace.h. */
 	void showPalaceRoom(uint number) { showRoom(number); }
 	/** Fly to a place and land in its entrance. */
@@ -746,7 +746,19 @@ private:
 	void updateSkyBlend(uint32 now);
 	void spiralPresent(uint32 actionTime);
 	uint32 roomSpiralMillis(uint steps, uint refreshRemainder = 0) const;
-	void dissolveSietchExit(uint32 clickTime);
+	/**
+	 * The view dissolve (floppy CS:30bb-30f7, CD seg000:2e05-2e44): every
+	 * present of a room compares "this view drew a sky" (ds:423b, CD 46df)
+	 * with the value of the present before it (ds:423c, CD 46e0); where they
+	 * differ the new view comes through driver effect 0x10.
+	 */
+	bool viewDrawsSky(uint room) const;
+	bool noteViewSky();
+	void dissolveView(const byte *oldPalette);
+	int _viewSky = -1;           ///< ds:423c / CD 46e0; -1 before the first present
+	bool _outerTransition = false; ///< the present is the drawer of another transition
+	uint32 _walkClick = 0;       ///< the click that walks into the room being presented
+	bool _walkSietchExit = false; ///< the floppy walk out of a sietch (dissolves in harness runs too)
 	bool waitPumping(uint32 millis, bool interruptible = false);
 	void beginBlockingInput();
 	void endBlockingInput();

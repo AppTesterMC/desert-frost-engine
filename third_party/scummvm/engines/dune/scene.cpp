@@ -519,6 +519,7 @@ void GameScreen::startNewGame() {
 	_keepPortrait = false;
 	_world.setPosition(_world.currentLocation(), kPalaceFirstRoom);
 	headFold("the room view"); // ui_enter_room_view (CD 1860, floppy 1bb4)
+	_viewSky = -1; // nothing to compare the first view with
 	showRoom(kPalaceFirstRoom);
 }
 
@@ -714,7 +715,9 @@ void GameScreen::spiralPresent(uint32 actionTime) {
 	_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
 	const bool animate = !isFastCapture() && !_quitRequested;
 	_holdPresent = animate;
+	_outerTransition = true;
 	drawRoom(); // the new picture and palette, shown at the end
+	_outerTransition = false;
 	_holdPresent = false;
 	if (!animate)
 		return;
@@ -767,31 +770,66 @@ void GameScreen::spiralPresent(uint32 actionTime) {
 	_system->updateScreen();
 }
 
-void GameScreen::dissolveSietchExit(uint32 clickTime) {
-	// Floppy segvga:2c4a and 2c82. Clear and then copy the 152-row view
-	// in the same 4x4 order. The panel stays on screen throughout.
-	byte oldPalette[256 * 3], newPalette[256 * 3];
+bool GameScreen::viewDrawsSky(uint room) const {
+	// The draws that reach set_sky_palette (floppy CS:3b13, CD seg000:388d):
+	// the desert (floppy 3a9b-3ae8, CD 37dc-37f1), a place's room 1 whatever
+	// its type (floppy 3c6d-3c90, CD 39ec-3a1d), the palace balcony (0x2005)
+	// and room 0x1005. Every other room leaves the flag clear.
+	if (_desert)
+		return true;
+	const uint at = (uint)(_world.placeType() << 8) | room;
+	return room == 1 || at == 0x2005 || at == 0x1005;
+}
+
+bool GameScreen::noteViewSky() {
+	// True when the present about to be shown dissolves. The night attack's
+	// present (ds:2b: floppy 3093-30ae, CD 2dda-2df8) clears ds:423b and
+	// leaves the value to compare with alone.
+	if (!_world.dos() || _mode != kRoom || _finalPicture || _ending || _state.b(0x2b))
+		return false;
+	const int sky = viewDrawsSky(_room) ? 1 : 0;
+	const int before = _viewSky;
+	_viewSky = sky;
+	// Inside another transition (the spiral, a mosaic, the panel fold) the
+	// original finds both segments equal and shows nothing of its own
+	// (floppy 30e9-30f0, CD 2e36-2e3d).
+	if (before < 0 || before == sky || _holdPresent || _outerTransition || _quitRequested)
+		return false;
+	// Capture runs keep their pictures and times, but for the walk out of a
+	// floppy sietch, which has its own capture to match.
+	return !isFastCapture() || isRecording() || (_walkSietchExit && isDuneHarnessRun());
+}
+
+void GameScreen::dissolveView(const byte *oldPalette) {
+	// Effect 0x10 (floppy segvga 2c63, 2c4a and 2c82; the CD driver's 2dc3 is
+	// the same code): the 152 view rows go to colour 0 and come back as the
+	// new picture, one pixel of every 4x4 cell a step, 16 steps each way, the
+	// new palette set between the two. The panel changes at the end (the
+	// caller copies the whole back buffer).
+	byte newPalette[256 * 3];
 	Common::Array<byte> screen(320 * 152);
+	Graphics::Surface *shown = _system->lockScreen();
 	for (int y = 0; y < 152; ++y)
-		memcpy(screen.data() + y * 320, _surface.getBasePtr(0, y), 320);
-	_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
-	_holdPresent = true;
-	drawRoom();
-	_holdPresent = false;
+		memcpy(screen.data() + y * 320, shown->getBasePtr(0, y), 320);
+	_system->unlockScreen();
 	_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
 	_system->getPaletteManager()->setPalette(oldPalette, 0, 256);
 
-	// The click handler prepares the exterior before the first VGA write
-	// (about 55 ms). Each sweep then starts on retrace at 70 Hz. The
-	// original writes its 80 by 38 pixels in raster order; the STOSB loop
-	// takes about 1.03 ms and the MOVSB loop about 1.28 ms.
+	// A walk's click handler prepares the new view before the first VGA write
+	// (about 55 ms on the measured floppy). Each sweep then starts on retrace
+	// at 70 Hz. The original writes its 80 by 38 pixels in raster order; the
+	// STOSB loop takes about 1.03 ms and the MOVSB loop about 1.28 ms. The
+	// steps go by the clock: a slow host drops frames, not time.
+	const uint32 start = _walkClick ? _walkClick : _system->getMillis();
+	const uint lead = _walkClick ? 55 : 0;
 	const uint pixels = 80 * 38;
 	const bool recording = isRecording();
 	uint written = 0;
-	recordFrame(_system, 55);
+	beginBlockingInput();
+	recordFrame(_system, lead);
 	while (!_quitRequested) {
-		const uint elapsed = _system->getMillis() - clickTime;
-		const uint us = (CLIP<uint32>(elapsed, 55, 555) - 55) * 1000;
+		const uint elapsed = _system->getMillis() - start;
+		const uint us = (CLIP<uint32>(elapsed, lead, lead + 500) - lead) * 1000;
 		const uint step = MIN<uint>(us * 70 / 1000000, 32);
 		const uint sinceSweep = us - step * 1000000 / 70;
 		const uint sweepTime = step < 16 ? 1030 : 1280;
@@ -818,11 +856,11 @@ void GameScreen::dissolveSietchExit(uint32 clickTime) {
 		}
 		if (step == 32)
 			break;
-		waitPumping(0);
-		const uint next = elapsed < 55 ? 55 : 55 + (step + 1) * 1000 / 70;
-		const uint delay = elapsed >= 55 && sinceSweep < sweepTime ? 1 : CLIP<int>((int)next - (int)elapsed, 1, 4);
-		_system->delayMillis(delay);
+		const uint next = elapsed < lead ? lead : lead + (step + 1) * 1000 / 70;
+		const uint delay = elapsed >= lead && sinceSweep < sweepTime ? 1 : CLIP<int>((int)next - (int)elapsed, 1, 4);
+		waitPanelTransition(delay);
 	}
+	endBlockingInput();
 	_system->getPaletteManager()->setPalette(newPalette, 0, 256);
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
@@ -1011,7 +1049,7 @@ const RoomRecord *GameScreen::currentRoom() const {
 	return _room >= 1 && _room <= _rooms.size() ? &_rooms[_room - 1] : nullptr;
 }
 
-void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipmentEntry) {
+void GameScreen::showRoom(uint number, bool shipmentEntry) {
 	applyStory();
 	_palacePlan = false;
 	_mode = kRoom;
@@ -1056,8 +1094,6 @@ void GameScreen::showRoom(uint number, const uint32 *sietchExitClick, bool shipm
 	_panel.setHeadIndex(_state.b(GameState::kHeadIndex));
 	if (shipment && _world.floppy() && !_world.amiga() && !isFastCapture())
 		playShipmentJourney();
-	else if (sietchExitClick)
-		dissolveSietchExit(*sietchExitClick);
 	else
 		drawRoom();
 	headUp("room"); // draw_room_game_screen / ui_present_room_screen (CD 2db1, 189a; floppy 30ae, 1c05)
@@ -1176,8 +1212,14 @@ void GameScreen::travelTo(uint locationIndex) {
 				// 4894-48e3: SIET (a sietch), PALACE (the palace), FORT (a
 				// fortress); a village or the Harkonnen palace has no clip.
 				const byte type = _world.location(arrived).type;
-				if (type <= Location::kPalace || (type >= Location::kFortressMin && type <= Location::kFortressMax))
+				if (type <= Location::kPalace || (type >= Location::kFortressMin && type <= Location::kFortressMax)) {
 					playArrivalVideo(type);
+					// CD seg000:48d1: the clip over, the value to compare
+					// with is taken down by one, so the view over the clip's
+					// last picture differs from it and dissolves.
+					if (_viewSky >= 0)
+						_viewSky = (_viewSky - 1) & 0xff;
+				}
 			}
 		} else
 			animateOrni(-1);
@@ -1853,6 +1895,8 @@ void GameScreen::drawPalacePlan() {
 }
 
 void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupants) {
+	byte oldPalette[256 * 3];
+	_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
 	composeView(includeOccupants);
 	const RoomRecord *record = currentRoom();
 
@@ -1964,8 +2008,14 @@ void GameScreen::drawRoom(int pressedRow, int pressedArrow, bool includeOccupant
 
 	debugSetRoom((int)_room);
 	debugOverlay(*_surface.surfacePtr());
+	const bool dissolve = noteViewSky();
 	if (_holdPresent)
 		return; // spiralPresent shows it
+	if (dissolve) {
+		_log.line(Common::String::format("View: dissolve %s", _viewSky == 1 ? "into the open" : "indoors"));
+		dissolveView(oldPalette);
+		return;
+	}
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
 }
@@ -2334,10 +2384,14 @@ bool GameScreen::roomLeaveScan(uint room) {
 
 void GameScreen::enterRoom(uint room, int row, int arrow) {
 	const uint32 clickTime = _system->getMillis();
-	const bool dissolve = _world.floppy() && !_world.amiga() && _world.placeType() <= Location::kSietchMax &&
-			_room != 1 && room == 1 && (!isFastCapture() || isDuneHarnessRun() || isRecording());
+	const bool sietchExit = _world.floppy() && !_world.amiga() && _world.placeType() <= Location::kSietchMax &&
+			_room != 1 && room == 1;
+	// The dissolve of a walk from a sky into none, or back, takes the
+	// pressed control's interval.
+	const bool dissolve = _world.dos() && !_state.b(0x2b) && _viewSky >= 0 &&
+			_viewSky != (viewDrawsSky(room) ? 1 : 0) &&
+			(!isFastCapture() || isRecording() || (sietchExit && isDuneHarnessRun()));
 	if (row >= 0 || arrow >= 0) {
-		// The sietch dissolve includes the pressed-control interval.
 		drawRoom(row, arrow);
 		if (!dissolve)
 			_system->delayMillis(120);
@@ -2368,7 +2422,13 @@ void GameScreen::enterRoom(uint room, int row, int arrow) {
 	}
 	_state.setB(0x0c, (byte)room);
 	_state.setB(0x23, 5);
-	showRoom(room, dissolve ? &clickTime : nullptr, room != _room);
+	// Floppy CS:4229 jumps into the present itself (42b1 -> 3073).
+	if (dissolve && _world.floppy())
+		_walkClick = clickTime;
+	_walkSietchExit = sietchExit;
+	showRoom(room, room != _room);
+	_walkClick = 0;
+	_walkSietchExit = false;
 	if (_mode == kRoom)
 		roomEntryScan();
 }
@@ -5249,6 +5309,7 @@ bool GameScreen::loadSlot(uint slot) {
 	if (_conversation)
 		_conversation->stop();
 	_battle = _state.b(0x2b) != 0; // Paul in a battle (ds:2b) is saved with the data segment
+	_viewSky = -1;
 	_roomRowSkip = 0; // a loaded game starts on the first page of room rows
 	_keepRowSkip = _talkRowSkipKept = _talkFromRow = false;
 	dropPortrait();
