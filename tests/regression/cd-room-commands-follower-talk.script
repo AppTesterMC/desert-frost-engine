@@ -38,7 +38,9 @@ click left 160 179      # Gurney HALLECK
 wait 2500
 click left 160 171      # " COME WITH ME "
 wait 2500
-click left 275 189      # compass: ends the resumed topic
+click left 160 80       # the topic goes on after the verb
+wait 2500
+click left 160 187      # STOP TALKING: the room again, the chief in it
 wait 2500
 checkpoint room
 click left 160 187      # Gurney HALLECK, now a follower

@@ -37,7 +37,11 @@ EDGE = (288, 36, 320, 108)
 SAND = 'a893f8ec6a22f212598ed53c1646ed45d9c32ebeaac56dc3f3dd8b6e9b710029'
 CASES = {
     'follower-talk': ('cd-room-commands-follower-talk.script',
-                      ('command Gurney HALLECK', 'Talk command: " COME WITH ME "', 'command Gurney HALLECK'),
+                      # The rows before the second talk show the chief still in
+                      # the room: without him the two pictures would be alike.
+                      ('command Gurney HALLECK', 'Talk command: " COME WITH ME "', 'Talk command: STOP TALKING',
+                       'Room rows: [SEE DUNE MAP] [Mixer Panel] [Fremen] [Gurney HALLECK]', 'Script line 45: checkpoint room',
+                       'command Gurney HALLECK'),
                       'the room stays as it is behind a follower'),
     'front-zoom': ('cd-room-commands-front-zoom.script',
                    ('Talk command: " STAY HERE "', 'command Gurney HALLECK', 'Talk: zoom on person 4'),
