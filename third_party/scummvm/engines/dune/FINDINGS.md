@@ -2240,10 +2240,19 @@ releases unless stated.
   the CD with seed 1: arrivals at its gathering places removed troops freed
   after their capture, and the army ran short. Where a place holds more than
   eight Fremen troops, counting those bound for it and a gathering about to
-  march, the bot now gives its freed troops SPECIALIZE IN ARMY. Seeds 1-6 then
-  pass on the CD, and on the floppy all but seed 5, which ends with four
-  fortresses left (troops removed at two of its places; not traced further).
-  The engine before passed all but CD seed 2. The full game was not run.
+  march, the bot now gives its freed troops SPECIALIZE IN ARMY.
+  **Known failures** of the campaign bot (seeds 1-12 on both DOS releases; the
+  other 22 runs finish): CD seed 12 and floppy seed 5. Both come from the
+  bot's planning. Without the call-back both finish, but CD seed 1 and floppy
+  seed 2 do not: any change in the bot's orders changes its whole run. On CD
+  seed 12 the bot rides with Paul to defend sietch 54 while that battle is
+  being lost (57 of 180 Fremen are left against 255 Harkonnens when he
+  arrives), and he dies there on day 37. On floppy seed 5 it sends its army
+  against the last fortress (669 Harkonnens); the troops arrive one by one and
+  are taken, each ninth arrival removes a captured one, raids take sietches
+  back, and four fortresses are left. Sending no more than eight troops was
+  tried: floppy seed 5 finished, CD seeds 2, 9 and 12 did not, so it was not
+  kept. The full game was not run.
   The call-back is for the DOS releases only, as the rule is: it first ran on
   the Amiga too and changed its runs (seeds 1, 3, 4 and 6 ended differently).
   `check_amiga_campaign_bot.py` pins the ending of seed 4 as the engine before
