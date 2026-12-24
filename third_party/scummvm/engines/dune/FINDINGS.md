@@ -4309,8 +4309,13 @@ above. This checks generator outputs, not the order or number of engine calls.
 Floppy `CS:1fe9` calls the raw runtime generator once before traversing the
 smuggler records. It uses the returned word for the restock rotations; it does
 not update the rolling word at `DS:0`. The engine previously called its
-saved-word LFSR instead. The DOS floppy now uses `lcgRand()` here; other
-editions keep their previous behavior pending their own comparisons.
+saved-word LFSR instead. The DOS floppy now uses `lcgRand()` here.
+
+The DOS CD does the same: `seg000:1ca6` calls `e3cc`, the raw generator on
+`ds:d826`, before the identical loop at `1cab-1cd9`, so it uses `lcgRand()`
+too and leaves `ds:0` alone. Run: `scripts/check_smuggler_restock.py`, floppy
+and CD (fails on the CD before). The CD routine was read, not run in an
+emulator. The Amiga and the Sega CD keep their behaviour.
 
 `scripts/check_floppy_smuggler_restock.py` compares the original instructions
 with the linked `tests/regression/dos-smuggler-restock-driver.cpp`. The driver

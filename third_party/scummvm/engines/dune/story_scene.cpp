@@ -2171,6 +2171,30 @@ void GameScreen::storySetup(const Common::String &what) {
 				_world.troop(north).occupation, _world.troop(north).dissatisfaction));
 		return;
 	}
+	if (what == "restock") {
+		// The day's smuggler restock alone (scripts/check_smuggler_restock.py):
+		// every record visited, with all its goods sold out and every price
+		// byte asking for a refill, and a marked word at ds:0.
+		_state.setW(GameState::kRandomBits, 0x5678);
+		Common::Array<uint> records;
+		// The six 17-byte records at ds:10d8.
+		for (uint p = 0x10d8; p + 17 <= GameState::kSize && _state.vars[p] < 0x14; p += 17) {
+			_state.vars[p + 2] |= 8;
+			for (uint i = 0; i < 5; ++i) {
+				_state.vars[p + 4 + i] = 0;
+				_state.vars[p + 9 + i] |= 0x80;
+			}
+			records.push_back(p);
+		}
+		_world.smugglerRestock();
+		uint items = 0;
+		for (uint k = 0; k < records.size(); ++k)
+			for (uint i = 0; i < 5; ++i)
+				items += _state.vars[records[k] + 4 + i];
+		_log.line(Common::String::format("Story setup: restock: %u records, %u item(s), ds:0 %04x",
+				records.size(), items, _state.w(GameState::kRandomBits)));
+		return;
+	}
 	if (what == "smugglers") {
 		// The smugglers' trade (scripts/check_smugglers.sh; the original's
 		// run: a Spice86 capture of the original, notes/smugglers.md):
