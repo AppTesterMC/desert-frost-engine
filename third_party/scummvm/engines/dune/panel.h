@@ -129,8 +129,8 @@ public:
 	/** The period of the day (0-15) for the sun and moon in the book's window (seg000:1a34). */
 	void setTimeOfDay(uint period) { _period = period & 15; }
 
-	/** COMMAND1.HSQ records for rows 0..4 (0xffff = empty row). */
-	void setCommandRows(const uint16 *indices, uint count);
+	/** COMMAND1.HSQ records for rows 0..4 (0xffff = empty row). Returns true when they differ from the last set. */
+	bool setCommandRows(const uint16 *indices, uint count);
 	const char *commandText(uint row) const;
 	/** Read the command words and the font of the current text language. */
 	void loadText();
@@ -139,10 +139,10 @@ public:
 	/** A greyed row: shown but not selectable (the verbs a troop cannot take yet). */
 	void setRowDisabled(uint row, bool disabled);
 	/**
-	 * The row the mouse pointer lit (inverted), -1 none. It stays lit when
-	 * the pointer leaves, until another enabled row is pointed at or the
-	 * rows change (setCommandRows with other records). Not used on a touch
-	 * screen. See FINDINGS.md, "The command row under the pointer".
+	 * The row the mouse pointer lights (inverted), -1 none. It follows the
+	 * pointer: the row left goes back to its own state, and a new set of rows
+	 * lights the row under the pointer again (GameScreen::setPanelRows). Not
+	 * used on a touch screen. See FINDINGS.md, "The command row under the pointer".
 	 */
 	int hoverRow() const { return _hoverRow; }
 	void setHoverRow(int row) { _hoverRow = row; }

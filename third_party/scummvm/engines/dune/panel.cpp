@@ -88,10 +88,7 @@ void Panel::applyPalette() {
 		Sprite(_system, _characters).setPalette();
 }
 
-void Panel::setCommandRows(const uint16 *indices, uint count) {
-	// A menu with other records starts with no row under the pointer lit
-	// (the menu build clears the lit bits, floppy cdb7-cdc8); the same
-	// records keep the pointer's row, so a talk's redraw leaves it be.
+bool Panel::setCommandRows(const uint16 *indices, uint count) {
 	bool changed = false;
 	for (uint i = 0; i < kCommandRows; ++i) {
 		const uint16 index = i < count ? indices[i] : 0xffff;
@@ -101,12 +98,14 @@ void Panel::setCommandRows(const uint16 *indices, uint count) {
 		_rowText[i].clear();
 		_rowDisabled[i] = false;
 	}
-	if (changed)
-		_hoverRow = -1;
+	return changed;
 }
 
 bool Panel::rowPressed(uint row, int pressedRow) const {
-	return (int)row == pressedRow || (int)row == _hoverRow ||
+	// The pointer lights an enabled row with text only: a greyed row keeps
+	// its ink (floppy cf07-cf1c), an empty one has nothing to invert.
+	const bool hovered = (int)row == _hoverRow && !_rowDisabled[row] && commandText(row);
+	return (int)row == pressedRow || hovered ||
 			(_commandRows[row] != 0xffff && (_commandRows[row] & kCommandHighlight));
 }
 

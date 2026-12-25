@@ -1059,6 +1059,10 @@ private:
 	bool touchScreen() const;
 	/** The mouse lights the command row under (x, y) in a room or a talk; one row redraw per change. */
 	void hoverCommandRow(int x, int y);
+	/** The row the mouse pointer lights in this mode (-1 none). */
+	int mouseHoverRow() const;
+	/** Set the command rows; a new set lights the row under the last mouse position again. */
+	void setPanelRows(const uint16 *rows);
 	void drawTalk();
 	void setTalkRows();
 	bool usesDialogueStrip() const;

@@ -1347,7 +1347,7 @@ void GameScreen::setRows(const RowAction *actions, const int *arguments, const u
 		rows[i] = i < count ? commands[i] : 0xffff;
 		_rowCommands[i] = rows[i] == 0xffff ? rows[i] : rows[i] & ~Panel::kCommandHighlight;
 	}
-	_panel.setCommandRows(rows, Panel::kCommandRows);
+	setPanelRows(rows);
 }
 
 void GameScreen::composeView(bool includeOccupants) {
@@ -7081,6 +7081,19 @@ int GameScreen::highlightedTalkRow() const {
 	return row;
 }
 
+int GameScreen::mouseHoverRow() const {
+	if (!_world.dos() || touchScreen() || _ending || _battle || _sceneActive || _visionDream || _deferDreamPresentation)
+		return -1;
+	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || (_mode == kTalk && !endingMenu())))
+		return -1;
+	return _panel.enabledRowAt(_talkPointer.x, _talkPointer.y);
+}
+
+void GameScreen::setPanelRows(const uint16 *rows) {
+	if (_panel.setCommandRows(rows, Panel::kCommandRows))
+		_panel.setHoverRow(mouseHoverRow());
+}
+
 void GameScreen::hoverCommandRow(int x, int y) {
 	if (!_world.dos() || touchScreen() || _ending || _battle || _sceneActive || _visionDream || _deferDreamPresentation)
 		return;
@@ -7648,7 +7661,7 @@ void GameScreen::composeBook() {
 	uint16 rows[Panel::kCommandRows];
 	for (uint i = 0; i < Panel::kCommandRows; ++i)
 		rows[i] = _book->rowCommand(i);
-	_panel.setCommandRows(rows, Panel::kCommandRows);
+	setPanelRows(rows);
 	const bool floppyBook = _world.floppy() && !_world.amiga();
 	const bool dosBook = floppyBook || _resources.dosCd();
 	if (dosBook) {
