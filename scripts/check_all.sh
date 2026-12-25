@@ -7,6 +7,8 @@
 # (no make, no dump tour) and a private DUNE_RUN_ROOT, so checks that used to
 # share sdl-run/saves no longer collide. Each check's output goes to
 # $out/<name>.log; the PASS/FAIL/VERIFY lines are printed at the end.
+# Each invocation creates a new check-all.XXXXXX directory and preserves the
+# results from earlier runs. SKIP lines remain visible in the final summary.
 #
 # Usage: scripts/check_all.sh [-j JOBS] [--no-speedrun] [--no-full]
 #   -j JOBS        checks at a time (default: CPU count - 1)
@@ -19,30 +21,33 @@ set -u
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
-local_root="${DUNE_LOCAL_BUILD_ROOT:-/tmp/dune-scummvm-native-build}"
-jobs=$(( $(sysctl -n hw.ncpu) - 1 ))
+local_root="${DUNE_LOCAL_BUILD_ROOT:-$HOME/Library/Caches/Cryogenic-local/dune-scummvm-native-build}"
+export DUNE_LOCAL_BUILD_ROOT="$local_root"
+cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+case "$cpus" in ''|*[!0-9]*|0) cpus=1 ;; esac
+jobs=$((cpus > 1 ? cpus - 1 : 1))
 speedrun=1
 full=1
 while [ $# -gt 0 ]; do
 	case "$1" in
-		-j) jobs=$2; shift ;;
+		-j) [ $# -ge 2 ] || { echo '-j needs a positive job count' >&2; exit 2; }; jobs=$2; shift ;;
 		--no-speedrun) speedrun=0 ;;
 		--no-full) full=0 ;;
 		*) echo "usage: $0 [-j JOBS] [--no-speedrun] [--no-full]" >&2; exit 2 ;;
 	esac
 	shift
 done
+case "$jobs" in ''|*[!0-9]*|0) echo '-j needs a positive job count' >&2; exit 2 ;; esac
 
-out="$local_root/check-all"
+mkdir -p "$local_root"
+out=$(mktemp -d "$local_root/check-all.XXXXXX") || exit 1
 # Every check gets the other releases' data folders (save_compatibility and
 # other_releases read them); the user's copies are the defaults.
 export DUNE_DATA_AMIGA="${DUNE_DATA_AMIGA:-$HOME/dune-amiga-data/game}"
 export DUNE_DATA_SEGACD="${DUNE_DATA_SEGACD:-$HOME/dune-segacd-data}"
-rm -rf "$out"
-mkdir -p "$out"
 start=$(date +%s)
 
-echo "building the engine ..."
+echo "building the engine (logs in $out) ..."
 if ! SDL_AUDIODRIVER=dummy DUNE_DATA="${DUNE_DATA_FLOPPY:-$repo_root/data/floppy}" \
 		"$script_dir/test_dune_scummvm_sdl.sh" build > "$out/build.log" 2>&1; then
 	echo "FAIL build: see $out/build.log"
@@ -81,6 +86,7 @@ tr '\t\n' '\000\000' < "$list" | xargs -0 -n 2 -P "$jobs" sh -c '
 echo
 echo "=== results ($(( $(date +%s) - start )) s) ==="
 status=0
+skipped=0
 while IFS='	' read -r name cmd; do
 	code=$(cat "$out/$name.exit" 2>/dev/null || echo "?")
 	if [ "$code" != 0 ]; then
@@ -94,7 +100,14 @@ while IFS='	' read -r name cmd; do
 	else
 		echo "$lines" | sed "s/^/[$name] /"
 		echo "$lines" | grep -q -E "^FAIL|VERIFY FAILED" && status=1
+		echo "$lines" | grep -q '^SKIP' && skipped=1
 	fi
 done < "$list"
-[ "$status" = 0 ] && echo "ALL PASSED" || echo "SOME CHECKS FAILED (logs in $out)"
+if [ "$status" != 0 ]; then
+	echo "SOME CHECKS FAILED (logs in $out)"
+elif [ "$skipped" != 0 ]; then
+	echo "CHECKS PASSED WITH SKIPS (logs in $out)"
+else
+	echo "ALL PASSED (logs in $out)"
+fi
 exit $status
