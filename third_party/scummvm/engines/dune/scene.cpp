@@ -7108,9 +7108,10 @@ int GameScreen::highlightedTalkRow() const {
 		return _sceneContinueLit ? 0 : -1;
 	if (_world.amiga())
 		return -1;
-	// A mouse's lit row is Panel::hoverRow(), which the pointer sets; only a
-	// touch screen lights the tapped row here.
-	if (!touchScreen())
+	// A DOS release's mouse lights Panel::hoverRow(), which the pointer sets;
+	// here only a touch screen lights the tapped row. The Sega CD keeps the
+	// row under the pointer of its talks, as before.
+	if (_world.dos() && !touchScreen())
 		return -1;
 	int row, arrow;
 	_panel.hitTest(_talkPointer.x, _talkPointer.y, row, arrow);
