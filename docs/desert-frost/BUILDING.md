@@ -290,6 +290,39 @@ ad-hoc signs
   into the app's documents folder (e.g. with the Files app) and add the game in
   ScummVM.
 
+### Playing on the iOS simulator with real touches
+
+```sh
+# The app for the simulator (arm64; no IPA, no signing, no regression gate).
+DUNE_LOCAL_BUILD_ROOT=/path/to/build DUNE_IOS_FRAMEWORKS=/path/to/frameworks \
+  ./scripts/build_dune_scummvm_ios_simulator.sh
+
+# Install it, copy the game in, play the steps, collect pictures and logs.
+python3 scripts/ios_touch.py \
+  /path/to/build/ios-sim/sym/Release-iphonesimulator/scummvm.app \
+  steps.txt out --data dune-floppy=/path/to/floppy-data --ini direct.ini
+```
+
+`steps.txt`, with positions in pixels of the game's picture:
+
+```text
+launch --path=/dune-floppy dune
+wait-log 60 Intro
+two-finger-double-tap 160 60
+wait 1500
+two-finger-double-tap 160 60
+wait-log 20 Startup complete
+wait 1500
+tap 140 171
+wait-log 15 Talk: zoom on person
+picture talk
+```
+
+It uses its own simulator device, "Claude Dune" (iPhone 14 Pro, iOS 16.4),
+without opening a window, and keeps the sound off. `ios_touch.py --help` lists
+all steps and explains the touch mode. The build for the simulator tells
+ScummVM that no hardware keyboard is attached, as on a phone.
+
 ## 4. Developer options
 
 These keys go in `scummvm.ini`, under `[scummvm]` or the game's section. They
