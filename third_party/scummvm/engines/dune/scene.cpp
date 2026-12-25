@@ -9035,7 +9035,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				// CS:a078 -> a1bf -> a79b, CD 95b4 -> 970b -> 9f8b) leaves the
 				// speaker's topic where it was; the next click goes on with
 				// it. The CD also counts ds:47dc for this line, which numbers
-				// its voice (a6f1); the engine plays no voices.
+				// its voice (a6f1: voiceGeneric()).
 				if (_world.dos() && _talkKind == kTalkNormal && !_companionResume.valid)
 					_companionResume = _conversation->interruptedTopic();
 				_world.overpowerCaptain(_talkWho);

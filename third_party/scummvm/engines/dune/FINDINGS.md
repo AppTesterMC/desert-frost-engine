@@ -6000,7 +6000,11 @@ output with each slider at both ends.
   three descriptors, mode 0 and mode 2 without a balloon) and `--only tall`
   (the nine-line page, setup `voice-stillsuit`).
 - The opening's faces and cards speak too (see "The DOS CD's opening").
-- Not built yet: the voices of the flight.
+- **The cabin in flight.** The sighting and the warning go through `96d8`,
+  which counts ds:47dc and ends in the talk's line routine (`9f8b` -> `a0aa` ->
+  `9efd`): a line of group 16 in the speaker's folder, with the mouth, said
+  again by " WHAT ? " (read; not heard on the original). The engine speaks
+  them (`prepareCabinVoice`).
 - **Check:** `scripts/check_cd_voices.py` (its parts are listed at its top).
 
 ### The mouths
@@ -6116,7 +6120,7 @@ The original inverts the command row under the mouse pointer: a light bar with d
 ### The original (floppy; the CD's routines are the same in shape, not traced line by line)
 
 - **The rows.** Floppy ds:21e8, one record of 14 bytes per row (rows 0 to 4): the words x0, y0, x1, y1 (92, 159 + 8 r, 228, 167 + 8 r for row r), then the flags word (byte +8 = 0x80 when the row has text, set by `cecc` for each row that exists; the count of rows is ds:fed8, set by `cdf2-ce2f`), a word 0x1b, and the click handler (CS ce85, ce80, ce7b, ce76, ce71 for rows 0 to 4; each sets cx = row and calls ce96, which takes the row's action from the menu list). Read in the floppy's data dumps (`captures/floppy/floppy-menu-save.ds.bin` at 21e8).
-- **The hit test (`cffb-d01d`).** Only for the command box (y >= 152, the branch of `cff3`; `bp` other than 0x2608). Row r < ds:fed8 is under the pointer when x0 <= x < x1 and y0 < y <= y1, so the zone of row 0 is y 160 to 167 (the taps of the engine use 159 to 166; see open points). Otherwise cl = 0xff (none).
+- **The hit test (`cffb-d01d`).** Only for the command box (y >= 152, the branch of `cff3`; `bp` other than 0x2608). Row r < ds:fed8 is under the pointer when x0 <= x < x1 and y0 < y <= y1, so the zone of row 0 is y 160 to 167. Otherwise cl = 0xff (none).
 - **The change (`d01f-d04f`).** ds:fed7 holds the row last pointed at (0xff none). When it changes: `d59b` calls the hover hook (`lcall [0x3445]`); the old row is drawn as it is (`ce96`, `cecc`, with its own state); the new row is drawn with the lit bit forced (`or ah,0x80`, `d044-d04c`). Nothing changes when the pointer stays on the same row, so the row is redrawn only when the pointer enters or leaves it.
 - **The colours (`cecc`, `cf07-cf1c`).** Bit 0x4000 of a row's item word = greyed: its ink is 0xf5 and no bar is drawn, whatever the lit bit says. Otherwise bit 0x8000 = lit: the bar takes the light colour and the letters the dark one (drawn with the swap at `cf18`); the stored lit bit is the menu's own (set by `cd7c`/`cdaf`, `cdd5` with cl = row; cleared by the menu build, `cdb7-cdc8`, and by `cd7a`/`cd61` with cl = 0xff).
 - **Consequences.** A greyed row never inverts (so SPICE and THE FREMEN in the book do not, `explore-04`, `explore-11`). An empty row (no text, beyond ds:fed8) never does (`explore-13`, `explore-25`). Leaving a row returns it to its stored state (`explore-46`). The view, the book's cover and the empty box light nothing.
@@ -6125,9 +6129,8 @@ The original inverts the command row under the mouse pointer: a light bar with d
 ### The engine
 
 - **`Panel::hoverRow()`** is the pointer's row. `Panel::draw` and `Panel::drawCommandRow` light it as well as `pressedRow` and the stored bit (`rowPressed`); a greyed or empty row never does. `GameScreen::setPanelRows` lights the row under the last mouse position again when `Panel::setCommandRows` reports a new set of records (a click that rebuilds a talk's menu, the book's topics): the original draws the row under the pointer when it builds the menu (explore-16-leto-1: COME WITH ME, pointer on it after the click). The pointer is that of the last mouse event any loop read (`duneMousePosition`): one moved during a flight or a video counts (capture c12-52-landed, SEE DUNE MAP lit after the flight). The music commands under the CD's Mixer Panel light the same way (capture explore-54-evening: MUSIC ON (CD-STYLE) under the pointer, beside the lit current choice).
-- **`GameScreen::hoverCommandRow(x, y)`** runs on a mouse move or a button press (not the right button) in a room, a talk, the book (`kBook`) or the mirror's game menu (`kMirror`) (not a scene, a dream, a battle or a game-over menu). It redraws the row left and the row entered (one 136 x 8 band each) and copies them to the screen; the main loop presents them on its next frame. No full redraw, and no extra present (an extra one moved the evening's spiral, `evening` e00).
+- **`GameScreen::hoverCommandRow(x, y)`** runs on a mouse move or a button press (not the right button) wherever the command box lists rows: rooms, talks, the book, the mirror's menu, the Mixer Panel's music rows, the map and its boxes, a troop's orders, a flight's menus, the night battle and the floppy's " Continue..." row. A game over lights its own row (`endingRowAt`); a CD scene's Continue row blinks in the pointer's place (`d515`); a dream has no rows. The pointer and the taps use the original's zone (`Panel::commandRowAt`). It redraws the row left and the row entered (one 136 x 8 band each) and copies them to the screen; the main loop presents them on its next frame. No full redraw, and no extra present (an extra one moved the evening's spiral, `evening` e00).
 - **A touch screen** (`OSystem::kFeatureTouchscreen`, or the developer key `dune_touchscreen=1` for the checks) keeps the talk's tap highlight (`highlightedTalkRow`) and lights no row under a move. The Amiga and the Sega CD are unchanged.
-- **Not built.** The Mixer Panel, the cockpit and the map's rows, the troop orders (`kTroop`), the ending menus, the night battle (`_battle`), a scene's "Continue" row (`_sceneActive`).
 - **Check.** `scripts/check_dos_command_hover.py`: the book's rows on the floppy (mouse and touch), with the log lines `Command: row N lit under the pointer`. The CD's book and the other modes are checked by the audit only (`audit.py`, the captures), not by this script.
 
 ## The DOS CD's opening (built 2026-12-25)
@@ -6214,6 +6217,8 @@ black, then `0292` and the landing.
 - Runs of the harness and those with `dune_skip_cd_story`, `dune_intro_start`
   or `dune_speedrun` do not play it (they play the videos alone, as before);
   `dune_cd_opening=1` or `0` overrides.
+- The songs the opening plays once end by their loop count (header word 0x30):
+  WORMSUIT 2, MORNING 1, CRYOMUS 1. Only SEKENCE has 0, and it has no loop.
 - A song whose driver does not run (no timer tick for 1000 x speed ms of the
   opening's clock) is given up for its scene, and the ticks rule holds there;
   the next song starts the driver again. A driver that never returns costs
