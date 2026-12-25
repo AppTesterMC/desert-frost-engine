@@ -5471,6 +5471,9 @@ original CD (passes over day 1 and day 25 saves).
   map.
 - The popup is at row 5 when the figure's top row is 0x4c or more, else at 0x50
   (CD 79ee), and covers the head at the top of the panel.
+- FIND PROSPECTORS (CD 5b52 jmp 86cc, 86f3 jmp 8685) and the room's GIVE
+  ORDERS TO TROOP (5a17 jmp 8685) open the contact as a click on a figure does:
+  the other boxes close and the ring is drawn (86a9 -> 697c).
 - Over an open contact a click inside the popup does nothing; a hired figure
   changes the contact; a place closes it and opens the place's box; anything
   else closes it (from the room's orders, back to the room).

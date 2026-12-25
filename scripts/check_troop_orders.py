@@ -24,6 +24,9 @@ and takes the old job again through 7865: the quarrel bits 0x30 go, the class
 bit is set and the clocks restart (word 0x0a the time, 0x0c and 0x0e zero).
 An accepted army or ecology job takes the harvester (7852-7859).
 
+GIVE ORDERS TO TROOP opens the map's own contact, with the ring round the
+troop (CD 5a17 -> 8685, 86a9).
+
 A march ordered in the room's popup (GIVE ORDERS TO TROOP) closes it as on the
 map and ends the room's count (CD ds:46f3, zeroed at 877a): contacted from the
 map the marching troop has CHANGE DESTINATION, NEXT TROOP and Cancel, and the
@@ -230,6 +233,9 @@ def room_march(engine, data, out, release):
     spying = log.find('Troops: troop 1 goes spying')
     if spying < 0:
         return ['the order from the room did not go through (see %s)' % shown]
+    opened = log.find('Troops: orders for troop 1')
+    if not 0 <= opened < spying or 'Map icon: troop 0 ' not in log[opened:spying]:
+        return ['GIVE ORDERS TO TROOP opened the contact without its ring (see %s)' % shown]
     later = log[spying:]
     contact = later.find('Troops: orders for troop 2')
     if contact < 0:

@@ -7,9 +7,10 @@ Figures: both releases draw every troop's figure. Menus (CD 780a, floppy
 8532): a click on a figure contacts the troop with the five rows; out of
 reach or captured, NEXT TROOP and NO MORE ORDERS; marching, CHANGE
 DESTINATION, NEXT TROOP and Cancel. A click on empty map or on an empty row
-closes the contact (CD 5c76). Box (CD 5ce4 and 78bc): the right button on a
-figure shows the troop's box nearer than the contact range, and the same
-figure closes it. A click in the SPICE DENSITY
+closes the contact (CD 5c76). FIND PROSPECTORS opens the same
+contact with its ring and closes a troop box (CD 86cc, 8685). Box (CD 5ce4 and
+78bc): the right button on a figure shows the troop's box nearer than the
+contact range, and the same figure closes it. A click in the SPICE DENSITY
 panel stays with it (CD 5c7c). The prospectors' map lesson offers Continue
 only: Escape does not leave it (CD 177e, b2be). Clock: a period passes while a contact is held, none while
 the SAVE GAME list is up (CD ds:2788, floppy ds:2c74).
@@ -230,6 +231,25 @@ class Release:
         if log is not None and re.search(r'Map: place \d+ \(.*\) selected', log):
             self.fail('density', 'a click in the panel selected the place behind it')
 
+    def prospectors(self):
+        """FIND PROSPECTORS opens the contact through the common routine (CD 5b52
+        -> 86cc -> 8685): the ring, and no other box stays behind."""
+        find = click(*ROWS[4])
+        closed = find + 'checkpoint closed\n'
+        # The hired prospectors stand with troop 1, so its box stays in view.
+        state = dict(occupations={3: 2}, away=(2,), moves={3: 11})
+        log, _ = self.on_map('found', lambda p, top, r: find + 'checkpoint found\n' + closed, **state)
+        boxed, _ = self.on_map('found-box', lambda p, top, r: 'click right %d %d\nwait 1000\ncheckpoint box\n' % p
+                               + find + 'checkpoint found\n' + closed, **state)
+        if log is None or boxed is None:
+            return
+        if 'contact with troop 3' not in log or 'Map icon: troop 0 ' not in log.split('contact with troop 3')[1]:
+            self.fail('found', 'no ring round the prospectors')
+        shown = [Image.open(self.out / name / 'frames' / 'closed.png').convert('RGB').crop((0, 0, 320, 152))
+                 for name in ('found', 'found-box')]
+        if ImageChops.difference(*shown).getbbox():
+            self.fail('found-box', 'the troop box was still there after the contact')
+
     def box(self):
         def script(p, top, records):
             return ('click right %d %d\nwait 1000\ncheckpoint box\n' % p
@@ -327,6 +347,7 @@ def main():
             case.menus()
             case.box()
             case.density()
+            case.prospectors()
             case.lesson(not args.no_clock)
             if not args.no_clock:
                 case.clock()

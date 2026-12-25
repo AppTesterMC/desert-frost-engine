@@ -8418,7 +8418,10 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					// The detour bumps map_view_reentry_count: no DUNE MAP popup (seg000:5a03).
 					_map->setCaption(false);
 					_troopFromRoom = true; // before the menu is drawn: its fifth row
-					openTroop(troop, true);
+					if (_world.dos())
+						contactTroop(troop); // 5a17 -> 8685: the ring, then the menu
+					else
+						openTroop(troop, true);
 				}
 				break;
 			}

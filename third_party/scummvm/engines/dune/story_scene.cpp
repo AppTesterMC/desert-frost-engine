@@ -1841,6 +1841,10 @@ void GameScreen::findProspectors() {
 		return;
 	if (_map->density())
 		return;
+	if (_world.dos()) {
+		contactTroop(id); // 5b52 -> 86cc -> 8685
+		return;
+	}
 	_lastContacted = id;
 	_recruiting = false;
 	openTroop(id, true);
