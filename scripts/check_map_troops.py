@@ -11,7 +11,8 @@ closes the contact (CD 5c76). FIND PROSPECTORS opens the same
 contact with its ring and closes a troop box (CD 86cc, 8685). Box (CD 5ce4 and
 78bc): the right button on a figure shows the troop's box nearer than the
 contact range, and the same figure closes it. A click in the SPICE DENSITY
-panel stays with it (CD 5c7c). The prospectors' map lesson offers Continue
+panel stays with it (CD 5c7c); on a place drawn there it centres the map on the
+place (CD 5923-5941). The panel's rows near a pole end at the globe's edge. The prospectors' map lesson offers Continue
 only: Escape does not leave it (CD 177e, b2be). Clock: a period passes while a contact is held, none while
 the SAVE GAME list is up (CD ds:2788, floppy ds:2c74).
 
@@ -34,7 +35,7 @@ import sys
 from PIL import Image, ImageChops
 
 import dune_save_patch
-from check_map_place_panel import RELEASES, click, distance
+from check_map_place_panel import RELEASES, click, distance, share_drawn, sheet
 from check_troop_orders import PLACE, TROOP_1, move_troop
 
 # The contact range's word (the CD's data lies two bytes further).
@@ -222,14 +223,58 @@ class Release:
             if passed != 1:
                 self.fail('lesson', '%d periods passed after the lesson, not 1' % passed)
 
+    def markers(self):
+        """Where the panel's window (80,22)-(240,111) draws the places: the window is
+        centred on the palace, where Paul is, and held 42 rows from the equator."""
+        tablat = (self.floppy / 'TABLAT.BIN').read_bytes()
+        cells = lambda lat: 2 * struct.unpack_from('>H', tablat, 8 * abs(lat) + 2)[0]
+        record = lambda i: self.body[self.base + 0x100 + 28 * i:self.base + 0x100 + 28 * (i + 1)]
+        longitude, latitude = struct.unpack_from('<Hh', record(0), 2)
+        centre = max(-42, min(42, latitude))
+        points = {}
+        for i in range(70):
+            r = record(i)
+            if r[0] == 0xff:
+                break
+            there, row = struct.unpack_from('<Hh', r, 2)
+            if r[10] & 0x80 or not centre - 44 <= row <= centre + 44:
+                continue
+            count = cells(row)
+            d = (there * count >> 16) - (longitude * count >> 16)
+            d = (d + count // 2) % count - count // 2
+            if -80 <= d < 80:
+                points[i] = (160 + d, 22 + row - (centre - 44))
+        return points
+
     def density(self):
         """A click in the SPICE DENSITY panel is the panel's (CD 5c7c-5c92): no
-        place behind it is selected."""
-        clicks = ''.join('click left %d %d\nwait 200\n' % (x, y)
-                         for x in (95, 130, 165, 200, 232) for y in (32, 48, 64, 80, 96))
+        place behind it is selected, and beside its markers nothing happens."""
+        places = self.markers().values()
+        empty = [(x, y) for x in (95, 130, 165, 200, 232) for y in (32, 48, 64, 80, 96)
+                 if all(abs(x - a) + abs(y - b) >= 9 for a, b in places)]
+        clicks = ''.join('click left %d %d\nwait 200\n' % p for p in empty)
         log, _ = self.on_map('density', lambda p, top, r: click(*ROWS[2]) + 'checkpoint density\n' + clicks)
-        if log is not None and re.search(r'Map: place \d+ \(.*\) selected', log):
-            self.fail('density', 'a click in the panel selected the place behind it')
+        if log is not None and re.search(r'Map: place \d+ (\(.*\) selected|picked)', log):
+            self.fail('density', 'a click in the panel picked a place')
+
+    def density_place(self):
+        """A click on a place drawn in the panel's map closes the panel and centres
+        the flat map on it (CD 5923-5941)."""
+        x, y = self.markers()[11]
+        log, _ = self.on_map('density-place', lambda p, top, r: click(*ROWS[2]) + 'checkpoint density\n'
+                             + click(x + 2, y + 1) + 'checkpoint centred\n')
+        if log is None:
+            return
+        picked = re.findall(r'Map: place (\d+) picked in the density panel', log)
+        if picked != ['11']:
+            self.fail('density-place', 'the click picked %s, not place 11' % picked)
+            return
+        palette, frames = sheet(self.floppy, 'ONMAP.HSQ')
+        image = Image.open(self.out / 'density-place' / 'frames' / 'centred.png').convert('RGB')
+        near = max(share_drawn(image, palette, frames[n], x, y) for n in (122, 127)
+                   for x in range(143, 152) for y in range(65, 74))
+        if near < 0.6:
+            self.fail('density-place', 'the sietch is not in the middle of the map (%.2f)' % near)
 
     def rim(self):
         """The video driver ends a zoomed window's rows at the globe's edge (DNVGA
@@ -365,6 +410,7 @@ def main():
             case.menus()
             case.box()
             case.density()
+            case.density_place()
             case.rim()
             case.prospectors()
             case.lesson(not args.no_clock)

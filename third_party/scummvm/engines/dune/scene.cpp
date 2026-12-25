@@ -2571,8 +2571,18 @@ void GameScreen::mapTap(int x, int y) {
 		return; // a click inside a box stays with it (CD 5c7c-5c8f -> 7e97)
 	// The SPICE DENSITY panel likewise (CD 5c89 -> 5923), its close box and
 	// footer being handled before this: no place behind it is picked.
-	if (_world.dos() && _map->densityRect().contains(x, y))
+	if (_world.dos() && _map->densityRect().contains(x, y)) {
+		// A place drawn in its map: the panel closes and the flat map is
+		// centred on it (CD 5923-5941, floppy CS:66cb-66ef).
+		const int place = _map->selecting() ? -1 : _map->densityPlace(x, y);
+		if (place >= 0) {
+			_log.line(Common::String::format("Map: place %d picked in the density panel", place));
+			_map->setDensity(false);
+			_map->centreOn((uint)place);
+			drawMapScreen();
+		}
 		return;
+	}
 	if (!_map->selecting()) {
 		const uint troop = _map->hitTroop(x, y);
 		if (troop) {

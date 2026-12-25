@@ -5482,8 +5482,12 @@ original CD (passes over day 1 and day 25 saves).
   density panel, and under MODIFY EQUIPMENT it is Done (5ca5 -> d2e2).
 - A click inside the SPICE DENSITY panel stays with it (CD 5c7c-5c92 jumps to
   5923; its close box and footer are the panel's). No place behind it is picked.
-  Not built: a click on a place drawn in the panel's map closes the panel and
-  centres the flat map on that place (5933-5941).
+  A click on a place drawn in the panel's map closes the panel and centres the
+  flat map on that place (CD 5933-5941 -> 5b55, 8850; floppy CS:66cb-66ef).
+  The place is the one under the pointer, ds:46fc (floppy ds:4258): the nearest
+  of the panel's markers with |dx| + |dy| below 9 (CD 5c32-5c4f, floppy
+  CS:69d0-69ef); with none, nothing happens. On a touch screen the engine takes
+  20, the reach of a place on the map (not from the original).
 - A place is hit by the nearest of them, |dx| + |dy| below 20, among those of
   appearance below 0x31 (5e6d). The engine wanted the click on the icon. In
   destination picking the engine keeps the icon test (not traced there).

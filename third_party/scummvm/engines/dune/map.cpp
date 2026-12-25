@@ -1263,6 +1263,27 @@ int MapScreen::densityHit(int x, int y) const {
 	return windowHit(window, _longitude, centreLatitude(), x, y);
 }
 
+int MapScreen::densityPlace(int x, int y) const {
+	const int px = _densityX, py = _densityY;
+	const Common::Rect window(px + 5, py + 7, px + 5 + 0xa0, py + 7 + 0x59);
+	if (y < window.top || y >= window.bottom)
+		return -1;
+	// A finger is wider than a marker: the 20 points that reach a place on the map.
+	int best = _system->hasFeature(OSystem::kFeatureTouchscreen) ? 20 : 9, place = -1;
+	for (uint i = 0; i < _world.locationCount(); ++i) {
+		const Location l = _world.location(i);
+		int mx, my;
+		if (l.hidden() || !windowProject(window, _longitude, centreLatitude(), l.longitude, l.latitude, mx, my))
+			continue;
+		const int d = ABS(x - mx) + ABS(y - my);
+		if (d < best) {
+			best = d;
+			place = (int)i;
+		}
+	}
+	return place;
+}
+
 bool MapScreen::setDensityHover(int x, int y) {
 	bool changed = false;
 	const int px = _densityX, py = _densityY;

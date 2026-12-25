@@ -274,6 +274,12 @@ public:
 	}
 	/** A tap on the density popup's window: the nearest place within 9 pixels, -1 none, -2 outside the window. */
 	int densityHit(int x, int y) const;
+	/**
+	 * The DOS programs' "place under the pointer" in the density panel (floppy
+	 * CS:69d0-69ef, CD 5c32-5c4f; ds:46fc), -1 with none: the nearest marker
+	 * of the window, |dx| + |dy| below 9, on a touch screen below 20.
+	 */
+	int densityPlace(int x, int y) const;
 	/** The density popup alone (sub_80B0), for screens that draw it over their own panels. */
 	void drawDensityOverlay(Graphics::ManagedSurface &surface, const Panel &panel);
 	/**
