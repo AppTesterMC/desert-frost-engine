@@ -24,7 +24,7 @@ LINES = ('Desert: Paul walks out of place 0', 'Vision: the first dream comes in 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--engine', type=Path, required=True)
+    parser.add_argument('--engine', type=Path, required=True, help='the engine binary')
     parser.add_argument('--data', type=Path, required=True, help='the CD or a floppy data folder')
     parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
     args = parser.parse_args()

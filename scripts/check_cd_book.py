@@ -371,7 +371,7 @@ CASES = {'clip': check_clip, 'header': check_header, 'letters': check_letters, '
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('cases', nargs='*', choices=[[]] + sorted(CASES), help='default: all')
-    parser.add_argument('--engine', type=Path, required=True)
+    parser.add_argument('--engine', type=Path, required=True, help='the engine binary')
     parser.add_argument('--cd-data', type=Path, required=True, help='folder with DUNE.DAT and DNCDPRG.EXE')
     parser.add_argument('--new-save', type=Path, help="the original's new-game DUNE37S0.SAV")
     parser.add_argument('--day-save', type=Path, help="the original's day-one DUNE37S3.SAV")

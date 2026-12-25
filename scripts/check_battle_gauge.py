@@ -158,8 +158,8 @@ def main():
     parser.add_argument('--cd-program', type=Path, help='DNCDPRG.EXE: the CD routine too')
     parser.add_argument('--source', type=Path, default=root / 'third_party/scummvm/engines/dune',
                         help='the engine folder (battle.cpp, map.cpp, world.h)')
-    parser.add_argument('--unicorn-dir', type=Path)
-    parser.add_argument('--cases', type=int, default=4000)
+    parser.add_argument('--unicorn-dir', type=Path, help='folder of the unicorn package, if it is not installed')
+    parser.add_argument('--cases', type=int, default=4000, help='how many random cases to compare')
     args = parser.parse_args()
     if args.unicorn_dir:
         sys.path.insert(0, str(args.unicorn_dir))

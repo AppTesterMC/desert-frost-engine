@@ -97,9 +97,9 @@ CASES['cd-comm']['cd_patch'] = ((0x121d, (0xff, 0xff)), (0x122e, (0x0c,)), (0x12
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('case', choices=sorted(CASES))
-    parser.add_argument('--engine', type=Path, required=True)
-    parser.add_argument('--game-data', type=Path, required=True)
+    parser.add_argument('case', choices=sorted(CASES), help='the rule to check; cd- runs it on the CD')
+    parser.add_argument('--engine', type=Path, required=True, help='the engine binary')
+    parser.add_argument('--game-data', type=Path, required=True, help='the floppy folder, or for a cd- case the folder with the CD files')
     parser.add_argument('--saves', type=Path, help="folder holding the case's original DUNE21S1.SAV")
     parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
     parser.add_argument('--cd-start', type=Path,

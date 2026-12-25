@@ -156,7 +156,7 @@ def check_original(engine, data, out, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--engine', type=Path, required=True)
+    parser.add_argument('--engine', type=Path, required=True, help='the engine binary')
     parser.add_argument('--game-data', type=Path, required=True, help='the floppy folder')
     parser.add_argument('--cd-data', type=Path, help='the CD folder (DNCDPRG.EXE, DUNE.DAT)')
     parser.add_argument('--original-save', type=Path, help='a floppy log the original wrote in the desert')
