@@ -195,10 +195,11 @@ def case_comm(engine, out, data):
     # VIEW NEW MESSAGES (PZ02A), the Emperor's row (PZ025: 0x1a + sender 11), the wait
     # for the narrator, the Emperor's line (PL, his folder, base 155), a click on the
     # view ends it.
-    # The pick takes about 5 s to the line's first sound (the narrator, then the
-    # console's frames by the clock), and the line lasts 3 s: the click is inside it.
+    # The pick takes about 5 s to the line's first sound (the narrator, the
+    # console's frames under him, then the face), and the line lasts 3 s: the
+    # click is inside it.
     script = ['wait 4000', 'checkpoint room', 'click left 160 171', 'wait 6000', 'checkpoint list',
-              'click left 160 163', 'wait 6800', 'checkpoint message', 'click left 20 20', 'wait 3000',
+              'click left 160 163', 'wait 6200', 'checkpoint message', 'click left 20 20', 'wait 3000',
               'checkpoint after',
               # Messages already seen (row 3), and the Emperor's row again.
               'click left 160 179', 'wait 5000', 'click left 160 163', 'wait 6000', 'quit']
@@ -211,6 +212,17 @@ def case_comm(engine, out, data):
     order = [i for i, l in enumerate(log.splitlines()) if l.startswith(('Voice: PZ\\PZ025I', 'COMM: sender 11', 'Voice: PL'))]
     check(len(order) >= 3 and order[0] < order[1] < order[2],
           'the narrator is heard before the sender appears and before his line', str(order))
+    # CD 2806 (signal frames, then aba9 at 2814) and 28a1 (connection frames, then aba9
+    # at 28aa): the frames run while the narrator speaks, and what follows waits for him.
+    for voice, frames, then, what in (('Voice: PZ\\PZ02A', 'COMM: incoming signal', 'Room rows: [EMPEROR',
+                                       'the list waits for'),
+                                      ('Voice: PZ\\PZ025I', 'COMM: connecting', 'COMM: sender 11',
+                                       'the face waits for')):
+        said = index_of(log, voice)
+        at = [said, index_of(log, frames, max(said, 0)), index_of(log, 'Voice: over', max(said, 0)),
+              index_of(log, then, max(said, 0))]
+        check(said >= 0 and said < at[1] < at[2] < at[3],
+              'the narrator speaks over the frames, and %s him' % what, str(at))
     stop = index_of(log, 'Voice: stopped (talk over)')
     check(stop >= 0 and index_of(log, 'Voice: PL') < stop,
           'a click on the view stops the Emperor\'s line', 'stop line %d' % stop)

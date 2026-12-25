@@ -2290,14 +2290,14 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			// its variant in ds:24).
 			byte variant = 0;
 			const byte person = _world.viewSighting((uint)_rowArguments[row], variant);
-			if (_world.dos() && person != _commSender) {
-				// 2956-2970: another sender's message is announced by the narrator
-				// (PZ<sender + 0x1a>); the wait (aba9) comes before the face appears.
+			// 2956-2970: another sender's message is announced by the narrator
+			// (PZ<sender + 0x1a>), who speaks while the receiver connects (296c
+			// calls 28a1: the frames of 2795, then the wait aba9 at 28aa).
+			if (_world.dos() && person != _commSender)
 				narrate(0x1a + person);
-				waitForNarrator();
-			}
 			_commSender = person;
 			animateCommReceiver(false);
+			waitForNarrator();
 			if (_world.dos() && !isFastCapture())
 				revealCommSender(person);
 			_state.setB(0x24, variant);

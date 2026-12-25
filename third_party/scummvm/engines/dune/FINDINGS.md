@@ -5594,12 +5594,15 @@ the Sega CD have no voices and were not changed.
 - The narrator's file is `PZ<hhh>I` (`ab45`, `ab4f`, `ab54`: bx = 0x19, letter
   Z, the indoor letter forced, no lip stream and no other letter to try). Each
   call stops the one before (`a7a5`).
-- VIEW NEW MESSAGES (`283a`) says PZ02A, messages already seen (`283e`) PZ02B,
-  both at once: the list is drawn while the file plays, with no wait.
+- VIEW NEW MESSAGES (`283a`) says PZ02A, messages already seen (`283e`) PZ02B.
+  The file starts (`2848`), the 20 signal frames run while it plays (`2806`,
+  `281c`), `aba9` waits for it (`2814`), and only then the list of senders is
+  built (`285c`).
 - A message picked from another sender than ds:47A9 (`2956`) says PZ(0x1a +
   sender) (PZ020 to PZ028 for senders 6 to 14; the senders 0 to 5 have no file,
-  so no voice and the scene goes on). Then `28a1` sets ds:47A9 = sender,
-  calls `aba9` (the wait: the file read to its end, or 1000 ticks, 4993 ms),
+  so no voice and the scene goes on). Then `28a1` sets ds:47A9 = sender, runs
+  the 13 connection frames (`2795`) while the file plays, calls `aba9` (the
+  wait: the file read to its end, or 1000 ticks, 4993 ms),
   and only then the transition 8 shows the sender's face (`28ad`), and the
   message's line is said by the normal line routine (`96f1`).
 - The picked message from the same sender as ds:47A9 is not announced again

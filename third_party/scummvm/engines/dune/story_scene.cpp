@@ -383,13 +383,16 @@ void GameScreen::drawKiss() {
 // ---- The COMM room ---------------------------------------------------------------
 
 void GameScreen::openComm(bool seen) {
-	// VIEW NEW MESSAGES (seg000:283a) / Messages already seen (283e).
+	// VIEW NEW MESSAGES (seg000:283a) / Messages already seen (283e). The CD's
+	// narrator starts (2848: PZ02A, PZ02B), speaks while the signal frames run
+	// (2806: 281c) and is waited for (2814: aba9) before the list is built.
+	_mode = kRoom;
+	narrate(seen ? 0x2b : 0x2a);
 	animateCommReceiver(true);
+	waitForNarrator();
 	requestPanelFold(); // the list of senders is pushed (CD 289e -> d323)
 	_commList = seen ? 1 : 0;
 	_world.purgeArrivalVisions();
-	_mode = kRoom;
-	narrate(seen ? 0x2b : 0x2a); // 283e / 283a: PZ02B, PZ02A
 	drawRoom();
 	dumpScreen(_system, "comm-list");
 }
