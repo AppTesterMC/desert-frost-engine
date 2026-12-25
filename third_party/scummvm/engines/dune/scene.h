@@ -1050,6 +1050,19 @@ private:
 	void updatePortraitIdle(uint32 now);
 	void startTalkAnimation();
 	int highlightedTalkRow() const;
+	/**
+	 * A touch screen has no pointer: a finger leaves no row lit (the talk's
+	 * tap highlight is kept). A mouse lights the command row it points at.
+	 * The developer key dune_touchscreen=1 makes the engine act as a touch
+	 * screen (for the checks).
+	 */
+	bool touchScreen() const;
+	/** The mouse lights the command row under (x, y) in a room or a talk; one row redraw per change. */
+	void hoverCommandRow(int x, int y);
+	/** The row the mouse pointer lights in this mode (-1 none). */
+	int mouseHoverRow() const;
+	/** Set the command rows; a new set lights the row under the last mouse position again. */
+	void setPanelRows(const uint16 *rows);
 	void drawTalk();
 	void setTalkRows();
 	bool usesDialogueStrip() const;

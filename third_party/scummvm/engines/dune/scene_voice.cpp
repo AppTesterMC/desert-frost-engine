@@ -426,7 +426,7 @@ void GameScreen::applySpeechRow() {
 	uint16 rows[Panel::kCommandRows];
 	for (uint i = 0; i < Panel::kCommandRows; ++i)
 		rows[i] = i ? _rowCommands[i] : speaking;
-	_panel.setCommandRows(rows, Panel::kCommandRows);
+	setPanelRows(rows);
 }
 
 void GameScreen::showSpeechRow() {
