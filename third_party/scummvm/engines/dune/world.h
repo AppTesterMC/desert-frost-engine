@@ -416,6 +416,12 @@ public:
 	bool discoverable(uint locationIndex) const;
 	/** Map cells between two places (seg000:7c8f: Chebyshev, longitude scaled by the row). */
 	uint cellDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const;
+	/** How far a troop or a sietch is from Paul for his contact (DOS: CD 7c63/7c8f). */
+	uint contactDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const;
+	/** TOWARDS NEAREST PLACE's measure (DOS: CD 5344). */
+	uint nearestPlaceDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const;
+	/** Where the flight's scan finds place @p index (DOS: CD 4108), -1 outside its block. */
+	int sightKey(uint16 longitude, int16 latitude, uint index) const;
 	/** The row length in cells at a latitude (TABLAT), 0 before prepareNewGame. */
 	uint rowCells(int latitude) const;
 	/** The longitude units of one map cell at a latitude (ds:43C7): round(65536 / cells in the row). */

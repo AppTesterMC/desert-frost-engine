@@ -2693,7 +2693,7 @@ void GameScreen::mapRightClick(int x, int y) {
 		uint16 longitude;
 		int16 latitude;
 		_map->paulPosition(longitude, latitude);
-		if (_world.cellDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) <
+		if (_world.contactDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) <
 				_world.contactRange()) {
 			_log.line(Common::String::format("Map: troop %u's box", troop));
 			_map->setTroopInfo(troop);
@@ -3898,7 +3898,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 								uint best = from, bestDistance = 0xffff;
 								for (uint i = 0; i < _world.locationCount(); ++i) {
 									const Location c = _world.location(i);
-									const uint d = _world.cellDistance((uint16)lng, (int16)lat, c.longitude, c.latitude);
+									const uint d = _world.nearestPlaceDistance((uint16)lng, (int16)lat, c.longitude, c.latitude);
 									if (!c.hidden() && d < bestDistance) {
 										bestDistance = d;
 										best = i;
@@ -4004,20 +4004,24 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		// discovered, the flight homes on it at once, and the companion says
 		// so in the cabin (3924). The speedrun bot finds places itself.
 		if (!skipping && _state.w(GameState::kPersonsWith) && !ConfMan.hasKey("dune_speedrun")) {
-			int sighted = -1;
+			int sighted = -1, sightedAt = -1;
 			byte sightedBearing = 0;
 			for (uint i = 0; i < _world.locationCount(); ++i) {
 				if ((int)i == destination || !_world.discoverable(i))
 					continue;
 				const Location sl = _world.location(i);
-				if (_world.cellDistance((uint16)lng, (int16)lat, sl.longitude, sl.latitude) > 4)
+				const int at = _world.sightKey((uint16)lng, (int16)lat, i);
+				if (at < 0)
 					continue;
 				byte angle = heading;
 				World::compassAngle(lng, lat, sl.longitude, sl.latitude, angle);
 				const byte bearing = (byte)(angle - heading);
 				if ((byte)(bearing + 0x60) >= 0xc0)
 					continue;
+				if (at < sightedAt)
+					continue;
 				sighted = (int)i;
+				sightedAt = at;
 				sightedBearing = bearing;
 			}
 			if (sighted >= 0) {
@@ -4853,7 +4857,7 @@ bool GameScreen::troopOutOfReach(uint troopId) const {
 	uint16 longitude;
 	int16 latitude;
 	_map->paulPosition(longitude, latitude);
-	return _world.cellDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) >
+	return _world.contactDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) >
 			_world.contactRange();
 }
 

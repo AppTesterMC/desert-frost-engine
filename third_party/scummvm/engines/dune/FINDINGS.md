@@ -5510,8 +5510,19 @@ original CD (passes over day 1 and day 25 saves).
   appearance below 0x31 (5e6d). The engine wanted the click on the icon. In
   destination picking the engine keeps the icon test (not traced there).
 - The distance (CD 7c63 and 7c8f, floppy 8974 and 89a0) divides the longitude
-  difference by ds:4880 (floppy ds:43C7). `World::cellDistance` now does so for
-  the DOS releases, everywhere it is used; it divided by the exact row length.
+  difference by ds:4880 (floppy ds:43C7). That rule is the contact's alone
+  (`World::contactDistance`): the CD calls 7c8f only from 5e1e and 7c63, 7c63
+  from 780a, 78bf and 7c0e.
+- A flight has no length of its own in the original: it steps until the map
+  cell under Paul is the destination's. TOWARDS NEAREST PLACE (CD 50c7 ->
+  5344, floppy 60f5) takes, over the places not hidden, max(|dlng| >> 8,
+  |dlat|), the first of equals (`World::nearestPlaceDistance`). The sighting
+  on the way is no distance either: a block of nine rows of nine map cells
+  round Paul, each row round its own cell under the longitude (CD 4108-4117
+  with b56c and b53b, floppy 4361-4370), a place found by its cell (409a), the
+  later of the scan winning (`World::sightKey`). The engine's own estimates
+  (a flight's cell count in the log, the bot's routes, the cockpit's test
+  fixture) keep `World::cellDistance`, cells of the exact row length.
 
 The density panel's sky and orange edge are the video driver's: it ends the
 rows of a zoomed window 70 rows or more from the equator at the globe's edge
