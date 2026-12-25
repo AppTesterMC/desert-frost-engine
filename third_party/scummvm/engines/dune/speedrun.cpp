@@ -53,6 +53,14 @@ enum {
 	kJobAttack = 6,
 	kAtomics = 5 ///< equipment type index (bit 2)
 };
+
+int speedrunRaidSource(World &world, uint place) {
+	// The raw source scan answers which fort is near a place; on DOS the
+	// raid picker never visits records past its first-name boundary.
+	if (place >= world.raidedPlaceCount())
+		return -1;
+	return world.raidSource(place);
+}
 } // namespace
 
 void GameScreen::speedrunLog(const Common::String &what) {
@@ -814,7 +822,7 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 							if (l.hidden() || !_world.friendlyPlace(i) || _world.placeInBattle(i))
 								continue;
 							if (pass == 0 && l.isSietch()) {
-								if (_world.raidSource(i) >= 0)
+								if (speedrunRaidSource(_world, i) >= 0)
 									continue; // the target itself raids too
 
 							}
@@ -981,7 +989,7 @@ void GameScreen::speedrunGarrison(const Common::Array<uint> *busy) {
 		const int at = _world.troopPlace(id);
 		if (inGroup || at < 0 || !_world.location((uint)at).isSietch())
 			continue;
-		const int source = _world.raidSource((uint)at);
+		const int source = speedrunRaidSource(_world, (uint)at);
 		if (source < 0)
 			continue;
 		// In the campaign (busy set) the troops wait by hidden forts on
@@ -1000,7 +1008,7 @@ void GameScreen::speedrunGarrison(const Common::Array<uint> *busy) {
 		for (uint i = 0; i < _world.locationCount(); ++i) {
 			const Location l = _world.location(i);
 			if ((int)i == at || !l.isSietch() || l.hidden() || !_world.friendlyPlace(i) || (l.status & 0x02) ||
-					_world.wouldQuarrel(id, i) || _world.raidSource(i) >= 0)
+					_world.wouldQuarrel(id, i) || speedrunRaidSource(_world, i) >= 0)
 				continue;
 			const uint d = _world.cellDistance(here.longitude, here.latitude, l.longitude, l.latitude);
 			if (d < bestDistance) {
@@ -1011,7 +1019,7 @@ void GameScreen::speedrunGarrison(const Common::Array<uint> *busy) {
 		if (best < 0)
 			continue;
 		speedrunLog(Common::String::format("troop %u leaves sietch %d, in reach of a Harkonnen fortress (place %d), for sietch %d",
-				id, at, _world.raidSource((uint)at), best));
+				id, at, source, best));
 		speedrunOrders(id, -1, false, best);
 	}
 }
@@ -2088,7 +2096,7 @@ void GameScreen::speedrunSpiceFields(const Common::Array<uint> &troops) {
 	for (uint i = 0; i < _world.locationCount(); ++i)
 		// A conquered fortress turns into a sietch two days later (CD
 		// 6e28-6e47, floppy 7b90-7baf): anticipate the coming raid exposure.
-		exposed[i] = _state.b(GameState::kPhase) >= 0x2c && _world.raidSource(i) >= 0;
+		exposed[i] = _state.b(GameState::kPhase) >= 0x2c && speedrunRaidSource(_world, i) >= 0;
 	auto richness = [&](uint i) { return (uint)(_world.location(i).spiceDensity & 0xf0) + (exposed[i] ? 0 : 0x100); };
 	// Any place of ours with a field: sietches, and the forts and villages
 	// taken from the Harkonnens.
@@ -3153,7 +3161,7 @@ void GameScreen::speedrunEcologyCampaign(bool conquerForts) {
 			if (!_world.friendlyPlace(i) || !field.isSietch() || field.hidden() || (field.status & 0x01))
 				continue;
 			const int steps = _world.irrigationStepsToPlace(i, 1);
-			if (steps >= 0 && _world.raidSource(i) < 0 && steps < fastest) {
+			if (steps >= 0 && speedrunRaidSource(_world, i) < 0 && steps < fastest) {
 				fastest = steps;
 				target = (int)i;
 			}
@@ -3206,7 +3214,7 @@ void GameScreen::speedrunEcologyCampaign(bool conquerForts) {
 			for (uint i = 2; i < _world.locationCount(); ++i) {
 				const Location candidate = _world.location(i);
 				if (!candidate.isSietch() || candidate.hidden() || !_world.friendlyPlace(i) ||
-						(candidate.status & 0x23) != 0x20 || candidate.water < 24 || _world.raidSource(i) >= 0)
+						(candidate.status & 0x23) != 0x20 || candidate.water < 24 || speedrunRaidSource(_world, i) >= 0)
 					continue;
 				Common::Array<uint> residents;
 				_world.troopsAt(i, residents);
@@ -3448,6 +3456,16 @@ void GameScreen::speedrun(const Common::String &part) {
 		speedrunOrders(id, Troop::kSpiceMining, false, -2);
 		speedrunLog(Common::String::format("order-check %s refused occupation preserves soldier",
 				_world.troop(id).occupation == beforeRefusal ? "PASS" : "FAIL"));
+		if (_world.dos()) {
+			int beyond = -1;
+			for (uint i = _world.raidedPlaceCount(); i < _world.locationCount(); ++i)
+				if (_world.location(i).isSietch() && _world.raidSource(i) >= 0) {
+					beyond = (int)i;
+					break;
+				}
+			const bool safe = beyond >= 0 && speedrunRaidSource(_world, (uint)beyond) < 0;
+			speedrunLog(Common::String::format("order-check %s bot recognizes raid-walk limit (place %d)", safe ? "PASS" : "FAIL", beyond));
+		}
 		// A seeded just-won fort beside a hostile garrison, and a weaker
 		// safe field. Only the two sites are visible to the bot planner.
 		int exposed = -1, safe = -1;

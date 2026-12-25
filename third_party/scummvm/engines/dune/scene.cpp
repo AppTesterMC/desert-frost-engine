@@ -3798,7 +3798,11 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		}
 		if (!skipping && step > 0) {
 			// The take-off already took the first step (floppy 4F63).
-			while (!stepDue() && !skipping && !_quitRequested && !isRecording()) {
+			// Recording can skip waits for a bounded flight. In free flight a
+			// person must have time to steer, and the game clock must not race.
+			bool recordPoll = isRecording();
+			while ((!stepDue() || recordPoll) && !skipping && !_quitRequested) {
+				recordPoll = false;
 				if (skipFlightAfter && !freeFlight && !hostileSteps &&
 						_system->getMillis() - flightStarted >= skipFlightAfter * 1000u) {
 					skipping = true;
@@ -3863,6 +3867,8 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 					_flightLandscape.pan(turning < 0 ? -1 : 1); // the floppy pans the view 4 px a turn
 					nextTurn = _system->getMillis() + kTurnRepeatMillis;
 				}
+				if (isRecording() && !freeFlight)
+					break;
 				if (dunes || cdView)
 					present();
 				_system->delayMillis(dunes ? 40 : 10); // the CD's clips keep their 80 ms frames
