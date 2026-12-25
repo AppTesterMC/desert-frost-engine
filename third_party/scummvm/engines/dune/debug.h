@@ -55,6 +55,7 @@ namespace Dune {
 	 *   dune_speech_probe=1   CD only: play later IRULAN speech for preflight
 	 *   dune_no_music=1       do not start the AdLib music
 	 *   dune_floppy_start=<n> floppy only: skip the first n intro scenes
+	 *   dune_touchscreen=1    the DOS release acts as a touch screen: no command row is lit under a move
  *
  * The diagnostic overlay is compile-time only. Build the iOS target with
  * DUNE_DEBUG=1 to draw it and write dune_debug.log through the platform save
