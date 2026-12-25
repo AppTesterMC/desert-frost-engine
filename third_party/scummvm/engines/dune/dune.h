@@ -44,6 +44,7 @@ public:
 
 	Common::Error run() override;
 	bool hasFeature(EngineFeature feature) const override;
+	void applyGameSettings() override;
 	void syncSoundSettings() override;
 
 private:

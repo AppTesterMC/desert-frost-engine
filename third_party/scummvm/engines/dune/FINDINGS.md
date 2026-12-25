@@ -386,9 +386,24 @@ three-colour palette, so the backend draws and moves it and room palettes cannot
 recolour it. On phones ScummVM defaults 2D games to *touchpad* mode (drag moves
 the pointer, a tap clicks wherever the pointer is); with no visible pointer that
 made taps land in the wrong place on the device. The engine therefore sets
-`touch_mode_2d_games=direct` in the transient domain before `initGraphics()`
-unless the user has chosen a mode in ScummVM's options. The intro runs without a
-pointer, as the original does.
+`touch_mode_2d_games` in the transient domain (`direct`; `mouse` on Android,
+which does not know `direct`) before `initGraphics()` and again when the running
+game's options close, unless the user has chosen a mode: any mode stored for
+this game, or one other than `touchpad` stored for all games. `touchpad` in the
+general options is ScummVM's default, written back by every OK there. The intro
+runs without a pointer, as the original does. `scripts/check_touch_mode.py`
+checks the rule on the desktop.
+
+**The setting alone does not reach the iOS app.** Its backend reads the key when
+the graphics surface is made, at app start, in the launcher (`ios-graphics.cpp`
+`initSurface`), and Android reads it at surface creation and in `engineInit()`,
+all before the engine runs. Seen on the iOS 16.4 simulator: a game started from
+the launcher of a fresh install is in touchpad mode, and the on-screen mode
+button (top right) switches at once. Repairing this needs a patch to the two
+backends in `scripts/patches/` (not written here): read the key again when the
+game's video mode is loaded, and in `applyBackendSettings()` when its value has
+changed. iOS's options also store `<default>` as `touchpad`, which then counts
+as a choice for the game.
 
 **Bug to remember:** ScummVM backends repaint the pointer only inside
 `updateScreen()`. The first pointer build called it only when a room was
