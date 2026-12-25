@@ -7122,7 +7122,10 @@ int GameScreen::mouseHoverRow() const {
 		return -1;
 	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || (_mode == kTalk && !endingMenu())))
 		return -1;
-	return _panel.enabledRowAt(_talkPointer.x, _talkPointer.y);
+	// The pointer of the last event polled: a flight or a video reads events
+	// too, and _talkPointer keeps only those handleEvent() saw.
+	const Common::Point pointer = duneMousePosition();
+	return _panel.enabledRowAt(pointer.x, pointer.y);
 }
 
 void GameScreen::setPanelRows(const uint16 *rows) {
