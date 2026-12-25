@@ -4849,8 +4849,10 @@ void GameScreen::contactTroop(uint troopId) {
 		closeContact();
 	if (_map) {
 		_map->setTroopInfo(0);
-		_map->select(-1);
-		_map->setDensity(false);
+		if (_world.dos()) {
+			_map->select(-1);
+			_map->setDensity(false);
+		}
 		_map->setFocusedTroop(troopId);
 	}
 	_troopPicking = false;
@@ -4924,8 +4926,10 @@ void GameScreen::leaveContact(bool toRoom) {
 	}
 	if (_map) {
 		_map->setFocusedTroop(0);
-		_map->setDensity(false);
-		_map->setRoute(Common::Array<Common::Point>());
+		if (_world.dos()) {
+			_map->setDensity(false);
+			_map->setRoute(Common::Array<Common::Point>());
+		}
 	}
 	_mode = kMap;
 	drawMapScreen();
@@ -7854,9 +7858,12 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					for (uint i = 0; i < ids.size() && !id; ++i)
 						if (!_world.troop(ids[i]).harkonnen() && _world.troop(ids[i]).hired())
 							id = ids[i];
-					if (id)
+					if (id) {
+						const uint last = _lastContacted;
 						contactTroop(id);
-					else
+						if (!_world.dos())
+							_lastContacted = last;
+					} else
 						showStatus(Common::String::format("Dune: %s", _panel.commandString(_panel.findCommand("no troops")).c_str())
 										   .c_str());
 					break;
@@ -7885,7 +7892,16 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 					// that has one (86f5 -> 86fa); the map does not move.
 					// Releases whose icon scripts are not loaded retain the
 					// projected-position check.
-					const uint id = _lastContacted && troopInView(_lastContacted) ? _lastContacted : nextTroopInView(0);
+					uint id = _lastContacted && troopInView(_lastContacted) ? _lastContacted : 0;
+					if (!id && _world.dos())
+						id = nextTroopInView(0);
+					// The Amiga and the Sega CD go on from the last one.
+					for (uint step = 1; !id && !_world.dos() && step <= World::kTroops; ++step) {
+						const uint next = (_lastContacted + step - 1) % World::kTroops + 1;
+						const Troop t = _world.troop(next);
+						if (!t.harkonnen() && t.hired() && troopInView(next))
+							id = next;
+					}
 					if (id)
 						contactTroop(id);
 					break;
@@ -8076,7 +8092,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			const Panel::Action action = _panel.hitTest(event.mouse.x, event.mouse.y, row, arrow);
 			const int hit = _panel.greyedRowAt(event.mouse.x, event.mouse.y);
 			if (action == Panel::kActionNone && (hit >= 0 || (_world.dos() && _panel.deadRowAt(event.mouse.x, event.mouse.y))) &&
-					_troopFromMap && !_troopEquipment && !_troopPicking && !_troopScene) {
+					_troopFromMap && (_world.dos() || !_troopChoosing) && !_troopEquipment && !_troopPicking && !_troopScene) {
 				// A greyed or empty row is no hit area (CD d6b7), so the
 				// click is the flat map's and closes the contact, as CUT
 				// CONTACT does (captures: an ill troop's CHANGE TROOP
