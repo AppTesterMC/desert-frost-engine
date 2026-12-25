@@ -5357,6 +5357,7 @@ void GameScreen::drawTroop() {
 				_map->drawPanelExtras(_surface, _panel);
 			_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 			_system->updateScreen();
+			startPreparedVoice(); // the report's line is spoken too (7c37)
 			return;
 		}
 		if (dos) {
