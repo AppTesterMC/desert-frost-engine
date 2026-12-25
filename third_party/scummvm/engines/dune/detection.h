@@ -29,10 +29,11 @@
  * Engine options shown in Game Options > Game (and read from scummvm.ini).
  * The two original-bug fixes are off by default.
  *
- * dune_fix_leto_loop: the original never clears Duke Leto's character record
- * when he dies (phase 0x4c, CD sub_11166 / floppy phase callback), so he keeps
- * standing in the throne room, is listed and talks. On: he is gone from every
- * room, command row and presence test from phase 0x4c on.
+ * dune_fix_leto_loop: Duke Leto leaves the palace in the phase 0x38 callback
+ * (CD 1127, floppy CS:14ef), not at his death (phase 0x4c). A story that
+ * passes over 0x38 (floppy: a smugglers' offer brings 0x3c first) keeps him
+ * in the throne room, listed and talking. On: he is gone from every room,
+ * command row and presence test from phase 0x4c on.
  *
  * dune_fix_celimyn_tuek: the initial data gives the sietch Celimyn-Tuek the
  * discovery phase 0xff (location byte 0x0b), which the phase compares

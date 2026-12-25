@@ -45,7 +45,7 @@ const ADExtraGuiOptionsMap optionsList[] = {
 		GAMEOPTION_FIX_LETO_LOOP,
 		{
 			_s("Fix the Leto loop"),
-			_s("The original leaves Duke Leto standing and talking in the palace after his death. When enabled he is gone from phase 0x4c on."),
+			_s("If the story passes over the Duke's departure (floppy: trading with smugglers early), the original leaves him in the palace after his death. When enabled he is gone from then on."),
 			"dune_fix_leto_loop",
 			false,
 			0,

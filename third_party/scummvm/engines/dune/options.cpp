@@ -125,7 +125,7 @@ OriginalOptionsWidget::OriginalOptionsWidget(GUI::GuiObject *boss, const Common:
 		_sound = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".sound", _("Sampled sounds"),
 			_("Play sound effects and CD video soundtracks (SDB/SBP). Volume is set in the Volume tab."));
 	_leto = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".leto", _("Fix the Leto loop"),
-		_("Remove Duke Leto from the palace after his death, from phase 0x4c."));
+		_("Remove a Duke left behind in the palace after his death (floppy: smugglers visited early)."));
 	_celimyn = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".celimyn", _("Fix Celimyn-Tuek"),
 		_("Allow the sietch Celimyn-Tuek to be discovered from story phase 0x58."));
 }

@@ -207,6 +207,15 @@ memory (`tests/regression/flight-seeds-floppy.txt`).
 off and on, on both releases) and the north/south quarrel. They read
 `DUNE_DATA_FLOPPY` and `DUNE_DATA_CD`.
 
+The Leto loop option only shows in a game where the Duke was left behind: the
+story must have passed over the step at which he leaves, which on the floppy a
+smugglers' offer heard before Duncan speaks of the villages does.
+
+`scripts/check_known_glitches.py ENGINE OUTPUT_DIR` plays the glitches of the
+originals on both releases, each in the normal order and in the order that
+triggers it (the repeated shipment, the Duke who stays, Gurney moving the
+story). It needs a built engine and builds nothing.
+
 `scripts/check_other_releases.sh` runs the Amiga and Sega CD scenarios
 (`tests/regression/other-releases.json`) against their references. It reads
 `DUNE_DATA_AMIGA` and `DUNE_DATA_SEGACD` and skips a release whose data is

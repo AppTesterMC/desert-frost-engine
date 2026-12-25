@@ -130,7 +130,11 @@ The original Amiga executable provides independent evidence for the two
 optional fixes. The phase dispatcher at hunk 0 `0x20C6–0x20F0` indexes the table
 at `0x205A`; phase `0x4C` selects the pointer at `0x20A2` to `0x1FA6`. That
 callback increments a counter, moves Jessica and queues vision `0x105`,
-without clearing Leto, matching CD `0x1166`. Celimyn-Tuek is location 68 at
+without clearing Leto, matching CD `0x1166`.
+The DOS releases remove him earlier, at phase `0x38`; the option only matters
+when the story has passed over that step (on the DOS floppy a smugglers' offer
+can do it, and in the Amiga data the first village can be found from `0x38`
+on, as on the CD). Celimyn-Tuek is location 68 at
 Amiga state `0x870`, hunk 0 `0x1B170`: its original bytes include names
 `0C 05`, hidden status `80` and discovery phase `FF` at record offset `0x0B`.
 The English text banks and static palace references independently identify

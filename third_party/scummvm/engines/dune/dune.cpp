@@ -174,7 +174,7 @@ Common::Error DuneEngine::run() {
 	// Options (Game Options > Game, or scummvm.ini); off = as the original.
 	if (ConfMan.hasKey("dune_fix_leto_loop") && ConfMan.getBool("dune_fix_leto_loop")) {
 		screen.world().setFixLetoLoop(true);
-		log.line("Option: dune_fix_leto_loop on (Leto leaves the palace at his death, phase 0x4c)");
+		log.line("Option: dune_fix_leto_loop on (a Duke left in the palace is gone from his death, phase 0x4c)");
 	}
 	if (ConfMan.hasKey("dune_fix_celimyn_tuek") && ConfMan.getBool("dune_fix_celimyn_tuek")) {
 		screen.world().setFixCelimynTuek(true);
