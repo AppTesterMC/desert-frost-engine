@@ -10,7 +10,7 @@ WRAPPER = Path(__file__).resolve().parents[2] / 'scripts/check_dos_round4_fideli
 
 
 class Round4SuiteTest(unittest.TestCase):
-    def run_suite(self, include_cd, failing=''):
+    def run_suite(self, include_cd, failing='', feyd='none'):
         temp = tempfile.TemporaryDirectory(prefix='dune-round4-suite-test-')
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
@@ -42,6 +42,12 @@ echo "PASS fake check"
                    DUNE_DATA_FLOPPY=str(floppy), DUNE_DATA_CD=str(cd),
                    TEST_LOG=str(log), TEST_FAIL=failing)
         env.pop('SDL_RENDER_DRIVER', None)
+        env.pop('DUNE_FEYD_START_SAVE', None)
+        env.pop('DUNE_FEYD_FINAL_SAVE', None)
+        if feyd in ('start', 'both'):
+            env['DUNE_FEYD_START_SAVE'] = str(root / 'start.sav')
+        if feyd == 'both':
+            env['DUNE_FEYD_FINAL_SAVE'] = str(root / 'final.sav')
         run = subprocess.run(['sh', str(WRAPPER)], env=env, text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
         return run, log.read_text().splitlines() if log.exists() else []
@@ -50,6 +56,7 @@ echo "PASS fake check"
         run, calls = self.run_suite(False)
         self.assertEqual(run.returncode, 0, run.stdout)
         self.assertIn('SKIP round4 CD checks', run.stdout)
+        self.assertIn('SKIP round4 floppy Feyd COMM', run.stdout)
         self.assertIn('SKIP other round4 checks', run.stdout)
         self.assertEqual(len(calls), 6, calls)
         self.assertTrue(all('renderer=software ' in call for call in calls), calls)
@@ -61,6 +68,18 @@ echo "PASS fake check"
         self.assertIn('FAIL round4 troop_orders', run.stdout)
         self.assertEqual(len(calls), 8, calls)
         self.assertEqual(sum('--recorded-input' in call for call in calls), 2)
+
+    def test_feyd_check_runs_when_both_fixtures_are_supplied(self):
+        run, calls = self.run_suite(False, feyd='both')
+        self.assertEqual(run.returncode, 0, run.stdout)
+        self.assertTrue(any('check_floppy_feyd_comm.py' in call and '--native-final-save' in call for call in calls), calls)
+        self.assertNotIn('SKIP round4 floppy Feyd COMM', run.stdout)
+
+    def test_incomplete_feyd_fixtures_fail(self):
+        run, calls = self.run_suite(False, feyd='start')
+        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertIn('set both DUNE_FEYD_START_SAVE and DUNE_FEYD_FINAL_SAVE', run.stdout)
+        self.assertFalse(any('check_floppy_feyd_comm.py' in call for call in calls))
 
 
 if __name__ == '__main__':

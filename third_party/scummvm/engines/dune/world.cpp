@@ -974,6 +974,8 @@ void World::phaseCallback(byte phase, uint16 &cutscene, uint16 &vision) {
 			character(Jessica)[0] = 0x0a;
 			WRITE_LE_UINT16(character(Jessica) + 2, 0x0180);
 		}
+		if (dosFloppy())
+			addSighting(0x280a); // floppy 14e9: Feyd's message on entering this chapter
 		break;
 	case 0x38: // sub_11127: the Duke leaves on his expedition
 		character(Leto)[3] = 0xff;

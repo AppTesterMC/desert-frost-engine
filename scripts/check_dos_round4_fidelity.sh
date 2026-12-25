@@ -46,6 +46,19 @@ for name in dos_spice_report troop_orders results_page map_place_panel; do
     fi
 done
 
+if [ -n "${DUNE_FEYD_START_SAVE:-}" ] && [ -n "${DUNE_FEYD_FINAL_SAVE:-}" ]; then
+    if ! python3 "$script_dir/check_floppy_feyd_comm.py" --engine "$engine" --data "$floppy" \
+            --start-save "$DUNE_FEYD_START_SAVE" --native-final-save "$DUNE_FEYD_FINAL_SAVE" --out "$out/feyd-comm"; then
+        echo "FAIL round4 floppy Feyd COMM (evidence: $out/feyd-comm)"
+        status=1
+    fi
+elif [ -n "${DUNE_FEYD_START_SAVE:-}" ] || [ -n "${DUNE_FEYD_FINAL_SAVE:-}" ]; then
+    echo 'FAIL round4 floppy Feyd COMM: set both DUNE_FEYD_START_SAVE and DUNE_FEYD_FINAL_SAVE'
+    status=1
+else
+    echo 'SKIP round4 floppy Feyd COMM: the retained original start and final saves are required'
+fi
+
 for release in floppy cd; do
     if [ "$release" = cd ]; then
         [ "$cd_available" = 1 ] || continue
