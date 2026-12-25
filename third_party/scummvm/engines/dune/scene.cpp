@@ -6569,8 +6569,10 @@ void GameScreen::drawContactLine(int x, int y, int height) {
 }
 
 uint GameScreen::bubbleLines() const {
-	// The CD's strip holds the whole page; with a voice one click is one page.
-	if (_lineForm == kFormStrip && _lineHasVoice)
+	// The CD's strip holds the whole page, with a voice or without (a line with
+	// no recording, or speech muted): one click is one page, and no second
+	// click shows the same strip again.
+	if (_lineForm == kFormStrip && (_lineHasVoice || (_world.dos() && !_world.floppy())))
 		return _talkLines.size();
 	// DOS floppy (CS:9947-99ab, then the first draw at 96ea-970e): when no
 	// balloon holds the page, the tallest is used with no vertical margins and
