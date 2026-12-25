@@ -138,6 +138,23 @@ public:
 	void setRowText(uint row, const Common::String &text);
 	/** A greyed row: shown but not selectable (the verbs a troop cannot take yet). */
 	void setRowDisabled(uint row, bool disabled);
+	/**
+	 * The row the mouse pointer lit (inverted), -1 none. It stays lit when
+	 * the pointer leaves, until another enabled row is pointed at or the
+	 * rows change (setCommandRows with other records). Not used on a touch
+	 * screen. See FINDINGS.md, "The command row under the pointer".
+	 */
+	int hoverRow() const { return _hoverRow; }
+	void setHoverRow(int row) { _hoverRow = row; }
+	/** The enabled row with text under (x, y), in the taps' zones; -1 none. */
+	int enabledRowAt(int x, int y) const;
+	/**
+	 * Redraw one command row over the panel that draw() last made, with the
+	 * same pressed state draw() would give it, so a hover needs no full redraw.
+	 */
+	void drawCommandRow(Graphics::ManagedSurface &surface, uint row);
+	/** The top edge of a command row in screen rows (the band is 8 rows high). */
+	static int commandRowTop(uint row) { return kCommandTop + (int)row * kCommandHeight; }
 	bool rowDisabled(uint row) const { return row < kCommandRows && _rowDisabled[row]; }
 	/** A COMMAND string by id (0-based), empty when out of range. */
 	Common::String commandString(uint16 index) const {
@@ -258,6 +275,9 @@ private:
 	uint16 _commandRows[kCommandRows];
 	Common::String _rowText[kCommandRows];
 	bool _rowDisabled[kCommandRows];
+	int _hoverRow = -1;      ///< the pointer's row (persistent, see hoverRow())
+	int _drawnPressedRow = -1; ///< draw()'s pressedRow, kept for drawCommandRow()
+	bool rowPressed(uint row, int pressedRow) const;
 	uint _period = 2;
 	uint _headIndex = kHeadFacing;
 	byte _headBackdrop[kHeadWidth * kHeadHeight];

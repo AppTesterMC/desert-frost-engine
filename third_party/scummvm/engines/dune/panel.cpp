@@ -89,11 +89,49 @@ void Panel::applyPalette() {
 }
 
 void Panel::setCommandRows(const uint16 *indices, uint count) {
+	// A menu with other records starts with no row under the pointer lit
+	// (the menu build clears the lit bits, floppy cdb7-cdc8); the same
+	// records keep the pointer's row, so a talk's redraw leaves it be.
+	bool changed = false;
 	for (uint i = 0; i < kCommandRows; ++i) {
-		_commandRows[i] = i < count ? indices[i] : 0xffff;
+		const uint16 index = i < count ? indices[i] : 0xffff;
+		if ((index & ~kCommandHighlight) != (_commandRows[i] & ~kCommandHighlight))
+			changed = true;
+		_commandRows[i] = index;
 		_rowText[i].clear();
 		_rowDisabled[i] = false;
 	}
+	if (changed)
+		_hoverRow = -1;
+}
+
+bool Panel::rowPressed(uint row, int pressedRow) const {
+	return (int)row == pressedRow || (int)row == _hoverRow ||
+			(_commandRows[row] != 0xffff && (_commandRows[row] & kCommandHighlight));
+}
+
+int Panel::enabledRowAt(int x, int y) const {
+	if (x < kCommandLeft || x >= kCommandRight || y < kCommandTop)
+		return -1;
+	const uint hit = MIN<uint>((y - kCommandTop) / kCommandHeight, kCommandRows - 1);
+	return commandText(hit) && !_rowDisabled[hit] ? (int)hit : -1;
+}
+
+void Panel::drawCommandRow(Graphics::ManagedSurface &surface, uint row) {
+	if (_icons.empty() || row >= kCommandRows)
+		return;
+	Graphics::Surface *target = surface.surfacePtr();
+	Sprite icons(_system, _icons);
+	const int y = commandRowTop(row);
+	surface.fillRect(Common::Rect(kCommandLeft, y, kCommandRight, y + kCommandHeight), kLightColour);
+	icons.drawFrame(27, target, kCommandLeft, y);
+	const bool pressed = rowPressed(row, _drawnPressedRow);
+	if (pressed)
+		surface.fillRect(Common::Rect(kCommandLeft + 1, y + 1, kCommandRight - 1, y + 1 + 7), kLightColour);
+	const char *label = commandText(row);
+	if (label)
+		drawText(surface, label, kTextLeft, y + 1, pressed ? kDarkColour : _rowDisabled[row] ? _disabledInk : kLightColour,
+				true);
 }
 
 void Panel::setRowDisabled(uint row, bool disabled) {
@@ -221,6 +259,7 @@ Common::Rect Panel::drawCompanions(Graphics::ManagedSurface &surface) const {
 }
 
 void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pressedRow, int pressedArrow, uint day) {
+	_drawnPressedRow = pressedRow;
 	surface.fillRect(Common::Rect(0, kTop, 320, 200), 0);
 	if (_icons.empty())
 		return;
@@ -296,8 +335,7 @@ void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pre
 	for (uint row = 0; row < kCommandRows; ++row) {
 		const int y = kCommandTop + (int)row * kCommandHeight;
 		icons.drawFrame(27, target, kCommandLeft, y);
-		const bool pressed = (int)row == pressedRow ||
-				(_commandRows[row] != 0xffff && (_commandRows[row] & kCommandHighlight));
+		const bool pressed = rowPressed(row, pressedRow);
 		if (pressed)
 			surface.fillRect(Common::Rect(kCommandLeft + 1, y + 1, kCommandRight - 1, y + 1 + 7), kLightColour);
 		const char *label = commandText(row);
