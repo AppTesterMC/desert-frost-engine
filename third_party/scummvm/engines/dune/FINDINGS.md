@@ -2526,19 +2526,14 @@ releases unless stated.
   eight Fremen troops, counting those bound for it and a gathering about to
   march, the bot now gives its freed troops SPECIALIZE IN ARMY.
   **Known failures** of the campaign bot (seeds 1-12 on both DOS releases; the
-  other 22 runs finish): CD seed 1 and floppy seed 5. Both come from the
-  bot's planning. CD seed 1, the default of `check_speedrun.sh campaign`,
-  blocks since the DOS CD trains its army with Gurney's word as the floppy
-  does (CD 6c71-6c83, 7203-7210): ten fortresses are left on day 117, and
-  with that one change taken out it finishes on day 41 as before. CD seed 12,
-  which blocked until then, finishes. On floppy seed 5 the bot sends its army
-  against the last fortress (669 Harkonnens); the troops arrive one by one and
-  are taken, each ninth arrival removes a captured one, raids take sietches
-  back, and four fortresses are left. Before the CD's change, without the
-  call-back floppy seed 5 and CD seed 12 finished, but CD seed 1 and floppy
-  seed 2 did not: any change in the bot's orders changes its whole run.
-  Sending no more than eight troops was tried then: floppy seed 5 finished,
-  CD seeds 2, 9 and 12 did not, so it was not kept. The full game was not run.
+  other 21 runs finish): CD seed 8 and floppy seeds 5 and 9. All three come
+  from the bot's planning. CD seed 8: the raid at Paul's gathering site cannot
+  be won (day 87); the bot's reload brings the same rolls back. Floppy seed 5:
+  four fortresses are left on day 114. Floppy seed 9: fewer than 10 000 men
+  with atomics stand round the palace on day 39; this began when the engine
+  took a refused troop order back as the original does (`77c9-78bf`). Any
+  change in the bot's orders or in the random rolls changes its whole run, so
+  the failing seeds move from one change to the next.
   The call-back is for the DOS releases only, as the rule is: it first ran on
   the Amiga too and changed its runs (seeds 1, 3, 4 and 6 ended differently).
   `check_amiga_campaign_bot.py` pins the ending of seed 4 as the engine before
@@ -2949,6 +2944,13 @@ A captured fort becomes a sietch on a new day (floppy `sub_9A58`, 9A6C–9A7E): 
 - **The troops.** The routine's troop callback (bp 7B77, at 9A4C) also clears flag 0x20 in the troop's word +10h and sets 0x1000 in +12h; the engine had only done the second.
 
 With `battle.cpp`'s conversion completed, `check_speedrun.sh full` passes on floppy with no FORCED step (19 forts, the end on day 58). The CD run still stops at the palace for want of atomics: its atomics troops are captured.
+
+Since then the rules have moved the bot's run again. The full speedrun with
+seeds 1-6 finishes 8 of 12 runs: CD seeds 1 and 3 and floppy seeds 1 and 3 do
+not, so `check_speedrun.sh full`, which uses seed 1, fails on both releases.
+With seed 1 Paul is taken in a raid and a later try runs out of time. A follower
+without her travel bits stays behind in the desert too, so before Chani's desert
+talk the bot stands one step east of a place's harvesters.
 
 **Speedrun CD campaign, seed 1 (2026-09-29).** It failed at stage 4 with 953 (x 10) men with atomics at locations 2-4: two troops with atomics stood at place 55 in occupation 0x22 (freed after a capture, apologizing: `75af`), and a troop in that state does not march. The end-game rules are not what changed the run: a build with each of them switched back (ds:d5, the lesson's charisma, the ds:c2 reset, the atomics gift, the message senders, the captive's counter, ds:2b) gives the same bot log line for line. The run parts from the Sep 28 pass on day 6 (troop 16's army skill 36, not 35), from changes to the troops and the landing's room rotation roll made before the end-game work (a 01:53 engine without them ends on day 30 with 12 forts). The bot now gives such troops a new job before gathering the atomics troops. A job writes the whole occupation byte (`6aea`), which frees them, as CHANGE TROOP OCCUPATION does for a player. The run then ends on day 43 with 14 forts.
 
