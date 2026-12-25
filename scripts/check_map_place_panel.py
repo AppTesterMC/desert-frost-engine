@@ -53,6 +53,7 @@ def click(x, y):
 
 # The map's arrows and its centre button.
 LEFT, RIGHT, DOWN, CENTRE = click(260, 177), click(291, 177), click(275, 188), click(275, 177)
+UP = click(275, 166)
 
 
 def sheet(floppy, name):
@@ -229,8 +230,11 @@ def check_release(engine, data, out, release, floppy):
             failures.append('no sign of Paul at (147,66) in %s (see %s)' % (place, shown))
 
     # Paul alone in the desert, 66 rows south: the map opens round him; three
-    # steps of an arrow take him to the right and the left edge, one step down
-    # takes the sign near the top, a second one takes Paul out of the window.
+    # steps of an arrow take him to the right and the left edge. A step down
+    # moves the view's centre to row 75 only, where the original holds it
+    # (floppy CS:b5c0-b5f2), so the sign rises 36 lines and a second step
+    # leaves it there; two steps up from the middle take Paul out of the
+    # window.
     desert = bytearray(body)
     struct.pack_into('<HH', desert, base + 4, 6422, 66)
     struct.pack_into('<H', desert, base + 8, 0xffff)
@@ -240,12 +244,13 @@ def check_release(engine, data, out, release, floppy):
     away_log = run(engine, data, away,
               to_globe + click(160, load_row) + click(160, 163) + click(160, 163) + 'checkpoint open\n'
               + LEFT * 3 + 'checkpoint right\n' + CENTRE + 'checkpoint back\n' + RIGHT * 3 + 'checkpoint left\n'
-              + CENTRE + DOWN + 'checkpoint top\n' + DOWN + 'checkpoint off\n',
+              + CENTRE + DOWN + 'checkpoint top\n' + DOWN + 'checkpoint held\n'
+              + CENTRE + UP * 2 + 'checkpoint off\n',
               {prefix + '1.SAV': bytes(dune_save_patch.pack(desert, packed))}, release)
     if 'Desert: the save stands at 6422/66' not in away_log:
         return failures + ['the desert log did not load (see %s)' % away]
     for name, x, y, count in (('open', 147, 66, 144), ('right', 297, 66, 136), ('back', 147, 66, 144),
-                              ('left', -4, 66, 98), ('top', 147, 18, 144)):
+                              ('left', -4, 66, 98), ('top', 147, 30, 144), ('held', 147, 30, 144)):
         path = away / 'frames' / (name + '.png')
         if not path.is_file():
             return failures + ['the desert map was not clicked through (see %s)' % away]
@@ -258,7 +263,7 @@ def check_release(engine, data, out, release, floppy):
             failures.append('the frame beside the sign is painted over on "%s" (see %s)' % (name, away))
     off = away / 'frames' / 'off.png'
     if not off.is_file() or signs(Image.open(off).convert('RGB'), sign):
-        failures.append('a sign shows although Paul is above the window (see %s)' % away)
+        failures.append('a sign shows although Paul is below the window (see %s)' % away)
 
     def panel(name, x, y, height):
         # One colour round the box and its black fill just inside.
