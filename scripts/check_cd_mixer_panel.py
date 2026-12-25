@@ -398,7 +398,10 @@ def case_sliders(args):
 def case_exits(args):
     script = ['checkpoint room']
     ways = (('done', click(DONE)), ('left', click((20, 60))), ('right', click((300, 60))),
-            ('under', click((160, 148))), ('escape', ['key ESCAPE', 'wait 600']))
+            ('under', click((160, 148))),
+            # The pointer off the rows first: a key leaves it on the row that opened
+            # the panel, which the room then draws lit (the row under the pointer).
+            ('escape', ['move 20 60', 'key ESCAPE', 'wait 600']))
     for name, way in ways:
         script += open_panel() + ['checkpoint open-' + name] + way + ['checkpoint ' + name]
     # Inside the panel on nothing; the music's submenus keep the panel.

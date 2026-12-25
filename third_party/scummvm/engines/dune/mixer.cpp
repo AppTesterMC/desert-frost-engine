@@ -202,6 +202,14 @@ void draw(OSystem *system, Resource &resources, Graphics::Surface *view, uint la
 // ---- The panel in the game --------------------------------------------------
 
 void GameScreen::openMixer() {
+	if (!_resources.dosCd()) {
+		// The drawn panel is the DOS CD's: elsewhere the row opens the music
+		// commands over the picture of MIXR.HSQ, as it did.
+		_mode = kMixer;
+		_menu = kMenuOptions;
+		drawCdMusicMenu();
+		return;
+	}
 	stopVoice("panel");
 	_menuRowSkip = _roomRowSkip;
 	_mode = kMixer;
@@ -234,6 +242,12 @@ void GameScreen::playVoiceTest() {
 }
 
 void GameScreen::closeMixer(const char *why) {
+	if (!_resources.dosCd()) {
+		_menu = kMenuNone;
+		_mode = kRoom;
+		drawRoom();
+		return;
+	}
 	stopVoice("panel closed");
 	_log.line(Common::String::format("Mixer: closed (%s)", why));
 	_mixerDrag = -1;
@@ -253,6 +267,16 @@ void GameScreen::closeMixer(const char *why) {
 // (DNCDPRG DS:201a). The room behind stays as it was drawn, as in the
 // original, with its exits lit on the compass.
 void GameScreen::drawCdMusicMenu() {
+	const bool panel = _resources.dosCd();
+	if (!panel) {
+		composeView();
+		Common::Array<byte> data;
+		if (_resources.load("MIXR.HSQ", data)) {
+			Sprite sheet(_system, data);
+			sheet.setPalette();
+			sheet.drawFrame(0, _surface.surfacePtr(), 40, 1);
+		}
+	}
 	RowAction actions[Panel::kCommandRows];
 	int arguments[Panel::kCommandRows];
 	uint16 commands[Panel::kCommandRows];
@@ -282,14 +306,16 @@ void GameScreen::drawCdMusicMenu() {
 	setRows(actions, arguments, commands, count);
 	bool exits[4] = { false, false, false, false };
 	bool canLeave = false;
-	roomNav(exits, canLeave);
+	if (panel)
+		roomNav(exits, canLeave);
 	if (_sceneActive || (_desert && !_walking) || (kNightBattleView && _battle)) // as drawRoom
 		for (uint d = 0; d < 4; ++d)
 			exits[d] = false;
 	const int selected = _menu == kMenuOptions ? (!_musicOn ? 0 : (_musicOrder & 1) ? 2 : 1) : -1;
 	_panel.draw(_surface, exits, selected, -1, day());
 	// Over the command box's top, Paul's head included.
-	Mixer::draw(_system, _resources, _surface.surfacePtr(), _resources.language() - 1, _voiceMode);
+	if (panel)
+		Mixer::draw(_system, _resources, _surface.surfacePtr(), _resources.language() - 1, _voiceMode);
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	presentPanel();
@@ -329,6 +355,16 @@ void GameScreen::cdMusicCommand(int row) {
 }
 
 void GameScreen::mixerEvent(const Common::Event &event) {
+	if (!_resources.dosCd()) {
+		// No drawn panel, no hit zones: the rows and Escape only.
+		int row = -1, arrow = -1;
+		if (event.type == Common::EVENT_LBUTTONDOWN &&
+				_panel.hitTest(event.mouse.x, event.mouse.y, row, arrow) == Panel::kActionCommand && row >= 0)
+			cdMusicCommand(row);
+		else if (event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_ESCAPE)
+			closeMixer("Escape");
+		return;
+	}
 	if (event.type == Common::EVENT_MOUSEMOVE) {
 		// A drag that started on a slider keeps it, wherever the finger goes.
 		if (_mixerDrag >= 0 && (duneMouseButtonBits() & 1))
