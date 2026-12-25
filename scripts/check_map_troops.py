@@ -15,7 +15,8 @@ troop that is not hired, takes the first troop of Paul's place below a range of
 contact range, and the same figure closes it. A click in the SPICE DENSITY
 panel stays with it (CD 5c7c); on a place drawn there it centres the map on the
 place (CD 5923-5941). The panel's rows near a pole end at the globe's edge. The prospectors' map lesson offers Continue
-only: Escape does not leave it (CD 177e, b2be). Clock: a period passes while a contact is held, none while
+only: Escape does not leave it (CD 177e, b2be). A troop a period takes out of the game
+takes no order. Clock: a period passes while a contact is held, none while
 the SAVE GAME list is up (CD ds:2788, floppy ds:2c74).
 
 The engine writes a new game's log; copies of it, with troops 1 and 2 hired
@@ -336,6 +337,33 @@ class Release:
                                 or 'Troop rows (troop 3): ' + MARCHING not in log):
             self.fail('march', 'not centred on the marching prospectors, or no marching menu')
 
+    def gone(self):
+        """A period can take the popup's troop out of the game (here the merge of a
+        troop under 200 men, CD 6d19 -> 66b1). Its popup stays; an order closes
+        the contact and writes nothing into the record."""
+        body = self.body
+        self.body = bytearray(body)
+        self.body[self.base + TROOP_1 + 0x1a] = 5
+        self.body[self.base + TROOP_1 + 27 + 0x1a] = 100
+        save = click(35, 176) + click(160, self.save_row) + click(*ROWS[1])
+        log, _ = self.on_map('gone', lambda p, top, r: click(*p) + 'periods 20\nwait 2000\ncheckpoint period\n'
+                             + click(*ROWS[0]) + 'checkpoint asked\n' + click(*ROWS[1]) + 'checkpoint closed\n' + save)
+        self.body = body
+        if log is None:
+            return
+        path = self.out / 'gone' / 'saves' / (self.prefix + '2.SAV')
+        if 'troop 1 (50 men) merges' not in log:
+            self.fail('gone', 'troop 1 did not leave the game in the periods')
+        elif 'Troops: troop 1 is gone, no order' not in log:
+            self.fail('gone', 'an order went to a troop that is gone')
+        elif not path.is_file():
+            self.fail('gone', 'the game was not saved afterwards')
+        else:
+            saved = dune_save_patch.unpack(path.read_bytes())
+            record = len(saved) - self.size + TROOP_1
+            if saved[record + 3] != 0xa0:
+                self.fail('gone', "the gone troop's occupation is %#x" % saved[record + 3])
+
     def box(self):
         def script(p, top, records):
             return ('click right %d %d\nwait 1000\ncheckpoint box\n' % p
@@ -436,6 +464,7 @@ def main():
             case.rim()
             case.prospectors()
             case.prospector_rules()
+            case.gone()
             case.lesson(not args.no_clock)
             if not args.no_clock:
                 case.clock()

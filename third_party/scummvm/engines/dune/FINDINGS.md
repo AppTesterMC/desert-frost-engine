@@ -5463,6 +5463,16 @@ original CD (passes over day 1 and day 25 saves).
 | NEXT TROOP / NO MORE ORDERS | 86fa / 8770 | 93f4 / 946a |
 | Place hit test | 5e6d | 6c0d |
 
+- A period does not touch the contact: the menu stays as chosen, and 66b1,
+  which takes a troop out of the game (place 0xfbc, occupation 0xa0), only
+  removes its figure (CD 66b6-66bb -> c58a). The order handlers (ASK 7bed,
+  occupation 69b3 -> 6a89, equipment 7cbb, move 8064) take the troop of
+  ds:1954 and test neither capture nor removal. 6aea writes the whole
+  occupation byte, so a new job frees a captured troop, and would put one
+  that left the game back with no place. The engine follows that for a
+  captured troop; for a troop that is gone, an order closes the contact and
+  writes nothing (`GameScreen::dropGoneTroop`, the engine's own rule; ASK and
+  NEXT TROOP go on).
 - A click on the figure of the troop already contacted refreshes the popup, as
   ASK FOR MORE INFORMATION does (CD 7bfe falls into 7c02): the next line.
 - The menu is chosen once, when the contact opens. Too far (distance from Paul

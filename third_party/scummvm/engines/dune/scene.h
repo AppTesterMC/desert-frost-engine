@@ -934,6 +934,8 @@ private:
 	Common::String _pickLineBefore;
 	void startTroopPick();
 	void troopPickTap(int x, int y);
+	/** True, and the contact closed, when the popup's troop has left the game. */
+	bool dropGoneTroop();
 	void endTroopPick(int dest);
 	/** The job order (floppy 7823, CD 6a89) for the popup's troop, with the chief's answer; false when refused. */
 	bool orderTroopJob(byte job);

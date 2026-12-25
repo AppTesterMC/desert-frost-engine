@@ -4601,10 +4601,24 @@ void GameScreen::startTroopPick() {
 	dumpScreen(_system, "troop-pick");
 }
 
+bool GameScreen::dropGoneTroop() {
+	// A period may take the troop whose popup is up out of the game (CD 66b1:
+	// place 0xfbc, occupation 0xa0, its figure removed; the popup stays). The
+	// original's order handlers test nothing and would write a job into that
+	// record (6aea); the engine closes the contact instead. A captured troop
+	// is still hired: its orders are the original's.
+	if (!_world.dos() || !_troopFromMap || _world.troop(_troopId).hired())
+		return false;
+	_log.line(Common::String::format("Troops: troop %u is gone, no order", _troopId));
+	_troopScene = 0;
+	leaveContact(false);
+	return true;
+}
+
 void GameScreen::troopPickTap(int x, int y) {
 	// mouse_handler_move_troop_pick (seg000:81ec): the nearest marker within
 	// 9 pixels on the popup's window; move_troop_validate_pick (8256).
-	if (!_map)
+	if (!_map || dropGoneTroop())
 		return;
 	const int hit = _map->densityHit(x, y);
 	if (hit < 0)
@@ -8108,6 +8122,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			return false;
 		}
 		if (event.type == Common::EVENT_LBUTTONDOWN && _troopEquipment && event.mouse.y < 152) {
+			if (dropGoneTroop())
+				return false;
 			if (equipmentTap(event.mouse.x, event.mouse.y)) {
 				drawTroop();
 				return false;
@@ -8152,7 +8168,11 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			if (action != Panel::kActionCommand || row < 0 || row >= (int)Panel::kCommandRows)
 				return false;
 			_log.line(Common::String::format("Troop command: %s", _panel.commandText(row) ? _panel.commandText(row) : "(none)"));
-			switch (_rowActions[row]) {
+			const RowAction chosen = _rowActions[row];
+			if (chosen != kRowAskMore && chosen != kRowNextTroop && chosen != kRowFarDone &&
+					chosen != kRowContactCancel && chosen != kRowTroopDone && dropGoneTroop())
+				return false;
+			switch (chosen) {
 			case kRowTroopTalk:
 				_mode = kRoom;
 				startConversation(World::kFremenChief);
