@@ -44,7 +44,7 @@ bool playsCdOpening();
  * The DOS CD's start (seg000:0000): the opening cut to its music (0580),
  * which repeats until a key or a click; then the credits (0309), the eight
  * narrated cards (021c) and the arrival at the palace. Escape goes to the
- * arrival at once.
+ * throne room at once, past the cards and the arrival.
  * @return false when the player asked to quit
  */
 bool playCdOpening(OSystem *system, Resource &resources, StartupLog &log, Music &music, bool musicEnabled);
