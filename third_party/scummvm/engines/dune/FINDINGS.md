@@ -5540,3 +5540,6 @@ sound playback; not reproduced.
   nearest hired troop within 20 points (the distance that reaches a place),
   unless a place is nearer. With a mouse the original's test is the only one
   (not from the original; OSystem::kFeatureTouchscreen).
+
+Run: `scripts/check_map_troops.py` (figures, menus, box and clock on both
+releases; `--original` replays the original CD's passes).
