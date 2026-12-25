@@ -8,7 +8,9 @@ Figures: both releases draw every troop's figure. Menus (CD 780a, floppy
 reach or captured, NEXT TROOP and NO MORE ORDERS; marching, CHANGE
 DESTINATION, NEXT TROOP and Cancel. A click on empty map or on an empty row
 closes the contact (CD 5c76). FIND PROSPECTORS opens the same
-contact with its ring and closes a troop box (CD 86cc, 8685). Box (CD 5ce4 and
+contact with its ring and closes a troop box (CD 86cc, 8685), does nothing for a
+troop that is not hired, takes the first troop of Paul's place below a range of
+2 and centres on the prospectors' own position. Box (CD 5ce4 and
 78bc): the right button on a figure shows the troop's box nearer than the
 contact range, and the same figure closes it. A click in the SPICE DENSITY
 panel stays with it (CD 5c7c); on a place drawn there it centres the map on the
@@ -134,7 +136,7 @@ class Release:
         self.reach = distance(self.floppy, body, base, 0, 11)
         return True
 
-    def seed(self, reach, occupations={}, away=(), moves={}):
+    def seed(self, reach, occupations={}, away=(), moves={}, positions={}):
         body = bytearray(self.body)
         for number in away:
             move_troop(body, self.base, number, 40)
@@ -143,15 +145,17 @@ class Release:
         struct.pack_into('<H', body, self.base + CONTACT[self.release], reach)
         for number, occupation in occupations.items():
             body[self.base + TROOP_1 + 27 * (number - 1) + 3] = occupation
+        for number, position in positions.items():
+            struct.pack_into('<Hh', body, self.base + TROOP_1 + 27 * (number - 1) + 6, *position)
         return {self.prefix + '1.SAV': bytes(dune_save_patch.pack(body, self.packed))}
 
     def map_script(self):
         return (click(160, 163) + click(35, 176) + click(160, self.load_row) + click(160, 163) + click(160, 163)
                 + 'checkpoint map\n')
 
-    def on_map(self, name, script, reach=0xff, occupations={}, real_time=False, away=(), moves={}, troop=1):
+    def on_map(self, name, script, reach=0xff, occupations={}, real_time=False, away=(), moves={}, troop=1, positions={}):
         """Load a state, open the map, then script(figure point, figure top, records)."""
-        seeds = self.seed(reach, occupations, away, moves)
+        seeds = self.seed(reach, occupations, away, moves, positions)
         log = run(self.engine, self.data, self.out / (name + '-map'), self.map_script(), seeds, self.release)
         records = icons(log)
         point, top = point_of(records, troop)
@@ -311,6 +315,27 @@ class Release:
         if ImageChops.difference(*shown).getbbox():
             self.fail('found-box', 'the troop box was still there after the contact')
 
+    def prospector_rules(self):
+        """The common routine does nothing for a troop that is not hired (CD 86a0);
+        below a range of 2 it is the first troop of Paul's place (86b9); the map
+        centres on the prospectors' own position, marching too (5b23-5b2d)."""
+        find = click(*ROWS[4])
+        log, _ = self.on_map('unhired', lambda p, top, r: find, occupations={3: 0x82}, moves={3: 11})
+        if log is not None and ('contact with troop' in log or 'orders for troop' in log):
+            self.fail('unhired', 'prospectors who are not hired were contacted')
+        # Troop 3 and then troop 1 at the palace: troop 1 heads its chain.
+        log, _ = self.on_map('at-home', lambda p, top, r: find, reach=1, occupations={3: 2},
+                             moves={3: 0, 1: 0}, away=(2,))
+        if log is not None and 'Troops: contact with troop 1' not in log:
+            self.fail('at-home', 'not the first troop of the place')
+        # Marching to place 40 from the position of the sietch beside the palace.
+        position = struct.unpack_from('<Hh', self.body, self.base + 0x100 + 28 * 11 + 2)
+        log, _ = self.on_map('march', lambda p, top, r: find, occupations={3: 0x42}, moves={3: 40},
+                             positions={3: position})
+        if log is not None and ('Map: the prospectors are at %u/%d' % position not in log
+                                or 'Troop rows (troop 3): ' + MARCHING not in log):
+            self.fail('march', 'not centred on the marching prospectors, or no marching menu')
+
     def box(self):
         def script(p, top, records):
             return ('click right %d %d\nwait 1000\ncheckpoint box\n' % p
@@ -410,6 +435,7 @@ def main():
             case.density_place()
             case.rim()
             case.prospectors()
+            case.prospector_rules()
             case.lesson(not args.no_clock)
             if not args.no_clock:
                 case.clock()

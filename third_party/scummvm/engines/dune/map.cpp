@@ -451,6 +451,12 @@ void MapScreen::centreOn(uint locationIndex) {
 	seedGlobe(l.longitude, (int16)l.latitude);
 }
 
+void MapScreen::centreOnPoint(uint16 longitude, int16 latitude) {
+	_latitude = viewTop(latitude);
+	_longitude = longitude;
+	seedGlobe(longitude, latitude);
+}
+
 void MapScreen::paulPosition(uint16 &longitude, int16 &latitude) const {
 	// The Amiga and the Sega CD keep the place Paul left, in flight and in the
 	// desert too.

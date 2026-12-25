@@ -737,6 +737,8 @@ private:
 	void openTroop(uint troopId, bool fromMap);
 	/** A troop contacted from the map (CD 8685, floppy 9381). */
 	void contactTroop(uint troopId);
+	/** CD 86b9: with a contact range below 2, the first troop of Paul's place. */
+	void contactPaulsTroop();
 	/** A click on a troop's figure (CD 872c, floppy 9426): open, change or refresh the contact. */
 	void contactFigure(uint troopId);
 	/** NEXT TROOP (CD 86fa, floppy 93f4): the next troop by number that has a figure on the map. */

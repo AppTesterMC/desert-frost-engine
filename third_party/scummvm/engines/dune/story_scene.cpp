@@ -1833,7 +1833,14 @@ void GameScreen::findProspectors() {
 	const Troop t = _world.troop(id);
 	if (!t.id || !_map)
 		return;
-	if (t.location >= Location::kTableOffset)
+	// The DOS programs centre on the troop's own position, record words 6 and
+	// 8 (CD 5b23-5b2d), which a marching troop carries with it.
+	if (_world.dos()) {
+		const byte *r = _state.vars + World::kTroopTable + (id - 1) * World::kTroopSize;
+		_map->centreOnPoint(READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8));
+		_log.line(Common::String::format("Map: the prospectors are at %u/%d", READ_LE_UINT16(r + 6),
+				(int16)READ_LE_UINT16(r + 8)));
+	} else if (t.location >= Location::kTableOffset)
 		_map->centreOn((t.location - Location::kTableOffset) / Location::kRecordSize);
 	drawMapScreen();
 	const uint here = Location::kTableOffset + _world.currentLocation() * Location::kRecordSize;
@@ -1842,7 +1849,14 @@ void GameScreen::findProspectors() {
 	if (_map->density())
 		return;
 	if (_world.dos()) {
-		contactTroop(id); // 5b52 -> 86cc -> 8685
+		// 5b52 -> 86cc: nothing without a rallied troop (ds:28); below a range
+		// of 2 it is the first troop of Paul's place, else troop 3 (86ea).
+		if (!_state.b(0x28))
+			return;
+		if (_world.contactRange() < 2)
+			contactPaulsTroop();
+		else
+			contactTroop(id); // 8685
 		return;
 	}
 	_lastContacted = id;

@@ -4870,10 +4870,30 @@ void GameScreen::contactTroop(uint troopId) {
 		}
 		_map->setFocusedTroop(troopId);
 	}
+	// 86a0-86a3 (floppy 939c-939f): after the boxes, nothing for a troop that
+	// is not hired.
+	if (_world.dos() && (troopId < 1 || troopId > World::kTroops || !_world.troop(troopId).hired())) {
+		if (_map)
+			_map->setFocusedTroop(0);
+		if (_mode == kMap)
+			drawMapScreen();
+		return;
+	}
 	_troopPicking = false;
 	_lastContacted = troopId;
 	_recruiting = false;
 	openTroop(troopId, true);
+}
+
+void GameScreen::contactPaulsTroop() {
+	// CD 86b9-86ca (floppy 93b3-93c4): with a contact range below 2 the map
+	// centres on Paul and the first troop of his place is contacted.
+	if (!_map)
+		return;
+	const uint first = _world.location(_world.currentLocation()).troop;
+	_map->centreOnPaul();
+	drawMapScreen();
+	contactTroop(first);
 }
 
 void GameScreen::contactFigure(uint troopId) {
@@ -7867,6 +7887,10 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						dumpScreen(_system, "map-density");
 					break;
 				case kRowOrders: {
+					if (_world.dos()) {
+						contactPaulsTroop();
+						break;
+					}
 					// The selected place's hired troop, or the one where Paul is.
 					uint id = 0;
 					Common::Array<uint> ids;

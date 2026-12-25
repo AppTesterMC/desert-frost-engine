@@ -124,6 +124,8 @@ public:
 	int destination() const { return _destination; }
 
 	void centreOn(uint locationIndex);
+	/** The flat map's view centred on a position (CD 5b60, then b6c3). */
+	void centreOnPoint(uint16 longitude, int16 latitude);
 	/** The flat map's centre button and its opening (floppy CS:68fb): the view round Paul. */
 	void centreOnPaul();
 	/** The flat view's first row for a centre row. */

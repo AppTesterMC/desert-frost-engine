@@ -5482,6 +5482,16 @@ original CD (passes over day 1 and day 25 saves).
 - FIND PROSPECTORS (CD 5b52 jmp 86cc, 86f3 jmp 8685) and the room's GIVE
   ORDERS TO TROOP (5a17 jmp 8685) open the contact as a click on a figure does:
   the other boxes close and the ring is drawn (86a9 -> 697c).
+- The common routine closes the boxes and then does nothing for a troop that
+  is not hired (CD 86a0-86a3 -> 6912, occupation 0x80 or more; floppy
+  939c-939f).
+- FIND PROSPECTORS centres the map on troop 3's own position, record words 6
+  and 8, marching or not (CD 5b23-5b2d). With a contact range below 2 it goes
+  on only when troop 3 is in Paul's place and not marching (5b34-5b48). Then
+  86cc: nothing without a rallied troop (ds:28); below a range of 2 the map
+  centres on Paul and the first troop of his place's chain is contacted, hired
+  or not, which the common routine then decides (86b9-86ca; floppy
+  93b3-93c4); GIVE ORDERS TO TROOP on the map takes the same way.
 - Over an open contact a click inside the popup does nothing; a hired figure
   changes the contact; a place closes it and opens the place's box; anything
   else closes it (from the room's orders, back to the room).
