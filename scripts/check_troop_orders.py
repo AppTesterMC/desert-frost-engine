@@ -24,9 +24,11 @@ and takes the old job again through 7865: the quarrel bits 0x30 go, the class
 bit is set and the clocks restart (word 0x0a the time, 0x0c and 0x0e zero).
 An accepted army or ecology job takes the harvester (7852-7859).
 
-A march ordered in the room's popup (GIVE ORDERS TO TROOP) closes it as on the
-map and ends the room's count (CD ds:46f3, zeroed at 877a): the next contact
-from the map offers CUT CONTACT, not NO MORE ORDERS.
+A march that ESPIONAGE or the search orders in the room's popup (GIVE ORDERS
+TO TROOP) closes it through 8770 and ends the room's count (CD ds:46f3, zeroed
+at 877a): the next contact from the map offers CUT CONTACT, not NO MORE
+ORDERS. MOVE TROOP's "Done" does not go through 8770 (CD 8243, floppy 8f3f)
+and the count stays; this is not checked here.
 
 With nothing free at the place the place's box says "none", and its title,
 "Sietch: (unused eqp.)", stands 5 rows lower (floppy 8b69, CD 7e58: bx grows
