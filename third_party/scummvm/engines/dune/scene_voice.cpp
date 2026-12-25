@@ -542,7 +542,9 @@ void GameScreen::beginVoiceFace() {
 
 void GameScreen::beginPopupMouth() {
 	_faceStart = false;
-	const bool captain = _nextFace == kVoiceCaptain;
+	// The popup's mouth goes on the head the popup shows (9e75 reads ds:47c4,
+	// which 7a6a set to the captain's for a prisoner).
+	const bool captain = _nextFace == kVoiceCaptain || popupShowsPrisoner();
 	const uint head = captain ? 3 : World::fremenHead(_troopId);
 	static const char *const kHeads[4] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ", "HARK.HSQ" };
 	Common::Array<byte> data;

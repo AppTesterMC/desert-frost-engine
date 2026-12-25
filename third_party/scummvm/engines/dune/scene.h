@@ -854,6 +854,8 @@ private:
 	/** The speaker, his words and the place window over the view. */
 	void drawTalkFigure();
 	/** The DOS troop popup's head box. */
+	/** DOS CD: the popup's head is the captain's, for a prisoner (CD 7a6a). */
+	bool popupShowsPrisoner() const;
 	void drawTroopHead(const Common::Rect &head);
 	void forgetVoiceFace();    ///< another face comes: nothing of this one stays
 

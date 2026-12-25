@@ -5190,6 +5190,22 @@ bool GameScreen::nextTroopLine() {
 	}
 	return true;
 }
+bool GameScreen::popupShowsPrisoner() const {
+	// The CD shows the captain's head for a captured troop by its state (CD
+	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none. Not so where
+	// its place (troop word +4) is a fortress with status bit 8 and no battle
+	// (7a77: bit 2; 5d36: type 0x28 or more, mask 8 of record byte 10).
+	if (!_world.dos() || _world.floppy())
+		return false;
+	const Troop troop = _world.troop(_troopId);
+	if (!(troop.occupation & 0x20))
+		return false;
+	if (troop.location < Location::kTableOffset || troop.location + Location::kRecordSize > GameState::kSize)
+		return true;
+	const byte *place = _state.vars + troop.location;
+	return (place[10] & 2) || place[8] < Location::kFortressMin || !(place[10] & 8);
+}
+
 void GameScreen::drawTroopHead(const Common::Rect &head) {
 	// The head box record's fill (floppy ds:1924-1925 f5 06, CD 18f3 f5 e4).
 	const byte headFill = _world.dosFloppy() ? 0x06 : 0xe4;
@@ -5202,18 +5218,11 @@ void GameScreen::drawTroopHead(const Common::Rect &head) {
 	static const int16 kAnchors[4][2] = { { 0x48, 0x3d }, { 0x54, 0x1d }, { 0x38, 0x1a }, { 0x2f, 0x08 } };
 	// A voice's head keeps its mouth; the captain speaks two of the lines.
 	const bool voiced = _popupVoiced && _popupTroop == _troopId;
-	// The CD shows the captain's head for a captured troop by its state (CD
-	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none. Not so where
-	// its place (troop word +4) is a fortress with status bit 8 and no battle
-	// (7a77: bit 2; 5d36: type 0x28 or more, mask 8 of record byte 10).
-	const Troop prisoner = _world.troop(_troopId);
-	bool captured = _world.dos() && !_world.floppy() && (prisoner.occupation & 0x20) != 0;
-	if (captured && prisoner.location >= Location::kTableOffset &&
-			prisoner.location + Location::kRecordSize <= GameState::kSize) {
-		const byte *place = _state.vars + prisoner.location;
-		captured = (place[10] & 2) || place[8] < Location::kFortressMin || !(place[10] & 8);
-	}
-	const uint headIndex = captured ? 3 : voiced ? _popupHead : World::fremenHead(_troopId);
+	// A period can capture the troop while its line is spoken: the head follows
+	// the state at once (1f5b), and a Fremen's mouth does not go on it.
+	const bool captured = popupShowsPrisoner();
+	const bool mouth = voiced && (!captured || _popupHead == 3);
+	const uint headIndex = captured ? 3 : mouth ? _popupHead : World::fremenHead(_troopId);
 	if (!_resources.load(kHeads[headIndex], sheet))
 		return;
 	// The head: the portrait drawn offscreen, the 59x59 square from its anchor.
@@ -5227,7 +5236,7 @@ void GameScreen::drawTroopHead(const Common::Rect &head) {
 	if (!portrait.drawAnimationFrame(set, 0, off.surfacePtr(), 0, 0) &&
 			!portrait.drawAnimationFrame(0, 0, off.surfacePtr(), 0, 0))
 		portrait.drawFrame(0, off.surfacePtr(), 0, 0);
-	if (voiced)
+	if (mouth)
 		_popupFace.draw(*off.surfacePtr());
 	// loc_09d94 subtracts the anchor: the portrait from the anchor point on shows in the box.
 	const int ax = CLIP<int>(kAnchors[headIndex][0], 0, 320 - 59), ay = CLIP<int>(kAnchors[headIndex][1], 0, 152 - 59);
