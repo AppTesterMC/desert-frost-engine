@@ -4822,9 +4822,16 @@ void GameScreen::drawTroopHead(const Common::Rect &head) {
 	// A voice's head keeps its mouth; the captain speaks two of the lines.
 	const bool voiced = _popupVoiced && _popupTroop == _troopId;
 	// The CD shows the captain's head for a captured troop by its state (CD
-	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none. The place test
-	// of 5d36 (CD) is not built: see FINDINGS.md.
-	const bool captured = _world.dos() && !_world.floppy() && (_world.troop(_troopId).occupation & 0x20) != 0;
+	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none. Not so where
+	// its place (troop word +4) is a fortress with status bit 8 and no battle
+	// (7a77: bit 2; 5d36: type 0x28 or more, mask 8 of record byte 10).
+	const Troop prisoner = _world.troop(_troopId);
+	bool captured = _world.dos() && !_world.floppy() && (prisoner.occupation & 0x20) != 0;
+	if (captured && prisoner.location >= Location::kTableOffset &&
+			prisoner.location + Location::kRecordSize <= GameState::kSize) {
+		const byte *place = _state.vars + prisoner.location;
+		captured = (place[10] & 2) || place[8] < Location::kFortressMin || !(place[10] & 8);
+	}
 	const uint headIndex = captured ? 3 : voiced ? _popupHead : World::fremenHead(_troopId);
 	if (!_resources.load(kHeads[headIndex], sheet))
 		return;

@@ -474,6 +474,12 @@ def part_popup(runner, data):
     silent = Face(data, 12, 0, 0)
     silent.say([], everywhere)
     head_shows(run, data, silent, 3, "the captain's head for a prisoner with no voice (the rest face)")
+    # CD 7a72-7a80 and 5d36: not at a fortress with status bit 8 and no battle.
+    run = runner.run('captive-fort', script, [VOICES, 'speech_mute=true', 'dune_story_setup=voice-captive',
+                                              'dune_test_fortress=1'])
+    fremen = Face(data, 15, 1, 0)
+    fremen.say([], everywhere)
+    head_shows(run, data, fremen, 1, "the Fremen's head for a prisoner at a fortress with status bit 8")
 
 
 def part_idle(runner, data):

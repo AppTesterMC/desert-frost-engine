@@ -2847,6 +2847,13 @@ void GameScreen::storySetup(const Common::String &what) {
 		_world.rallyTroop(id);
 		if (what == "voice-captive")
 			_world.troopByteForTest(id, 3) = 0x25;
+		// dune_test_fortress: its place made a fortress with status bit 8,
+		// where the popup keeps the Fremen's head (CD 5d36).
+		if (ConfMan.hasKey("dune_test_fortress")) {
+			byte *place = _state.vars + _world.troop(id).location;
+			place[8] = Location::kFortressMin;
+			place[10] = (place[10] | 8) & ~2;
+		}
 		openMap(MapScreen::kFlat, false);
 		_map->setCaption(false); // no DUNE MAP popup over the head
 		openTroop(id, true);

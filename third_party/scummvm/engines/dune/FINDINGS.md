@@ -5782,12 +5782,13 @@ Where the engine differs:
   if it is set, the head is HARK (`7a82`, head 12 of the sheets), voice or
   none; otherwise the Fremen's head (`7a96`). The engine did this only while
   the captain's line had a voice; it now takes HARK by the state
-  (`drawTroopHead`, CD only). Not built: the place test of the captured troop
-  (`7a72-7a80` calls `5d36`: the place record's byte 8 at 0x28 or more with
-  mask 0x08 set in byte 10 gives the Fremen's head there). Not read on the floppy
-  (its counterpart was not found).
-  **Check:** `scripts/check_cd_mouths.py --only popup` (the case
-  `captive-silent`, speech muted: the rest face of HARK).
+  (`drawTroopHead`, CD only). The place test (`7a72-7a80`, `5d36`): the troop's
+  place record (its word at +4) with bit 2 of byte 10 (a battle) gives HARK;
+  else byte 8 at 0x28 or more with mask 0x08 set in byte 10 gives the Fremen's
+  head. Not read on the floppy (its counterpart was not found).
+  **Check:** `scripts/check_cd_mouths.py --only popup` (the cases
+  `captive-silent`, speech muted: the rest face of HARK; `captive-fort`: the
+  Fremen's head, the place made a fortress by `dune_test_fortress`).
 - A code past the end of a sheet's set draws nothing (no recording has one).
 - Test runs take no pictures by the clock. A fast-capture run shows the face as
   after the last code; `dune_test_mouth_step=N` as after step N of the line
