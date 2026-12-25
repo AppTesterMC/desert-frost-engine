@@ -3351,7 +3351,7 @@ void GameScreen::speedrun(const Common::String &part) {
 			return;
 		}
 		const bool distantRefuge = part == "raid-safety-distant-refuge";
-		const uint stage = 54, source = 55, from = distantRefuge ? 52 : 4, refuge = 28, defender = 53, raider = 61;
+		const uint stage = 18, source = 7, from = distantRefuge ? 52 : 4, refuge = 28, defender = 53, raider = 61;
 		const bool noRefuge = part == "raid-safety-no-refuge";
 		_state.setB(GameState::kPhase, 0x50);
 		for (uint i = 0; i < _world.locationCount(); ++i) {

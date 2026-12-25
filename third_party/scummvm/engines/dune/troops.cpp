@@ -541,6 +541,17 @@ int World::raidSource(uint index, bool stage) {
 	return h && !attacking ? src : -1;
 }
 
+uint World::raidedPlaceCount() const {
+	// CD 2080-2083 (floppy 2398-239b, the same code): the walk goes on while
+	// the next record's first name is below 8, so it ends before the first
+	// place named 8 or more, index 44 in the table: those are never raided.
+	// The Amiga's and the Sega CD's walks are not read.
+	uint count = 1;
+	while (count < locationCount() && (!dos() || location(count).firstName < 8))
+		++count;
+	return count;
+}
+
 bool World::pickRaidTarget(uint &target, uint &source) {
 	// harkonnen_pick_attack_target (CD 2017, floppy 232f; the same code):
 	// among the sietches (type below 0x20) neither hidden nor in battle
@@ -553,7 +564,7 @@ bool World::pickRaidTarget(uint &target, uint &source) {
 	// wins, the first of equals.
 	int16 best = 100;
 	bool found = false;
-	for (uint i = 0; i < locationCount(); ++i) {
+	for (uint i = 0, end = raidedPlaceCount(); i < end; ++i) {
 		const Location l = location(i);
 		if (l.type >= 0x20 || (l.status & 0x82) || !(l.latitude < best))
 			continue;

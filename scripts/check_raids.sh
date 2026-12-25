@@ -8,6 +8,9 @@
 #     in battle, its troops fight, and a loss makes it a fortress;
 #   - raid-paul: with Paul in the sietch, he is moved to room 1 and the
 #     night battle starts (ds:2b);
+#   - raid-walk (DOS): the walk over the places ends before the first one
+#     named 8 or more (2080-2083, floppy 2398-239b), index 44, so a sietch
+#     past it is not raided although it lies north of the raided one;
 #   - troop-rules: a troop under 200 men merges into the smallest other
 #     troop at its place (6d19), which says "A small troop has merged with
 #     us."; every 64 periods a miner loses a point of army and ecology
@@ -40,7 +43,7 @@ SDL_AUDIODRIVER=dummy DUNE_DATA="${DUNE_DATA_FLOPPY:-$repo_root/data/floppy}" "$
 for release in floppy cd; do
 	data="${DUNE_DATA_FLOPPY:-$repo_root/data/floppy}"
 	[ "$release" = cd ] && data="${DUNE_DATA_CD:-$repo_root/data}"
-	for setup in raid raid-paul troop-rules captain characters; do
+	for setup in raid raid-paul raid-walk troop-rules captain characters; do
 		run_root="$base/raids-$setup-$release"
 		rm -rf "$run_root"
 		mkdir -p "$run_root/saves" "$run_root/frames"
@@ -83,6 +86,14 @@ if setup in ("raid", "raid-paul"):
             problems.append("the lost sietch is not a fortress")
     if "Vision: queued 0xf0c" not in log and "Vision: queued 0xf0d" not in log:
         problems.append("no \"The Harkonnens are attacking\" message")
+elif setup == "raid-walk":
+    target = re.search(r"Story setup: troop \d+ at sietch (\d+), raid source", log)
+    past = re.search(r"at sietch (\d+) past the walk", log)
+    raided = re.search(r"Raid: the Harkonnens attack sietch (\d+)", log)
+    if not (target and past):
+        problems.append("the setup found no pair of sietches")
+    elif not raided or raided.group(1) != target.group(1) or int(raided.group(1)) >= 44:
+        problems.append(f"the raid is on sietch {raided.group(1) if raided else 'none'}, want {target.group(1)}; {past.group(1)} is past the walk")
 elif setup == "characters":
     m = re.search(r"after landing at 12, Gurney (\w\w) (\w\w) (\w\w) (\w\w) flags (0x[0-9a-f]+|0), Duncan room (\d+)", log)
     if not m:
@@ -117,6 +128,7 @@ else:
 print(("FAIL" if problems else "PASS") + f" raids {setup} {release}: " + ("; ".join(problems) if problems else {
     "raid": "two raiders, the sietch in battle, its loss makes it a fortress, the message",
     "raid-paul": "Paul to room 1, the night battle, the gauge ds:fd seeded",
+    "raid-walk": "the sietch past the walk is left alone, the raid goes to the one before it",
     "troop-rules": "the 150 men merge, the line, army and ecology skills - 1 after 64 periods",
     "characters": "Gurney walks from the desert to place 12, Duncan goes into room 2, Jessica's bad room reset",
     "captain": "one threat is not enough at 0x30, at 0x20 he is overpowered and tells of the fort"}[setup]))

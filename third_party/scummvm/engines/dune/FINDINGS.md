@@ -2478,6 +2478,16 @@ releases unless stated.
     palace, and holds Harkonnen troops but no attacking Fremen.
   - Of those sietches, the northernmost wins (the first of equals, starting
     from latitude 100).
+  - The walk does not cover the table. It goes on while the next record's
+    first name is below 8 (`2080`-`2083`, floppy `2398`-`239b`), as Chani's
+    captor is sought (`1f3a`), so it ends at index 44: places 44 to 69 are
+    never raided. The engine had walked all 70, and in the campaign bot's
+    runs its first raid was on sietch 47. The DOS releases now stop where
+    the original does (`World::raidedPlaceCount`); the Amiga's and the Sega
+    CD's walks were not read and are unchanged. Read on both DOS releases;
+    the original was not run. Check `scripts/check_raids.sh` (raid-walk).
+    The campaign bot's constructed raids (`raid-safety-*`) had used place 54
+    and now use place 18.
 - **The raid.**
   - ds:c4 + 1. Twice, the first Harkonnen troop of the fortress gets
     occupation 0x8d, a move order, loses its hidden bit and lands at once

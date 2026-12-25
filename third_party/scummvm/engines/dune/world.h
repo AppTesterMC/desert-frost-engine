@@ -822,6 +822,8 @@ public:
 	uint raidSuppressOffset() const { return _floppy ? 0x11c9 : 0x11bc; }
 	/** harkonnen_pick_attack_target (CD 2017, floppy 232f): the target and the fort the raiders come from. */
 	bool pickRaidTarget(uint &target, uint &source);
+	/** How many places its walk visits, from the first: on DOS it ends before the first name of 8 or more. */
+	uint raidedPlaceCount() const;
 	/** The fortress a raid on sietch @p index would come from, -1 none (stages the place when @p stage). */
 	int raidSource(uint index, bool stage = true);
 	/** map_close_troop_contact_popup (CD 7b7c-7b89, floppy 889a-88a7): the contact's day in byte 0x14. */

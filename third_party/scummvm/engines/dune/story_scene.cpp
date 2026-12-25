@@ -2279,12 +2279,14 @@ void GameScreen::storySetup(const Common::String &what) {
 		talk(World::kSmuggler, {});
 		return;
 	}
-	if (what == "raid" || what == "raid-paul") {
+	if (what == "raid" || what == "raid-paul" || what == "raid-walk") {
 		// The Harkonnen raid (World::harkonnenRaid, CD 1f64 / 2017; the
 		// check is scripts/check_raids.sh): phase 0x3c; a hired troop at a
 		// sietch a fortress can reach; the day's slot 4 with the roll's bit
 		// set; then the battle to its end. With raid-paul Paul stands in
-		// the sietch's room 2 and the night battle starts.
+		// the sietch's room 2 and the night battle starts. With raid-walk a
+		// second troop stands at a sietch the raid's walk does not reach
+		// (CD 2080-2083), north of the first: the raid leaves it alone.
 		_world.firstVision(); // the chiefs' messages need the first vision (29f0)
 		setGamePhase(0x3c);
 		while (_world.visionCount())
@@ -2296,7 +2298,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		}
 		// The first exposed sietch north of every other exposed one: move the troop there.
 		int target = -1;
-		for (uint i = 0; i < _world.locationCount(); ++i) {
+		for (uint i = 0; i < _world.raidedPlaceCount(); ++i) {
 			const Location l = _world.location(i);
 			if (!l.isSietch() || l.hidden() || (target >= 0 && _world.location((uint)target).latitude <= l.latitude))
 				continue;
@@ -2310,6 +2312,26 @@ void GameScreen::storySetup(const Common::String &what) {
 		_world.placeTroopForTest(id, (uint)target, Troop::kSpiceMining, 0);
 		_world.troopByteForTest(id, 0x14) = (byte)(_state.w(GameState::kGameTime) >> 4); // no decay in the test
 		_log.line(Common::String::format("Story setup: troop %u at sietch %d, raid source %d", id, target, _world.raidSource((uint)target)));
+		if (what == "raid-walk") {
+			int past = -1;
+			for (uint i = _world.raidedPlaceCount(); i < _world.locationCount(); ++i) {
+				const Location l = _world.location(i);
+				if (l.isSietch() && l.latitude < _world.location(past < 0 ? (uint)target : (uint)past).latitude && _world.raidSource(i) >= 0)
+					past = (int)i;
+			}
+			uint other = 0;
+			for (uint t = 1; t <= World::kTroops && !other; ++t)
+				if (t != id && t != World::kProspectorTroop && _world.troop(t).id && !_world.troop(t).harkonnen())
+					other = t;
+			if (past < 0 || !other) {
+				_log.line("Story setup: no sietch past the walk north of the target");
+				return;
+			}
+			_world.setLocationStatus((uint)past, (byte)(_world.location((uint)past).status & ~0x80)); // found
+			_world.placeTroopForTest(other, (uint)past, Troop::kSpiceMining, 0);
+			_log.line(Common::String::format("Story setup: troop %u at sietch %d past the walk, latitude %d, raid source %d (target's latitude %d)",
+					other, past, _world.location((uint)past).latitude, _world.raidSource((uint)past), _world.location((uint)target).latitude));
+		}
 		if (what == "raid-paul") {
 			_world.setPosition((uint)target, 2);
 			showRoom(2);

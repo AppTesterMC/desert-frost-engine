@@ -17,7 +17,7 @@ run=$(mktemp -d "$run_base/cd.XXXXXX") || exit 1
 if DUNE_RUN_ROOT="$run" DUNE_DATA="${DUNE_DATA_CD:-$repo_root/data}" \
 		"$script_dir/test_dune_scummvm_sdl.sh" speedrun raid-safety-check 32768 >"$run/runner.log" 2>&1 &&
 		grep -q 'raid-check PASS gathering trip redirects after a real raid' "$run/saves/dune-ios.log" &&
-		grep -q 'gathering place 54 became unsafe; redirecting to 4' "$run/saves/dune-ios.log"; then
+		grep -q 'gathering place 18 became unsafe; redirecting to 4' "$run/saves/dune-ios.log"; then
 	echo "PASS constructed CD gathering trip avoids an in-flight raid (evidence: $run)"
 else
 	echo "FAIL constructed CD gathering trip (evidence: $run)"
@@ -28,7 +28,7 @@ if DUNE_RUN_ROOT="$run" DUNE_DATA="${DUNE_DATA_CD:-$repo_root/data}" \
 		"$script_dir/test_dune_scummvm_sdl.sh" speedrun raid-safety-no-refuge 32768 >"$run/runner.log" 2>&1 &&
 		grep -q 'raid-check PASS no safe refuge remains' "$run/saves/dune-ios.log" &&
 		grep -q 'gathering place became unsafe, but no known safe landing is available' "$run/saves/dune-ios.log" &&
-		grep -Eq 'Arrival: [0-9]+ Harkonnen troop\(s\) at place 54, Paul is shot' "$run/saves/dune-ios.log"; then
+		grep -Eq 'Arrival: [0-9]+ Harkonnen troop\(s\) at place 18, Paul is shot' "$run/saves/dune-ios.log"; then
 	echo "PASS constructed CD gathering trip reports no safe refuge (evidence: $run)"
 else
 	echo "FAIL constructed CD no-refuge control (evidence: $run)"
@@ -38,7 +38,7 @@ run=$(mktemp -d "$run_base/distant-refuge.XXXXXX") || exit 1
 if DUNE_RUN_ROOT="$run" DUNE_DATA="${DUNE_DATA_CD:-$repo_root/data}" \
 		"$script_dir/test_dune_scummvm_sdl.sh" speedrun raid-safety-distant-refuge 32768 >"$run/runner.log" 2>&1 &&
 		grep -q 'raid-check PASS gathering trip reaches a distant refuge' "$run/saves/dune-ios.log" &&
-		grep -q 'gathering place 54 became unsafe; redirecting to 28' "$run/saves/dune-ios.log" &&
+		grep -q 'gathering place 18 became unsafe; redirecting to 28' "$run/saves/dune-ios.log" &&
 		! grep -q 'Flight: route step limit reached' "$run/saves/dune-ios.log"; then
 	echo "PASS constructed CD gathering trip travels fully to a distant refuge (evidence: $run)"
 else
