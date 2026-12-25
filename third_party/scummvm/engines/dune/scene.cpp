@@ -914,10 +914,11 @@ void GameScreen::passTime(uint slots) {
 	const uint place = _world.currentLocation();
 	const byte type = _world.placeType();
 	_world.advanceTime(slots);
-	// A period can move the story (CD 6c46, prospecting's 0x10): the
-	// original sets the phase at once (121f).
-	if (const byte phase = _world.takeRequestedPhase())
-		setGamePhase(phase);
+	// A period can move the story (CD 6c46, prospecting's 0x10): the DOS
+	// programs set the phase at once (121f).
+	if (_world.dos())
+		if (const byte phase = _world.takeRequestedPhase())
+			setGamePhase(phase);
 	if (rowsUp) {
 		Common::Array<uint> after;
 		hiredHere(after);
