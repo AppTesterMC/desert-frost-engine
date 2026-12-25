@@ -404,6 +404,8 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 							sampleCount -= headerSize + 6;
 							audio = Audio::makeQueuingAudioStream(audioRate, false);
 							mixer->playStream(Audio::Mixer::kSFXSoundType, &audioHandle, audio);
+							if (_silent)
+								mixer->setChannelVolume(audioHandle, 0);
 						}
 					}
 					if (audio && sampleCount) {

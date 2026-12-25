@@ -1160,6 +1160,11 @@ bool CdOpening::playScene(uint scene) {
 		player.setFrameHook(&CdOpening::narrationFrame, this);
 		player.setEventHook(&CdOpening::videoEvent, this);
 		player.setPausesCountNothing(true);
+		// The narration is a voice: speech muted or its volume at 0 silences
+		// it as it does the talks' (its words are on the picture).
+		player.setSilent(!Mixer::voicesCanSound());
+		if (!Mixer::voicesCanSound())
+			_log.line("Opening: the narration is silent");
 		if (!_videoData.empty()) {
 			const HnmPlayer::Result result = player.play(_videoData, "IRULAN.HNM");
 			_log.line(Common::String::format("Opening: IRULAN.HNM result %d", (int)result));

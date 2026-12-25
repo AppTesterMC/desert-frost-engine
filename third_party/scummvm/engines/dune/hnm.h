@@ -90,6 +90,8 @@ public:
 	 * y + 2 row), the pixels between left as they were.
 	 */
 	void setDotted(bool dotted) { _dotted = dotted; }
+	/** Play the video's sound at volume 0, its timing kept (a narration the player muted). */
+	void setSilent(bool silent) { _silent = silent; }
 
 	/**
 	 * play()'s clock for the CD's opening: a pause (ScummVM's menu) or a stall of
@@ -152,6 +154,7 @@ private:
 	uint _scale;
 	uint _top = 0;
 	bool _dotted = false;
+	bool _silent = false;
 	uint _speedUp = 1;
 	bool _pausesCountNothing = false;
 	FrameHook _hook = nullptr;
