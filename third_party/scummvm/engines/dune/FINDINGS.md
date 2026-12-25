@@ -2540,15 +2540,13 @@ releases unless stated.
   after their capture, and the army ran short. Where a place holds more than
   eight Fremen troops, counting those bound for it and a gathering about to
   march, the bot now gives its freed troops SPECIALIZE IN ARMY.
-  **Known failures** of the campaign bot (seeds 1-12 on both DOS releases; the
-  other 21 runs finish): CD seed 8 and floppy seeds 5 and 9. All three come
-  from the bot's planning. CD seed 8: the raid at Paul's gathering site cannot
-  be won (day 87); the bot's reload brings the same rolls back. Floppy seed 5:
-  four fortresses are left on day 114. Floppy seed 9: fewer than 10 000 men
-  with atomics stand round the palace on day 39; this began when the engine
-  took a refused troop order back as the original does (`77c9-78bf`). Any
-  change in the bot's orders or in the random rolls changes its whole run, so
-  the failing seeds move from one change to the next.
+  **The campaign bot** with seeds 1-12 on both DOS releases now finishes all
+  24 runs, measured at commit 4bd0fd6, with the raid walk stopped at index 44
+  and main's bot safeguards. Before the raid walk was bounded, CD seed 8 and
+  floppy seeds 5 and 9 did not finish on the round-4 engine before main was
+  merged; that list did not hold for the merged head. Any change in the bot's
+  orders or in the random rolls changes its whole run, so failing seeds move
+  from one change to the next. The last fortress falls between day 40 and day 77.
   The call-back is for the DOS releases only, as the rule is: it first ran on
   the Amiga too and changed its runs (seeds 1, 3, 4 and 6 ended differently).
   `check_amiga_campaign_bot.py` pins the ending of seed 4 as the engine before
@@ -2960,10 +2958,15 @@ A captured fort becomes a sietch on a new day (floppy `sub_9A58`, 9A6C–9A7E): 
 
 With `battle.cpp`'s conversion completed, `check_speedrun.sh full` passes on floppy with no FORCED step (19 forts, the end on day 58). The CD run still stops at the palace for want of atomics: its atomics troops are captured.
 
-Since then the rules have moved the bot's run again. The full speedrun with
-seeds 1-6 finishes 8 of 12 runs: CD seeds 1 and 3 and floppy seeds 1 and 3 do
-not, so `check_speedrun.sh full`, which uses seed 1, fails on both releases.
-With seed 1 Paul is taken in a raid and a later try runs out of time. A follower
+Since then the rules have moved the bot's run again. Measured at commit
+4bd0fd6, the full speedrun with seeds 1-6 finishes 5 of 12 runs: CD seeds 4, 5
+and 6 and floppy seeds 4 and 5. CD seeds 1, 2 and 3 and floppy seeds 1, 2, 3
+and 6 do not, so `check_speedrun.sh full`, which uses seed 1, fails on both
+releases. This came with the raid rule (places 44 to 69 are never raided, see
+"The raids"): a run parts from the one before at the first raid on such a
+place. The failures are in the bot's planning. Floppy seeds 1, 2 and 3 and CD
+seeds 2 and 3 lose the army against a strong fort and the Emperor goes unpaid;
+CD seed 1 and floppy seed 6 cannot win a raid at the gathering site. A follower
 without her travel bits stays behind in the desert too, so before Chani's desert
 talk the bot stands one step east of a place's harvesters.
 
