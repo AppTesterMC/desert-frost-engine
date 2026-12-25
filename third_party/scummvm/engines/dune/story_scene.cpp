@@ -2202,6 +2202,22 @@ void GameScreen::storySetup(const Common::String &what) {
 		}
 		return;
 	}
+	if (what == "voice-stillsuit") {
+		// scripts/check_cd_voices.py: the Fremen of Tuono-Tabr (place 15) at
+		// phase 3, whose stillsuit page is longer than any of the balloons.
+		_state.setB(GameState::kPhase, 3);
+		travelTo(15);
+		for (uint room = 1; room <= 6; ++room) {
+			showRoom(room);
+			Common::Array<byte> people;
+			_world.peopleInRoom(people);
+			if (Common::find(people.begin(), people.end(), (byte)World::kFremen) != people.end()) {
+				startConversation(World::kFremen);
+				return;
+			}
+		}
+		return;
+	}
 	if (what == "ecology") {
 		prepareEcologyTest(true);
 		return;

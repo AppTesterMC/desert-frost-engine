@@ -5704,14 +5704,20 @@ output with each slider at both ends.
   (`8e16`, `8d8a-8dcd`, `8f28`). The box is fitted by `8da5`: the lines times
   10 plus 32 must be less than the height; a box that fits may roll rand_masked
   (`e3b7` with bx = 1, the battle generator) to the next one. The right edge is
-  clipped at 320 (`8f73`). Ink 0 on the CD, as the capture shows. The engine
+  clipped at 320 (`8f73`). Ink 0 on the CD, as the capture shows. A page that
+  fits none of the three is not split: `8dbe-8dca` takes the tallest with its
+  vertical margins cleared, and the draw (`8b66-8b78`) lays out every line. So
+  `bubbleLines` returns the whole page for the CD's balloon too (the
+  stillsuit page of Tuono-Tabr is nine lines; with eight, its last line came on
+  a second click, under the same recording and without its mouth). The engine
   does this in `usesDescriptorBalloon` and logs `Balloon: CD box`. Not done: a
   dream keeps its own box; the troop's Fremen head uses the same index as the
   floppy, not checked on the CD. **The arrow under the balloon:** no code in
   `8d8a-8f7f` draws one, and none shows in the three captures under the box;
   the only arrows of the talk are the compass's (read, not built).
   **Check:** `scripts/check_cd_voices.py --only balloon` (Leto's box, the
-  three descriptors, mode 0 and mode 2 without a balloon).
+  three descriptors, mode 0 and mode 2 without a balloon) and `--only tall`
+  (the nine-line page, setup `voice-stillsuit`).
 - Not built yet: the voices of the prologue's cards, the intro's line and the
   flight.
 - **Check:** `scripts/check_cd_voices.py` (its parts are listed at its top).

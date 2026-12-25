@@ -17,6 +17,7 @@ SDL dummy driver (the audio part with SDL's disk driver). Parts:
             narrator takes no tap
   modes     the same line with no text, in the strip and in a balloon
   balloon   the balloon's box in mode 1: the speaker's left edge, the three rectangles
+  tall      a page longer than any balloon is drawn whole, in one
   starts    the mode a first start gives in English and French, with ScummVM's
             subtitles, speech_mute, mute and the speech volume, and on the floppy
   sound     the recording comes out of the mixer, and the music goes down under
@@ -425,6 +426,29 @@ def part_balloon(runner, data):
         check(not [l for l in runner.log(run) if l.startswith('Balloon: CD box ')], 'mode %d draws no balloon' % mode)
 
 
+def part_tall(runner, data):
+    """The CD draws every line of a page in one balloon (CD 8dbe-8dca, 8b66-8b78).
+
+    The Fremen of Tuono-Tabr explain the stillsuit: the first page of the third
+    line is nine lines in English, more than any balloon holds. The next tap
+    goes to the line's second page and its own recording, not to a rest of the
+    first page.
+    """
+    script = 'wait 1500\n' + 'click left 160 80\nwait 1200\n' * 4 + 'quit\n'
+    run = runner.run('tall', script, ['dune_cd_voice_mode=1', 'dune_rng_seed=1',
+                                      'dune_story_setup=voice-stillsuit'])
+    lines = runner.log(run)
+    tall = [i for i, l in enumerate(lines) if re.match(r'Balloon: CD box .*, ([9]|\d\d) lines', l)]
+    check(bool(tall), 'the stillsuit page is longer than eight lines', str([l for l in lines if l.startswith('Balloon:')]))
+    if not tall:
+        return
+    after = lines[tall[0] + 1:]
+    taps = [i for i, l in enumerate(after) if l.startswith('Tap: conversation page')]
+    said = [i for i, l in enumerate(after) if l.startswith('Voice: PO\\')]
+    check(len(said) >= 2 and len([t for t in taps if t < said[1]]) == 1,
+          'the tap after the tall balloon starts the next page\'s recording', str(after[:8]))
+
+
 def part_starts(runner, data, floppy):
     cases = [
         ('english', runner.data, [], 'on', 2),
@@ -569,7 +593,7 @@ def part_sound(runner, data):
           'sound: about 9 dB down while the voice sounds, and back after it')
 
 
-PARTS = ['count', 'talk', 'takes', 'orders', 'message', 'water', 'stops', 'modes', 'balloon', 'starts', 'sound']
+PARTS = ['count', 'talk', 'takes', 'orders', 'message', 'water', 'stops', 'modes', 'balloon', 'tall', 'starts', 'sound']
 
 
 def main():

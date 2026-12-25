@@ -6146,6 +6146,11 @@ uint GameScreen::bubbleLines() const {
 	// height. A German page of ten lines goes in one balloon.
 	if (usesFloppyBalloon() && _world.dosFloppy())
 		return _talkLines.size();
+	// The DOS CD's balloon does the same (8dbe-8dca clears the vertical
+	// margins, 8b66-8b78 draws every line), so no page of it is split: a second
+	// half would be shown without the mouth, under the same recording.
+	if (_lineForm == kFormBalloon && _world.dos() && !_world.floppy() && usesDescriptorBalloon())
+		return _talkLines.size();
 	// The tallest of the three balloons (97 rows) holds eight 10-row lines.
 	return 8;
 }
