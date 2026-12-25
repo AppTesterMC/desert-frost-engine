@@ -30,6 +30,14 @@ at 877a): the next contact from the map offers CUT CONTACT, not NO MORE
 ORDERS. MOVE TROOP's "Done" does not go through 8770 (CD 8243, floppy 8f3f)
 and the count stays; this is not checked here.
 
+GIVE ORDERS TO TROOP opens the map's own contact, with the ring round the
+troop (CD 5a17 -> 8685, 86a9).
+
+A march ordered in the room's popup (GIVE ORDERS TO TROOP) closes it as on the
+map and ends the room's count (CD ds:46f3, zeroed at 877a): contacted from the
+map the marching troop has CHANGE DESTINATION, NEXT TROOP and Cancel, and the
+next troop offers CUT CONTACT, not NO MORE ORDERS.
+
 With nothing free at the place the place's box says "none", and its title,
 "Sietch: (unused eqp.)", stands 5 rows lower (floppy 8b69, CD 7e58: bx grows
 for the line and is not put back before 8a6a [7d59] draws the title).
@@ -37,9 +45,8 @@ for the line and is not put back before 8a6a [7d59] draws the title).
 The engine writes a new game's log, and a copy of it is loaded in which troop 1 is a hired army
 troop moved to the sietch beside the palace (in the place of troop 3, the
 prospectors, who take no march order), with one knife unused there. No game
-data is kept. On the floppy the troop's icon is clicked; the CD engine draws
-no troop icons on the map, so there Paul flies to the sietch, walks in and
-asks the chief for GIVE ORDERS TO TROOP.
+data is kept. On the floppy the troop's icon is clicked; on the CD Paul flies to the sietch,
+walks in and asks the chief for GIVE ORDERS TO TROOP.
 """
 import argparse
 from pathlib import Path
@@ -225,15 +232,22 @@ def room_march(engine, data, out, release):
     log = run(engine, data, shown,
               click(160, 163) + click(35, 176) + click(160, load_row) + click(160, 163) + click(160, 163)
               + click(160, 163) + click(160, chief) + click(160, 171) + click(160, 171) + 'checkpoint spy\n'
-              + click(160, 171) + click(160, 171) + 'checkpoint contact\n',  # CONTACT FREMEN TROOPS
+              # CONTACT FREMEN TROOPS reaches troop 1 again, which marches now;
+              # NEXT TROOP goes on to troop 2.
+              + click(160, 171) + click(160, 171) + click(160, 171) + 'checkpoint contact\n',
               {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))}, release)
     spying = log.find('Troops: troop 1 goes spying')
     if spying < 0:
         return ['the order from the room did not go through (see %s)' % shown]
+    opened = log.find('Troops: orders for troop 1')
+    if not 0 <= opened < spying or 'Map icon: troop 0 ' not in log[opened:spying]:
+        return ['GIVE ORDERS TO TROOP opened the contact without its ring (see %s)' % shown]
     later = log[spying:]
-    contact = later.find('Troops: orders for troop ')
+    contact = later.find('Troops: orders for troop 2')
     if contact < 0:
         return ['no contact from the map after the order (see %s)' % shown]
+    if 'Troop rows (troop 1): [CHANGE DESTINATION] [NEXT TROOP]' not in later[:contact]:
+        return ['the marching troop does not get its menu (see %s)' % shown]
     if 'CUT CONTACT' not in later[contact:]:
         return ['the contact from the map does not offer CUT CONTACT (see %s)' % shown]
     return []
