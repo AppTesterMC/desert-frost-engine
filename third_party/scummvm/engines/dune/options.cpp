@@ -121,7 +121,7 @@ bool textByDefault(const Common::String &domain) {
 
 OriginalOptionsWidget::OriginalOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &domain, bool amiga) :
 		OptionsContainerWidget(boss, name, amiga ? "DuneAmigaOptions" : "DuneOriginalOptions", domain),
-		_language(nullptr), _sound(nullptr), _balloons(nullptr), _setSubtitlesDefault(false) {
+		_language(nullptr), _sound(nullptr), _balloons(nullptr), _chani(nullptr), _setSubtitlesDefault(false) {
 	if (!amiga) {
 		new GUI::StaticTextWidget(widgetsBoss(), _dialogLayout + ".languageLabel", _("Text language:"));
 		_language = new GUI::PopUpWidget(widgetsBoss(), _dialogLayout + ".language",
@@ -155,6 +155,9 @@ OriginalOptionsWidget::OriginalOptionsWidget(GUI::GuiObject *boss, const Common:
 		_("Remove a Duke left behind in the palace after his death (floppy: smugglers visited early)."));
 	_celimyn = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".celimyn", _("Fix Celimyn-Tuek"),
 		_("Allow the sietch Celimyn-Tuek to be discovered from story phase 0x58."));
+	if (!amiga)
+		_chani = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".chani", _("Fix the lost Chani"),
+			_("Keep Chani from vanishing for good after a rare turn of the story."));
 }
 
 OriginalOptionsWidget::~OriginalOptionsWidget() {
@@ -173,6 +176,8 @@ void OriginalOptionsWidget::load() {
 		_balloons->setState(optionEnabled("dune_speech_balloons", _domain));
 	_leto->setState(optionEnabled("dune_fix_leto_loop", _domain));
 	_celimyn->setState(optionEnabled("dune_fix_celimyn_tuek", _domain));
+	if (_chani)
+		_chani->setState(optionEnabled("dune_fix_lost_chani", _domain));
 }
 
 bool OriginalOptionsWidget::save() {
@@ -188,25 +193,30 @@ bool OriginalOptionsWidget::save() {
 		ConfMan.setBool("dune_speech_balloons", _balloons->getState(), _domain);
 	ConfMan.setBool("dune_fix_leto_loop", _leto->getState(), _domain);
 	ConfMan.setBool("dune_fix_celimyn_tuek", _celimyn->getState(), _domain);
+	if (_chani)
+		ConfMan.setBool("dune_fix_lost_chani", _chani->getState(), _domain);
 	return true;
 }
 
 void OriginalOptionsWidget::defineLayout(GUI::ThemeEval &layouts, const Common::String &layoutName,
 		const Common::String &overlayedLayout) const {
 	layouts.addDialog(layoutName, overlayedLayout)
-		.addLayout(GUI::ThemeLayout::kLayoutVertical).addPadding(8, 8, 8, 8);
+		.addLayout(GUI::ThemeLayout::kLayoutVertical).addPadding(8, 8, 2, 2);
 	if (_language)
 		layouts.addWidget("languageLabel", "OptionsLabel")
-			.addWidget("language", "PopUp").addSpace(8);
+			.addWidget("language", "PopUp").addSpace(2);
 	layouts.addWidget("music", "Checkbox");
 	if (_sound)
 		layouts.addWidget("sound", "Checkbox");
 	if (_balloons)
 		layouts.addWidget("balloons", "Checkbox");
-	layouts.addSpace(8)
+	// Tight: the CD's page with all its rows fits a phone's screen.
+	layouts.addSpace(4)
 		.addWidget("leto", "Checkbox")
-		.addWidget("celimyn", "Checkbox")
-		.closeLayout().closeDialog();
+		.addWidget("celimyn", "Checkbox");
+	if (_chani)
+		layouts.addWidget("chani", "Checkbox");
+	layouts.closeLayout().closeDialog();
 }
 
 } // namespace Dune

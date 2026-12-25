@@ -52,6 +52,7 @@ private:
 	GUI::CheckboxWidget *_balloons; ///< the DOS CD only
 	GUI::CheckboxWidget *_leto;
 	GUI::CheckboxWidget *_celimyn;
+	GUI::CheckboxWidget *_chani; ///< DOS only; null on the Amiga
 	bool _setSubtitlesDefault;
 };
 

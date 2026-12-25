@@ -15,8 +15,13 @@ duke    the Duke in the normal order (gone from phase 0x38 on) and after a
 gurney  Gurney's STAY HERE where Fremen train, from several phases; from 0x5c
         Chani is lost; on the CD alone the story also moves on when the
         training starts after he was left there.
+chani   dune_fix_lost_chani, from a played epidemic and Gurney's STAY HERE:
+        off, she is lost as in the original; on, she is listed, STAY HERE
+        leaves her where Paul is, and the story goes on over her prison to
+        0x68; a save made in the lost state is loaded with the option on; and
+        in the usual order of the story the option changes nothing.
 
-Usage: check_known_glitches.py ENGINE OUTPUT_DIR [spice|stock|duke|gurney...]
+Usage: check_known_glitches.py ENGINE OUTPUT_DIR [spice|stock|duke|gurney|chani...]
 """
 import shutil
 import sys
@@ -26,7 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dune_r5_harness as harness
 
 RELEASES = ('floppy', 'cd')
-GROUPS = ('spice', 'stock', 'duke', 'gurney')
+GROUPS = ('spice', 'stock', 'duke', 'gurney', 'chani')
 BASE = ['dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1']
 SETUP_ONLY = ['wait 2000', 'quit']
 failures = 0
@@ -166,12 +171,98 @@ def gurney(engine, out):
                'the period brings 0x30' if release == 'cd' else 'the floppy waits for his line')
 
 
+def state(log, when):
+    """The last setup state line of that name, or an empty string."""
+    found = [line for line in log.splitlines() if 'Story setup: %s: phase' % when in line]
+    return found[-1] if found else ''
+
+
+def expect_state(log, problems, when, *parts):
+    line = state(log, when)
+    if not all(part in line for part in parts):
+        problems.append('%s: no %s (%s)' % (when, ' + '.join(parts), line.split('%s: ' % when)[-1] if line else 'no line'))
+
+
+def people(log, when):
+    line = state(log, when)
+    return line.split('people:')[-1].split(', ds:12')[0].split() if line else []
+
+
+def rest_of_story(log, problems):
+    """From the palace at 0x60 with the fix: she is there, and can be freed."""
+    if '7' not in people(log, 'back at the palace'):
+        problems.append('Chani is not listed at the palace')
+    expect_state(log, problems, 'after Chani\'s STAY HERE', 'phase 0x60', "Chani's 0a 20 80 01", 'with Paul 0,')
+    if '7' not in people(log, "after Chani's STAY HERE"):
+        problems.append('STAY HERE did not leave her where Paul is')
+    expect_state(log, problems, "after Chani's COME WITH ME", 'with Paul 0x80')
+    expect(log, problems, 'Option: dune_fix_lost_chani: Chani leaves Paul for her prison')
+    expect_state(log, problems, "after the cured troop's contact", 'phase 0x64', "Chani's 03 ", 'with Paul 0,')
+    if '7' in people(log, "after the cured troop's contact"):
+        problems.append('she is still with Paul after phase 0x64')
+    if '7' not in people(log, "Chani's prison"):
+        problems.append('she is not in her prison')
+    expect_state(log, problems, 'after her line', 'phase 0x68')
+    expect_state(log, problems, 'after her COME WITH ME', 'phase 0x68', 'with Paul 0x80')
+
+
+def chani(engine, out):
+    fix = ['dune_fix_lost_chani=true']
+    for release in RELEASES:
+        case = out / ('chani-off-%s' % release)
+        log, _ = harness.run(engine, case, release, SETUP_ONLY, BASE + ['dune_story_setup=glitch-chani'])
+        lost = out / ('chani-save-%s' % release)
+        shutil.rmtree(lost, ignore_errors=True)
+        shutil.copytree(case / 'saves', lost)
+        shutil.rmtree(case, ignore_errors=True)
+        problems = []
+        expect_state(log, problems, 'Chani with Paul after her cure', 'phase 0x5d', 'with Paul 0x80')
+        expect_state(log, problems, 'the palace at 0x60', 'phase 0x60', "Chani's 02 30 80 02", 'with Paul 0x80')
+        if '7' in people(log, 'the palace at 0x60'):
+            problems.append('Chani is listed')
+        expect(log, problems, "I don't remember where we left her")
+        expect_state(log, problems, "after Chani's STAY HERE", "Chani's 02 30 80 02", 'with Paul 0,')
+        report('chani-off', release, problems, 'she is lost, as in the original')
+
+        log = play(engine, out, release, 'chani-on', 'glitch-chani', extra=fix)
+        problems = []
+        expect_state(log, problems, 'the palace at 0x60', 'phase 0x60', 'with Paul 0x80')
+        rest_of_story(log, problems)
+        report('chani-on', release, problems, 'listed, stays and comes, held at 0x64, freed at 0x68')
+
+        case = out / ('chani-load-%s' % release)
+        log, _ = harness.run(engine, case, release, SETUP_ONLY,
+                             BASE + ['dune_story_setup=glitch-chani-load'] + fix, saves=lost)
+        shutil.rmtree(case, ignore_errors=True)
+        shutil.rmtree(lost, ignore_errors=True)
+        problems = []
+        expect_state(log, problems, 'loaded', 'phase 0x60', "Chani's 02 30 80 02", 'with Paul 0x80')
+        rest_of_story(log, problems)
+        report('chani-load', release, problems, 'the lost save plays on to 0x68')
+
+        # The usual order: she does not travel when she is taken.
+        def story(log):
+            return [line.split('] ', 1)[-1] for line in log.splitlines()
+                    if any(tag in line for tag in ('Story setup:', 'Story:', 'World:', 'says:'))]
+
+        script = (Path(__file__).resolve().parent.parent / 'tests/regression/epidemic.script').read_text().splitlines()
+        settings = ['dune_rng_seed=7', 'dune_no_raids=1']  # as check_epidemic.sh
+        off = story(play(engine, out, release, 'usual-off', 'epidemic', script, settings))
+        on = story(play(engine, out, release, 'usual-on', 'epidemic', script, settings + fix))
+        problems = []
+        if not any('phase 0x64' in line for line in off):
+            problems.append('the usual order did not reach 0x64')
+        if off != on:
+            problems.append('the logs differ: %s' % next((b for a, b in zip(off, on) if a != b), 'in length'))
+        report('chani-usual', release, problems, '%d story lines, the same with the option' % len(off))
+
+
 def main():
     if len(sys.argv) < 3 or any(a not in GROUPS for a in sys.argv[3:]):
         raise SystemExit(__doc__)
     engine, out = Path(sys.argv[1]), Path(sys.argv[2])
     for group in sys.argv[3:] or GROUPS:
-        {'spice': spice, 'stock': stock, 'duke': duke, 'gurney': gurney}[group](engine, out)
+        {'spice': spice, 'stock': stock, 'duke': duke, 'gurney': gurney, 'chani': chani}[group](engine, out)
     print('%d failed' % failures)
     raise SystemExit(1 if failures else 0)
 

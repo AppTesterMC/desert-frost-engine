@@ -207,6 +207,7 @@ Optional fixes:
 |---|---|---|
 | Fix the Leto loop | `dune_fix_leto_loop=true` | The Duke leaves the palace at phase 0x38, not at his death (phase 0x4c). When the story passes over 0x38 (floppy: a smugglers' offer before Duncan speaks of them), the original keeps him in the throne room, listed and talking. With the option he is gone from every room from his death on. Checked by `scripts/check_leto_loop.sh` and `scripts/check_known_glitches.py`. |
 | Fix Celimyn-Tuek | `dune_fix_celimyn_tuek=true` | The original's data gives the sietch Celimyn-Tuek a discovery stage the story never reaches (0xff), so it can never be found. With the option it becomes 0x58 at new game and after loading a save, so it can be found from that stage like the other late sietches. Checked by `scripts/check_celimyn_tuek.sh`. |
+| Fix the lost Chani | `dune_fix_lost_chani=true` | DOS only. When Gurney's STAY HERE where Fremen train moves the story from 0x5c-0x5f to 0x60 while Chani travels with Paul, the original writes her into the Harkonnen palace: she is in no room, and nothing says so. With the option she stays with Paul; if she is still with him when phase 0x64 takes her to a fortress, she leaves him then and can be freed. It also mends a save in which this has happened, unless she was told STAY HERE afterwards. Checked by `scripts/check_known_glitches.py` (group `chani`). |
 
 ScummVM's command line has no switch for engine-specific keys; set the key in
 `scummvm.ini` (or with the GUI) instead.
@@ -250,6 +251,25 @@ that behaviour.
 The fix is the community's save patch (0xff to 0x58), done in memory at new
 game and whenever a save is loaded, so old saves benefit too. A save file
 changes only when the game saves.
+
+### The lost Chani
+
+**What goes wrong.** On the DOS releases, a rare order of events late in the
+story makes Chani vanish while she travels with Paul. She is then in no room,
+the story cannot go on as it should, and nothing tells the player. It takes
+telling Gurney to stay and train Fremen for the first time at that late point.
+By default the engine keeps the original behaviour.
+
+**How to turn the fix on** (off by default):
+
+- In ScummVM: the Dune game's **Game Options > Game**, tick **Fix the lost Chani**.
+- Or add `dune_fix_lost_chani=true` under the game's section in `scummvm.ini`.
+
+With the fix on she stays with Paul, and the story that follows can still take
+her from him in the usual way. A save in which she has already vanished is
+mended too, unless she was told to stay after that. In the usual order of the
+story nothing changes. See "Known glitches of the originals" in
+[FINDINGS.md](FINDINGS.md).
 
 ## References
 

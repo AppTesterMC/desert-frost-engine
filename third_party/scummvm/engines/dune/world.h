@@ -284,7 +284,8 @@ public:
 	 * Harkonnen palace although she travels with Paul (Gurney's skip, see
 	 * "Known glitches of the originals" in FINDINGS.md). The original moves a
 	 * companion's record only while it says where Paul is (40c9), so she is
-	 * listed nowhere else, and STAY HERE leaves her there.
+	 * listed nowhere else, and STAY HERE leaves her there. Never with
+	 * dune_fix_lost_chani while she is travelling.
 	 */
 	bool chaniTaken() const;
 
@@ -675,6 +676,13 @@ public:
 	void setFixLetoLoop(bool on) { _fixLetoLoop = on; }
 	bool fixLetoLoop() const { return _fixLetoLoop; }
 	/**
+	 * dune_fix_lost_chani (DOS): a Chani who travels with Paul when phase
+	 * 0x60 writes her into the Harkonnen palace stays with him, and leaves
+	 * him when phase 0x64 takes her to a fortress; off = as the original.
+	 */
+	void setFixLostChani(bool on) { _fixLostChani = on; }
+	bool fixLostChani() const { return _fixLostChani; }
+	/**
 	 * dune_fix_celimyn_tuek: the initial data gives Celimyn-Tuek (names 0x0c,
 	 * 0x05) the discovery phase 0xff, which the phase compares (floppy
 	 * seg000:6257, 6340, 7f56) never reach. On: the byte becomes 0x58 at new
@@ -898,6 +906,7 @@ private:
 	uint _builtFremen = 0, _builtCaptain = 0, _builtProspectorSlot = 0;
 	int _builtRoom = -1; ///< roomKey() of that build
 	bool _fixLetoLoop = false;
+	bool _fixLostChani = false;
 	bool _fixCelimynTuek = false;
 	Common::Array<byte> _tablat;
 	uint _harvestRemainder;

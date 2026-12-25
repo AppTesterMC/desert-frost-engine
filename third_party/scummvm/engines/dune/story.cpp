@@ -686,6 +686,13 @@ void World::chaniPrisoner() {
 		c[3] = (byte)(best + 1);
 		_state.setW(0xf2, (uint16)((l.firstName << 8) | l.lastName));
 		_log.line(Common::String::format("World: Chani is held at place %d, room 3 (latitude %d)", best, l.latitude));
+		// dune_fix_lost_chani: she was still with Paul (phase 0x60 did not
+		// take her from him), so she leaves him now and can be freed.
+		if (_fixLostChani && dos() && (_state.w(GameState::kPersonsWith) & (1 << 7))) {
+			setTravelling(7, false);
+			removeCompanion(7);
+			_log.line("Option: dune_fix_lost_chani: Chani leaves Paul for her prison");
+		}
 	} else {
 		_log.line("World: no Harkonnen fortress for Chani; she stays at the Harkonnen palace");
 	}

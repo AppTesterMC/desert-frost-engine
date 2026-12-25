@@ -1636,7 +1636,7 @@ The list comes from a player's guide to the floppy release (https://www.speedrun
 | One agreement, many shipments | yes: every COMM message viewed ships again, the stock wraps past zero | no: ships once | as each release | none |
 | The Duke stays after his death | yes: smugglers heard before Duncan speaks of them | no: no village that early | as each release | `dune_fix_leto_loop` |
 | Gurney's training moves the story on | yes, from any chapter | yes, the same; the CD also has its own 0x30 check | as each release | none |
-| Chani lost and the game stuck (Gurney at 0x5c-0x5f) | yes | yes | as each release | none |
+| Chani lost and the game stuck (Gurney at 0x5c-0x5f) | yes | yes | as each release | `dune_fix_lost_chani` |
 | Playing on after the final battle | yes | yes | built ("Playing on after the final battle") | none |
 
 The Amiga and the Sega CD keep their earlier behaviour: the stock is still limited to what there is, and nothing is shipped after a message.
@@ -1677,6 +1677,8 @@ The guide's other claims were not borne out: at 0x40 the Baron's message is long
 - **Chani lost.** The 0x60 callback (CD `11cb`, floppy `1594`) writes her record into room 2 of the Harkonnen palace. A companion's record moves with Paul only while it says where Paul is (CD `40c3`/`40c9`, floppy `431d`/`4323`), and the room lists people by their records (CD `30a7-30b2` through `36ee`). So she keeps her travelling bit and her portrait but is in no room, and STAY HERE leaves the record where it is (CD `9556`): she is gone. Stilgar then says he does not remember where they left her.
 - **Can the game still be won?** The war council needs `w[0x12] & 0xb6 == 0xb6` (condition 131), Chani's bit among them, so not by the final attack. She comes back only through phase 0x64, which moves her to a fortress: the troop chief's "two more sietches" line if it is still unsaid, the one line found without a chapter in its condition that could be left. A cured troop (the CD's other way to 0x64) needs Chani's cure, which cannot happen once she is gone unless it happened before. On the floppy the vegetation can still take the Harkonnen palace and end the game (see "The ecology win"); that combination was read, not run. Nothing tells the player.
 - **Engine changes.** The engine does not move a companion's record and lists companions wherever Paul is, so it kept Chani in the room and in ds:12 and the game could be won. `World::chaniTaken` (DOS, phase 0x60 or later, her record in the Harkonnen palace, Paul elsewhere) now keeps her out of the room, and `settleCharacter` leaves her record alone. The CD's 0x30 check is new as well. Still unlike the original: CD `3db4` draws the figures from ds:12 xor ds:10, so it may draw her standing in the room although no row lists her; read, not run, and not built.
+- **The option.** `dune_fix_lost_chani` (DOS, off by default). `chaniTaken` is false while her travelling bit (`w[0x10] & 0x80`) is set, so she is listed and STAY HERE moves her record to where Paul is. If she still travels when phase 0x64 writes her into a fortress (`chaniPrisoner`), her bit is cleared there and she can be freed as usual. A save made in the lost state keeps her bit and is mended by loading it with the option on; one made after STAY HERE in the lost state has neither the bit nor a place for her and is not.
+- **The rest of the story with the option** (played on both releases from an epidemic with one place cured, `dune_story_setup=glitch-chani`, the contact range set so that the palace reaches the troop): the cured troop's contact brings 0x64 (floppy: line 504 "Oh! Chani isn't with you..." has action 12, although she is beside Paul; CD: `1ebe`), she leaves for a fortress, and her line there brings 0x68. Without a cured troop (Gurney's line before the first cure), 0x64 can only come from the chief's "two more sietches" line (456/459: troop 5) if its action is still unused; else she stays with Paul and the story stays at 0x60, where the war council still finds her. These two cases are read, not run.
 
 ### Playing on after the final battle
 
@@ -1684,7 +1686,7 @@ The guide's steps (launch the attack, ride in by worm, MASSIVE ATTACK, stay out 
 
 ### Check
 
-`scripts/check_known_glitches.py ENGINE OUTPUT_DIR` runs both releases: the shipment repeated and closed properly, a stock near 65535, the Duke in both orders, Gurney's line from each phase above and the CD's own check. Developer keys: `dune_story_setup=glitch-spice`, `glitch-stock`, `glitch-duke` (with `dune_glitch_order=smugglers`), `glitch-gurney` (with `dune_glitch_phase=0x5c` and so on) and `glitch-training`.
+`scripts/check_known_glitches.py ENGINE OUTPUT_DIR` runs both releases: the shipment repeated and closed properly, a stock near 65535, the Duke in both orders, Gurney's line from each phase above and the CD's own check. Developer keys: `dune_story_setup=glitch-spice`, `glitch-stock`, `glitch-duke` (with `dune_glitch_order=smugglers`), `glitch-gurney` (with `dune_glitch_phase=0x5c` and so on) `glitch-training`, and `glitch-chani` / `glitch-chani-load` for the option.
 
 ## Northern and southern Fremen quarrel (2026-09-28)
 

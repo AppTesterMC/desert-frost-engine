@@ -2423,7 +2423,8 @@ void GameScreen::storySetup(const Common::String &what) {
 		chaniSetup(what == "chani-gurney");
 		return;
 	}
-	if (what == "glitch-duke" || what == "glitch-gurney" || what == "glitch-training" || what == "glitch-stock") {
+	if (what == "glitch-duke" || what == "glitch-gurney" || what == "glitch-training" || what == "glitch-stock" ||
+			what == "glitch-chani" || what == "glitch-chani-load") {
 		glitchSetup(what);
 		return;
 	}
@@ -3564,6 +3565,9 @@ void GameScreen::epidemicSetup() {
 	setGamePhase(0x5c);
 	while (_world.visionCount())
 		_world.dequeueVision();
+	// The contacts below are made from the palace: Paul's powers reach far
+	// enough by this chapter (ds:1176).
+	_state.setW(_world.ds(0x1176), 0x200);
 	// The jump passes chapter 0x48 (floppy 1502-1514), which makes Chani a
 	// companion who travels: her record's byte 0x0f gets 0x10 and loses 0x02,
 	// and without that she stays behind as Paul flies off.
@@ -3695,6 +3699,10 @@ void GameScreen::glitchSetup(const Common::String &what) {
 	// travelling with Paul.
 	// glitch-training: Gurney already stays there when the troop starts to
 	// train, and a period passes (CD 6c46).
+	// glitch-chani: the epidemic up to a first cure, Chani with Paul again,
+	// Gurney's STAY HERE (phase 0x60); the state there is saved in slot 2 and,
+	// with dune_fix_lost_chani, the story is played on to 0x68.
+	// glitch-chani-load: slot 2 loaded, and the same from there.
 	enum { Leto = 0, Thufir = 2, Duncan = 3, Gurney = 4, Stilgar = 5, Chani = 7, kThrone = 10, kSmugglers = 13 };
 	const byte *records = _state.vars + World::kCharacterTable;
 	auto state = [&](const char *when) {
@@ -3749,6 +3757,69 @@ void GameScreen::glitchSetup(const Common::String &what) {
 		_world.setTravelling(who, true);
 		_world.addCompanion(who);
 	};
+
+	// Chani after phase 0x60: at the palace, STAY HERE and COME WITH ME
+	// there, the cured troop's contact (0x64), her prison, her line (0x68).
+	auto restOfStory = [&](uint cured) {
+		const byte *chani = records + Chani * World::kCharacterSize;
+		travelTo(0);
+		showRoom(kThrone);
+		state("back at the palace");
+		talkTo(Stilgar);
+		verb(Chani);
+		state("after Chani's STAY HERE");
+		verb(Chani);
+		state("after Chani's COME WITH ME");
+		openMap(MapScreen::kFlat, false);
+		openTroop(cured, true);
+		for (uint g = 0; g < 8; ++g) {
+			_log.line(Common::String::format("Story setup: troop %u says: %s", cured, _troopLine.c_str()));
+			if (!nextTroopLine())
+				break;
+		}
+		Common::Event event;
+		event.type = Common::EVENT_KEYDOWN;
+		event.kbd.keycode = Common::KEYCODE_ESCAPE;
+		handleEvent(event);
+		_mode = kRoom;
+		leaveMap();
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_pendingScene = 0;
+		showRoom(kThrone);
+		state("after the cured troop's contact");
+		const int fort = (int)chani[3] - 1;
+		if (chani[0] != 3 || fort < 2) {
+			_log.line("Story setup: Chani is not in a fortress");
+			return;
+		}
+		_world.winFortForTest((uint)fort);
+		forceRules(true);
+		travelTo((uint)fort);
+		forceRules(false);
+		showRoom(3);
+		state("Chani's prison");
+		talkTo(Chani);
+		state("after her line");
+		verb(Chani);
+		state("after her COME WITH ME");
+	};
+
+	if (what == "glitch-chani-load") {
+		if (!loadSlot(2)) {
+			_log.line("Story setup: no save in slot 2");
+			return;
+		}
+		state("loaded");
+		uint cured = 0;
+		for (uint id = 1; id <= World::kTroops && !cured; ++id)
+			if (READ_LE_UINT16(_state.vars + World::kTroopTable + (id - 1) * World::kTroopSize + 0x12) & 0x800)
+				cured = id;
+		if (cured)
+			restOfStory(cured);
+		return;
+	}
 
 	firstVisionForSetup();
 	_state.setB(World::kShipmentFlags, 0);
@@ -3821,6 +3892,87 @@ void GameScreen::glitchSetup(const Common::String &what) {
 		verb(Chani); // STAY HERE: the record stays where 11cb put it
 		state("after Chani's STAY HERE");
 		talkTo(Stilgar);
+		return;
+	}
+
+	if (what == "glitch-chani") {
+		// Two more hired troops at sietches of their own; the one above is
+		// Gurney's pupil, out of the epidemic's way until Chani has cured.
+		uint ids[2] = { 0, 0 };
+		uint places[2] = { 0, 0 };
+		uint found = 0;
+		for (uint id = 1; id <= World::kTroops && found < 2; ++id) {
+			const Troop t = _world.troop(id);
+			const int at = _world.troopPlace(id);
+			if (!t.id || t.harkonnen() || id == troop || id == World::kProspectorTroop || at <= 1 || at == 16 ||
+					(uint)at == sietch || (found && (uint)at == places[0]) || !_world.location((uint)at).isSietch())
+				continue;
+			ids[found] = id;
+			places[found++] = (uint)at;
+		}
+		if (found < 2) {
+			_log.line("Story setup: no troops for the epidemic");
+			return;
+		}
+		_world.placeTroopForTest(troop, sietch, Troop::kSpiceMining, 0);
+		for (uint k = 0; k < 2; ++k) {
+			if (!_world.troop(ids[k]).hired())
+				_world.rallyTroop(ids[k]);
+			_world.placeTroopForTest(ids[k], places[k], Troop::kSpiceMining, 0);
+			_world.markDiscovered(places[k]);
+			_world.setLocationStatus(places[k], _world.location(places[k]).status & 0x7f);
+		}
+		// Chapter 0x48 makes her a companion who travels (floppy 1502-1514).
+		byte &flags = _state.vars[World::kCharacterTable + Chani * World::kCharacterSize + 15];
+		flags = (byte)((flags | 0x10) & ~2);
+		setGamePhase(0x5c);
+		_pendingScene = 0;
+		_state.setW(_world.ds(0x1176), 0x200); // the contact below is from the palace
+		for (uint period = 0; period < 8 * World::kSlotsPerDay && _state.b(0xf8) < 2; ++period)
+			_world.advanceTime(1);
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_log.line(Common::String::format("Story setup: %u place(s) ill, phase %#x", _state.b(0xf8), _state.b(GameState::kPhase)));
+		// Chani to the first ill sietch, until she has cured it.
+		uint cured = 0, at = 0;
+		for (uint k = 0; k < 2 && !cured; ++k)
+			if (READ_LE_UINT16(_state.vars + World::kTroopTable + (ids[k] - 1) * World::kTroopSize + 0x12) & 0x400) {
+				cured = ids[k];
+				at = places[k];
+			}
+		if (!cured) {
+			_log.line("Story setup: neither sietch fell ill");
+			return;
+		}
+		join(Chani);
+		travelTo(at);
+		showRoom(2);
+		talkTo(Chani);
+		verb(Chani);
+		showRoom(1);
+		updateRoomVars();
+		for (uint period = 0; period < 3 * World::kSlotsPerDay &&
+				!(READ_LE_UINT16(_state.vars + World::kTroopTable + (cured - 1) * World::kTroopSize + 0x12) & 0x800); ++period)
+			_world.advanceTime(1);
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(2);
+		verb(Chani);
+		state("Chani with Paul after her cure");
+		gurneyStays(true);
+		travelTo(0);
+		showRoom(kThrone);
+		state("the palace at 0x60");
+		saveSlot(2);
+		if (_world.fixLostChani())
+			restOfStory(cured);
+		else {
+			talkTo(Stilgar);
+			verb(Chani);
+			state("after Chani's STAY HERE");
+		}
 		return;
 	}
 
@@ -4147,6 +4299,7 @@ void GameScreen::chaniSetup(bool gurney) {
 		_world.dequeueVision();
 	_log.line(Common::String::format("Story setup: after %u period(s) troop %u is at place %d, occupation %#x, speech %#x", periods, c,
 			_world.troopPlace(c), _world.troop(c).occupation, troopWord(c, 0x12)));
+	_state.setW(_world.ds(0x1176), 0x200); // the spy is far: Paul's powers by this chapter
 	openMap(MapScreen::kFlat, false);
 	openTroop(c, true);
 	_log.line(Common::String::format("Story setup: the spy says \"%s\"", _troopLine.c_str()));

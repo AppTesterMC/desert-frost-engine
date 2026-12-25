@@ -90,7 +90,8 @@ Notes:
 ### Game options and saves
 
 Open **Game Options > Game** for DOS language/music/sampled-sound controls or
-the two optional story fixes available on DOS and Amiga. Amiga uses fixed
+the two optional story fixes available on DOS and Amiga (a third, for the lost
+Chani, on DOS). Amiga uses fixed
 English resources and its native Paula music, with an Amiga music toggle and
 Music volume. Independent sound effects and speech are not implemented.
 **Keymaps** configures controller bindings and **Paths > Save path** selects
@@ -205,7 +206,8 @@ memory (`tests/regression/flight-seeds-floppy.txt`).
 `scripts/check_leto_loop.sh`, `scripts/check_celimyn_tuek.sh` and
 `scripts/check_hemispheres.sh` check the game options (each with the option
 off and on, on both releases) and the north/south quarrel. They read
-`DUNE_DATA_FLOPPY` and `DUNE_DATA_CD`.
+`DUNE_DATA_FLOPPY` and `DUNE_DATA_CD`. The third option, `dune_fix_lost_chani`,
+is checked by `scripts/check_known_glitches.py ENGINE OUTPUT_DIR chani`.
 
 The Leto loop option only shows in a game where the Duke was left behind: the
 story must have passed over the step at which he leaves, which on the floppy a

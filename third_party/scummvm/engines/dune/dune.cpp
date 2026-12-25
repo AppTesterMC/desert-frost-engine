@@ -211,6 +211,10 @@ Common::Error DuneEngine::run() {
 		screen.world().setFixCelimynTuek(true);
 		log.line("Option: dune_fix_celimyn_tuek on (Celimyn-Tuek can be found from phase 0x58)");
 	}
+	if (ConfMan.hasKey("dune_fix_lost_chani") && ConfMan.getBool("dune_fix_lost_chani")) {
+		screen.world().setFixLostChani(true);
+		log.line("Option: dune_fix_lost_chani on (a Chani travelling with Paul is not lost at phase 0x60)");
+	}
 	screen.startNewGame();
 	screen.logVoiceSettings();
 	duneDemoGameplay();

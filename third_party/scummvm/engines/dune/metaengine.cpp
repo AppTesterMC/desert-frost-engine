@@ -63,6 +63,17 @@ const ADExtraGuiOptionsMap optionsList[] = {
 			0
 		}
 	},
+	{
+		GAMEOPTION_FIX_LOST_CHANI,
+		{
+			_s("Fix the lost Chani"),
+			_s("A rare turn of the story makes a companion of Paul's vanish for good in the original, and nothing says so. When enabled she stays with him."),
+			"dune_fix_lost_chani",
+			false,
+			0,
+			0
+		}
+	},
 	AD_EXTRA_GUI_OPTIONS_TERMINATOR
 };
 

@@ -125,13 +125,14 @@ and timeline plots when the run data provides them.
 
 ## Game options
 
-The two story fixes below are **off by default**. Turn them on per game in ScummVM's
+The three story fixes below are **off by default**. Turn them on per game in ScummVM's
 **Game Options > Game** tab (desktop and iPhone), or in `scummvm.ini` under the
 game's section. ScummVM's command line cannot pass engine-specific settings,
 so there is no command-line switch.
 
 Language and audio options are offered for the DOS floppy and CD releases; the
-Leto loop and Celimyn-Tuek story options are also available for Amiga. A game
+Leto loop and Celimyn-Tuek story options are also available for Amiga (the lost
+Chani option is for the DOS releases). A game
 entry added to ScummVM by an older build shows the checkboxes only after Dune
 has been started once, because ScummVM refreshes the entry's stored options
 when the game starts. See [the original option mapping](third_party/scummvm/engines/dune/ORIGINAL-OPTIONS.md).
@@ -147,6 +148,7 @@ Native Amiga `DUNE10S` saves remain unsupported; see the save details above.
 | --- | --- | --- |
 | Fix the Leto loop | `dune_fix_leto_loop=true` | If the Duke was left in the palace, he is gone from every room after his death (see below) |
 | Fix Celimyn-Tuek | `dune_fix_celimyn_tuek=true` | The sietch Celimyn-Tuek can be found from story stage 0x58 on (see below) |
+| Fix the lost Chani | `dune_fix_lost_chani=true` | A companion of Paul's can no longer vanish for good (DOS; see below) |
 
 ### The Leto loop
 
@@ -182,6 +184,24 @@ game's **Game Options > Game**, or add `dune_fix_celimyn_tuek=true` to
 `scummvm.ini`. The byte becomes 0x58 in memory at new game and after a load;
 a save file changes only when the game saves. `scripts/check_celimyn_tuek.sh`
 checks both settings.
+
+### The lost Chani
+
+**What goes wrong.** On the DOS releases, a rare order of events late in the
+story makes Chani vanish while she travels with Paul. She is then in no room,
+the story cannot go on as it should, and nothing tells the player. It takes
+telling Gurney to stay and train Fremen for the first time at that late point.
+By default the engine keeps the original behaviour.
+
+**How to turn the fix on** (off by default): tick **Fix the lost Chani** in the
+game's **Game Options > Game**, or add `dune_fix_lost_chani=true` to
+`scummvm.ini`.
+
+With the fix on she stays with Paul, and the story that follows can still take
+her from him in the usual way. A save in which she has already vanished is
+mended too, unless she was told to stay after that. In the usual order of the
+story nothing changes. `scripts/check_known_glitches.py` (group `chani`) checks
+both settings.
 
 ## Screenshots
 

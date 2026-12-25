@@ -1062,12 +1062,17 @@ void World::phaseCallback(byte phase, uint16 &cutscene, uint16 &vision) {
 
 bool World::chaniTaken() const {
 	const byte *chani = _state.vars + kCharacterTable + 7 * kCharacterSize;
+	// The fix: she is where her travelling bit says, with Paul.
+	if (_fixLostChani && (_state.w(GameState::kPersonsWith) & (1 << 7)))
+		return false;
 	return dos() && _state.b(GameState::kPhase) >= 0x60 && chani[2] == 0x80 && chani[3] == 2 && currentLocation() != 1;
 }
 
 void World::settleCharacter(uint index) {
 	const uint o = kCharacterTable + index * kCharacterSize;
-	if (index >= kCharacters || o + 4 > GameState::kSize || (index == 7 && chaniTaken()))
+	// With dune_fix_lost_chani a companion who is told to stay has her bit
+	// cleared by now, and her record still says the palace: it has to move.
+	if (index >= kCharacters || o + 4 > GameState::kSize || (index == 7 && !_fixLostChani && chaniTaken()))
 		return;
 	_state.vars[o] = _state.b(GameState::kLocationAndRoom);
 	_state.vars[o + 1] = _state.b(GameState::kLocationAndRoom + 1);

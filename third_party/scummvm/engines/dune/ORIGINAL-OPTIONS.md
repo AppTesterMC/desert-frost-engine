@@ -102,8 +102,8 @@ only installed languages appear; choose French or German, start the game and
 check the command rows and Leto's dialogue. On CD also try Italian and Spanish.
 Return to the launcher, restore English, and confirm that the setting persists.
 Turn music off and on across starts, then sampled sound off and on while the CD
-intro plays. Check that video timing remains normal. Confirm that both existing
-Leto/Celimyn-Tuek fix checkboxes remain available. With a paired controller,
+intro plays. Check that video timing remains normal. Confirm that the
+Leto, Celimyn-Tuek and lost Chani fix checkboxes are available. With a paired controller,
 check pointer motion, selection, cancellation and direction-pad navigation;
 inspect their per-game Keymaps bindings. Use an alternate writable Save path and
 save/load an **engine** log there; do not enter the original Amiga save menu.
@@ -121,7 +121,8 @@ provides the implemented AdLib emulator and No music choices.
 
 Amiga **Game Options > Game** exposes **Amiga music**, enabled by default,
 and **Fix the Leto loop** and **Fix Celimyn-Tuek**, both off by default. These options already work in the shared
-world implementation; they are now reachable through the launcher. Existing
+world implementation; they are now reachable through the launcher. **Fix the
+lost Chani** is not offered: the engine does not lose her on the Amiga. Existing
 Amiga targets with a stored platform are recognized even before re-detection.
 Controller bindings remain in **Keymaps**, and the engine's working save/load
 uses **Paths > Save path**. This does not use the original Amiga game's broken
