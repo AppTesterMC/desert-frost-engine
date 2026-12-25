@@ -802,7 +802,7 @@ private:
 	int _voiceBaseState = 0;    ///< 0 not built yet, 1 built, -1 no data
 	VoiceLine _lastVoice;       ///< the line " WHAT ? " says again
 	bool _lastVoiceValid = false;
-	byte _commSender = 0;       ///< ds:47a9, the sender of the COMM message last opened (28a1)
+	byte _commSender = 0;       ///< ds:47a9, the sender on the COMM receiver (28a1), 0 once it has closed (2902)
 	bool _endingVoiceTake = false; ///< the game-over caption's take (a6d1): none, then B, alternately
 	VoiceClip _nextClip, _nextPlaceClip; ///< prepared, not yet started
 	Common::String _nextName, _nextPlaceName;

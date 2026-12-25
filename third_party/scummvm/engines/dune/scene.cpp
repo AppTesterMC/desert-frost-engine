@@ -499,6 +499,7 @@ void GameScreen::startNewGame() {
 	_desert = false;
 	_walking = false;
 	_commList = -1;
+	_commSender = 0;
 	_troopEquipment = false;
 	_state.newGame();
 	_world.loadInitialData();
@@ -1084,6 +1085,7 @@ void GameScreen::showRoom(uint number, bool shipmentEntry) {
 	_desert = false;
 	_walking = false;
 	_commList = -1;
+	_commSender = 0; // ds:47a9, cleared by every move (CD 3f32)
 	_world.setPosition(_world.currentLocation(), number);
 	_room = number;
 	// Floppy CS:a278, CD seg000:97cf: the close of a talk with a companion who
@@ -5381,6 +5383,7 @@ bool GameScreen::loadSlot(uint slot) {
 		return false;
 	}
 	_endingWaits = false;
+	_commSender = 0;
 	if (_world.dos())
 		_state.setB(0xfb, screenByte); // floppy b2aa and b2db
 	// An empty native journal is valid, so only reconstruct an older engine
@@ -6371,6 +6374,9 @@ void GameScreen::endConversation() {
 		_log.line(Common::String::format("COMM: viewed, person %u, unread %u, record flags %02x", _talkWho, _state.b(0xc9),
 				_talkWho < World::kCharacters ? _state.vars[World::kCharacterTable + _talkWho * World::kCharacterSize + 15] : 0));
 		closeCommSender(_talkWho, !isFastCapture());
+		// 2902: the receiver is empty, so the next message is announced again,
+		// whoever sends it.
+		_commSender = 0;
 		// CD 29c1-29d1 (floppy 2c9f-2cdb): the panel folds from " Viewed" into
 		// the room's rows, unless somebody speaks up (ds:47a7), whose talk
 		// folds it instead.

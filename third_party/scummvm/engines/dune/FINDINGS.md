@@ -5602,9 +5602,14 @@ the Sega CD have no voices and were not changed.
   calls `aba9` (the wait: the file read to its end, or 1000 ticks, 4993 ms),
   and only then the transition 8 shows the sender's face (`28ad`), and the
   message's line is said by the normal line routine (`96f1`).
-- The picked message from the same sender as ds:47A9 is not announced again.
-  ds:47A9 is not a `GameState` byte in the engine: it is `GameScreen::_commSender`,
-  starting at 0 (the data segment is taken as zeroed; not read at start).
+- The picked message from the same sender as ds:47A9 is not announced again
+  (`2958-295c`), but ds:47A9 holds a sender only while the receiver shows one:
+  `28e1` puts it back to 0 (`2902`) when the message is closed (" Viewed",
+  `29b5`; a click in the view, `9424` to `2999`), and a move does so too
+  (`3f32`). So every message picked from the list is announced, the same
+  sender's next one too. ds:47A9 is not a `GameState` byte in the engine: it is
+  `GameScreen::_commSender`, 0 at start, after a message is closed, on a move,
+  a new game and a load.
 - Cancel (`29d4`) says PZ029, puts the room back and then waits for the file
   (`29eb`: `jmp aba9`).
 - Engine: `narrate()` and `waitForNarrator()` in `scene_voice.cpp`; the message's
@@ -5612,6 +5617,7 @@ the Sega CD have no voices and were not changed.
   the COMM room).
 - Check: `scripts/check_dos_narrator_voices.py`, cases `comm` and `comm-cancel`.
   The "no recording" case (a sender of 0 to 5) is not covered by a case yet.
+  `comm` picks the Emperor a second time and wants PZ025 again.
 
 ### The narrator on the shipment and the worm (`2619-2633`, `42d7-4340`, `450e-4569`)
 

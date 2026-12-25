@@ -199,7 +199,9 @@ def case_comm(engine, out, data):
     # console's frames by the clock), and the line lasts 3 s: the click is inside it.
     script = ['wait 4000', 'checkpoint room', 'click left 160 171', 'wait 6000', 'checkpoint list',
               'click left 160 163', 'wait 6800', 'checkpoint message', 'click left 20 20', 'wait 3000',
-              'checkpoint after', 'quit']
+              'checkpoint after',
+              # Messages already seen (row 3), and the Emperor's row again.
+              'click left 160 179', 'wait 5000', 'click left 160 163', 'wait 6000', 'quit']
     log, _ = harness.run(engine, out, 'cd', script, comm_config(), seconds=200)
     voices = [l for l in log.splitlines() if l.startswith(('Voice', 'COMM: message', 'COMM: sender'))]
     names = [l.split(' ', 1)[1].split(',')[0] for l in voices if l.startswith('Voice: P')]
@@ -207,13 +209,18 @@ def case_comm(engine, out, data):
     check(names[:3] == wanted, 'VIEW NEW, the Emperor and his line come in this order',
           ' | '.join(names[:4]) or 'no voice')
     order = [i for i, l in enumerate(log.splitlines()) if l.startswith(('Voice: PZ\\PZ025I', 'COMM: sender 11', 'Voice: PL'))]
-    check(len(order) == 3 and order[0] < order[1] < order[2],
+    check(len(order) >= 3 and order[0] < order[1] < order[2],
           'the narrator is heard before the sender appears and before his line', str(order))
     stop = index_of(log, 'Voice: stopped (talk over)')
     check(stop >= 0 and index_of(log, 'Voice: PL') < stop,
           'a click on the view stops the Emperor\'s line', 'stop line %d' % stop)
     check(index_of(log, 'Mouth: portrait 11,', index_of(log, 'COMM: sender 11')) >= 0,
           "the Emperor's mouth moves in the console's talk")
+    # CD 29b5 -> 28e1 (2902) puts ds:47a9 back to 0, so the same sender is announced again.
+    picked = [l for l in log.splitlines() if l.startswith('COMM: message from person 11,')]
+    announced = [l for l in log.splitlines() if l.startswith('Voice: PZ\\PZ025I.VOC')]
+    check(len(picked) == 2 and len(announced) == 2, 'the same sender is announced again after the receiver has closed',
+          '%d message(s), %d announcement(s)' % (len(picked), len(announced)))
 
 
 def case_comm_cancel(engine, out, data):
