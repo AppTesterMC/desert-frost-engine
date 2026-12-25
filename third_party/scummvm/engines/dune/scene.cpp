@@ -6828,6 +6828,14 @@ void GameScreen::update() {
 	}
 	if (_mode == kTalk && _visionDream && !isFastCapture()) {
 		const uint32 now = _system->getMillis();
+		// The hold is time the game ran. A phone that put the game aside, or
+		// ScummVM's own menu, must not end the dream unheard and unread.
+		if (now - _dreamSeen > 100) {
+			const uint32 away = now - _dreamSeen - 100;
+			_dreamStart += away;
+			_dreamUntil += away;
+		}
+		_dreamSeen = now;
 		if (now >= _dreamUntil) {
 			endDream();
 			return;

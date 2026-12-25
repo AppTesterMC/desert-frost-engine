@@ -15,6 +15,8 @@ Cases:
                and the voice
   dream-text   the same dream in the three text modes: the strip at the foot in
                mode 0, the balloon in mode 1, no text in mode 2
+  dream-asleep the game stopped for 17 s in the middle of a dream (a phone put
+               aside): the dream and its line are still there afterwards
   game-over    the Water of Life's ending (CD): the caption's voice with the
                take none, WHAT ? says it again with B and stops the first; it is
                heard to its end, and RESTART and LOAD GAME stop it before
@@ -32,8 +34,11 @@ import argparse
 import os
 import re
 import shutil
+import signal
+import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -138,6 +143,55 @@ def case_dream_text(engine, out, data):
 def dream_config(mode):
     return ['dune_cd_voice_mode=%d' % mode, 'dune_story_setup=voice-dream', 'dune_real_time=true',
             'dune_floppy_start=99', 'dune_intro_start=99', 'dune_skip_cd_story=1']
+
+
+def case_dream_asleep(engine, out, data):
+    """A dream on a phone that is put aside: its 15 s are time the game ran.
+
+    The engine is stopped (SIGSTOP) for 17 s two seconds into the dream, as an
+    app in the background is, and then goes on. The dream must still be there:
+    its words are heard only, or read only, while it lasts.
+    """
+    out = Path(out).resolve()
+    shutil.rmtree(out, ignore_errors=True)
+    (out / 'saves').mkdir(parents=True)
+    (out / 'input.script').write_text('wait 45000\nquit\n')
+    lines = ['[scummvm]', 'savepath=%s' % (out / 'saves'), 'dune_input=%s' % (out / 'input.script'),
+             'dune_rng_seed=1', 'dune_no_music=1'] + dream_config(2)
+    (out / 'engine.ini').write_text(''.join(line + '\n' for line in lines))
+    path = out / 'saves' / 'dune-ios.log'
+
+    def log():
+        return path.read_text(errors='replace') if path.exists() else ''
+
+    with open(out / 'stdout.log', 'w') as stream:
+        game = subprocess.Popen([str(Path(engine).resolve()), '-c', str(out / 'engine.ini'), '--gfx-mode=surface',
+                                 '--no-fullscreen', '--path=%s' % (data or harness.data_dir('cd')), 'dune'],
+                                cwd=Path(engine).resolve().parent,
+                                env=dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy'),
+                                stdout=stream, stderr=subprocess.STDOUT)
+        try:
+            deadline = time.time() + 40
+            while time.time() < deadline and 'Vision: CD dream entry ends' not in log() and game.poll() is None:
+                time.sleep(0.2)
+            time.sleep(2)
+            game.send_signal(signal.SIGSTOP)
+            time.sleep(17)
+            game.send_signal(signal.SIGCONT)
+            time.sleep(3)
+            resumed = log()
+            game.wait(timeout=60)
+        finally:
+            if game.poll() is None:
+                game.send_signal(signal.SIGCONT)
+                game.kill()
+                game.wait()
+    check('Vision: CD dream entry ends' in resumed and 'Vision: the dream ends' not in resumed,
+          'a dream put aside for 17 s goes on afterwards')
+    final = log()
+    check('Vision: the dream ends, back to the room' in final and 'Voice: stopped (talk over)' not in final,
+          'and ends by itself with its line heard to the end',
+          ' | '.join(l for l in final.splitlines() if l.startswith(('Voice:', 'Vision:')))[-200:])
 
 
 def case_game_over(engine, out, data):
@@ -278,7 +332,8 @@ def case_worm(engine, out, data):
           'cut %d, destination %d' % (cut, picked))
 
 
-CASES = {'dream': case_dream, 'dream-text': case_dream_text, 'game-over': case_game_over,
+CASES = {'dream': case_dream, 'dream-text': case_dream_text, 'dream-asleep': case_dream_asleep,
+         'game-over': case_game_over,
          'comm': case_comm, 'comm-cancel': case_comm_cancel, 'shipment': case_shipment,
          'worm': case_worm}
 

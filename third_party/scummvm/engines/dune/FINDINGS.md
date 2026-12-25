@@ -5557,7 +5557,10 @@ the Sega CD have no voices and were not changed.
   the outside letter from ds:EA, which still holds the message's id here
   (`2bf7`, cleared to 0xff at `2c7a`). The voice goes on until a click or
   a key (`ddb0`, 0xbb8 ticks, about 15 s) ends the dream, and `endDream`
-  stops the voice with the talk. The dream's place name follows its line
+  stops the voice with the talk. The engine counts the hold as time it ran:
+  a phone that put the game aside (or ScummVM's menu) does not end the dream,
+  whose words would then be neither heard nor read (check:
+  `check_dos_narrator_voices.py --only dream-asleep`). The dream's place name follows its line
   when the line has action 13 (for place 25 there is no file).
 - The face is still while the dream speaks. ds:EA is the message's id until
   `2c7a`, and with a positive ds:EA no portrait animation is started (`9908`,

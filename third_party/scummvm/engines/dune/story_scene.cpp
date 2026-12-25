@@ -961,7 +961,7 @@ void GameScreen::presentVision(bool dream) {
 			_state.setB(GameState::kHeadIndex, 0);
 			_panel.setHeadIndex(0);
 		}
-		_dreamStart = _system->getMillis();
+		_dreamStart = _dreamSeen = _system->getMillis();
 		// wait_interruptable (CD 2c60: 0xbb8 ticks; floppy 2f25: 0x7d0), 200.3 Hz.
 		_dreamUntil = _dreamStart + (_world.floppy() ? 0x7d0u : 0xbb8u) * 4993u / 1000u;
 		_dreamPaletteValid = false;
@@ -976,7 +976,7 @@ void GameScreen::presentVision(bool dream) {
 			_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
 			playDreamMosaic(oldFrame, oldPalette, newPalette, true);
 			// The original begins its interruptible dream hold after effect 6.
-			_dreamStart = _system->getMillis();
+			_dreamStart = _dreamSeen = _system->getMillis();
 			_dreamUntil = _dreamStart + (_world.floppy() ? 0x7d0u : 0xbb8u) * 4993u / 1000u;
 			dumpScreen(_system, Common::String::format("talk-%u", _talkPage).c_str());
 		} else if (_mode == kTalk && !_quitRequested) {

@@ -692,6 +692,7 @@ private:
 	int _dreamPlace = -1;
 	uint32 _dreamStart = 0;
 	uint32 _dreamUntil = 0;
+	uint32 _dreamSeen = 0;   ///< when the hold was last looked at (time asleep does not count)
 	byte _dreamPalette[64 * 3];
 	bool _dreamPaletteValid = false;
 	uint _dreamStep = 0xffff;
