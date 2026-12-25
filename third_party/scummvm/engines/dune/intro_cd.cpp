@@ -150,6 +150,7 @@ private:
 			tick();
 			if (done())
 				return true;
+			_system->updateScreen(); // nothing new costs nothing; the backend may want it
 			_system->delayMillis(_speed > 1 ? 1 : 10);
 		}
 	}
