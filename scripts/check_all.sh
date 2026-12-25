@@ -10,12 +10,15 @@
 # Each invocation creates a new check-all.XXXXXX directory and preserves the
 # results from earlier runs. SKIP lines remain visible in the final summary.
 #
-# Usage: scripts/check_all.sh [-j JOBS] [--no-speedrun] [--no-full]
+# Usage: scripts/check_all.sh [-j JOBS] [--no-speedrun] [--no-full] [--fail-on-skip]
 #   -j JOBS        checks at a time (default: CPU count - 1)
 #   --no-speedrun  skip scripts/check_speedrun.sh (the longest checks)
 #   --no-full      run the speedrun bot's campaign only, not the full game
+#   --fail-on-skip return a failure if an enabled check reports a SKIP
 # Not included: check_dune_build.sh (the IPA preflight with its screen tour)
 # and the fidelity report (scripts/dune_fidelity.py).
+# check_dos_round4_fidelity.sh includes selected Python checks and reports the
+# remaining standalone/original-fixture checks as skipped.
 
 set -u
 
@@ -28,12 +31,14 @@ case "$cpus" in ''|*[!0-9]*|0) cpus=1 ;; esac
 jobs=$((cpus > 1 ? cpus - 1 : 1))
 speedrun=1
 full=1
+fail_on_skip=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 		-j) [ $# -ge 2 ] || { echo '-j needs a positive job count' >&2; exit 2; }; jobs=$2; shift ;;
 		--no-speedrun) speedrun=0 ;;
 		--no-full) full=0 ;;
-		*) echo "usage: $0 [-j JOBS] [--no-speedrun] [--no-full]" >&2; exit 2 ;;
+		--fail-on-skip) fail_on_skip=1 ;;
+		*) echo "usage: $0 [-j JOBS] [--no-speedrun] [--no-full] [--fail-on-skip]" >&2; exit 2 ;;
 	esac
 	shift
 done
@@ -106,7 +111,12 @@ done < "$list"
 if [ "$status" != 0 ]; then
 	echo "SOME CHECKS FAILED (logs in $out)"
 elif [ "$skipped" != 0 ]; then
-	echo "CHECKS PASSED WITH SKIPS (logs in $out)"
+	if [ "$fail_on_skip" = 1 ]; then
+		echo "SOME CHECKS SKIPPED (logs in $out)"
+		status=1
+	else
+		echo "CHECKS PASSED WITH SKIPS (logs in $out)"
+	fi
 else
 	echo "ALL PASSED (logs in $out)"
 fi

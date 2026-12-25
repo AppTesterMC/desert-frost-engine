@@ -11,7 +11,7 @@ SOURCE = Path(__file__).resolve().parents[2] / 'scripts' / 'check_all.sh'
 
 
 class CheckAllRunnerTest(unittest.TestCase):
-    def run_suite(self, job_body):
+    def run_suite(self, job_body, *options):
         temp = tempfile.TemporaryDirectory(prefix='dune-check-all-test-')
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
@@ -34,7 +34,7 @@ class CheckAllRunnerTest(unittest.TestCase):
         sentinel = old / 'previous-evidence'
         sentinel.write_text('keep this evidence\n')
         env = dict(os.environ, DUNE_LOCAL_BUILD_ROOT=str(build))
-        result = subprocess.run(['sh', str(scripts / 'check_all.sh'), '--no-speedrun', '-j', '1'],
+        result = subprocess.run(['sh', str(scripts / 'check_all.sh'), '--no-speedrun', '-j', '1', *options],
                                 env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 timeout=30)
         return result, sentinel
@@ -64,6 +64,12 @@ class CheckAllRunnerTest(unittest.TestCase):
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=10)
             self.assertEqual(result.returncode, 2, result.stdout)
             self.assertIn('positive job count', result.stdout)
+
+    def test_strict_skip_mode_fails_when_a_check_skips(self):
+        result, sentinel = self.run_suite('echo "SKIP test first: no fixture"', '--fail-on-skip')
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('SOME CHECKS SKIPPED', result.stdout)
+        self.assertTrue(sentinel.exists())
 
 
 if __name__ == '__main__':
