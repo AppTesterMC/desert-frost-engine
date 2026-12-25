@@ -78,7 +78,8 @@ enum {
 	kCardTicks = 0xfa0,
 	// Where a developer picture is taken (dune_cd_opening_shots).
 	kWhereCard = 100,
-	kWhereCredits = 200
+	kWhereCredits = 200,
+	kWhereArrival = 201
 };
 
 /**
@@ -207,6 +208,7 @@ private:
 	void credits();
 	void cards();
 	bool drawCard(uint card);
+	void arrival();
 
 	OSystem *_system;
 	Resource &_resources;
@@ -1355,13 +1357,51 @@ void CdOpening::cards() {
 	}
 }
 
+void CdOpening::arrival() {
+	// 0264-028f: the palace stairs, the sky to dawn (SKYDN record 12, 64
+	// steps of 16 ticks), then black.
+	endScene();
+	_where = kWhereArrival;
+	_shownAt = 0;
+	debugSetScene("cd/arrival");
+	_log.line("Opening: arrival");
+	memcpy(_nextPal, _pal, sizeof(_nextPal));
+	clearNext();
+	if (!drawStill("XPLAIN9.HSQ", 0))
+		return;
+	transition(0x10, 0);
+	_shownAt = MAX<uint32>(_ran, 1);
+	// A tap ends the wait it falls in (ddb0).
+	auto wait = [&](uint ticks) {
+		waitTicks(ticks);
+		if (_quit || _break == kEscaped)
+			return false;
+		_break = kNoBreak;
+		return true;
+	};
+	if (!wait(0xc8))
+		return;
+	if (loadSkyTarget("SKYDN.HSQ", 0x0c, 73, 151)) {
+		_fadeSteps = 0x40;
+		_fading = true;
+		_fadePeriod = 80;
+		_fadeNext = _ran + _fadePeriod;
+	}
+	if (!wait(0x4b0))
+		return;
+	endScene();
+	clearNext();
+	memcpy(_nextPal, _pal, sizeof(_nextPal));
+	transition(0x10, 0);
+}
+
 bool CdOpening::run() {
 	_speed = ConfMan.hasKey("dune_opening_speed") ? (uint)CLIP<int>(ConfMan.getInt("dune_opening_speed"), 1, 16) : 1;
 	_voices = Mixer::voicesCanSound() && _speech.ready();
 	_musicOn = _musicEnabled;
 	_music.setSpeedUp(_speed);
 	// Developer key: pictures for a comparison, "<where>@<cue>" or
-	// "<where>+<ms>" (where: the record, 100 + card, 200 credits).
+	// "<where>+<ms>" (where: the record, 100 + card, 200 credits, 201 arrival).
 	if (ConfMan.hasKey("dune_cd_opening_shots")) {
 		Common::StringTokenizer tokens(ConfMan.get("dune_cd_opening_shots"), ",");
 		while (!tokens.empty()) {
@@ -1406,6 +1446,8 @@ bool CdOpening::run() {
 		cards();
 		how = _break;
 		_break = kNoBreak;
+		if (!_quit && how != kEscaped)
+			arrival();
 	}
 	endScene();
 	stopSong();
