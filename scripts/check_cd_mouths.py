@@ -467,6 +467,13 @@ def part_popup(runner, data):
         face.say(data.codes(files[0])[:step + 1], everywhere)
         head_shows(run, data, face, 3, "the captain's head for a prisoner, after step %s of %s" %
                    ('the last' if step > 999 else step, files[0]))
+    # CD 7a6a: the head follows the troop's state (occupation bit 0x20), so a
+    # prisoner shows the captain with no voice too: speech muted, rest face.
+    run = runner.run('captive-silent', script, [VOICES, 'speech_mute=true', 'dune_story_setup=voice-captive'])
+    check(not voices(log(run)), 'popup, captive, muted: no line is spoken')
+    silent = Face(data, 12, 0, 0)
+    silent.say([], everywhere)
+    head_shows(run, data, silent, 3, "the captain's head for a prisoner with no voice (the rest face)")
 
 
 def part_idle(runner, data):

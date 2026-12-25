@@ -4819,7 +4819,11 @@ void GameScreen::drawTroopHead(const Common::Rect &head) {
 	static const int16 kAnchors[4][2] = { { 0x48, 0x3d }, { 0x54, 0x1d }, { 0x38, 0x1a }, { 0x2f, 0x08 } };
 	// A voice's head keeps its mouth; the captain speaks two of the lines.
 	const bool voiced = _popupVoiced && _popupTroop == _troopId;
-	const uint headIndex = voiced ? _popupHead : World::fremenHead(_troopId);
+	// The CD shows the captain's head for a captured troop by its state (CD
+	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none. The place test
+	// of 5d36 (CD) is not built: see FINDINGS.md.
+	const bool captured = _world.dos() && !_world.floppy() && (_world.troop(_troopId).occupation & 0x20) != 0;
+	const uint headIndex = captured ? 3 : voiced ? _popupHead : World::fremenHead(_troopId);
 	if (!_resources.load(kHeads[headIndex], sheet))
 		return;
 	// The head: the portrait drawn offscreen, the 59x59 square from its anchor.
