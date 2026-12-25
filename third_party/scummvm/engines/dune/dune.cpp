@@ -39,6 +39,7 @@
 #include "dune/dune.h"
 #include "dune/demo.h"
 #include "dune/intro.h"
+#include "dune/intro_cd.h"
 #include "dune/harness.h"
 #include "dune/music.h"
 #include "dune/options.h"
@@ -161,13 +162,21 @@ Common::Error DuneEngine::run() {
 	const bool musicEnabled = !isDumpRun() && ConfMan.get("music_driver") != "null" &&
 		!(ConfMan.hasKey("dune_no_music") && ConfMan.getBool("dune_no_music"));
 
-	if (!isAmiga)
+	// The CD's opening brings its own songs; runs that skip it keep the
+	// intro's song under the videos.
+	const bool cdOpening = isCD && resources.dosCd() && playsCdOpening();
+	if (!isAmiga && !cdOpening)
 		startSong(music, resources, log, "WORMINTR.HSQ", musicEnabled);
 	bool keepRunning;
 	if (isAmiga) {
 		// The Amiga intro is not ported yet: the game starts in the throne room.
 		log.line("Intro: Amiga intro not ported, starting the game");
 		keepRunning = true;
+	} else if (cdOpening) {
+		_music = &music; // a pause stops its measures, only while it runs
+		keepRunning = playCdOpening(_system, resources, log, music, musicEnabled);
+		_music = nullptr;
+		syncSoundSettings(); // the Mixer Panel's levels again
 	} else if (isCD) {
 		keepRunning = playCdIntro(_system, resources, log);
 	} else {
@@ -331,6 +340,15 @@ void DuneEngine::syncSoundSettings() {
 	}
 	if (_screen)
 		_screen->settingsChanged();
+}
+
+void DuneEngine::pauseEngineIntern(bool pause) {
+	// The mixer's pause stops the emulated OPL with its stream; a driver
+	// with its own timer would play on, and the opening counts the measures.
+	// _music is set while the CD's opening runs, and only then.
+	Engine::pauseEngineIntern(pause);
+	if (_music)
+		_music->setPaused(pause);
 }
 
 bool DuneEngine::hasFeature(EngineFeature feature) const {

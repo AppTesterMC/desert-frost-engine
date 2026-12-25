@@ -417,6 +417,10 @@ Verified byte-exact on all 37 CD videos and on the floppy `LOGO.HNM`.
 
 **Decisions:** audio paces the video (frame n is due when the audio queued
 before it has played); silent videos run at 83 ms per frame, which is a guess.
+The opening times its silent videos from the captures of the original (see
+"The DOS CD's opening"). Video ids from 0x19 on, IRULAN among them, are not
+doubled: the driver writes each of their 160 pixels once, at every other
+column and row (CD `ccd7`, DNVGA entry 17 at `1aca`).
 The "AD" codec that VAG's `hnm1dump` also handles is not implemented because no
 file we have uses it. `PRT.HNM` (floppy) is not in this format; unknown.
 
@@ -433,16 +437,21 @@ aftertouch, pitch bend), one per OPL voice, played at 200 Hz. Instruments carry
 transpose and pitch slides.
 
 **Decisions:** AdLib was chosen because ScummVM's OPL emulator works everywhere,
-including iOS; `.AGD` (AdLib Gold / OPL3) and `.M32` (MT-32) are unused. Which
-song plays where is a placeholder (WORMINTR during the intro, ARRAKIS
-afterwards).
+including iOS; `.AGD` (AdLib Gold / OPL3) and `.M32` (MT-32) are unused. The
+DOS CD's opening plays the original's songs (see "The DOS CD's opening"); the
+floppy's and the game's own are still a placeholder (ARRAKIS afterwards).
+
+**The position in a song.** A sixteenth is 6 events' ticks and a measure 96:
+the CD keeps the measure at ds:dbce and counts 0x60 down at ds:dbd0, and a
+cue is `measure * 16 + (0x60 - ds:dbd0) / 6`, measures from 1. The song
+number is at ds:dbcb: 1 SEKENCE, 2 WATER, 3 WORMSUIT, 4 WORMINTR, 5 WARSONG,
+6 MORNING, 7 SIETCHM, 8 BAGDAD, 9 ARRAKIS, 10 CRYOMUS. The 200 Hz step gives
+the original's tempo (MORNING: 7.6 sixteenths a second in the captures).
 
 ## Intro
 
-**CD** — the recovered `play_intro` loader table in `DNCDPRG.EXE` calls
-`VIRGIN`, `CRYO`, `CRYO2`, `PRESENT`, then `TITLE`. `IRULAN` is a later
-intro-stage resource, not part of that loader table, so it is not inserted into
-the opening sequence by the port.
+**CD** — the start is a script of 48 scenes, the credits, eight cards and the
+arrival: see "The DOS CD's opening".
 
 **Floppy** — the original has no intro videos apart from `LOGO.HNM`; the
 executable composes everything from sprite sheets. `SEKENCE.HSQ` is a HERAD
@@ -920,17 +929,11 @@ troops but does not march them: troop movement is not built.
 
 ## The CD intro, flights and approach clips
 
-The CD's intro_script (seg000:0337, 48 entries of wait/init/wait/transition/
-play/wait) runs VIRGIN; CRYO; CRYO2 (held on the logo until the music cues
-0x6f and 0xa8); PRESENT; Irulan's narration (seg000:cefc: IRULAN.HNM, with the
-subtitles of IRULn.HSQ, n = the language, 1 English: a sprite sheet of 29
-lines drawn centred at row 190 from the first to the second frame of each
-pair in the table at ds:35a8, seg000:cf4b); TITLE; the desert sky
-(seg000:07fd); the flyover to the palace (MTG1.HNM, 24 rows down,
-seg000:06f3); then the story scenes shared with the floppy (equipment room,
-Jessica, Leto, Paul, the sietch, Chani, Kynes, the Baron, the night attack)
-with MTG2 (to the sietch), MTG3 and VER.HNM among them. The engine plays up
-to MTG1; the rest of the CD script is not ported yet.
+The CD's opening has its own section ("The DOS CD's opening"). Irulan's
+narration in it (seg000:cefc: IRULAN.HNM) takes the subtitles of IRULn.HSQ,
+n = the language, 1 English: a sprite sheet of 29 lines drawn centred at row
+190 from the first to the second frame of each pair in the table at ds:35a8
+(seg000:cf4b).
 
 In the game the CD flies over the MNT clips (travel_select_flight_video,
 seg000:4ec6): MNT1 sand, MNT2 sand to rock, MNT3 rock, MNT4 rock to sand, the
@@ -1657,7 +1660,7 @@ The Dune wiki says tribes from both hemispheres in one sietch "quarrel and refus
 - **Check scripts' data paths.** A new `scripts/check_*.sh` takes its game data from `"${DUNE_DATA_FLOPPY:-$repo_root/data/floppy}"` and `"${DUNE_DATA_CD:-$repo_root/data}"`, as `check_flight_landscape.sh` does, so a clean checkout can point them elsewhere.
 - **`periods N`** passes N game periods. The harness's clock is stopped, so a march or prospection needs it.
 - **`dune_real_time`** keeps a harness run at the original's speed (`isDuneFastHarness`): intros, flights and the clock. The fidelity report's CD flight scenarios use it.
-- **The CD intro's ESC.** ESC ends the whole intro, the story after TITLE included, as in the original: ESC at 8.0 s, the throne room at 8.2 s (Spice86, `captures/cd-flight`). A click or Return skips only the current video.
+- **The CD intro's ESC.** ESC ends the whole opening, the credits and the cards, as in the original: ESC at 8.0 s, the throne room at 8.2 s (Spice86, `captures/cd-flight`). A click or another key ends the opening and the credits begin (see "The DOS CD's opening"). Runs that skip the opening (harness runs, `dune_skip_cd_story`, `dune_intro_start`) still play the videos alone, where a click skips one video; `dune_cd_opening=1` asks for the whole opening.
 - **The CD's Mixer Panel row.** CD rooms end their verbs with Mixer Panel (CD `sub_4DCB`, `loc_4E73`): after the ornithopter, messages or mirror, and before the people. So in the CD throne room Leto is row 3. The panel is built; see "The DOS CD's Mixer Panel".
 
 ## The speedrun check
@@ -5936,8 +5939,8 @@ output with each slider at both ends.
   **Check:** `scripts/check_cd_voices.py --only balloon` (Leto's box, the
   three descriptors, mode 0 and mode 2 without a balloon) and `--only tall`
   (the nine-line page, setup `voice-stillsuit`).
-- Not built yet: the voices of the prologue's cards, the intro's line and the
-  flight.
+- The opening's faces and cards speak too (see "The DOS CD's opening").
+- Not built yet: the voices of the flight.
 - **Check:** `scripts/check_cd_voices.py` (its parts are listed at its top).
 
 ### The mouths
@@ -6066,3 +6069,114 @@ The original inverts the command row under the mouse pointer: a light bar with d
 - **A touch screen** (`OSystem::kFeatureTouchscreen`, or the developer key `dune_touchscreen=1` for the checks) keeps the talk's tap highlight (`highlightedTalkRow`) and lights no row under a move. The Amiga and the Sega CD are unchanged.
 - **Not built.** The Mixer Panel, the cockpit and the map's rows, the troop orders (`kTroop`), the ending menus, the night battle (`_battle`), a scene's "Continue" row (`_sceneActive`).
 - **Check.** `scripts/check_dos_command_hover.py`: the book's rows on the floppy (mouse and touch), with the log lines `Command: row N lit under the pointer`. The CD's book and the other modes are checked by the audit only (`audit.py`, the captures), not by this script.
+
+## The DOS CD's opening (built 2026-12-25)
+
+Offsets are in DNCDPRG.EXE's seg000 and data segment. Read from the code and
+compared with pictures of the original run untouched on Spice86.
+
+### The start (0000)
+
+`0580` (the opening), `0309` (the credits), `021c` (the cards and the
+arrival), then the throne room.
+
+### The script (cs:0337)
+
+48 records of six words: a cue waited for before the scene is prepared, the
+routine that prepares it, a cue waited for before it is shown, a transition
+(0xffff none, else `c108`'s number), the routine that plays it (carry: the
+player broke off), and timer ticks of 1/200 s. `de0c` waits for a cue only
+while a song plays; `ddf0` counts the ticks only while none plays (and hears a
+voice out first). So the music times the scenes, and without music the ticks
+do. After the last record the script starts again at `0580`: nothing touched,
+the opening repeats for ever.
+
+| Scenes | Cue (after) | What |
+| --- | --- | --- |
+| 0 | - | song 6, VIRGIN.HNM; the song stops at measure 8 |
+| 1-5 | -, -, 6f, a8, - | black; song 10 (CRYOMUS) and CRYO.HNM; CRYO2.HNM held; PRESENT.HNM |
+| 6-7 | - | IRULAN.HNM with its subtitles, then song 6 (`cf42`); black |
+| 8-10 | -, 90, 10c | TITLE.HNM: to frame 0x56 (the word DUNE), later to its end |
+| 11 | - | the dawn over the desert (`07fd`; SUNRS records 8 to 11, a step every 9 ticks) |
+| 12 | 14e | MTG1.HNM, the flight to the palace |
+| 13-16 | 24e, 258, 262, 2cf | the dining hall with Jessica; the next room; the throne room and the Duke's face; Jessica's face |
+| 17-18 | 330, 344 | Paul before red (BACK.HSQ); PALAIS.HSQ |
+| 19-23 | 34e, 4c0, 4d0, 510, 550 | MTG2.HNM; the sietch; Chani; Kynes before his palace; Stilgar |
+| 24-27 | 58f, 5ae, 5f0, (614) | dawn over the Harkonnens; Feyd and his guards; the Baron; a guard comes in |
+| 28-29 | 61e, (64c) | the night attack (ATTACK.HSQ, SN3); MTG3.HNM under a changing sky |
+| 30-38 | 6c8 to 77e | stills INT05, 10, 08, 04, 09, 11, 02, 06; the water (SN4) |
+| 39-44 | 7af to 84e | PLANT.HNM; INT07; VER.HNM (SN8); INT15, INT13, INT14 |
+| 45-47 | 85e, 85e, 8e0 | black; INT15 once more; black |
+
+- The videos of scenes 0 to 10 stand at the screen's top; the story from
+  scene 11 sits 24 rows down (152 rows). Milliseconds a frame: VIRGIN 80,
+  CRYO 85, CRYO2 20, PRESENT 110, TITLE 50, MTG 80, VER and PLANT 125,
+  CREDITS 35 (fitted to the captures).
+- Transitions: 0x30 a cut; 0x10 the 4x4 dissolve; 0x3a fade out and in, 3
+  steps of the six-bit DAC at a time; 0x36 up from black; 0x38 down to black.
+- The faces (`0798`: ds:4780 = 0x190, `9efd`) say `P<face>190I.VOC`
+  (the Duke PA, Jessica PB, Stilgar PF, Kynes PG, Chani PH, the Baron PJ,
+  Feyd PK) with the mouth following its codes.
+
+### The player (`dd63`)
+
+A key or a click ends the opening and the credits begin; another ends the
+credits and the cards begin. Esc leaves everything: `0309` and `021c` jump
+to `0292`, the landing, past the arrival's pictures. The engine takes a tap
+as a click, and so the right button on a touch screen too. ScummVM's Android
+backend sends the right button for a finger held over half a second as well
+as for two fingers, and the two cannot be told apart, so no touch input is Esc.
+
+### The credits (0309)
+
+CREDITS.HNM (resource 0x14, 3324 frames, 24 rows down) with song 3, to its
+end.
+
+### The cards (021c)
+
+ds:289e = 0x8c (the music under the voice 140), ds:28e7 = 1. Card n of 8: the
+drawer at cs:020a + 2n, the words COMMAND 0x117 + n at the foot, whatever the
+text mode, and the narrator's PZ00n (`ab4f`). A card stands 0xfa0 ticks
+(20 s) or until a tap (`ddb0`). The drawers: the stars; the stars and the
+globe (cards 2 and 6; phase 39 at each, a step every 550 ms); the desert at
+noon (SKY, SKYDN record 9, INTDS); Paul before red (4 and 7); the Baron;
+INT15.
+
+After card 8: XPLAIN9.HSQ (resource 0x1b) by a dissolve, 0xc8 ticks, the sky
+turns to SKYDN record 12 (64 steps of 16 ticks), 0x4b0 ticks, a dissolve to
+black, then `0292` and the landing.
+
+### The engine
+
+- `intro_cd.cpp`. The stand-in made of the floppy's scenes is gone. A scene
+  whose file is missing or cannot be read is passed over (its cue is still
+  waited for).
+- Runs of the harness and those with `dune_skip_cd_story`, `dune_intro_start`
+  or `dune_speedrun` do not play it (they play the videos alone, as before);
+  `dune_cd_opening=1` or `0` overrides.
+- A song whose driver does not run (no timer tick for 1000 x speed ms of the
+  opening's clock) is given up for its scene, and the ticks rule holds there;
+  the next song starts the driver again. A driver that never returns costs
+  that wait in every scene with a song.
+- Developer keys: `dune_opening_speed=N` (the clock and the music N times as
+  fast), `dune_test_touchscreen=1`, `dune_cd_opening_stall=<where>` (the driver
+  stops for 10 s there, once), `dune_cd_opening_shots=<where>@<cue>` or
+  `<where>+<ms>,...` (where: the scene 0-47, 100 + card, 200 the credits, 201
+  the arrival; pictures go to `dune_checkpoint_dir`).
+- A ScummVM pause (its menu) stops the opening's song, and the IRULAN
+  narration's clock counts no pause (`HnmPlayer::setPausesCountNothing`).
+  Both are for the opening only: the floppy's and the game's music and
+  videos keep the timing they had (the video catches up after a stall).
+- The opening keeps the music at 180 under a voice and the cards at 140,
+  unless the player has set `dune_music_voice_level`.
+- Difference kept: the original leaves a repeated opening running at full
+  speed; the engine sleeps between pictures.
+- **Check:** `scripts/check_cd_opening.py` (its parts are listed at its top).
+
+### Compared with the original
+
+Pictures taken at the same music position: the stills, rooms and cards are
+equal but for moving mouths and faces; the videos show the video's own frames,
+where the two runs' pictures differ it is by a frame or so (checked for MTG2
+and CREDITS against the decoded frames). Differences by chance: the night
+attack's flashes and particles, VIRGIN's spinning mark, the dawn's steps.

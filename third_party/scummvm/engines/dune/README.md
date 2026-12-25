@@ -27,7 +27,7 @@ or learn something.
 | Control panel: original layout, small game font, day counter, compass | done; which commands a room offers is decoded only for the throne room (`panel.cpp`) |
 | Mouse pointer (original arrow), direct touch on phones | done (`cursor.cpp`); the original's other pointer shapes are not used yet |
 | Places: palace, sietches, villages, fortresses with their real room tables, exits and characters | done from the executable's data (`world.cpp`); which marker each character takes is a guess |
-| CD intro | VIRGIN, CRYO, CRYO2 (held), PRESENT, Irulan's narration with its subtitles, TITLE and the MTG1 flyover, in the executable's intro_script order; the later story scenes (MTG2, MTG3, VER) and the fades are not ported yet |
+| DOS CD opening | complete: the 48 scenes of the executable's script cut to the music, the credits, the eight narrated cards and the arrival at the palace (`intro_cd.cpp`); it repeats until a key or a tap, as the original |
 | Floppy intro, credits, prologue | complete from the logo to the throne room: 33 scenes, credits, 9 narrated cards (`intro.cpp`, `intro_scenes.cpp`, `attack.cpp`) |
 | Landing screen | throne room with Duke Leto and the first two commands, as the original (`scene.cpp`) |
 | Dialogue | the original's engine: DIALOGUE/CONDIT/PHRASE data, conditions, actions, portrait with talking animation, lines in the command box, a tap per page (`dialogue.cpp`, `text.cpp`); only Duke Leto is selectable so far |
@@ -168,6 +168,16 @@ The Python tools in `scripts/` (`dune_sprite_sheet.py`,
 `dune_hnm_frames.py`, `dune_room.py`) are small reference decoders. They are
 the quickest way to look inside a resource, and new format work usually starts
 there before it is ported to C++.
+
+## Controls in the DOS CD's opening
+
+| Input | What it does |
+|---|---|
+| Tap, click or any key | In the opening: to the credits. In the credits: to the cards. On a card or at the arrival: on to the next. |
+| Escape | Straight to the throne room, where a new game begins. A key only: a touch screen has no Escape. |
+
+The right button is a click like the left one, on a touch screen too: a phone moves on one step at a time (a long press on Android is the right button as well as two fingers).
+ScummVM's own menu, the back button and quitting work at every moment.
 
 ## Game options
 

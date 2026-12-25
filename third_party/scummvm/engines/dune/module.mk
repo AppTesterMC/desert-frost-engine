@@ -17,6 +17,7 @@ MODULE_OBJS := \
 	harness.o \
 	hnm.o \
 	intro.o \
+	intro_cd.o \
 	intro_first.o \
 	map.o \
 	mixer.o \
