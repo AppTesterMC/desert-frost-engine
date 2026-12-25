@@ -126,6 +126,8 @@ public:
 	void centreOn(uint locationIndex);
 	/** The flat map's centre button and its opening (floppy CS:68fb): the view round Paul. */
 	void centreOnPaul();
+	/** The flat view's first row for a centre row. */
+	int16 viewTop(int centre) const;
 	/** Paul in the open desert (ds:8 = 0xff): his own position (ds:4, ds:6) instead of a place's. */
 	void setPaulInDesert(bool desert, uint16 longitude, int16 latitude) {
 		_paulInDesert = desert;
@@ -189,16 +191,41 @@ public:
 	void rotate(int deltaPhase, int deltaTilt);
 	/** Place under a view position (0-151 rows), or -1. */
 	int hitLocation(int x, int y) const;
+	/**
+	 * The place a click on the flat map means: on DOS the nearest within 20
+	 * points (CS 5e6d), else the one whose icon is hit.
+	 */
+	int hitPlace(int x, int y) const;
+	int nearestPlace(int x, int y, int &distance) const;
 	/** A hired troop under the pointer, using the displayed icon bounds, or 0. */
 	uint hitTroop(int x, int y) const;
 	/** The troop whose icon carries the selection ring (0 = none). */
-	void setFocusedTroop(uint id) { _focusedTroop = id; }
+	void setFocusedTroop(uint id) {
+		_focusedTroop = id;
+		_ringFocusedTroop = 0; // the next draw spawns its ring afresh
+		_ringFar = false;
+	}
+	/** The contacted troop is out of Paul's reach: the slow ring (floppy ds:193f, CD ds:1916). */
+	void setRingFar(bool far) { _ringFar = far; }
 	uint focusedTroop() const { return _focusedTroop; }
 	/** The troop whose info popup is open (0 = none). */
 	void setTroopInfo(uint id) { _troopInfoTroop = id; }
 	uint troopInfo() const { return _troopInfoTroop; }
 	const Common::Rect &troopInfoRect() const { return _troopInfoPopup; }
-	/** Floppy CS:78ce: every fourth 15-tick task advances the troop scripts. */
+	/** The place box, empty when none is drawn. */
+	const Common::Rect &placeRect() const { return _placePopup; }
+	/** The density panel's box, empty when it is not shown. */
+	Common::Rect densityRect() const {
+		return _density ? Common::Rect(_densityX, _densityY, _densityX + 170, _densityY + 108) : Common::Rect();
+	}
+	/** The top row of a troop's figure as it was last drawn, or -1. */
+	int troopIconTop(uint id) const {
+		for (uint i = 0; i < _troopIcons.size(); ++i)
+			if (_troopIcons[i].id == id)
+				return _troopIcons[i].top;
+		return -1;
+	}
+	/** Floppy CS:78ce: a 15-tick task; the ring steps on every one, the figures on every fourth. */
 	bool tickTroopIcons(uint32 now);
 	bool hasTroopIcon(uint id) const;
 	void select(int locationIndex) { _destination = locationIndex; }
@@ -312,7 +339,10 @@ private:
 	bool farSietch(const Location &l) const;
 	void drawIcons(Graphics::ManagedSurface &surface);
 	void drawTroopIcons(Graphics::ManagedSurface &surface);
+	/** A byte of the figures' script block, at the release's own address. */
 	byte iconData(uint16 offset) const;
+	/** The release's address of the block's byte the floppy has at @p floppyOffset. */
+	uint16 iconAddress(uint16 floppyOffset) const;
 	uint16 iconScript(uint id, const byte *record) const;
 	bool placeOnScreen(const Location &l, int &x, int &y) const;
 	/** The DOS flat map's point for a map position (floppy CS:7076); false outside its window. */
@@ -325,6 +355,12 @@ private:
 	void drawPlacePanel(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint index,
 			uint kind, int mx, int my);
 	void drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences, uint troopId);
+public:
+	/** The DOS troop box, drawn after the panel. */
+	void drawTroopBoxOverPanel(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank *sentences);
+
+private:
+	void drawDosTroopBox(Graphics::ManagedSurface &surface, const Panel &panel, const SentenceBank &sentences, uint troopId);
 public:
 	/** Draw ONMAP sprite @p sprite at (x, y) (the equipment icons, ds:192f). */
 	void drawOnmap(Graphics::ManagedSurface &surface, uint sprite, int x, int y) const;
@@ -394,9 +430,14 @@ private:
 		uint id = 0;
 		uint16 script = 0, cursor = 0, sprite = 0;
 		int left = 0, top = 0, anchorLeft = 0, anchorTop = 0;
+		int pointX = 0, pointY = 0; ///< the troop's position point it was spawned at
 		uint16 width = 0, height = 0;
 		bool animated = false;
 	};
+	/** A record for script @p script centred on (x, y), at its first step; false if it cannot be drawn. */
+	bool spawnIcon(TroopIcon &icon, uint id, uint16 script, int x, int y);
+	/** Start a moving script at a random step (floppy CS:c4b3). */
+	void animateIcon(TroopIcon &icon);
 	Common::Array<TroopIcon> _troopIcons;
 	uint32 _troopIconsAt = 0;
 	byte _troopIconPhase = 0;
@@ -405,6 +446,7 @@ private:
 	Common::Rect _troopInfoPopup;
 	uint _focusedTroop = 0;
 	uint _ringFocusedTroop = 0;
+	bool _ringFar = false;
 	uint _troopInfoTroop = 0;
 	byte _index[320 * 152];
 };

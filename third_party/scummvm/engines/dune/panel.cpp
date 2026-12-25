@@ -444,6 +444,13 @@ int Panel::greyedRowAt(int x, int y) const {
 	return commandText(hit) && _rowDisabled[hit] ? (int)hit : -1;
 }
 
+bool Panel::deadRowAt(int x, int y) const {
+	if (x < kCommandLeft || x >= kCommandRight || y < kCommandTop)
+		return false;
+	const uint hit = MIN<uint>((y - kCommandTop) / kCommandHeight, kCommandRows - 1);
+	return !commandText(hit) || _rowDisabled[hit];
+}
+
 void Panel::wrapText(const Common::String &text, int width, bool small, Common::Array<Common::String> &lines,
 		bool markBreaks) const {
 	Common::String line, word;

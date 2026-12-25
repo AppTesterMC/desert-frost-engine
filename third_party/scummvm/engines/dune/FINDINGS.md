@@ -2472,7 +2472,9 @@ below 2) centres on Paul and contacts the troop at his place (86b9). The
 engine centred the map on the troop, so the contact showed another part of
 the planet. That was the "late-game terrain" of the saboteurs and epidemic
 contacts. The engine has no troop icons yet: a troop whose place (or march
-position) lies in the view stands in for "has an icon".
+position) lies in the view stands in for "has an icon". (The DOS releases have
+their figures since the sections on the floppy and the CD below; the stand-in
+is only for the Amiga and the Sega CD.)
 
 The DUNE MAP popup ("Map to command rallied troops") comes only on the way
 in from the room (5a1a, first visit). EXIT GLOBE (5a3d) and the return from a
@@ -3283,13 +3285,11 @@ from the position of CS:42d8, so from where he stands in the desert. The
 engine drew every sietch near on the map, and in the windows marked a sietch
 at the range itself far, from the last place and with a distance that could
 be one cell larger (the palace and the sietch beside it: 19 for 18). DOS
-releases only; `World::cellDistance`, which other rules use, is unchanged.
+releases only.
 Run: `scripts/check_map_place_panel.py`.
 
-**Open:** the original holds the map view's centre row within 75 rows of the
-equator (floppy CS:b5c0-b5f2); the engine limits the view's top row instead,
-so it can centre no further north than row 57. `World::cellDistance` divides
-by the exact row length where 89a0 divides by ds:43C7.
+The original holds the map view's centre row within 75 rows of the equator
+(floppy CS:b5c0-b5f2); see "Small things of the flat map" (2026-12-25).
 
 **SEE RESULTS: the globe's colours (built 2026-09-29).** Research, addresses
 and captures: `notes/globe-results.md`. The VGA driver draws each globe pixel
@@ -4179,8 +4179,8 @@ addresses below are actual code offsets, not those labels.
 The native script block is `DS:169b-195e`. It is beyond the saved game state's
 `0x1500` bytes and is cached separately from the user's executable. It must not
 be obtained from save-state bytes or embedded as asset data in the engine.
-Only the verified DOS floppy block is enabled by this change; CD and Amiga use
-separate asset layouts.
+The DOS CD has the same block at `DS:1672-1935` (see "The troops on the flat
+map of the DOS CD" below); the Amiga has its own layout and draws no figures.
 
 Validation uses the original chapter-20 map: four visible troops (8, 3, 1, 2)
 with exact native icon bounds, direct contact, MOVE TROOP to Carthag-Harg, a
@@ -6240,3 +6240,163 @@ equal but for moving mouths and faces; the videos show the video's own frames,
 where the two runs' pictures differ it is by a frame or so (checked for MTG2
 and CREDITS against the decoded frames). Differences by chance: the night
 attack's flashes and particles, VIRGIN's spinning mark, the dawn's steps.
+
+## The troops on the flat map of the DOS CD (2026-12-25)
+
+The CD's program draws the figures with the floppy's instructions at other
+addresses (read line by line in both):
+
+| What | Floppy | CD |
+| --- | --- | --- |
+| walk: visible places' chains, then marching troops | 74af | 6715 |
+| one troop: position, script, spawn | 74f1 | 6757 |
+| script by state / by march direction | 750a / 75c1 | 6770 / 6827 |
+| position (slot offset from the marker, or GPS) | 7608 | 686e |
+| spawn, random first step of a moving script | c4b3 | c5cf |
+| flat map redraw, plain / with a popup troop | 6840 / 6b0d | 5a9a / 5d90 |
+| script block | ds:169b-195e | ds:1672-1935 |
+
+The two blocks are 0x2c4 bytes and differ in the 48 pointers of the three word
+tables (the CD's are 0x29 lower) and in one byte of an unused record. Every
+constant in the code is 0x29 lower too. The engine copies the release's block
+from its executable and shifts the constants (`MapScreen::iconAddress`).
+
+Run: the original CD's pictures of 2026-12-25 (a day-1 save with two hired
+troops and one that is not, and a day-25 save with 23 figures, `ds:3cbe` beside
+every picture). The engine's icon list equals the original's in both: the same
+troops in the same order with the same scripts and rectangles; a moving
+figure's first step is random in both.
+
+### The ring round the contacted troop
+
+Floppy CS:7716, CD 697c (called when a contact opens and when the map is
+redrawn under a troop's popup). The ring is one more record of the icon list
+with flag 0x40: script ds:1926 (CD ds:18fd), frames ONMAP 0x85-0x8c (19 x 19),
+a random first step, centred on the point the troop's figure is spawned at
+(the marker and slot offset, or the GPS position), not on the rectangle the
+figure has walked to. The animation task (floppy CS:78ce, CD 6b34) runs every
+15 ticks of the 200 Hz timer: three calls of four step the ring alone, the
+fourth every moving record.
+
+The engine used 0x18fd on the floppy too (inside the direction table: a 17x15
+frame and table bytes as steps), stepped the ring every 300 ms and centred it
+on the figure's present rectangle. The floppy's `troops-01-icon-contact` and
+the CD's `c-09-contact1` differ from the engine only in the pointer and the
+ring's phase.
+
+### Clicks on the map and the contact popup's menus (2026-12-25)
+
+Read in the CD (seg000) and floppy code and compared with pictures of the
+original CD (passes over day 1 and day 25 saves).
+
+| What | CD | floppy |
+|---|---|---|
+| Left button on the map | 5c76 | 6a14 |
+| Figure hit test (last record first, strictly inside, hired only) | 6946 | 76e0 |
+| Click on a figure | 872c | 9426 |
+| Open a contact | 8685 | 9381 |
+| Choose the menu | 780a | 8532 |
+| Popup, staging and far check | 7c02 | 8918 |
+| NEXT TROOP / NO MORE ORDERS | 86fa / 8770 | 93f4 / 946a |
+| Place hit test | 5e6d | 6c0d |
+
+- A click on the figure of the troop already contacted refreshes the popup, as
+  ASK FOR MORE INFORMATION does (CD 7bfe falls into 7c02): the next line.
+- The menu is chosen once, when the contact opens. Too far (distance from Paul
+  greater than the range) or captured (occupation bit 0x20, but not 0x22): NEXT
+  TROOP, NO MORE ORDERS. Marching (bit 0x40): CHANGE DESTINATION, NEXT TROOP,
+  Cancel. Else the five rows.
+- Too far: ds:4c = 0xff, which the chief's lines read ("TOO FAR TO BE
+  CONTACTED (Paul's powers too low)"), and the ring runs the slow script
+  ds:1916 (floppy ds:193f) until the map under the popup changes.
+- NEXT TROOP goes to the next troop number that has a figure on the map,
+  wrapping; CONTACT FREMEN TROOPS to the last one contacted if it has a figure,
+  else to the lowest number that has one (86cc). The map does not move.
+- NO MORE ORDERS of the far menu and Cancel of the marching one stay on the
+  map.
+- The popup is at row 5 when the figure's top row is 0x4c or more, else at 0x50
+  (CD 79ee), and covers the head at the top of the panel.
+- FIND PROSPECTORS (CD 5b52 jmp 86cc, 86f3 jmp 8685) and the room's GIVE
+  ORDERS TO TROOP (5a17 jmp 8685) open the contact as a click on a figure does:
+  the other boxes close and the ring is drawn (86a9 -> 697c).
+- Over an open contact a click inside the popup does nothing; a hired figure
+  changes the contact; a place closes it and opens the place's box; anything
+  else closes it (from the room's orders, back to the room).
+- A greyed or empty command row is no hit area (CD d6b7), so the click reaches
+  the map's handler: it closes the contact, the place box, the troop box and the
+  density panel, and under MODIFY EQUIPMENT it is Done (5ca5 -> d2e2).
+- A click inside the SPICE DENSITY panel stays with it (CD 5c7c-5c92 jumps to
+  5923; its close box and footer are the panel's). No place behind it is picked.
+  Not built: a click on a place drawn in the panel's map closes the panel and
+  centres the flat map on that place (5933-5941).
+- A place is hit by the nearest of them, |dx| + |dy| below 20, among those of
+  appearance below 0x31 (5e6d). The engine wanted the click on the icon. In
+  destination picking the engine keeps the icon test (not traced there).
+- The distance (CD 7c63 and 7c8f, floppy 8974 and 89a0) divides the longitude
+  difference by ds:4880 (floppy ds:43C7). `World::cellDistance` now does so for
+  the DOS releases, everywhere it is used; it divided by the exact row length.
+
+Open: the box of a place is filled dark brown in the original's pictures and
+black in the engine, and the density panel's globe has a black sky with an
+orange edge there, grey here (both seen, not traced).
+
+### The right button's troop box (2026-12-25)
+
+Floppy CS:6a84 and 85e2-8704, CD 5ce4 and 78bc-79db.
+
+- Nothing happens with the place box or the density panel up. Inside the box
+  the right button closes it; on empty map it stays.
+- On a hired figure the box of another troop closes. It opens for this one if
+  the troop's distance is below the contact range (the menu's own test lets the
+  range itself answer), and the shown troop's own figure only closes it.
+- 106 x 100, at the figure's left + 15 (from column 210, 130 back) and its top
+  - 50, held in rows 4 to 48; it covers the head at the top of the panel.
+- "Settled in" or "Going to" and the place; a captured troop (bit 0x20) then
+  "Captured", or "Freed Prisoner" (0x22); else the job, men and motivation,
+  the job named by the words 0xc on from the orders' (CD 78f7: "Awaiting
+  orders"); but for occupation 2 the skill word of the job's class, and unless
+  marching one line: Repairing, Inactive, the kilograms, Covered Area or the
+  losses. Then "Equipment:" and the icons, or "none".
+
+### The clock under the popups (2026-12-25)
+
+Floppy CS:e900 counts ds:4237 down from 12000 only while the stop byte ds:2c74
+is 0; CD ef70, ds:2788. The byte is set by GAME PAUSED (floppy d84f, CD de7b),
+by the SAVE and LOAD GAME lists (floppy b18f, CD b2aa), by "Continue..." scenes
+(floppy 1b13, CD 177e) and by a few waits, not by the map, a troop's orders or
+contact popup, the troop box or the place box (read; captures: a contact popup
+held 28 s passes a period, floppy-map-troops troops-05 to 06). A stopped count
+is kept. A period with a popup up is an ordinary one, after which the boxes and
+the map are drawn again (1f5b). One exception: a prospectors' job that ends in
+that period leaves the popup's troop without its next march or its stop (floppy
+7e9c, CD 7133).
+
+A "Continue..." scene, the prospectors' lesson among them, is left only at its
+end (CD b2be lowers the stop byte there). Escape, which the engine offers as
+Cancel, closed the popup in the lesson and left the count stopped for good; in
+the DOS releases it now does nothing until the lesson is over.
+
+The engine stood still under a troop's popup and started the period over
+afterwards, and ran under the save lists and the scenes. DOS releases only.
+Not read: the floppy's waits at 1273 and ae82 (CD 0ea6, aeec), and whether the
+book or the mixer stop the count; there the engine still stands (it now keeps
+what it had counted). The CD also waits while ds:dc2b is set (ef70), probably
+sound playback; not reproduced.
+
+### Small things of the flat map (2026-12-25)
+
+- The centre row of the view is held within 75 rows of the equator and the
+  view starts 18 rows above it (floppy CS:b5c0-b5f2, CD b6c3-b6f5), so rows
+  58 to 75 and -75 to -58 come to the middle. The engine held the first row.
+  The cockpit's and the flight's centring are unchanged (not read).
+- Places are clipped to the map's window, as the figures are.
+- The caption DUNE MAP is printed with pen 0xf0 (floppy CS:697d, CD 5bdf).
+- Motivation in the troop box is ds:36, the derived value (CD 6efd), through
+  the box's own sentence.
+- A figure is 15 points; on a touch screen only, a tap beside one reaches the
+  nearest hired troop within 20 points (the distance that reaches a place),
+  unless a place is nearer. With a mouse the original's test is the only one
+  (not from the original; OSystem::kFeatureTouchscreen).
+
+Run: `scripts/check_map_troops.py` (figures, menus, box and clock on both
+releases; `--original` replays the original CD's passes).

@@ -2038,6 +2038,10 @@ void GameScreen::findProspectors() {
 		return;
 	if (_map->density())
 		return;
+	if (_world.dos()) {
+		contactTroop(id); // 5b52 -> 86cc -> 8685
+		return;
+	}
 	_lastContacted = id;
 	_recruiting = false;
 	openTroop(id, true);
@@ -4396,6 +4400,7 @@ void GameScreen::drawEquipmentBoxes(const Common::Rect &popup) {
 	if (top >= 0x70)
 		top -= 0x6d;
 	const Common::Rect place(popup.left + 0x30, top, popup.right, top + 0x28);
+	_equipPlaceRect = place;
 	_surface.fillRect(place, 0x1e);
 	_surface.frameRect(place, 0x19);
 	byte free[7];

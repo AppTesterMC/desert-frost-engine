@@ -357,8 +357,16 @@ public:
 	bool rallyTroop(uint id);
 	/** A new occupation (seg000:6acb): the job clocks restart; ecology without bulbs becomes bulb growing. */
 	void setTroopOccupation(uint id, byte occupation);
-	/** Immutable floppy DS:169b-195e icon scripts, outside the saved state. */
+	/**
+	 * The DOS programs' scripts of the flat map's figures (floppy ds:169b-195e,
+	 * CD ds:1672-1935), outside the saved state; empty on the other releases.
+	 * mapTroopIconBase() is the release's address of the first byte.
+	 */
 	const Common::Array<byte> &mapTroopIconData() const { return _mapTroopIconData; }
+	/** DOS: the troop whose orders or contact popup is up while a period passes, 0 none. */
+	void setTroopOnScreen(uint id) { _troopOnScreen = id; }
+	uint16 mapTroopIconBase() const { return _mapTroopIconBase; }
+	enum { kMapTroopIconBytes = 0x2c4 };
 	/**
 	 * The two characters after the day number on the DOS results page, from the
 	 * program's table of eight bytes a language (floppy ds:2a36, CD ds:251a):
@@ -899,6 +907,8 @@ private:
 	void findSceneScripts(const Common::Array<byte> &image);
 	Common::Array<byte> _code;  ///< the executable's image, for the scripted scenes
 	Common::Array<byte> _mapTroopIconData;
+	uint16 _mapTroopIconBase = 0x169b;
+	uint _troopOnScreen = 0;
 	Common::Array<byte> _daySuffixes; ///< see daySuffix()
 	Common::Array<byte> _shipmentFlight;
 	Common::Array<byte> _mouthRects; ///< the CD's DS:27fa, 17 x (x0, y0, x1, y1)

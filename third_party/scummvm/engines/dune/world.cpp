@@ -234,12 +234,15 @@ bool World::loadInitialData() {
 	}
 	const uint available = MIN<uint>(GameState::kSize, image.size() - found);
 	memcpy(_state.vars, image.data() + found, available);
-	// Floppy CS:750a/75c1 read these native DS pointers. They are beyond
-	// GameState::kSize (0x1500): keep the executable data, not save bytes.
-	// Other releases require their own verified layout and are left empty.
-	if (_floppy && found + 0x195f <= image.size()) {
-		_mapTroopIconData.resize(0x195f - 0x169b);
-		memcpy(_mapTroopIconData.data(), image.data() + found + 0x169b, _mapTroopIconData.size());
+	// The flat map's figure scripts (floppy ds:169b-195e, read by CS:750a and
+	// 75c1; CD ds:1672-1935, read by 6770 and 6827) lie beyond
+	// GameState::kSize (0x1500): keep the executable's bytes, not the save's.
+	// The two blocks differ in the pointers of their three word tables (the CD's
+	// are 0x29 lower) and in one byte of an unused record.
+	_mapTroopIconBase = _floppy ? 0x169b : 0x1672;
+	if (found + _mapTroopIconBase + kMapTroopIconBytes <= image.size()) {
+		_mapTroopIconData.resize(kMapTroopIconBytes);
+		memcpy(_mapTroopIconData.data(), image.data() + found + _mapTroopIconBase, kMapTroopIconBytes);
 	}
 	// The results page's endings of the day number (read by floppy CS:bea6, CD
 	// bfa7), seven languages' worth; the floppy uses the first three.
@@ -1577,6 +1580,10 @@ void World::prospect(uint id, uint index) {
 		_log.line(Common::String::format("Troops: troop %u prospected place %u", id, index));
 	}
 	WRITE_LE_UINT16(&troopByte(id, 0x0e), 100);
+	// CD 7133 (floppy 7e9c): the troop whose popup is up neither marches on
+	// nor stops; a period after the popup closes does it.
+	if (id == _troopOnScreen)
+		return;
 	// seg000:9d5f: with destinations left the prospectors march to the next
 	// (sub_B072); otherwise the job is done and they wait for new orders.
 	if (id == kProspectorTroop && prospectorDestination(0) && issueMoveOrder(id, 0))
@@ -1970,7 +1977,11 @@ void World::travelStep(uint16 &longitude, int16 &latitude, byte &fraction, byte 
 }
 
 uint World::cellDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
-	// seg000:7c8f: max(|dlng| / units per cell at the first latitude, |dlat|).
+	// seg000:7c63 and 7c8f (floppy 8974 and 89a0): max(|dlng| / units per cell
+	// at the first latitude, |dlat|), the DOS programs dividing by their
+	// table (ds:4880, floppy ds:43c7). The other releases keep the exact row.
+	if (dos())
+		return MAX<uint>((uint)ABS((int)(int16)(lng1 - lng0)) / unitsPerCell(lat0), (uint)ABS(lat1 - lat0));
 	const uint cells = MAX<uint>(1, rowCells(lat0));
 	const uint dLng = (uint)ABS((int)(int16)(lng1 - lng0)) * cells / 65536;
 	return MAX<uint>(dLng, (uint)ABS(lat1 - lat0));

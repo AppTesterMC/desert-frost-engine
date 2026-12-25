@@ -284,6 +284,9 @@ private:
 		kRowTroopOccupation, ///< CHANGE TROOP OCCUPATION
 		kRowSetOccupation,   ///< an occupation (rowArgument)
 		kRowTroopDone,  ///< NO MORE ORDERS / Cancel
+		kRowNextTroop,  ///< NEXT TROOP (CD 86fa)
+		kRowFarDone,    ///< NO MORE ORDERS of a troop that takes none (CD 8770)
+		kRowContactCancel, ///< Cancel under a marching troop's menu (CD d2e2)
 		kRowComeWithMe, ///< " COME WITH ME " to an unrallied troop's leader
 		kRowStopTalking,
 		kRowTalkMore,   ///< " TALK TO ME "
@@ -731,6 +734,8 @@ private:
 	void drawTroopKit(const Common::Rect &popup);
 	/** DOS MODIFY EQUIPMENT: the troop's box and the place's box. */
 	void drawEquipmentBoxes(const Common::Rect &popup);
+	/** "Done" under MODIFY EQUIPMENT (floppy 8a92, CD 7d68). */
+	void equipmentDone();
 	bool equipmentTap(int x, int y);
 	/** A rallied Fremen troop stationed at @p location. */
 	bool hiredTroopAt(uint location) const;
@@ -742,6 +747,16 @@ private:
 	Common::String _lastRoomRows;  ///< the room menu, logged when it changes
 	bool troopInView(uint id) const; ///< the troop's icon would be in the flat map's view
 	uint nextRalliedTroop(uint after) const;
+	/** The contact popup's menu, chosen when the contact opens (CD 780a, floppy 8532). */
+	enum ContactMenu {
+		kContactFull,
+		kContactFar,     ///< NEXT TROOP, NO MORE ORDERS: too far, or captured
+		kContactMarching ///< CHANGE DESTINATION, NEXT TROOP, Cancel
+	};
+	ContactMenu _contactMenu = kContactFull;
+	int _contactTop = -1;            ///< the contact popup's top row
+	Common::Rect _contactRect;       ///< the contact popup as last drawn
+	Common::Rect _equipPlaceRect;    ///< the place's box of MODIFY EQUIPMENT
 	/** The last troop CONTACT FREMEN TROOPS reached (data_01955), 0 none. */
 	uint _lastContacted = 0;
 	/** draw_orni (seg000:3aa9): ORNYTK parts at a pad slot, @p frame 0 parked .. 0x21 gone. */
@@ -887,6 +902,24 @@ private:
 	/** The two titles of the results page: the day and the charisma. */
 	void resultsTitles(uint day, uint charisma, Common::String &dayTitle, Common::String &charismaTitle);
 	void openTroop(uint troopId, bool fromMap);
+	/** A troop contacted from the map (CD 8685, floppy 9381). */
+	void contactTroop(uint troopId);
+	/** A click on a troop's figure (CD 872c, floppy 9426): open, change or refresh the contact. */
+	void contactFigure(uint troopId);
+	/** NEXT TROOP (CD 86fa, floppy 93f4): the next troop by number that has a figure on the map. */
+	void contactNextTroop(uint after);
+	/** The next troop after @p after with a figure in view (0 = none but @p after). */
+	uint nextTroopInView(uint after) const;
+	/** The marks a closing contact leaves (CD 7b58, floppy 887f). */
+	void closeContact();
+	/** Close the contact over the map; back to the room when @p toRoom. */
+	void leaveContact(bool toRoom);
+	/** A click on the flat map while a troop's popup is open over it. */
+	void contactMapTap(int x, int y);
+	/** The right button on the DOS flat map: the troop box (floppy 6a84). */
+	void mapRightClick(int x, int y);
+	/** Paul's distance to the troop's position is greater than the contact range (CD 7c63). */
+	bool troopOutOfReach(uint troopId) const;
 	void drawTroop();
 	void drawInfoBox(const Common::Array<Common::String> &lines);
 	/** The sky record for a time (sky_palette_id_for_time: CD 395f, floppy 3bed), minus the table's 8. */
@@ -1179,6 +1212,7 @@ private:
 	bool _troopFromRoom; ///< the contact came from a chief in the room: NO MORE ORDERS returns there
 	uint _hireTroop;     ///< troop to hire when the conversation with the Fremen ends
 	uint32 _clockStart;  ///< real time of the last clock slot
+	uint32 _clockLast = 0;            ///< the last update that looked at the clock
 	byte _pendingPhase = 0;       ///< a chapter a spoken line asked for (applied between lines)
 	bool _pendingTriggers = false;
 	uint _orniFrame = 0; ///< orni_anim_frame: 0 parked, 0xff hidden (during take-off)
