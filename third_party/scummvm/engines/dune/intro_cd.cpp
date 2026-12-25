@@ -224,7 +224,7 @@ private:
 	Speech _speech;
 	Sound _sound;
 	Common::RandomSource _random;
-	bool _voices;
+	bool _voices, _touch;
 
 	Graphics::ManagedSurface _frame, _next; ///< shown, and prepared
 	byte _pal[768], _nextPal[768], _dac[768];
@@ -284,7 +284,7 @@ private:
 CdOpening::CdOpening(OSystem *system, Resource &resources, StartupLog &log, Music &music, bool musicEnabled) :
 		_system(system), _resources(resources), _log(log), _music(music), _musicEnabled(musicEnabled),
 		_musicOn(false), _song(0), _world(_state, resources, log), _panel(system, resources), _speech(system),
-		_sound(system), _random("dune-opening"), _voices(false), _break(kNoBreak), _quit(false),
+		_sound(system), _random("dune-opening"), _voices(false), _touch(false), _break(kNoBreak), _quit(false),
 		_speed(1), _ran(0), _seen(0), _roundStart(0), _shownAt(0), _beat(0), _beatAt(0), _where(0),
 		_video(nullptr), _videoTop(0), _videoPeriod(80), _videoNext(0), _videoRunning(false), _videoEnded(true),
 		_fadeSteps(0), _fadeFirst(0), _fadeCount(0), _sunRecord(0), _fadePeriod(80), _fadeNext(0), _fading(false),
@@ -331,14 +331,26 @@ HnmPlayer::Result CdOpening::handle(const Common::Event &event) {
 			_break = kTapped;
 		return HnmPlayer::kSkipped;
 	case Common::EVENT_RBUTTONDOWN:
-		if (_break != kEscaped)
+		// On a touch screen ScummVM gives the right button for two fingers:
+		// a phone without keys skips everything with it.
+		if (_touch)
+			_break = kEscaped;
+		else if (_break != kEscaped)
 			_break = kTapped;
 		return HnmPlayer::kSkipped;
 	case Common::EVENT_KEYDOWN:
+		if (event.kbdRepeat)
+			break;
 		if (event.kbd.keycode == Common::KEYCODE_ESCAPE) {
 			_break = kEscaped;
 			return HnmPlayer::kSkipped;
 		}
+		// Not the modifiers, nor a chord (ScummVM's and the system's keys),
+		// nor Android's back button.
+		if ((event.kbd.keycode >= Common::KEYCODE_NUMLOCK && event.kbd.keycode <= Common::KEYCODE_COMPOSE) ||
+				(event.kbd.flags & (Common::KBD_CTRL | Common::KBD_ALT | Common::KBD_META)) ||
+				event.kbd.keycode == Common::KEYCODE_AC_BACK)
+			break;
 		if (_break != kEscaped)
 			_break = kTapped;
 		return HnmPlayer::kSkipped;
@@ -1397,6 +1409,8 @@ void CdOpening::arrival() {
 
 bool CdOpening::run() {
 	_speed = ConfMan.hasKey("dune_opening_speed") ? (uint)CLIP<int>(ConfMan.getInt("dune_opening_speed"), 1, 16) : 1;
+	_touch = _system->hasFeature(OSystem::kFeatureTouchscreen) ||
+			(ConfMan.hasKey("dune_test_touchscreen") && ConfMan.getBool("dune_test_touchscreen"));
 	_voices = Mixer::voicesCanSound() && _speech.ready();
 	_musicOn = _musicEnabled;
 	_music.setSpeedUp(_speed);
@@ -1420,8 +1434,8 @@ bool CdOpening::run() {
 		}
 	}
 	_seen = _system->getMillis();
-	_log.line(Common::String::format("Opening: start, music %s, voices %s", _musicOn ? "on" : "off",
-			_voices ? "on" : "off"));
+	_log.line(Common::String::format("Opening: start, music %s, voices %s%s", _musicOn ? "on" : "off",
+			_voices ? "on" : "off", _touch ? ", touch screen" : ""));
 	// 0580 starts over after its last record: the opening repeats until a
 	// key or a click.
 	for (uint round = 1;; ++round) {

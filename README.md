@@ -64,7 +64,7 @@ is more limited (see its row). The table shows what works; the full status is in
 | --- | --- |
 | Resources | `DUNE.DAT` archive, loose floppy files, HSQ compression |
 | Graphics | 4-bit/8-bit sprite sheets, `.SAL` rooms, sky and sand colours by time of day and day of the week (WAIT FOR EVENING/MORNING with the original's spiral and blend), the vision dream screen, Paul's head on the panel turning away as in the original, the original control panel (with the companions travelling with Paul), font and pointer |
-| Intro | CD: the videos in the executable's own order, with Irulan's narration and subtitles, the MTG1-3 flyovers, the story scenes and PLANT; floppy: all 33 scenes, credits and the narrated prologue |
+| Intro | CD: the whole opening as the original's script runs it (48 scenes cut to the music), the credits, the eight narrated cards and the arrival; a tap or a key moves on, Escape or two fingers on a touch screen skip; floppy: all 33 scenes, credits and the narrated prologue |
 | World | places, room tables, exits and characters read from the game's executable; palace, sietches, villages and fortresses; characters on the markers the executable assigns |
 | Dialogue and book | the original dialogue engine (conditions, actions, talking portraits) and Paul's book |
 | Map | the flat map with place and troop icons, original-style labels, troop hit testing and orders, animated marches and arrival; the original DUNE MAP popup, map menu and planet panel, travel (with the CD's flight and arrival videos), and the globe with the game menu |
