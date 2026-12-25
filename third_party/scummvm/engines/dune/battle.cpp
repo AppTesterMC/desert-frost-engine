@@ -760,14 +760,18 @@ void World::espionageTick(uint id, uint index) {
 
 bool World::finalAttackReady() const {
 	// seg000:1243: at least 10 000 men with atomics training at locations 2-4.
+	// The callback (CD 1269, floppy 1633) takes a troop whose whole
+	// occupation byte is 4, so not one that is stopped in its training
+	// (0x14). The Amiga's and the Sega CD's counts are not read.
 	uint men = 0;
 	for (uint index = 2; index <= 4; ++index) {
 		Common::Array<uint> ids;
 		troopsAt(index, ids);
 		for (uint i = 0; i < ids.size(); ++i) {
 			const byte *t = _state.vars + kTroopTable + (ids[i] - 1) * kTroopSize;
-			if (!(t[kBits] & 0x80) && !(t[kOcc] & 0x80) && (t[kOcc] & 0x0f) == Troop::kMilitaryTraining &&
-				!(t[kOcc] & 0x60) && (t[kEquipment] & 0x04))
+			const bool training = dos() ? t[kOcc] == Troop::kMilitaryTraining :
+					!(t[kOcc] & 0xe0) && (t[kOcc] & 0x0f) == Troop::kMilitaryTraining;
+			if (!(t[kBits] & 0x80) && training && (t[kEquipment] & 0x04))
 				men += t[kPopulation];
 		}
 	}

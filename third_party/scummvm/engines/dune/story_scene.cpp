@@ -2583,6 +2583,21 @@ void GameScreen::storySetup(const Common::String &what) {
 		clickRow(kRowSetOccupation, Troop::kMilitaryTraining);
 		_log.line(Common::String::format("Story setup: after SPECIALIZE IN ARMY, troop %u occupation %#x equipment %#x, answer \"%s\"", id,
 				_world.troop(id).occupation, _world.troopByteForTest(id, 0x19), _troopLine.c_str()));
+		// The final attack's count (1243, 1269): four troops of 2 500 men
+		// train with atomics at places 2-4, then one of them is stopped.
+		uint army[4] = { 0, 0, 0, 0 };
+		for (uint t = 1, n = 0; t <= World::kTroops && n < 4; ++t)
+			if (t != id && t != World::kProspectorTroop && _world.troop(t).id && !_world.troop(t).harkonnen())
+				army[n++] = t;
+		for (uint k = 0; k < 4; ++k) {
+			_world.placeTroopForTest(army[k], 2 + k % 3, Troop::kMilitaryTraining, 0x04);
+			_world.troopByteForTest(army[k], 0x03) = Troop::kMilitaryTraining;
+			_world.troopByteForTest(army[k], 0x1a) = 250;
+		}
+		const bool ready = _world.finalAttackReady();
+		_world.troopByteForTest(army[0], 0x03) |= Troop::kStopped;
+		_log.line(Common::String::format("Story setup: 10000 men with atomics round the palace %d, one troop of them stopped %d", ready ? 1 : 0,
+				_world.finalAttackReady() ? 1 : 0));
 		_mode = kMap;
 		leaveMap();
 		return;

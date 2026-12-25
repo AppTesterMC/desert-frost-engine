@@ -13,7 +13,10 @@
 #     "for 1 day", then "for 12 days" with the days written in, stopped
 #     "but our job is finished";
 #   - an accepted SPECIALIZE IN ARMY leaves the harvester (CD 6abf, floppy
-#     7859).
+#     7859);
+#   - the final attack's 10 000 men with atomics at places 2-4 are troops
+#     whose whole occupation byte is 4 (CD 1269, floppy 1633): a stopped one
+#     (0x14) does not count.
 # dune_story_setup=small-rules drives all of it; the log is checked.
 # Silent and headless, under a minute.
 #
@@ -76,8 +79,12 @@ for k, v in want.items():
         problems.append(f"duration {k} is not \"{v}\"")
 if "leaves its harvester" not in log or not re.search(r"after SPECIALIZE IN ARMY, troop \d+ occupation 0x4 equipment 0,", log):
     problems.append("SPECIALIZE IN ARMY kept the harvester")
+m = re.search(r"10000 men with atomics round the palace (\d), one troop of them stopped (\d)", log)
+if not m or m.groups() != ("1", "0"):
+    problems.append(f"the final attack's count with and without a stopped troop is {m.groups() if m else None}, want 1 then 0")
 print(("FAIL" if problems else "PASS") + f" small rules {release}: " + ("; ".join(problems) if problems else
-      "daily decay after 8 days, sulk below 5, the ring grows, a contact resets the clock, the duration phrases, the harvester left behind"))
+      "daily decay after 8 days, sulk below 5, the ring grows, a contact resets the clock, the duration phrases, the harvester left behind, "
+      "a stopped troop not among the 10 000 men"))
 sys.exit(1 if problems else 0)
 EOF
 done
