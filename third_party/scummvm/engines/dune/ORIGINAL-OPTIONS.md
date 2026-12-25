@@ -54,7 +54,9 @@ other languages; a ticked balloons box gives balloons. With speech or all sound
 muted, or ScummVM's speech volume at zero, the text is always shown. While the
 CD's **Edit Game** dialog is open, ScummVM's text and speech choice in its
 Audio tab shows that start (or what was chosen), so that a different choice
-there is stored. The floppy has no voices, so ScummVM's switch
+there is stored. The running CD game's ScummVM options have the same choice in
+their Audio tab; the **Speech balloons** box stays in Edit Game, and in the
+game the Mixer Panel chooses balloons. The floppy has no voices, so ScummVM's switch
 between text and speech is not offered for it.
 
 ## Binary evidence

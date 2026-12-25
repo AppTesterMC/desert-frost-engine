@@ -334,6 +334,10 @@ void DuneEngine::syncSoundSettings() {
 }
 
 bool DuneEngine::hasFeature(EngineFeature feature) const {
+	// ScummVM's text-and-speech choice in the running game's options too, for
+	// the DOS CD, the one release here with voices.
+	if (feature == kSupportsSubtitleOptions)
+		return _gameDescription->platform == Common::kPlatformDOS && (_gameDescription->flags & ADGF_CD) != 0;
 	return feature == kSupportsReturnToLauncher;
 }
 
