@@ -266,11 +266,13 @@ def check_release(engine, data, out, release, floppy):
         failures.append('a sign shows although Paul is below the window (see %s)' % away)
 
     def panel(name, x, y, height):
-        # One colour round the box and its black fill just inside.
+        # One colour round the box and its fill just inside: colour 0x10, black on
+        # the floppy, the dark brown VIRGIN.HNM left there on the CD.
         im = frames[name]
         frame = {im.getpixel(p) for p in ((x, y), (x + 105, y), (x, y + height - 1), (x + 105, y + height - 1),
                                           (x, y + height // 2))}
-        return len(frame) == 1 and im.getpixel((x + 1, y + 1)) == (0, 0, 0) and frame != {(0, 0, 0)}
+        fill = (56, 32, 32) if release == 'cd' else (0, 0, 0)
+        return len(frame) == 1 and im.getpixel((x + 1, y + 1)) == fill and frame != {fill}
 
     # The sietch's panel is at (121,32), 88 rows; the palace's at (175,61), 30.
     if not panel('sietch', 121, 32, 88):

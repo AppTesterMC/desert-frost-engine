@@ -859,6 +859,13 @@ private:
 	/** DOS CD: the popup's head is the captain's, for a prisoner (CD 7a6a). */
 	bool popupShowsPrisoner() const;
 	void drawTroopHead(const Common::Rect &head);
+	/** The head sheet of the popup, FRM1-3 or HARK; null when it is missing. */
+	const Common::Array<byte> *headSheet(uint head);
+	/** The head box again with its mouth, on the screen and in _troopFrame. */
+	void showPopupHead();
+	Common::Array<byte> _headSheet; ///< the last sheet headSheet() unpacked
+	int _headSheetIndex = -1;
+	Common::Array<byte> _planSheet; ///< PALPLAN.HSQ, for the talk's place window
 	void forgetVoiceFace();    ///< another face comes: nothing of this one stays
 
 	VoiceFace _voiceFace;      ///< the talk's face as its voice has left it
@@ -908,6 +915,8 @@ private:
 	void openTroop(uint troopId, bool fromMap);
 	/** A troop contacted from the map (CD 8685, floppy 9381). */
 	void contactTroop(uint troopId);
+	/** CD 86b9: with a contact range below 2, the first troop of Paul's place. */
+	void contactPaulsTroop();
 	/** A click on a troop's figure (CD 872c, floppy 9426): open, change or refresh the contact. */
 	void contactFigure(uint troopId);
 	/** NEXT TROOP (CD 86fa, floppy 93f4): the next troop by number that has a figure on the map. */
@@ -1171,6 +1180,11 @@ private:
 	Common::String _pickLineBefore;
 	void startTroopPick();
 	void troopPickTap(int x, int y);
+	/** A step of the figures and the ring under a DOS troop popup. */
+	void stepTroopPopupMap();
+	Graphics::ManagedSurface _troopFrame; ///< the popup's last full draw
+	/** True, and the contact closed, when the popup's troop has left the game. */
+	bool dropGoneTroop();
 	void endTroopPick(int dest);
 	/** The job order (floppy 7823, CD 6a89) for the popup's troop, with the chief's answer; false when refused. */
 	bool orderTroopJob(byte job);

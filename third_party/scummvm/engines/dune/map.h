@@ -124,6 +124,8 @@ public:
 	int destination() const { return _destination; }
 
 	void centreOn(uint locationIndex);
+	/** The flat map's view centred on a position (CD 5b60, then b6c3). */
+	void centreOnPoint(uint16 longitude, int16 latitude);
 	/** The flat map's centre button and its opening (floppy CS:68fb): the view round Paul. */
 	void centreOnPaul();
 	/** The flat view's first row for a centre row. */
@@ -167,6 +169,8 @@ public:
 	 */
 	void drawZoomedWindow(Graphics::ManagedSurface &surface, const Common::Rect &window, uint16 longitude, int16 latitude,
 			bool density);
+	/** The globe's edge in one row of a zoomed window, as the DOS video drivers draw it. */
+	static void drawGlobeRim(byte *row, int width, int latitude);
 	/** Where a map position falls in a zoomed window centred on (longitude, latitude). */
 	bool windowProject(const Common::Rect &window, uint16 longitude, int16 latitude, uint16 pointLongitude,
 			int16 pointLatitude, int &x, int &y) const;
@@ -178,6 +182,9 @@ public:
 			int16 latitude, const Panel &panel) const;
 	/** The known place whose marker is within 9 pixels of (x, y) in a zoomed window (floppy 5e6d), or -1. */
 	int windowHit(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y) const;
+	/** The nearest marker of the window below @p limit, |dx| + |dy| (@p sum) or the larger of the two. */
+	int nearestMarker(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y, int limit,
+			bool sum) const;
 	/** The zoomed window's latitude clamp (+-(0x56 - height / 2)). */
 	static int16 clampWindowLatitude(const Common::Rect &window, int16 latitude);
 	/** Where a map position falls in the flat view (rows 0-151); false off the view. */
@@ -227,6 +234,12 @@ public:
 	}
 	/** Floppy CS:78ce: a 15-tick task; the ring steps on every one, the figures on every fourth. */
 	bool tickTroopIcons(uint32 now);
+	/**
+	 * The figures and the ring alone, over the map of the last full draw; what
+	 * was drawn over them since is the caller's to put back. Returns the
+	 * rectangle of the figures before and after.
+	 */
+	Common::Rect redrawTroopIcons(Graphics::ManagedSurface &surface);
 	bool hasTroopIcon(uint id) const;
 	void select(int locationIndex) { _destination = locationIndex; }
 	/** Pick a desert point (arm_pending_travel's desert case): destination -2, its position kept. */
@@ -272,6 +285,12 @@ public:
 	}
 	/** A tap on the density popup's window: the nearest place within 9 pixels, -1 none, -2 outside the window. */
 	int densityHit(int x, int y) const;
+	/**
+	 * The DOS programs' "place under the pointer" in the density panel (floppy
+	 * CS:69d0-69ef, CD 5c32-5c4f; ds:46fc), -1 with none: the nearest marker
+	 * of the window, |dx| + |dy| below 9, on a touch screen below 20.
+	 */
+	int densityPlace(int x, int y) const;
 	/** The density popup alone (sub_80B0), for screens that draw it over their own panels. */
 	void drawDensityOverlay(Graphics::ManagedSurface &surface, const Panel &panel);
 	/**
@@ -440,6 +459,7 @@ private:
 	void animateIcon(TroopIcon &icon);
 	Common::Array<TroopIcon> _troopIcons;
 	uint32 _troopIconsAt = 0;
+	Graphics::ManagedSurface _iconBase; ///< the flat map without its figures
 	byte _troopIconPhase = 0;
 	uint16 _iconSeed = 1; ///< local animation phases, independent of gameplay RNG
 	Common::Rect _placePopup;

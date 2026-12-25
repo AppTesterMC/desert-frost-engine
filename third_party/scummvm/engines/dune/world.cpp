@@ -1977,14 +1977,54 @@ void World::travelStep(uint16 &longitude, int16 &latitude, byte &fraction, byte 
 }
 
 uint World::cellDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
-	// seg000:7c63 and 7c8f (floppy 8974 and 89a0): max(|dlng| / units per cell
-	// at the first latitude, |dlat|), the DOS programs dividing by their
-	// table (ds:4880, floppy ds:43c7). The other releases keep the exact row.
-	if (dos())
-		return MAX<uint>((uint)ABS((int)(int16)(lng1 - lng0)) / unitsPerCell(lat0), (uint)ABS(lat1 - lat0));
+	// The engine's own measure, in cells of the first latitude's row: a
+	// flight's length, the bot's estimates. The original's rules for the
+	// contact, the flight's nearest place and its sightings are below.
 	const uint cells = MAX<uint>(1, rowCells(lat0));
 	const uint dLng = (uint)ABS((int)(int16)(lng1 - lng0)) * cells / 65536;
 	return MAX<uint>(dLng, (uint)ABS(lat1 - lat0));
+}
+
+uint World::contactDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
+	// seg000:7c63 and 7c8f (floppy 8974 and 89a0): max(|dlng| / units per cell
+	// at the first latitude, |dlat|), the DOS programs dividing by their
+	// table (ds:4880, floppy ds:43c7). The other releases keep the exact row.
+	if (!dos())
+		return cellDistance(lng0, lat0, lng1, lat1);
+	return MAX<uint>((uint)ABS((int)(int16)(lng1 - lng0)) / unitsPerCell(lat0), (uint)ABS(lat1 - lat0));
+}
+
+uint World::nearestPlaceDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
+	// TOWARDS NEAREST PLACE (CD 50c7 -> 5344, floppy 60f5): the longitude's
+	// high byte against the rows, whatever the latitude.
+	if (!dos())
+		return cellDistance(lng0, lat0, lng1, lat1);
+	return MAX<uint>((uint)ABS((int)(int16)(lng1 - lng0)) >> 8, (uint)ABS(lat1 - lat0));
+}
+
+int World::sightKey(uint16 longitude, int16 latitude, uint index) const {
+	// The flight's scan (CD 4108-4117 with b56c and b53b, floppy 4361-4370):
+	// nine rows of nine map cells round the position, each row round its own
+	// cell under the longitude; a place is found by its cell. A later cell of
+	// the scan wins.
+	const Location l = location(index);
+	if (!dos())
+		return cellDistance(longitude, latitude, l.longitude, l.latitude) <= 4 ? (int)index : -1;
+	const int first = MAX<int>(latitude - 4, -98);
+	for (int k = 0; k < 9; ++k) {
+		const int row = first + k;
+		const int cells = (int)rowCells(row), centre = mapCell(longitude, (int16)row);
+		if (!cells || centre < 0)
+			continue;
+		// The row's first cell: longitude 0 is its start.
+		const int start = mapCell(0, (int16)row), column = (int)l.mapOffset - start;
+		if (column < 0 || column >= cells)
+			continue;
+		const int east = (column - (centre - start) + 4 + cells) % cells;
+		if (east < 9)
+			return 9 * k + east;
+	}
+	return -1;
 }
 
 bool World::prepareNewGame() {

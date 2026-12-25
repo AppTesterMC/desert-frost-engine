@@ -451,6 +451,12 @@ void MapScreen::centreOn(uint locationIndex) {
 	seedGlobe(l.longitude, (int16)l.latitude);
 }
 
+void MapScreen::centreOnPoint(uint16 longitude, int16 latitude) {
+	_latitude = viewTop(latitude);
+	_longitude = longitude;
+	seedGlobe(longitude, latitude);
+}
+
 void MapScreen::paulPosition(uint16 &longitude, int16 &latitude) const {
 	// The Amiga and the Sega CD keep the place Paul left, in flight and in the
 	// desert too.
@@ -971,6 +977,29 @@ uint MapScreen::hitTroop(int x, int y) const {
 	return troop;
 }
 
+Common::Rect MapScreen::redrawTroopIcons(Graphics::ManagedSurface &surface) {
+	const Common::Rect view(4, 4, 316, 148); // the figures' window
+	Common::Rect dirty;
+	auto take = [&]() {
+		for (uint i = 0; i < _troopIcons.size(); ++i) {
+			const TroopIcon &ic = _troopIcons[i];
+			Common::Rect r(ic.left, ic.top, ic.left + ic.width, ic.top + ic.height);
+			r.clip(view);
+			if (r.isEmpty())
+				continue;
+			if (dirty.isEmpty())
+				dirty = r;
+			else
+				dirty.extend(r);
+		}
+	};
+	take();
+	surface.blitFrom(_iconBase, view, Common::Point(view.left, view.top));
+	drawTroopIcons(surface);
+	take();
+	return dirty;
+}
+
 bool MapScreen::tickTroopIcons(uint32 now) {
 	if (_mode != kFlat || _troopIcons.empty())
 		return false;
@@ -1139,8 +1168,33 @@ void MapScreen::drawZoomedWindow(Graphics::ManagedSurface &surface, const Common
 			// buffer holds the window's rows only, so its last row is backdrop.
 			dst[x] = (y + 1 < h && v == source(y, x + 1) && v == source(y + 1, x)) ? xlat[v] : (byte)kBackdrop;
 		}
+		if (_world.dos())
+			drawGlobeRim(dst, w, top + y);
 	}
+}
 
+void MapScreen::drawGlobeRim(byte *row, int width, int latitude) {
+	// The DOS video drivers end the rows of a zoomed window at the globe's
+	// edge (DNVGA 2296, table 2284; DUNEVGA 2170, table 215e): 70 rows and
+	// more from the equator, the row is inset on both sides by the table's
+	// number, black (colour 0) outside, then the four colours of the rim.
+	static const byte kInset[18] = { 2, 4, 6, 8, 11, 14, 16, 19, 22, 25, 28, 32, 36, 41, 47, 54, 65, 75 };
+	const int beyond = ABS(latitude) - 70;
+	if (beyond < 0)
+		return;
+	const int inset = kInset[MIN(beyond, 17)];
+	if (2 * inset > width) {
+		memset(row, 0, width);
+		return;
+	}
+	static const byte kRim[4] = { 0x1c, 0x19, 0x18, 0x17 }; // outside to inside
+	const int rim = inset < 4 ? 2 : 4;
+	memset(row, 0, inset - rim);
+	memset(row + width - inset + rim, 0, inset - rim);
+	for (int k = 0; k < rim; ++k) {
+		row[inset - rim + k] = kRim[4 - rim + k];
+		row[width - 1 - (inset - rim + k)] = kRim[4 - rim + k];
+	}
 }
 
 bool MapScreen::windowProject(const Common::Rect &window, uint16 longitude, int16 latitude, uint16 pointLongitude,
@@ -1208,13 +1262,23 @@ void MapScreen::drawWindowMarkers(Graphics::ManagedSurface &surface, const Commo
 }
 
 int MapScreen::windowHit(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y) const {
-	int best = -1, bestDistance = 10;
+	// The DOS programs' test in their small windows, a label or a click (CD
+	// 5e6d with cmp ax,9 at 4593, 5c46, 820a; floppy 4dac, 69e4, 8f06): the
+	// nearest marker with |dx| + |dy| below 9. A finger, and the other
+	// releases, have the wider square.
+	const bool original = _world.dos() && !_system->hasFeature(OSystem::kFeatureTouchscreen);
+	return nearestMarker(window, longitude, latitude, x, y, original ? 9 : 10, original);
+}
+
+int MapScreen::nearestMarker(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y, int limit,
+		bool sum) const {
+	int best = -1, bestDistance = limit;
 	for (uint i = 0; i < _world.locationCount(); ++i) {
 		const Location l = _world.location(i);
 		int px, py;
 		if (l.hidden() || !windowProject(window, longitude, latitude, l.longitude, l.latitude, px, py))
 			continue;
-		const int d = MAX(ABS(px - x), ABS(py - y));
+		const int d = sum ? ABS(px - x) + ABS(py - y) : MAX(ABS(px - x), ABS(py - y));
 		if (d < bestDistance) {
 			bestDistance = d;
 			best = (int)i;
@@ -1235,6 +1299,17 @@ int MapScreen::densityHit(int x, int y) const {
 	const Common::Rect window(px + 5, py + 7, px + 5 + 0xa0, py + 7 + 0x59);
 	if (!window.contains(x, y))
 		return -2;
+	return windowHit(window, _longitude, centreLatitude(), x, y);
+}
+
+int MapScreen::densityPlace(int x, int y) const {
+	const int px = _densityX, py = _densityY;
+	const Common::Rect window(px + 5, py + 7, px + 5 + 0xa0, py + 7 + 0x59);
+	if (y < window.top || y >= window.bottom)
+		return -1;
+	// A finger is wider than a marker: the 20 points that reach a place on the map.
+	if (_system->hasFeature(OSystem::kFeatureTouchscreen))
+		return nearestMarker(window, _longitude, centreLatitude(), x, y, 20, true);
 	return windowHit(window, _longitude, centreLatitude(), x, y);
 }
 
@@ -1549,8 +1624,7 @@ void MapScreen::drawPlacePanel(Graphics::ManagedSurface &surface, const Panel &p
 	const int y = CLIP(my - height / 2, 4, 148 - height);
 	const Common::Rect box(x, y, x + 106, y + height);
 	_placePopup = box;
-	// The original fills with 0x10, black in its palette; 0 is black here.
-	surface.fillRect(box, 0);
+	surface.fillRect(box, 0x10); // the box record's byte 9: the map's darkest brown
 	surface.frameRect(box, _world.floppy() ? 0x0a : 0xf8); // the box record's byte 8
 
 	const bool floppy = _world.floppy();
@@ -1642,8 +1716,21 @@ void MapScreen::drawOnmap(Graphics::ManagedSurface &surface, uint sprite, int x,
 }
 
 void MapScreen::applyPalette() const {
-	if (_icons)
-		_icons->setPalette();
+	if (!_icons)
+		return;
+	_icons->setPalette(); // ONMAP carries the map screen's palette, the planet's colours 20-31 included
+	// The DOS CD's entries 16-19 are in no palette of the map: they are still
+	// what VIRGIN.HNM, the first video, loaded (its chunk 1-32), in every
+	// picture and DAC dump of the original CD. 16 fills the place's box. The
+	// floppy has no such video: 16 is black there, whatever the engine showed
+	// before the map.
+	if (_world.dos() && !_world.floppy()) {
+		static const byte kLogo[4 * 3] = { 56, 32, 32, 44, 32, 36, 24, 12, 12, 204, 152, 148 };
+		_system->getPaletteManager()->setPalette(kLogo, 16, 4);
+	} else if (_world.dos()) {
+		static const byte kBlack[3] = { 0, 0, 0 };
+		_system->getPaletteManager()->setPalette(kBlack, 16, 1);
+	}
 }
 
 uint MapScreen::onmapWidth(uint sprite) const {
@@ -1778,8 +1865,7 @@ void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, cons
 	_sentences = sentences;
 	Graphics::Surface *target = surface.surfacePtr();
 	surface.fillRect(Common::Rect(0, 0, 320, 152), 0);
-	if (_icons)
-		_icons->setPalette(); // ONMAP carries the map screen's palette, the planet's colours 20-31 included
+	applyPalette();
 	if (amigaRelease())
 		amigaMirrorUiColours(_system);
 	if (_mode == kFlat) {
@@ -1810,6 +1896,8 @@ void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, cons
 		drawIcons(surface);
 		if (_world.dos())
 			drawPaulSign(surface, panel);
+		// What the figures stand on, for the steps between full draws.
+		_iconBase.copyFrom(*surface.surfacePtr());
 		drawTroopIcons(surface);
 	}
 	_placePopup = Common::Rect();

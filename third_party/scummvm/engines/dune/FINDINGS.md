@@ -3389,8 +3389,16 @@ recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
   menu's place.
 - Box: 106 wide; 88, 60 or 30 high (table floppy ds:11dd, CD 11d0). x =
   marker + 15, less 130 from 210 on; y = marker - height/2 within [4, 148 -
-  height]. Fill 0x10 (black), frame 0x0a on the floppy and 0xf8 on the CD
+  height]. Fill 0x10, frame 0x0a on the floppy and 0xf8 on the CD
   (bytes 8 and 9 of the box record, floppy ds:1691, CD 1668).
+  Colour 16 is black on the floppy and dark brown (6-bit 14,8,8) on the CD: no
+  palette of the map carries entries 16-19; they are what the CD's first
+  video, VIRGIN.HNM, loaded (its chunk for colours 1-32: (14,8,8), (11,8,9),
+  (6,3,3), (51,38,37)), in all the DAC dumps (`.pal`) of the CD runs but two
+  of a long flight. Those runs skipped the intro; what a CD player who watches
+  it all has there was not captured (read: CRYO.HNM and TITLE.HNM write
+  colour 16 too). The engine sets the four with the map's palette
+  (`MapScreen::applyPalette`, DOS CD only; black there until 2026-12-25).
 - Class (floppy 6ff2, CD 6252): 1 (60 high) for a place in battle (status
   bit 1, or a Harkonnen fort with attacking Fremen); else 2 (30) for a
   Harkonnen fort, a sietch or village not visited and the palaces; else a
@@ -6293,6 +6301,14 @@ on the figure's present rectangle. The floppy's `troops-01-icon-contact` and
 the CD's `c-09-contact1` differ from the engine only in the pointer and the
 ring's phase.
 
+A step of the engine redraws the figures and the ring over the map of the
+last full draw and puts Paul's head, the popup and the other boxes back
+(`GameScreen::stepTroopPopupMap`). It drew the whole popup each time, the
+head's sheet included: 2.4 ms a step on the build computer (unoptimised
+build), now 0.3 ms. The two pictures were compared byte for byte over some
+190 steps on both releases (contact, far contact, destination pick,
+equipment) with temporary code, and were equal.
+
 ### Clicks on the map and the contact popup's menus (2026-12-25)
 
 Read in the CD (seg000) and floppy code and compared with pictures of the
@@ -6309,6 +6325,16 @@ original CD (passes over day 1 and day 25 saves).
 | NEXT TROOP / NO MORE ORDERS | 86fa / 8770 | 93f4 / 946a |
 | Place hit test | 5e6d | 6c0d |
 
+- A period does not touch the contact: the menu stays as chosen, and 66b1,
+  which takes a troop out of the game (place 0xfbc, occupation 0xa0), only
+  removes its figure (CD 66b6-66bb -> c58a). The order handlers (ASK 7bed,
+  occupation 69b3 -> 6a89, equipment 7cbb, move 8064) take the troop of
+  ds:1954 and test neither capture nor removal. 6aea writes the whole
+  occupation byte, so a new job frees a captured troop, and would put one
+  that left the game back with no place. The engine follows that for a
+  captured troop; for a troop that is gone, an order closes the contact and
+  writes nothing (`GameScreen::dropGoneTroop`, the engine's own rule; ASK and
+  NEXT TROOP go on).
 - A click on the figure of the troop already contacted refreshes the popup, as
   ASK FOR MORE INFORMATION does (CD 7bfe falls into 7c02): the next line.
 - The menu is chosen once, when the contact opens. Too far (distance from Paul
@@ -6328,6 +6354,16 @@ original CD (passes over day 1 and day 25 saves).
 - FIND PROSPECTORS (CD 5b52 jmp 86cc, 86f3 jmp 8685) and the room's GIVE
   ORDERS TO TROOP (5a17 jmp 8685) open the contact as a click on a figure does:
   the other boxes close and the ring is drawn (86a9 -> 697c).
+- The common routine closes the boxes and then does nothing for a troop that
+  is not hired (CD 86a0-86a3 -> 6912, occupation 0x80 or more; floppy
+  939c-939f).
+- FIND PROSPECTORS centres the map on troop 3's own position, record words 6
+  and 8, marching or not (CD 5b23-5b2d). With a contact range below 2 it goes
+  on only when troop 3 is in Paul's place and not marching (5b34-5b48). Then
+  86cc: nothing without a rallied troop (ds:28); below a range of 2 the map
+  centres on Paul and the first troop of his place's chain is contacted, hired
+  or not, which the common routine then decides (86b9-86ca; floppy
+  93b3-93c4); GIVE ORDERS TO TROOP on the map takes the same way.
 - Over an open contact a click inside the popup does nothing; a hired figure
   changes the contact; a place closes it and opens the place's box; anything
   else closes it (from the room's orders, back to the room).
@@ -6336,18 +6372,48 @@ original CD (passes over day 1 and day 25 saves).
   density panel, and under MODIFY EQUIPMENT it is Done (5ca5 -> d2e2).
 - A click inside the SPICE DENSITY panel stays with it (CD 5c7c-5c92 jumps to
   5923; its close box and footer are the panel's). No place behind it is picked.
-  Not built: a click on a place drawn in the panel's map closes the panel and
-  centres the flat map on that place (5933-5941).
+  A click on a place drawn in the panel's map closes the panel and centres the
+  flat map on that place (CD 5933-5941 -> 5b55, 8850; floppy CS:66cb-66ef).
+  The place is the one under the pointer, ds:46fc (floppy ds:4258): the nearest
+  of the panel's markers with |dx| + |dy| below 9 (CD 5c32-5c4f, floppy
+  CS:69d0-69ef); with none, nothing happens. On a touch screen the engine takes
+  20, the reach of a place on the map (not from the original).
 - A place is hit by the nearest of them, |dx| + |dy| below 20, among those of
-  appearance below 0x31 (5e6d). The engine wanted the click on the icon. In
-  destination picking the engine keeps the icon test (not traced there).
+  appearance below 0x31 (5e6d). The engine wanted the click on the icon.
+- A destination is picked in a small window, not on the flat map: a troop's in
+  the density panel (CD 81ec, floppy 8ee8), Paul's in the cockpit's window (CD
+  450e/4586, floppy 4d4e/4d9f). Both take the nearest marker with
+  |dx| + |dy| below 9, of any appearance; the engine took the larger of the two
+  below 10, which a touch screen keeps in the cockpit (in the panel it has 20;
+  not from the original). Under a troop's pick a click outside the panel and
+  outside the popup cancels it, as its close box does, and its footer toggles
+  the mode (81f3 -> d2e2, 5944); the engine ignored all three. A click in the
+  popup does nothing (the original's pass at (145,28): it goes on waiting). Not built: the original's drag of
+  the panel by its header. The flat map's own icon test with a destination
+  wanted (`MapScreen::hitPlace`) is not reached on DOS.
 - The distance (CD 7c63 and 7c8f, floppy 8974 and 89a0) divides the longitude
-  difference by ds:4880 (floppy ds:43C7). `World::cellDistance` now does so for
-  the DOS releases, everywhere it is used; it divided by the exact row length.
+  difference by ds:4880 (floppy ds:43C7). That rule is the contact's alone
+  (`World::contactDistance`): the CD calls 7c8f only from 5e1e and 7c63, 7c63
+  from 780a, 78bf and 7c0e.
+- A flight has no length of its own in the original: it steps until the map
+  cell under Paul is the destination's. TOWARDS NEAREST PLACE (CD 50c7 ->
+  5344, floppy 60f5) takes, over the places not hidden, max(|dlng| >> 8,
+  |dlat|), the first of equals (`World::nearestPlaceDistance`). The sighting
+  on the way is no distance either: a block of nine rows of nine map cells
+  round Paul, each row round its own cell under the longitude (CD 4108-4117
+  with b56c and b53b, floppy 4361-4370), a place found by its cell (409a), the
+  later of the scan winning (`World::sightKey`). The engine's own estimates
+  (a flight's cell count in the log, the bot's routes, the cockpit's test
+  fixture) keep `World::cellDistance`, cells of the exact row length.
 
-Open: the box of a place is filled dark brown in the original's pictures and
-black in the engine, and the density panel's globe has a black sky with an
-orange edge there, grey here (both seen, not traced).
+The density panel's sky and orange edge are the video driver's: it ends the
+rows of a zoomed window 70 rows or more from the equator at the globe's edge
+(DNVGA 2296 with the table at 2284, DUNEVGA 2170 with 215e): inset by 2, 4, 6,
+8, 11, 14, 16, 19, 22, 25, 28, 32, 36, 41, 47, 54, 65, 75 on each side, colour
+0 outside, then colours 0x1c, 0x19, 0x18, 0x17 inwards (two with an inset
+below 4). Both landscape routines use it (CD 22eb and 2341, floppy 21c5 and
+2209), so the other zoomed windows have it too (`MapScreen::drawGlobeRim`,
+DOS only; read for those, compared for the density panel).
 
 ### The right button's troop box (2026-12-25)
 

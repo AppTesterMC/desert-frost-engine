@@ -2728,8 +2728,18 @@ void GameScreen::mapTap(int x, int y) {
 		return; // a click inside a box stays with it (CD 5c7c-5c8f -> 7e97)
 	// The SPICE DENSITY panel likewise (CD 5c89 -> 5923), its close box and
 	// footer being handled before this: no place behind it is picked.
-	if (_world.dos() && _map->densityRect().contains(x, y))
+	if (_world.dos() && _map->densityRect().contains(x, y)) {
+		// A place drawn in its map: the panel closes and the flat map is
+		// centred on it (CD 5923-5941, floppy CS:66cb-66ef).
+		const int place = _map->selecting() ? -1 : _map->densityPlace(x, y);
+		if (place >= 0) {
+			_log.line(Common::String::format("Map: place %d picked in the density panel", place));
+			_map->setDensity(false);
+			_map->centreOn((uint)place);
+			drawMapScreen();
+		}
 		return;
+	}
 	if (!_map->selecting()) {
 		const uint troop = _map->hitTroop(x, y);
 		if (troop) {
@@ -2841,7 +2851,7 @@ void GameScreen::mapRightClick(int x, int y) {
 		uint16 longitude;
 		int16 latitude;
 		_map->paulPosition(longitude, latitude);
-		if (_world.cellDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) <
+		if (_world.contactDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) <
 				_world.contactRange()) {
 			_log.line(Common::String::format("Map: troop %u's box", troop));
 			_map->setTroopInfo(troop);
@@ -4030,7 +4040,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 								uint best = from, bestDistance = 0xffff;
 								for (uint i = 0; i < _world.locationCount(); ++i) {
 									const Location c = _world.location(i);
-									const uint d = _world.cellDistance((uint16)lng, (int16)lat, c.longitude, c.latitude);
+									const uint d = _world.nearestPlaceDistance((uint16)lng, (int16)lat, c.longitude, c.latitude);
 									if (!c.hidden() && d < bestDistance) {
 										bestDistance = d;
 										best = i;
@@ -4166,20 +4176,24 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		// discovered, the flight homes on it at once, and the companion says
 		// so in the cabin (3924). The speedrun bot finds places itself.
 		if (!skipping && _state.w(GameState::kPersonsWith) && !ConfMan.hasKey("dune_speedrun")) {
-			int sighted = -1;
+			int sighted = -1, sightedAt = -1;
 			byte sightedBearing = 0;
 			for (uint i = 0; i < _world.locationCount(); ++i) {
 				if ((int)i == destination || !_world.discoverable(i))
 					continue;
 				const Location sl = _world.location(i);
-				if (_world.cellDistance((uint16)lng, (int16)lat, sl.longitude, sl.latitude) > 4)
+				const int at = _world.sightKey((uint16)lng, (int16)lat, i);
+				if (at < 0)
 					continue;
 				byte angle = heading;
 				World::compassAngle(lng, lat, sl.longitude, sl.latitude, angle);
 				const byte bearing = (byte)(angle - heading);
 				if ((byte)(bearing + 0x60) >= 0xc0)
 					continue;
+				if (at < sightedAt)
+					continue;
 				sighted = (int)i;
+				sightedAt = at;
 				sightedBearing = bearing;
 			}
 			if (sighted >= 0) {
@@ -4770,12 +4784,45 @@ void GameScreen::startTroopPick() {
 	dumpScreen(_system, "troop-pick");
 }
 
+bool GameScreen::dropGoneTroop() {
+	// A period may take the troop whose popup is up out of the game (CD 66b1:
+	// place 0xfbc, occupation 0xa0, its figure removed; the popup stays). The
+	// original's order handlers test nothing and would write a job into that
+	// record (6aea); the engine closes the contact instead. A captured troop
+	// is still hired: its orders are the original's.
+	if (!_world.dos() || !_troopFromMap || _world.troop(_troopId).hired())
+		return false;
+	_log.line(Common::String::format("Troops: troop %u is gone, no order", _troopId));
+	_troopScene = 0;
+	leaveContact(false);
+	return true;
+}
+
 void GameScreen::troopPickTap(int x, int y) {
 	// mouse_handler_move_troop_pick (seg000:81ec): the nearest marker within
 	// 9 pixels on the popup's window; move_troop_validate_pick (8256).
-	if (!_map)
+	if (!_map || dropGoneTroop())
 		return;
-	const int hit = _map->densityHit(x, y);
+	int hit;
+	if (_world.dos()) {
+		// CD 81ec (floppy 8ee8): a click outside the panel cancels the pick;
+		// in it the close box cancels, the footer toggles the panel's mode,
+		// and a marker is taken by the "place under the pointer" test.
+		const Common::Rect panel = _map->densityRect();
+		if (!panel.contains(x, y) && _contactRect.contains(x, y))
+			return; // the popup takes its own clicks: the pick goes on waiting
+		if (!panel.contains(x, y) || Common::Rect(panel.left, panel.top, panel.left + 10, panel.top + 10).contains(x, y)) {
+			endTroopPick(-1);
+			return;
+		}
+		if (y >= panel.top + 7 + 0x59) {
+			_map->setDensityMode(!_map->densityMode());
+			drawTroop();
+			return;
+		}
+		hit = _map->densityPlace(x, y);
+	} else
+		hit = _map->densityHit(x, y);
 	if (hit < 0)
 		return;
 	if (_troopId != World::kProspectorTroop) {
@@ -5033,7 +5080,7 @@ bool GameScreen::troopOutOfReach(uint troopId) const {
 	uint16 longitude;
 	int16 latitude;
 	_map->paulPosition(longitude, latitude);
-	return _world.cellDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) >
+	return _world.contactDistance(longitude, latitude, READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8)) >
 			_world.contactRange();
 }
 
@@ -5050,10 +5097,30 @@ void GameScreen::contactTroop(uint troopId) {
 		}
 		_map->setFocusedTroop(troopId);
 	}
+	// 86a0-86a3 (floppy 939c-939f): after the boxes, nothing for a troop that
+	// is not hired.
+	if (_world.dos() && (troopId < 1 || troopId > World::kTroops || !_world.troop(troopId).hired())) {
+		if (_map)
+			_map->setFocusedTroop(0);
+		if (_mode == kMap)
+			drawMapScreen();
+		return;
+	}
 	_troopPicking = false;
 	_lastContacted = troopId;
 	_recruiting = false;
 	openTroop(troopId, true);
+}
+
+void GameScreen::contactPaulsTroop() {
+	// CD 86b9-86ca (floppy 93b3-93c4): with a contact range below 2 the map
+	// centres on Paul and the first troop of his place is contacted.
+	if (!_map)
+		return;
+	const uint first = _world.location(_world.currentLocation()).troop;
+	_map->centreOnPaul();
+	drawMapScreen();
+	contactTroop(first);
 }
 
 void GameScreen::contactFigure(uint troopId) {
@@ -5197,6 +5264,7 @@ bool GameScreen::nextTroopLine() {
 	}
 	return true;
 }
+
 bool GameScreen::popupShowsPrisoner() const {
 	// The CD shows the captain's head for a captured troop by its state (CD
 	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none, only where
@@ -5214,13 +5282,35 @@ bool GameScreen::popupShowsPrisoner() const {
 	return (place[10] & 2) || (place[8] >= Location::kFortressMin && !(place[10] & 8));
 }
 
+const Common::Array<byte> *GameScreen::headSheet(uint head) {
+	// The mouth redraws the head up to 25 times a second and the popup is
+	// drawn again often: the last sheet stays unpacked.
+	static const char *const kHeads[4] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ", "HARK.HSQ" };
+	if ((int)head != _headSheetIndex) {
+		_headSheetIndex = -1;
+		if (!_resources.load(kHeads[head], _headSheet))
+			return nullptr;
+		_headSheetIndex = (int)head;
+	}
+	return &_headSheet;
+}
+
+void GameScreen::showPopupHead() {
+	drawTroopHead(_popupBox);
+	// The ring's step puts the popup back from its last full draw: the head
+	// there has to have this mouth too.
+	if (_troopFrame.w == 320)
+		_troopFrame.blitFrom(_surface, _popupBox, Common::Point(_popupBox.left, _popupBox.top));
+	_system->copyRectToScreen(_surface.getBasePtr(_popupBox.left, _popupBox.top), _surface.pitch, _popupBox.left,
+			_popupBox.top, _popupBox.width(), _popupBox.height());
+	_system->updateScreen();
+}
+
 void GameScreen::drawTroopHead(const Common::Rect &head) {
 	// The head box record's fill (floppy ds:1924-1925 f5 06, CD 18f3 f5 e4).
 	const byte headFill = _world.dosFloppy() ? 0x06 : 0xe4;
 	_surface.fillRect(head, headFill);
 	_surface.frameRect(head, 0xf5);
-	Common::Array<byte> sheet;
-	static const char *const kHeads[4] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ", "HARK.HSQ" };
 	// talking_head_popup_anchor_table (ds:22b9): the head's point that lands on
 	// the box origin; the fourth is the captain's (CD 7a82-7ac1).
 	static const int16 kAnchors[4][2] = { { 0x48, 0x3d }, { 0x54, 0x1d }, { 0x38, 0x1a }, { 0x2f, 0x08 } };
@@ -5231,10 +5321,11 @@ void GameScreen::drawTroopHead(const Common::Rect &head) {
 	const bool captured = popupShowsPrisoner();
 	const bool mouth = voiced && (!captured || _popupHead == 3);
 	const uint headIndex = captured ? 3 : mouth ? _popupHead : World::fremenHead(_troopId);
-	if (!_resources.load(kHeads[headIndex], sheet))
+	const Common::Array<byte> *sheet = headSheet(headIndex);
+	if (!sheet)
 		return;
 	// The head: the portrait drawn offscreen, the 59x59 square from its anchor.
-	Sprite portrait(_system, sheet);
+	Sprite portrait(_system, *sheet);
 	portrait.setPalette();
 	Graphics::ManagedSurface off;
 	off.create(320, 152, Graphics::PixelFormat::createFormatCLUT8());
@@ -5252,6 +5343,28 @@ void GameScreen::drawTroopHead(const Common::Rect &head) {
 	off.free();
 	const byte black[3] = { 0, 0, 0 };
 	_system->getPaletteManager()->setPalette(black, 0, 1);
+}
+
+void GameScreen::stepTroopPopupMap() {
+	// The popup, its head's sheet and the panel stay as the last full draw
+	// left them; only the figures move under them. _troopFrame is that draw.
+	Common::Rect dirty = _map->redrawTroopIcons(_surface);
+	_panel.drawHead(_surface); // Paul's head stands over the map's lower edge
+	Common::Rect over[3];
+	over[0] = _contactRect;
+	over[1] = _map->densityRect();
+	if (_troopEquipment)
+		over[2] = _equipPlaceRect;
+	for (uint i = 0; i < 3; ++i) {
+		over[i].clip(Common::Rect(0, 0, 320, 152));
+		if (!over[i].isEmpty())
+			_surface.blitFrom(_troopFrame, over[i], Common::Point(over[i].left, over[i].top));
+	}
+	if (dirty.isEmpty())
+		return;
+	_system->copyRectToScreen(_surface.getBasePtr(dirty.left, dirty.top), _surface.pitch, dirty.left, dirty.top,
+			dirty.width(), dirty.height());
+	_system->updateScreen();
 }
 
 void GameScreen::drawTroop() {
@@ -5329,11 +5442,12 @@ void GameScreen::drawTroop() {
 		_map->setRoute(route);
 		// The density popup goes over the troop panel (sub_ACC0 draws the
 		// panel, then sub_80B0 the popup), so the map is drawn without it.
-		const bool overlay = _map->density();
+		const bool overlay = _map->density(), occupation = _map->densityMode();
 		_map->setDensity(false);
 		syncMapPaul();
 		_map->draw(_surface, _panel, _sentences, _state.b(GameState::kFremenTroops));
 		_map->setDensity(overlay);
+		_map->setDensityMode(occupation);
 		// map_draw_troop_contact_popup (seg000:79ee): the panel at the top
 		// (the troop's icon is below it), a 61x61 head box (frame
 		// 0xf5) at +(4,3) and the line at +(0x49,3) in a 153x63 area, all on
@@ -5363,6 +5477,7 @@ void GameScreen::drawTroop() {
 			_panel.draw(_surface, noExits, -1, -1, day());
 			if (_map)
 				_map->drawPanelExtras(_surface, _panel);
+			_troopFrame.copyFrom(*_surface.surfacePtr());
 			// MODIFY EQUIPMENT pushes a menu, which folds in (floppy cd61, CD d323).
 			if (panelRowsChanged())
 				requestPanelFold();
@@ -5571,6 +5686,7 @@ void GameScreen::drawTroop() {
 	if (overPanel)
 		_surface.blitFrom(popup, Common::Point(_contactRect.left, _contactRect.top));
 	debugOverlay(*_surface.surfacePtr());
+	_troopFrame.copyFrom(*_surface.surfacePtr());
 	// A menu pushed over the room's, the talk's or the troop's (floppy
 	// cd61, CD d323).
 	if (panelRowsChanged())
@@ -7263,7 +7379,9 @@ void GameScreen::update() {
 		updateCockpit(now);
 		if ((_mode == kMap || (_mode == kTroop && _troopFromMap)) && _map &&
 				_map->mode() == MapScreen::kFlat && !_cockpit && !isDumpRun() && _map->tickTroopIcons(now)) {
-			if (_mode == kTroop)
+			if (_mode == kTroop && _world.dos())
+				stepTroopPopupMap(); // the ring steps every 75 ms: nothing else is redrawn
+			else if (_mode == kTroop)
 				drawTroop(); // keep the contact/density windows over the animated map
 			else
 				drawMapScreen();
@@ -7776,9 +7894,9 @@ void GameScreen::drawPlaceInset(uint place) {
 		return;
 	if (!_map)
 		_map = new MapScreen(_system, _resources, _log, _world);
-	Common::Array<byte> plan;
-	if (_resources.load("PALPLAN.HSQ", plan))
-		Sprite(_system, plan).drawFrame(7, _surface.surfacePtr(), 168, 23);
+	// Drawn with the talk's figure, so at every change of the mouth: kept.
+	if (!_planSheet.empty() || _resources.load("PALPLAN.HSQ", _planSheet))
+		Sprite(_system, _planSheet).drawFrame(7, _surface.surfacePtr(), 168, 23);
 	syncMapPaul();
 	const Common::Rect window(176, 32, 288, 88);
 	const Location l = _world.location(place);
@@ -8492,6 +8610,10 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						dumpScreen(_system, "map-density");
 					break;
 				case kRowOrders: {
+					if (_world.dos()) {
+						contactPaulsTroop();
+						break;
+					}
 					// The selected place's hired troop, or the one where Paul is.
 					uint id = 0;
 					Common::Array<uint> ids;
@@ -8710,6 +8832,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			return false;
 		}
 		if (event.type == Common::EVENT_LBUTTONDOWN && _troopEquipment && event.mouse.y < 152) {
+			if (dropGoneTroop())
+				return false;
 			if (equipmentTap(event.mouse.x, event.mouse.y)) {
 				drawTroop();
 				return false;
@@ -8754,7 +8878,11 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			if (action != Panel::kActionCommand || row < 0 || row >= (int)Panel::kCommandRows)
 				return false;
 			_log.line(Common::String::format("Troop command: %s", _panel.commandText(row) ? _panel.commandText(row) : "(none)"));
-			switch (_rowActions[row]) {
+			const RowAction chosen = _rowActions[row];
+			if (chosen != kRowAskMore && chosen != kRowNextTroop && chosen != kRowFarDone &&
+					chosen != kRowContactCancel && chosen != kRowTroopDone && dropGoneTroop())
+				return false;
+			switch (chosen) {
 			case kRowTroopTalk:
 				_mode = kRoom;
 				startConversation(World::kFremenChief);

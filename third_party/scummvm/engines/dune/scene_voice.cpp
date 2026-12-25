@@ -562,13 +562,12 @@ void GameScreen::beginPopupMouth() {
 	// which 7a6a set to the captain's for a prisoner).
 	const bool captain = _nextFace == kVoiceCaptain || popupShowsPrisoner();
 	const uint head = captain ? 3 : World::fremenHead(_troopId);
-	static const char *const kHeads[4] = { "FRM1.HSQ", "FRM2.HSQ", "FRM3.HSQ", "HARK.HSQ" };
-	Common::Array<byte> data;
-	if (!_resources.load(kHeads[head], data))
+	const Common::Array<byte> *data = headSheet(head);
+	if (!data)
 		return;
 	_mouthFace = nullptr;
 	delete _popupSheet;
-	_popupSheet = new Sprite(_system, data);
+	_popupSheet = new Sprite(_system, *data);
 	_popupFace.clear();
 	_popupVoiced = true;
 	_popupTroop = _troopId;
@@ -576,10 +575,7 @@ void GameScreen::beginPopupMouth() {
 	// 9e75: in the popup the whole head box is the clip, and the captain has no variant.
 	beginMouth(_popupFace, *_popupSheet, captain ? World::kCaptain : World::kFremen + head,
 			captain ? 0 : World::fremenExpression(_troopId) + 1, Common::Rect(320, 200));
-	drawTroopHead(_popupBox);
-	_system->copyRectToScreen(_surface.getBasePtr(_popupBox.left, _popupBox.top), _surface.pitch, _popupBox.left,
-			_popupBox.top, _popupBox.width(), _popupBox.height());
-	_system->updateScreen();
+	showPopupHead();
 }
 
 void GameScreen::beginMouth(VoiceFace &face, Sprite &sheet, uint portrait, uint variant, const Common::Rect &clip) {
@@ -656,10 +652,7 @@ void GameScreen::stepMouth() {
 	if (_mouthFace == &_voiceFace) {
 		showFace(_mouthClip);
 	} else if (_mode == kTroop && _troopFromMap && _popupVoiced && _popupTroop == _troopId) {
-		drawTroopHead(_popupBox);
-		_system->copyRectToScreen(_surface.getBasePtr(_popupBox.left, _popupBox.top), _surface.pitch, _popupBox.left,
-				_popupBox.top, _popupBox.width(), _popupBox.height());
-		_system->updateScreen();
+		showPopupHead();
 	}
 }
 
