@@ -126,11 +126,11 @@ void GameScreen::speedrunWaitRoom() {
 		speedrunPause((uint)seconds * 1000, false);
 }
 
-void GameScreen::speedrunRideWormTo(int destination) {
+void GameScreen::speedrunRideWormTo(int destination, bool avoidUnsafe) {
 	speedrunActionPause(true);
 	if (_quitRequested)
 		return;
-	rideWormTo(destination);
+	rideWormTo(destination, avoidUnsafe);
 	speedrunActionPause(false);
 }
 
@@ -358,7 +358,63 @@ void GameScreen::speedrunEquip(uint place, uint reservedAtomics) {
 		}
 }
 
+bool GameScreen::speedrunIndependentAttack(uint fort, int target, Common::Array<uint> &army) {
+	if (army.size() <= 2)
+		return false;
+	if ((int)fort == target)
+		return false;
+	uint h, attacking;
+	_world.countHostiles(fort, h, attacking);
+	bool coming = attacking > 0;
+	for (uint id = 1; id <= World::kTroops && !coming; ++id)
+		coming = (_world.troop(id).occupation & 0x40) && _world.troopPlace(id) == (int)fort;
+	if (coming)
+		return false;
+	uint hs, fs;
+	_world.battleForces(fort, hs, fs);
+	uint sum = 0;
+	Common::Array<uint> alone;
+	// On DOS floppy, a ninth arrival can remove a captured Fremen
+	// troop. Count the Fremen already there, including prisoners,
+	// before leaving larger attacks to the player-led gathering plan.
+	// CD needs separate strategy work before applying this limit.
+	uint limit = army.size();
+	if (_world.dos() && _world.floppy()) {
+		Common::Array<uint> present;
+		_world.troopsAt(fort, present);
+		uint occupied = 0;
+		for (uint k = 0; k < present.size(); ++k)
+			if (!_world.troop(present[k]).harkonnen())
+				++occupied;
+		limit = occupied < 8 ? 8 - occupied : 0;
+	}
+	for (uint k = 0; k < army.size() && k < limit && sum < hs * 3; ++k) {
+		alone.push_back(army[k]);
+		sum += _world.troopStrength(army[k]);
+	}
+	if (alone.empty() || sum < hs * 3)
+		return false;
+	for (uint k = 0; k < alone.size(); ++k) {
+		for (uint j = 0; j < army.size(); ++j)
+			if (army[j] == alone[k])
+				army.remove_at(j);
+		_world.issueMoveOrder(alone[k], fort);
+	}
+	speedrunLog(Common::String::format("%u troop(s) attack fort %u on their own (strength %u against %u)", alone.size(),
+			fort, sum, hs));
+	return true;
+}
+
 void GameScreen::speedrunCampaign(bool attackPalace) {
+	auto reachGathering = [&](uint place) {
+		// A raid can start while troops travel to a site that was safe when
+		// selected. Recheck before leaving and monitor it during Paul's trip.
+		if (!_world.friendlyPlace(place) || _world.placeInBattle(place))
+			return false;
+		if (_world.currentLocation() != place)
+			speedrunRideWormTo((int)place, true);
+		return speedrunAlive() && !_battle && _world.currentLocation() == place;
+	};
 	const bool noRewinds = ConfMan.hasKey("dune_speedrun_no_rewinds") && ConfMan.getBool("dune_speedrun_no_rewinds");
 	// Route items 30-54: worms, espionage, the forts one by one, the palace.
 	if (_state.b(GameState::kPhase) < 0x4f) {
@@ -705,35 +761,8 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 		// ..."): only a fort a group outweighs three to one is left to the
 		// troops alone: without Paul the Harkonnen blow is divided by the
 		// Fremen count of Paul's place, not theirs (seg000:751d, ds:60).
-		for (uint f = 0; f < forts.size() && army.size() > 2; ++f) {
-			if ((int)forts[f] == target)
-				continue;
-			uint h, attacking;
-			_world.countHostiles(forts[f], h, attacking);
-			bool coming = attacking > 0;
-			for (uint id = 1; id <= World::kTroops && !coming; ++id)
-				coming = (_world.troop(id).occupation & 0x40) && _world.troopPlace(id) == (int)forts[f];
-			if (coming)
-				continue;
-			uint hs, fs;
-			_world.battleForces(forts[f], hs, fs);
-			uint sum = 0;
-			Common::Array<uint> alone;
-			for (uint k = 0; k < army.size() && sum < hs * 3; ++k) {
-				alone.push_back(army[k]);
-				sum += _world.troopStrength(army[k]);
-			}
-			if (sum < hs * 3)
-				continue;
-			for (uint k = 0; k < alone.size(); ++k) {
-				for (uint j = 0; j < army.size(); ++j)
-					if (army[j] == alone[k])
-						army.remove_at(j);
-				_world.issueMoveOrder(alone[k], forts[f]);
-			}
-			speedrunLog(Common::String::format("%u troop(s) attack fort %u on their own (strength %u against %u)", alone.size(),
-					forts[f], sum, hs));
-		}
+		for (uint f = 0; f < forts.size() && army.size() > 2; ++f)
+			speedrunIndependentAttack(forts[f], target, army);
 		// One attack at a time (items 31-33): the weakest known fort the army
 		// can take, the troops gathered at the nearest friendly place first so
 		// they arrive together, then Paul rides in and attacks.
@@ -825,8 +854,12 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 				// Paul waits with them, then follows them in: the troops must
 				// not fight long without him (his +30 motivation, and the
 				// Harkonnen blow is shared among the troops at his place).
-				if (_world.currentLocation() != (uint)stage)
-					speedrunRideWormTo(stage);
+				if (!reachGathering((uint)stage)) {
+					speedrunLog(Common::String::format("gathering place %d is unsafe or unreachable; choose another attack", stage));
+					target = -1;
+					group.clear();
+					continue;
+				}
 				if (!noRewinds)
 					saveSlot(0); // before the troops go in: a failed attack comes back here
 				for (uint k = 0; k < group.size(); ++k)
@@ -3310,6 +3343,77 @@ void GameScreen::speedrun(const Common::String &part) {
 		return;
 	speedrunLog(Common::String::format("start (%s, %s)", part.c_str(), _world.floppy() ? "floppy" : "CD"));
 	speedrunLog("coverage engine-assisted-v1: direct campaign actions; player-UI completion unverified");
+	if (part == "raid-safety-check" || part == "raid-safety-no-refuge" || part == "raid-safety-distant-refuge") {
+		// Construct a CD raid that starts during a gathering trip. This is an
+		// engine fixture, not a natural campaign or an original-game replay.
+		if (!_world.dos() || _world.floppy()) {
+			speedrunLog("raid-check FAIL requires the DOS CD release");
+			return;
+		}
+		const bool distantRefuge = part == "raid-safety-distant-refuge";
+		const uint stage = 54, source = 55, from = distantRefuge ? 52 : 4, refuge = 28, defender = 53, raider = 61;
+		const bool noRefuge = part == "raid-safety-no-refuge";
+		_state.setB(GameState::kPhase, 0x50);
+		for (uint i = 0; i < _world.locationCount(); ++i) {
+			const Location l = _world.location(i);
+			if ((noRefuge || distantRefuge) && i != stage && i != source && i != from && (!distantRefuge || i != refuge)) {
+				_state.vars[World::placeOffset(i) + 8] = 1;
+				_world.setLocationStatus(i, (byte)(l.status | 0x80));
+			} else if (l.isSietch() && i != stage)
+				_world.setLocationStatus(i, (byte)(l.status | 0x80));
+			else if (l.isFortress() && i != source)
+				_world.setLocationStatus(i, (byte)(l.status & ~0x80));
+		}
+		_state.vars[World::placeOffset(stage) + 8] = 3;
+		_state.vars[World::placeOffset(source) + 8] = 0x28;
+		_state.vars[World::placeOffset(from) + 8] = (noRefuge || distantRefuge) ? 0x28 : 1;
+		if (distantRefuge) {
+			_state.vars[World::placeOffset(refuge) + 8] = 0x20;
+			_world.setLocationStatus(refuge, (byte)(_world.location(refuge).status & ~0x82));
+		}
+		_world.setLocationStatus(stage, (byte)(_world.location(stage).status & ~0x82));
+		_world.setLocationStatus(source, (byte)((_world.location(source).status | 0x80) & ~0x0a));
+		_world.setLocationStatus(from, (byte)(_world.location(from).status & ~0x0a));
+		Common::Array<uint> old;
+		_world.troopsAt(stage, old);
+		for (uint i = 0; i < old.size(); ++i)
+			_world.placeTroopForTest(old[i], _world.troop(old[i]).harkonnen() ? source : from, Troop::kMilitaryTraining, 0);
+		_world.setTroopByteForTest(defender, 0, (byte)defender);
+		_world.setTroopByteForTest(defender, 16, _world.troop(defender).kind & 0x7f);
+		_world.placeTroopForTest(defender, stage, Troop::kMilitaryTraining, 0);
+		_world.setTroopByteForTest(defender, 26, 1);
+		_world.setTroopByteForTest(raider, 0, (byte)raider);
+		_world.setTroopByteForTest(raider, 16, _world.troop(raider).kind | 0x80);
+		_world.placeTroopForTest(raider, source, 0x8d, 0);
+		_world.setTroopByteForTest(raider, 21, 100);
+		_world.setTroopByteForTest(raider, 23, 100);
+		_world.setTroopByteForTest(raider, 25, 4);
+		_world.setTroopByteForTest(raider, 26, 255);
+		_world.setPosition(from, 1);
+		_room = 1;
+		refreshRooms();
+		_state.setW(GameState::kGameTime, 579);
+		_state.setB(_world.raidSuppressOffset(), 0);
+		uint raidTarget = 0, raidSource = 0;
+		const bool eligible = _world.pickRaidTarget(raidTarget, raidSource);
+		_state.setW(0, 0x8000);
+		const byte attacks = _state.b(0xc4);
+		const bool initiallySafe = eligible && raidTarget == stage && raidSource == source &&
+				_world.friendlyPlace(stage) && !_world.placeInBattle(stage);
+		speedrunRideWormTo((int)stage, true);
+		const bool raided = (byte)(_state.b(0xc4) - attacks) == 1 &&
+				(!_world.friendlyPlace(stage) || _world.placeInBattle(stage));
+		if (noRefuge) {
+			speedrunLog(Common::String::format("raid-check %s no safe refuge remains", initiallySafe && raided && _ending && _endingCode == 4 ? "PASS" : "FAIL"));
+		} else if (distantRefuge) {
+			const bool survived = !_ending && _world.currentLocation() == refuge;
+			speedrunLog(Common::String::format("raid-check %s gathering trip reaches a distant refuge", initiallySafe && raided && survived ? "PASS" : "FAIL"));
+		} else {
+			const bool survived = !_ending && _world.currentLocation() == from;
+			speedrunLog(Common::String::format("raid-check %s gathering trip redirects after a real raid", initiallySafe && raided && survived ? "PASS" : "FAIL"));
+		}
+		return;
+	}
 	if (part == "orders") {
 		// Deliberately seeded regression states, not campaign progression.
 		// Test the bot against the same rows and reaction gate as a player.
@@ -3387,6 +3491,100 @@ void GameScreen::speedrun(const Common::String &part) {
 			speedrunLog(Common::String::format("order-check %s idle prospectors accept the safe destination queue",
 					_world.troopPlace(World::kProspectorTroop) == safe && (_world.troop(World::kProspectorTroop).occupation & 0x40)
 					? "PASS" : "FAIL"));
+		}
+		if (_world.dos() && _world.floppy()) {
+			// Construct one held Fremen and eight available troops at a distant
+			// origin. Both checks call the campaign's actual dispatch method.
+			const uint fort = 2, captive = 9;
+			const uint attackers[] = {1, 2, 4, 5, 6, 7, 8, 10}; // leave the prospectors' queue alone
+			int origin = -1;
+			for (uint i = 0; i < _world.locationCount(); ++i)
+				if (_world.friendlyPlace(i) && _world.placeDistance(i, fort) > 7) {
+					origin = (int)i;
+					break;
+				}
+			if (origin < 0) {
+				speedrunLog("order-check FAIL independent attack fixture has no distant origin");
+			} else {
+				Common::Array<uint> army;
+				for (uint k = 0; k <= ARRAYSIZE(attackers); ++k) {
+					const uint troopId = k < ARRAYSIZE(attackers) ? attackers[k] : captive;
+					_world.setTroopByteForTest(troopId, 16, _world.troop(troopId).kind & 0x7f);
+					_world.placeTroopForTest(troopId, (uint)origin, Troop::kMilitaryTraining, 0);
+					_world.setTroopByteForTest(troopId, 0, (byte)troopId);
+					_world.setTroopByteForTest(troopId, 21, 100);
+					_world.setTroopByteForTest(troopId, 23, 100);
+					_world.setTroopByteForTest(troopId, 25, 4);
+					_world.setTroopByteForTest(troopId, 26, 200);
+					if (troopId != captive)
+						army.push_back(troopId);
+				}
+				_world.placeTroopForTest(captive, fort, Troop::kMilitaryTraining, 0);
+				_world.setTroopByteForTest(captive, 3, Troop::kMilitaryTraining | 0x20);
+				Common::Array<uint> residents;
+				_world.troopsAt(fort, residents);
+				uint enemies = 0;
+				for (uint i = 0; i < residents.size(); ++i)
+					if (_world.troop(residents[i]).harkonnen()) {
+						++enemies;
+						_world.setTroopByteForTest(residents[i], 21, 100);
+						_world.setTroopByteForTest(residents[i], 23, 100);
+						_world.setTroopByteForTest(residents[i], 25, 4);
+					}
+				uint strength[9] = {};
+				for (uint i = 0; i < army.size(); ++i)
+					strength[i + 1] = strength[i] + _world.troopStrength(army[i]);
+				auto threshold = [&](uint lower, uint upper) {
+					for (uint population = 1; population <= 255 && enemies; ++population) {
+						for (uint i = 0; i < residents.size(); ++i)
+							if (_world.troop(residents[i]).harkonnen())
+								_world.setTroopByteForTest(residents[i], 26, (byte)population);
+						uint h, f;
+						_world.battleForces(fort, h, f);
+						if (lower < h * 3 && h * 3 <= upper)
+							return true;
+					}
+					return false;
+				};
+				auto captivePresent = [&]() {
+					Common::Array<uint> here;
+					_world.troopsAt(fort, here);
+					for (uint i = 0; i < here.size(); ++i)
+						if (here[i] == captive)
+							return (_world.troop(captive).occupation & 0x20) != 0;
+					return false;
+				};
+				bool blocked = threshold(strength[7], strength[8]) &&
+						!speedrunIndependentAttack(fort, -1, army) && army.size() == 8 && captivePresent();
+				for (uint i = 0; i < army.size(); ++i)
+					blocked = blocked && _world.troopPlace(army[i]) == origin && !(_world.troop(army[i]).occupation & 0x40);
+				speedrunLog(Common::String::format("order-check %s eight attackers leave room for a captive", blocked ? "PASS" : "FAIL"));
+				const bool sent = threshold(strength[6], strength[7]) &&
+						speedrunIndependentAttack(fort, -1, army) && army.size() == 1 && captivePresent();
+				bool marching = sent;
+				for (uint i = 0; i < 7; ++i)
+					marching = marching && _world.troopPlace(attackers[i]) == (int)fort &&
+							(_world.troop(attackers[i]).occupation & 0x40);
+				for (uint period = 0; marching && period < 96; ++period) {
+					bool moving = false;
+					for (uint i = 0; i < 7; ++i)
+						moving = moving || (_world.troop(attackers[i]).occupation & 0x40);
+					if (!moving)
+						break;
+					_world.advanceTime(1);
+				}
+				Common::Array<uint> arrived;
+				_world.troopsAt(fort, arrived);
+				for (uint i = 0; i < 7; ++i) {
+					bool linked = false;
+					for (uint j = 0; j < arrived.size(); ++j)
+						linked = linked || arrived[j] == attackers[i];
+					marching = marching && linked && _world.troop(attackers[i]).id == attackers[i] &&
+							_world.troopPlace(attackers[i]) == (int)fort && !(_world.troop(attackers[i]).occupation & 0x40);
+				}
+				marching = marching && captivePresent();
+				speedrunLog(Common::String::format("order-check %s seven attackers arrive without displacing a captive", marching ? "PASS" : "FAIL"));
+			}
 		}
 		speedrunLog("end");
 		return;

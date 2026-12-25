@@ -115,7 +115,7 @@ public:
 	/** Kept for the palace dumps: the palace rooms are numbered as in palace.h. */
 	void showPalaceRoom(uint number) { showRoom(number); }
 	/** Fly to a place and land in its entrance. */
-	void travelTo(uint locationIndex);
+	void travelTo(uint locationIndex, bool avoidUnsafe = false);
 	/** The flat map (optionally choosing a destination) or the globe. */
 	void openMap(MapScreen::Mode mode, bool selectDestination, bool fromFlatView = false);
 	bool inMap() const { return _mode == kMap; }
@@ -320,9 +320,9 @@ private:
 	/** Bring ds:fb in step with the screen: at each event, and before talk conditions are tested. */
 	void syncScreenByte();
 	/** Fly to a place; returns where the flight ended (a sietch found on the way may be chosen). */
-	uint flyTo(uint locationIndex);
+	uint flyTo(uint locationIndex, bool avoidUnsafe = false);
 	/** Fly toward a map position (a place, or the desert when @p target < 0). */
-	uint flyToward(uint16 targetLongitude, int16 targetLatitude, int target);
+	uint flyToward(uint16 targetLongitude, int16 targetLatitude, int target, bool avoidUnsafe = false);
 	/** Fly toward a desert point picked on the map, then land at the nearest known place. */
 	void travelToward(uint16 longitude, int16 latitude);
 	/** Ornithopters parked on the place's pad (location byte 21; Paul's at the palace). */
@@ -533,8 +533,8 @@ private:
 	 */
 	bool rebuildAfterPeriods();
 	/** A worm journey (seg000:4703, travel mode 2). */
-	void rideWormTo(int destination);
-	void speedrunRideWormTo(int destination);
+	void rideWormTo(int destination, bool avoidUnsafe = false);
+	void speedrunRideWormTo(int destination, bool avoidUnsafe = false);
 	void speedrunShowRoom(uint room, bool wait = false);
 	void speedrunEnterRoom(uint room, bool wait = false);
 	void speedrunStartConversation(uint character);
@@ -545,6 +545,7 @@ private:
 	void speedrunMouseClick(int x, int y, const char *what);
 	bool speedrunAlive();
 	void speedrunCampaignSetup();
+	bool speedrunIndependentAttack(uint fort, int target, Common::Array<uint> &army);
 	void speedrunCampaign(bool attackPalace = true);
 	void speedrunEcologyCampaign(bool conquerForts);
 	void speedrunFinalAttack();

@@ -975,7 +975,7 @@ bool GameScreen::battleCheck() {
 	return false;
 }
 
-void GameScreen::rideWormTo(int destination) {
+void GameScreen::rideWormTo(int destination, bool avoidUnsafe) {
 	// map_confirm_travel_and_close (seg000:4703) in travel mode 2: calling a
 	// worm ends a battle; the first ride is phase 0x50 (ds:0a bit 6,
 	// charisma + 40); no ornithopter is taken and no Harkonnen zone is
@@ -995,7 +995,7 @@ void GameScreen::rideWormTo(int destination) {
 	if (destination == -2)
 		travelToward(_map->pointLongitude(), _map->pointLatitude());
 	else
-		travelTo((uint)destination);
+		travelTo((uint)destination, avoidUnsafe);
 	_riding = false;
 }
 
@@ -1122,7 +1122,7 @@ void GameScreen::travelToward(uint16 longitude, int16 latitude) {
 		roomEntryScan();
 }
 
-void GameScreen::travelTo(uint locationIndex) {
+void GameScreen::travelTo(uint locationIndex, bool avoidUnsafe) {
 	_log.line(Common::String::format("Travel: to place %u (type %#x)", locationIndex, _world.location(locationIndex).type));
 	const uint from = _world.currentLocation();
 	const bool fromDesert = _desert;
@@ -1144,7 +1144,7 @@ void GameScreen::travelTo(uint locationIndex) {
 		animateOrni(+1);
 		_world.setOrnithopters(from, -1);
 	}
-	const uint arrived = flyTo(locationIndex);
+	const uint arrived = flyTo(locationIndex, avoidUnsafe);
 	_headTravel = false; // the arrival clears ds:11C9
 	if (arrived == kShotDown) {
 		_endingText = "Ah ah! One day";
@@ -3366,12 +3366,12 @@ void GameScreen::drawMirror() {
 	_system->updateScreen();
 }
 
-uint GameScreen::flyTo(uint locationIndex) {
+uint GameScreen::flyTo(uint locationIndex, bool avoidUnsafe) {
 	const Location l = _world.location(locationIndex);
-	return flyToward(l.longitude, l.latitude, (int)locationIndex);
+	return flyToward(l.longitude, l.latitude, (int)locationIndex, avoidUnsafe);
 }
 
-uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int target) {
+uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int target, bool avoidUnsafe) {
 	// Set until any return below, for syncScreenByte.
 	struct Flying {
 		explicit Flying(bool &flag) : _flag(flag), _before(flag) { flag = true; }
@@ -3776,7 +3776,8 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 	const Common::Rect kTurnLeft(258, 172, 267, 183), kResume(270, 170, 280, 183), kTurnRight(283, 172, 292, 183);
 	int turning = 0;
 	uint32 nextTurn = 0;
-	const uint cap = 4 * total + 64;
+	uint cap = 4 * total + 64;
+	bool noSafeLandingReported = false;
 	const uint skipFlightAfter = ConfMan.hasKey("dune_speedrun")
 			? (uint)MIN(2147483, MAX(0, ConfMan.getInt("dune_speedrun_skip_flight_after"))) : 0;
 	const uint32 flightStarted = _system->getMillis();
@@ -3790,6 +3791,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		if (!freeFlight && arrived())
 			break;
 		if (!freeFlight && step >= cap) {
+			_log.line("Flight: route step limit reached; setting the destination");
 			lng = destLng; // a route that cannot close in: the destination
 			lat = destLat;
 			break;
@@ -3890,6 +3892,36 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 			// 3b7b, CD 38e1), skipped steps included.
 			if (_world.dos())
 				skyPeriodChanged(!isFastCapture());
+			if (avoidUnsafe && destination >= 0 &&
+					(!_world.friendlyPlace((uint)destination) || _world.placeInBattle((uint)destination))) {
+				int safe = -1;
+				if (_world.friendlyPlace(from) && !_world.placeInBattle(from)) {
+					safe = (int)from;
+				} else {
+					uint best = 0xffff;
+					for (uint i = 0; i < _world.locationCount(); ++i) {
+						const Location l = _world.location(i);
+						if (l.hidden() || !_world.friendlyPlace(i) || _world.placeInBattle(i))
+							continue;
+						const uint distance = _world.cellDistance(lng, lat, l.longitude, l.latitude);
+						if (distance < best) {
+							best = distance;
+							safe = (int)i;
+						}
+					}
+				}
+				if (safe >= 0) {
+					const Location refuge = _world.location((uint)safe);
+					const uint remaining = _world.cellDistance(lng, lat, refuge.longitude, refuge.latitude);
+					cap = step + 4 * remaining + 64;
+					_log.line(Common::String::format("Speedrun: gathering place %d became unsafe; redirecting to %d", destination, safe));
+					aimAt((uint)safe);
+					noSafeLandingReported = false;
+				} else if (!noSafeLandingReported) {
+					_log.line("Speedrun: gathering place became unsafe, but no known safe landing is available");
+					noSafeLandingReported = true;
+				}
+			}
 		}
 		// travel_route_hostile_zone_check (seg000:4182): flying to a place
 		// that is not the Atreides', every step over Harkonnen land (cell
