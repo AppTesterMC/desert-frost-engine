@@ -7116,7 +7116,8 @@ void GameScreen::hoverCommandRow(int x, int y) {
 		const int top = Panel::commandRowTop((uint)changed);
 		_system->copyRectToScreen(_surface.getBasePtr(92, top), _surface.pitch, 92, top, 136, 8);
 	}
-	_system->updateScreen();
+	// No present here: the main loop calls updateScreen() every frame, and an
+	// extra present in the middle of a spiral moved its frames (evening e00).
 	if (row >= 0)
 		_log.line(Common::String::format("Command: row %d lit under the pointer", row));
 }
