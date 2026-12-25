@@ -4626,6 +4626,8 @@ void GameScreen::troopPickTap(int x, int y) {
 		// in it the close box cancels, the footer toggles the panel's mode,
 		// and a marker is taken by the "place under the pointer" test.
 		const Common::Rect panel = _map->densityRect();
+		if (!panel.contains(x, y) && _contactRect.contains(x, y))
+			return; // the popup takes its own clicks: the pick goes on waiting
 		if (!panel.contains(x, y) || Common::Rect(panel.left, panel.top, panel.left + 10, panel.top + 10).contains(x, y)) {
 			endTroopPick(-1);
 			return;

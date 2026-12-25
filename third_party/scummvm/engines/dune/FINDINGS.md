@@ -5531,9 +5531,10 @@ original CD (passes over day 1 and day 25 saves).
   450e/4586, floppy 4d4e/4d9f). Both take the nearest marker with
   |dx| + |dy| below 9, of any appearance; the engine took the larger of the two
   below 10, which a touch screen keeps in the cockpit (in the panel it has 20;
-  not from the original). Under a troop's pick a click outside the panel
-  cancels it, as its close box does, and its footer toggles the mode (81f3 ->
-  d2e2, 5944); the engine ignored all three. Not built: the original's drag of
+  not from the original). Under a troop's pick a click outside the panel and
+  outside the popup cancels it, as its close box does, and its footer toggles
+  the mode (81f3 -> d2e2, 5944); the engine ignored all three. A click in the
+  popup does nothing (the original's pass at (145,28): it goes on waiting). Not built: the original's drag of
   the panel by its header. The flat map's own icon test with a destination
   wanted (`MapScreen::hitPlace`) is not reached on DOS.
 - The distance (CD 7c63 and 7c8f, floppy 8974 and 89a0) divides the longitude
