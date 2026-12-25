@@ -423,7 +423,8 @@ void GameScreen::peopleAtCurrentPosition(Common::Array<byte> &people) const {
 	people.clear();
 	for (uint c = 0; c < World::kCharacters; ++c) {
 		const uint record = World::kCharacterTable + c * World::kCharacterSize;
-		if ((with & (1 << c)) || (_state.w(record) == _walkLng && _state.w(record + 2) == latitude))
+		if (((with & (1 << c)) && !(c == 7 && _world.chaniTaken())) || // 7: Chani
+				(_state.w(record) == _walkLng && _state.w(record + 2) == latitude))
 			people.push_back((byte)c);
 	}
 }
@@ -2404,6 +2405,10 @@ void GameScreen::storySetup(const Common::String &what) {
 		chaniSetup(what == "chani-gurney");
 		return;
 	}
+	if (what == "glitch-duke" || what == "glitch-gurney" || what == "glitch-training" || what == "glitch-stock") {
+		glitchSetup(what);
+		return;
+	}
 	if (what == "epidemic") {
 		epidemicSetup();
 		return;
@@ -3100,9 +3105,10 @@ void GameScreen::storySetup(const Common::String &what) {
 		return;
 	}
 	if (what == "letodead") {
-		// Right after the Duke's death (phase 0x4c, CD sub_11166): the throne
-		// room. As in the original Leto still stands there and is listed;
-		// with dune_fix_leto_loop he is gone (scripts/check_leto_loop.sh).
+		// Right after the Duke's death (phase 0x4c, CD sub_11166), reached
+		// here in one step, past the 0x38 at which he leaves: the throne room.
+		// As in the original Leto still stands there and is listed; with
+		// dune_fix_leto_loop he is gone (scripts/check_leto_loop.sh).
 		setGamePhase(0x4c);
 		_pendingScene = 0;
 		while (_world.visionCount())
@@ -3139,7 +3145,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		waterOfLifeSetup();
 		return;
 	}
-	if (what == "comm" || what == "comm-final" || what == "comm-thufir" || what == "shipment") {
+	if (what == "comm" || what == "comm-final" || what == "comm-thufir" || what == "shipment" || what == "glitch-spice") {
 		_state.setB(GameState::kPhase, 0x14);
 		_world.firstVision();
 		runPhaseTriggers();
@@ -3165,8 +3171,20 @@ void GameScreen::storySetup(const Common::String &what) {
 			thufir[1] = Location::kPalace;
 			thufir[3] = 1;
 		}
+		if (what == "glitch-spice") {
+			// The Emperor's first demand, already seen: the message the
+			// floppy's shipment can be repeated with.
+			_world.addSighting(0x020b);
+			byte variant = 0;
+			_world.viewSighting(_world.sightingCount() - 1, variant);
+		}
 		showRoom(8);
-		if (what == "shipment") {
+		if (what == "glitch-spice") {
+			_state.setW(World::kSpiceStock, 150);
+			_state.setW(World::kDemand, 100);
+			_state.setB(World::kShipmentFlags, _state.b(World::kShipmentFlags) | 0x30);
+		}
+		if (what == "shipment" || what == "glitch-spice") {
 			// 100 (x 10 kg) agreed with Duncan and armed (ds:c0, ds:1158):
 			// it leaves as Paul next walks into this room.
 			_state.setW(World::kAgreed, 100);
@@ -3638,6 +3656,278 @@ void GameScreen::epidemicSetup() {
 			_state.b(GameState::kPhase), _world.motivationModifier(c), _world.troop(c).motivation));
 	talkTo(Stilgar); // "We all like Chani a lot..."
 	endConversation();
+}
+
+void GameScreen::glitchSetup(const Common::String &what) {
+	// The glitches a player's guide lists for the floppy release (FINDINGS.md
+	// "Known glitches of the originals"; scripts/check_known_glitches.py).
+	// glitch-duke: the story from Stilgar's chapter (0x2c) on, in the order
+	// of dune_glitch_order: "talk" (Gurney, the Baron's message, the Duke,
+	// Thufir, the Duke, Duncan) or "smugglers" (a smugglers' village before
+	// the Duke has left, where the release lets Paul find one).
+	// glitch-gurney: Gurney's STAY HERE at a sietch with a troop training for
+	// war, from the phase dune_glitch_phase (hex) on; from 0x5c with Chani
+	// travelling with Paul.
+	// glitch-training: Gurney already stays there when the troop starts to
+	// train, and a period passes (CD 6c46).
+	enum { Leto = 0, Thufir = 2, Duncan = 3, Gurney = 4, Stilgar = 5, Chani = 7, kThrone = 10, kSmugglers = 13 };
+	const byte *records = _state.vars + World::kCharacterTable;
+	auto state = [&](const char *when) {
+		const byte *leto = records, *chani = records + Chani * World::kCharacterSize;
+		Common::Array<byte> in;
+		peopleAtCurrentPosition(in);
+		Common::String list;
+		for (uint i = 0; i < in.size(); ++i)
+			list += Common::String::format(" %u", in[i]);
+		_log.line(Common::String::format("Story setup: %s: phase %#x, Leto's record %02x %02x %02x %02x, Chani's %02x %02x %02x %02x, with Paul %#x, place %u room %u, people:%s, ds:12 %#x",
+				when, _state.b(GameState::kPhase), leto[0], leto[1], leto[2], leto[3], chani[0], chani[1], chani[2],
+				chani[3], _state.w(GameState::kPersonsWith), _world.currentLocation(), _world.room(), list.c_str(),
+				_state.w(GameState::kPersonsInRoom)));
+	};
+	auto finishTalk = [&](uint who) {
+		for (uint guard = 0; talking() && guard < 40; ++guard) {
+			if (_talkBargain)
+				break;
+			Common::String text;
+			for (uint i = 0; i < _talkLines.size(); ++i)
+				text += _talkLines[i] + " ";
+			_log.line(Common::String::format("Story setup: %u says: %s", who, text.c_str()));
+			advanceConversation();
+		}
+		if (inConversation())
+			endConversation();
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_pendingScene = 0;
+	};
+	auto talkTo = [&](uint who) {
+		startConversation(who);
+		finishTalk(who);
+	};
+	// Talk to a person of the palace in his own room.
+	auto visit = [&](uint who) {
+		if (_world.currentLocation() != 0)
+			travelTo(0);
+		const byte room = records[who * World::kCharacterSize];
+		showRoom(room);
+		talkTo(who);
+		state(characterName(who));
+	};
+	auto verb = [&](uint who) {
+		startConversation(who);
+		companionVerb();
+		finishTalk(who);
+	};
+	auto join = [&](uint who) {
+		_world.settleCharacter(who);
+		_world.setTravelling(who, true);
+		_world.addCompanion(who);
+	};
+
+	firstVisionForSetup();
+	_state.setB(World::kShipmentFlags, 0);
+	_world.setPosition(0, kThrone);
+	// A hired troop at a sietch away from the palace, for Gurney to train.
+	uint troop = 0;
+	for (uint id = 1; id <= World::kTroops && !troop; ++id) {
+		const Troop t = _world.troop(id);
+		const int at = _world.troopPlace(id);
+		if (t.id && !t.harkonnen() && id != World::kProspectorTroop && at > 1 && _world.location((uint)at).isSietch())
+			troop = id;
+	}
+	if (!troop) {
+		_log.line("Story setup: no troop for Gurney");
+		return;
+	}
+	const uint sietch = (uint)_world.troopPlace(troop);
+	if (!_world.troop(troop).hired())
+		_world.rallyTroop(troop);
+	_world.markDiscovered(sietch);
+	// Stilgar's place (0x2c) is where the Duke speaks of him.
+	const Common::String phaseKey = ConfMan.hasKey("dune_glitch_phase") ? ConfMan.get("dune_glitch_phase") : "0x2c";
+	const byte start = (byte)strtoul(phaseKey.c_str(), nullptr, 16);
+	if (what == "glitch-gurney" && start >= 0x5c && start < 0x60) {
+		setGamePhase(0x48); // Chani met: from here on she travels with Paul
+		_pendingScene = 0;
+	}
+	setGamePhase(what == "glitch-gurney" ? start : 0x2c);
+	_pendingScene = 0;
+	while (_world.visionCount())
+		_world.dequeueVision();
+	showRoom(kThrone);
+	auto gurneyStays = [&](bool trained) {
+		join(Gurney);
+		_world.placeTroopForTest(troop, sietch, trained ? Troop::kMilitaryTraining : Troop::kSpiceMining, 0);
+		travelTo(sietch);
+		showRoom(1);
+		state("at the sietch");
+		verb(Gurney);
+		state("after Gurney's STAY HERE");
+	};
+
+	if (what == "glitch-training") {
+		setGamePhase(0x2e);
+		gurneyStays(false);
+		_world.placeTroopForTest(troop, sietch, Troop::kMilitaryTraining, 0);
+		travelTo(0);
+		showRoom(kThrone);
+		passTime(1);
+		applyStory();
+		state("a period after the troop started to train");
+		return;
+	}
+
+	if (what == "glitch-gurney") {
+		if (start >= 0x5c && start < 0x60)
+			join(Chani);
+		state("before");
+		gurneyStays(true);
+		if (start < 0x5c || start >= 0x60)
+			return;
+		travelTo(0);
+		showRoom(kThrone);
+		state("back at the palace");
+		for (uint day = 0; day < 4; ++day)
+			passTime(World::kSlotsPerDay);
+		applyStory();
+		showRoom(kThrone);
+		state("four days later");
+		verb(Chani); // STAY HERE: the record stays where 11cb put it
+		state("after Chani's STAY HERE");
+		talkTo(Stilgar);
+		return;
+	}
+
+	if (what == "glitch-stock") {
+		// What the game does with a stock as large as the shipment glitch
+		// leaves: a harvest over 65535, a new day's sums, the Emperor's next
+		// demand, Duncan's report and offers and the results page.
+		_state.setB(GameState::kPhase, 0x2c);
+		byte *duncan = _state.vars + World::kCharacterTable + Duncan * World::kCharacterSize;
+		auto totals = [&](const char *when) {
+			_log.line(Common::String::format("Story setup: %s: stock %u, today's production %u, demand %u, agreed %u, days %u",
+					when, _state.w(World::kSpiceStock), _state.w(0xa6), _state.w(World::kDemand),
+					_state.w(World::kAgreed), _world.day()));
+		};
+		_world.placeTroopForTest(troop, sietch, Troop::kSpiceMining, 0);
+		_state.setW(World::kSpiceStock, 0xffff);
+		totals("a full stock");
+		const uint16 full = _state.w(World::kSpiceStock);
+		for (uint period = 0; period < 64 && _state.w(World::kSpiceStock) == full; ++period)
+			passTime(1);
+		totals("the first harvest");
+		_state.setW(World::kSpiceStock, 65486);
+		for (uint day = 0; day < 6; ++day)
+			passTime(World::kSlotsPerDay);
+		applyStory();
+		_pendingScene = 0;
+		while (_world.visionCount())
+			_world.dequeueVision();
+		totals("six days later");
+		// The sums of the day the shipment went past zero: 1000 kg counted as
+		// spent, 1500 kg in stock the day before.
+		_state.setW(World::kSpiceStock, 65486);
+		_state.setW(0x1172, 100);
+		_state.setW(0x1170, 150);
+		_world.advanceTime(World::kSlotsPerDay - _world.timeSlot());
+		applyStory();
+		totals("the day after the stock went past zero");
+		travelTo(0);
+		duncan[0] = 8;
+		duncan[1] = Location::kPalace;
+		duncan[2] = 0x80;
+		duncan[3] = 1;
+		_state.setB(World::kShipmentFlags, _state.b(World::kShipmentFlags) | 0x30);
+		if (!_state.w(World::kDemand))
+			_state.setW(World::kDemand, 500);
+		showRoom(8);
+		startConversation(Duncan);
+		for (uint guard = 0; talking() && !_talkBargain && guard < 40; ++guard) {
+			Common::String text;
+			for (uint i = 0; i < _talkLines.size(); ++i)
+				text += _talkLines[i] + " ";
+			_log.line(Common::String::format("Story setup: %u says: %s", Duncan, text.c_str()));
+			advanceConversation();
+		}
+		if (_talkBargain) {
+			Common::String text;
+			for (uint i = 0; i < _talkLines.size(); ++i)
+				text += _talkLines[i] + " ";
+			_log.line(Common::String::format("Story setup: Duncan offers: %s", text.c_str()));
+			dumpScreen(_system, "glitch-offer");
+			answerQuestion(1);
+			finishTalk(Duncan);
+		}
+		if (inConversation())
+			endConversation();
+		totals("after Duncan");
+		showRoom(10);
+		showRoom(8, true);
+		totals("after the shipment");
+		if (inConversation())
+			endConversation();
+		showRoom(8);
+		return;
+	}
+
+	const bool smugglers = ConfMan.hasKey("dune_glitch_order") && ConfMan.get("dune_glitch_order") == "smugglers";
+	state("Stilgar's chapter");
+	visit(Leto);   // "I trust Stilgar": 0x2d
+	visit(Thufir); // "use Gurney": 0x2e
+	gurneyStays(true); // 0x30: the palace, the Baron's message
+	const uint village = 20; // Tuono-Pyons
+	const Location v = _world.location(village);
+	_log.line(Common::String::format("Story setup: the smugglers' village %u: status %#x, findable from phase %#x, at phase %#x %s",
+			village, v.status, v.discoverPhase, _state.b(GameState::kPhase),
+			_state.b(GameState::kPhase) >= v.discoverPhase ? "findable" : "not findable"));
+	if (smugglers) {
+		if (_state.b(GameState::kPhase) < v.discoverPhase)
+			return;
+		travelTo(village);
+		startConversation(kSmugglers);
+		for (uint guard = 0; talking() && !_talkBargain && guard < 40; ++guard)
+			advanceConversation();
+		endConversation();
+		applyStory();
+		state("after the smuggler's offer");
+		travelTo(0);
+		showRoom(kThrone);
+		state("the throne room");
+		talkTo(Leto);
+		setGamePhase(0x4c); // the Duke's death
+		_pendingScene = 0;
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(kThrone);
+		state("the throne room after the Duke's death");
+		talkTo(Leto);
+		return;
+	}
+	travelTo(0);
+	showRoom(8);
+	for (uint i = 0; i < _world.sightingCount(); ++i)
+		if ((_world.sighting(i) & 0xff3f) == 0x1409) {
+			byte variant = 0;
+			const byte person = _world.viewSighting(i, variant);
+			_state.setB(0x24, variant);
+			_state.setB(0xe9, person);
+			presentLine(person, person, 4, 0, kTalkComm);
+			finishTalk(person);
+		}
+	state("the Baron's message");
+	visit(Leto);   // "So you've seen the message": 0x32
+	visit(Thufir); // "The Duke is losing his temper": 0x34
+	visit(Leto);   // "Thufir Hawat is over-prudent": 0x35
+	visit(Duncan); // "find ornis ... smugglers": 0x38
+	showRoom(kThrone);
+	state("the throne room");
+	setGamePhase(0x4c);
+	_pendingScene = 0;
+	while (_world.visionCount())
+		_world.dequeueVision();
+	showRoom(kThrone);
+	state("the throne room after the Duke's death");
 }
 
 void GameScreen::chaniSetup(bool gurney) {

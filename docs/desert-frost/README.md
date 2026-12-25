@@ -145,15 +145,19 @@ Native Amiga `DUNE10S` saves remain unsupported; see the save details above.
 
 | Option | `scummvm.ini` key | What it does |
 | --- | --- | --- |
-| Fix the Leto loop | `dune_fix_leto_loop=true` | Duke Leto is gone from every room after his death (see below) |
+| Fix the Leto loop | `dune_fix_leto_loop=true` | If the Duke was left in the palace, he is gone from every room after his death (see below) |
 | Fix Celimyn-Tuek | `dune_fix_celimyn_tuek=true` | The sietch Celimyn-Tuek can be found from story stage 0x58 on (see below) |
 
 ### The Leto loop
 
-**The cause.** When Leto dies, the original game never updates his own
-record, which still places him in the throne room. So the game keeps finding
-him there, drawing him, listing him and letting him talk. By default the
-engine keeps that behaviour, to stay faithful to the original.
+**When it happens.** The Duke leaves the palace at one step of the story, which
+comes when Duncan speaks of the smugglers. His death later only tells of it. If
+the story passes over that step, he stays in the throne room: the game keeps
+drawing him, listing him and letting him talk after everyone speaks of his
+death. On the floppy release this happens when Paul finds a smugglers' village
+and hears an offer there before Duncan has spoken. The CD shows no village that
+early. In the usual order the Duke leaves on both releases. By default the
+engine keeps the original behaviour.
 
 **How to turn the fix on** (off by default):
 
@@ -161,9 +165,9 @@ engine keeps that behaviour, to stay faithful to the original.
   It is the same on desktop and iPhone.
 - Or add `dune_fix_leto_loop=true` under the game's section in `scummvm.ini`.
 
-With the fix on, Leto is no longer drawn, listed or talking after his death.
-The rest of the story is unchanged, including the handover to Duncan and the
-final scene with the Emperor. `scripts/check_leto_loop.sh` checks both
+With the fix on, a Duke who was left behind is no longer drawn, listed or
+talking after his death. The rest of the story is unchanged, including the
+handover to Duncan and the final scene with the Emperor. `scripts/check_leto_loop.sh` checks both
 settings.
 
 ### Celimyn-Tuek

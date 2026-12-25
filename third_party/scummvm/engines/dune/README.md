@@ -205,7 +205,7 @@ Optional fixes:
 
 | Option (GUI) | `scummvm.ini` key | What it does |
 |---|---|---|
-| Fix the Leto loop | `dune_fix_leto_loop=true` | The original never clears Duke Leto's record when he dies (phase 0x4c), so he keeps standing in the throne room, listed and talking. With the option he is gone from every room from then on. Checked by `scripts/check_leto_loop.sh`. |
+| Fix the Leto loop | `dune_fix_leto_loop=true` | The Duke leaves the palace at phase 0x38, not at his death (phase 0x4c). When the story passes over 0x38 (floppy: a smugglers' offer before Duncan speaks of them), the original keeps him in the throne room, listed and talking. With the option he is gone from every room from his death on. Checked by `scripts/check_leto_loop.sh` and `scripts/check_known_glitches.py`. |
 | Fix Celimyn-Tuek | `dune_fix_celimyn_tuek=true` | The original's data gives the sietch Celimyn-Tuek a discovery stage the story never reaches (0xff), so it can never be found. With the option it becomes 0x58 at new game and after loading a save, so it can be found from that stage like the other late sietches. Checked by `scripts/check_celimyn_tuek.sh`. |
 
 ScummVM's command line has no switch for engine-specific keys; set the key in
@@ -213,10 +213,14 @@ ScummVM's command line has no switch for engine-specific keys; set the key in
 
 ### The Leto loop
 
-**The cause.** When Leto dies, the original game never updates his own
-record: it still places him in the throne room. So the game keeps finding him
-there, drawing him, listing him and letting him talk. By default the engine
-keeps that behaviour, to stay faithful to the original.
+**When it happens.** The Duke leaves the palace at one step of the story
+(phase 0x38), which comes when Duncan speaks of the smugglers. His death later
+only tells of it. If the story passes over that step, he stays in the throne
+room, and the game keeps drawing him, listing him and letting him talk. On the
+floppy release this happens when Paul finds a smugglers' village and hears an
+offer there before Duncan has spoken. The CD shows no village that early. In
+the usual order the Duke leaves on both releases. By default the engine keeps
+the original behaviour.
 
 **How to turn the fix on** (off by default):
 
@@ -226,8 +230,8 @@ keeps that behaviour, to stay faithful to the original.
   There is no command-line switch, because ScummVM's command line cannot pass
   engine-specific settings.
 
-With the fix on, Leto is no longer drawn, listed or talking anywhere after his
-death. The rest of the story is unchanged, including the handover to Duncan and
+With the fix on, a Duke who was left behind is no longer drawn, listed or
+talking anywhere after his death. The rest of the story is unchanged, including the handover to Duncan and
 the final scene with the Emperor.
 
 ### Celimyn-Tuek

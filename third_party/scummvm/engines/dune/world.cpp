@@ -574,11 +574,11 @@ bool World::characterInRoom(uint index) const {
 	// loc_136EE compares the record's two first words with ds:4 and ds:6:
 	// (room, place type) and (0x80, location + 1). A record with 0xFF as
 	// its location is somewhere else (Thufir and Duncan at the start).
-	// The Leto loop (dune_fix_leto_loop, off by default): the Duke's death
-	// (phase 0x4c, CD sub_11166, floppy phase callback) moves Jessica and
-	// queues vision 0x105 but never clears Leto's record, so the original
+	// The Leto loop (dune_fix_leto_loop, off by default): the Duke leaves in
+	// the phase 0x38 callback (CD 1127, floppy CS:14ef); his death (phase
+	// 0x4c) leaves his record alone. After a jump over 0x38 the original
 	// keeps him in the throne room, listed and talking. With the fix he is
-	// in no room from then on.
+	// in no room from his death on.
 	if (index == 0 && _fixLetoLoop && _state.b(GameState::kPhase) >= 0x4c)
 		return false;
 	return _state.vars[o] == _state.b(GameState::kLocationAndRoom) &&
@@ -598,7 +598,8 @@ void World::peopleInRoom(Common::Array<byte> &people) const {
 	const bool rebuilt = dos();
 	for (uint c = 0; c < kCharacters; ++c)
 		if (c != kFremen && c != kFremenChief &&
-				((!(rebuilt && (c == kCaptain || c == kSmuggler)) && characterInRoom(c)) || ((with >> c) & 1)))
+				((!(rebuilt && (c == kCaptain || c == kSmuggler)) && characterInRoom(c)) ||
+						(((with >> c) & 1) && !(c == 7 && chaniTaken())))) // 7: Chani
 			people.push_back((byte)c);
 	if (dos()) {
 		// The classifier (floppy CS:3412, CD seg000:316e), as the floppy was
@@ -1056,9 +1057,14 @@ void World::phaseCallback(byte phase, uint16 &cutscene, uint16 &vision) {
 	_log.line(Common::String::format("Story: phase %#x callback (cutscene %#x, vision %#x)", phase, cutscene, vision));
 }
 
+bool World::chaniTaken() const {
+	const byte *chani = _state.vars + kCharacterTable + 7 * kCharacterSize;
+	return dos() && _state.b(GameState::kPhase) >= 0x60 && chani[2] == 0x80 && chani[3] == 2 && currentLocation() != 1;
+}
+
 void World::settleCharacter(uint index) {
 	const uint o = kCharacterTable + index * kCharacterSize;
-	if (index >= kCharacters || o + 4 > GameState::kSize)
+	if (index >= kCharacters || o + 4 > GameState::kSize || (index == 7 && chaniTaken()))
 		return;
 	_state.vars[o] = _state.b(GameState::kLocationAndRoom);
 	_state.vars[o + 1] = _state.b(GameState::kLocationAndRoom + 1);
@@ -1531,7 +1537,11 @@ void World::mineSpice(uint id, uint index) {
 	// The stock counts 10 kg batches; the remainder carries over (ds:46e1,
 	// outside the saved block).
 	const uint carried = kg + _harvestRemainder;
-	_state.setW(kSpiceStock, (uint16)MIN<uint>(0xffff, _state.w(kSpiceStock) + carried / 10));
+	// "add [a0], ax" (floppy CS:7d93, CD seg000:702a): 16 bits, so a stock the
+	// shipment glitch has sent past zero comes round again. The other releases
+	// stop at 65535.
+	const uint32 newStock = _state.w(kSpiceStock) + carried / 10;
+	_state.setW(kSpiceStock, (uint16)(dos() ? newStock : MIN<uint32>(newStock, 0xffff)));
 	_harvestRemainder = carried % 10;
 	// The place's density drops by (kg + remainder) / field size.
 	if (l.spiceAmount) {
@@ -1603,6 +1613,23 @@ void World::runPeriod() {
 	// the fortress the Harkonnen captain tells of. The original keeps name
 	// word 6 with it; none of the events here writes that word.
 	const uint16 stagedBefore = word(0x11ce);
+	// CD seg000:6c6f -> 6c46, before the troops' jobs: at phases 0x2d to
+	// 0x2f, with Gurney staying in a place (record byte 2 0x80, byte 3 the
+	// place) where a troop trains for war (ds:66), the story goes on to 0x30.
+	// The floppy works out the same place (CS:79e0) but has no such test:
+	// there only Gurney's STAY HERE answer does it.
+	if (troopEvents && _resources.dosCd() && (byte)(_state.b(GameState::kPhase) - 0x2d) < 3 &&
+			!(_state.w(GameState::kPersonsWith) & (1 << 4))) { // ds:10, Gurney
+		const byte *gurney = _state.vars + kCharacterTable + 4 * kCharacterSize; // Gurney
+		if (gurney[2] == 0x80 && gurney[3] && gurney[3] <= locationCount()) {
+			stageLocationForConditions(gurney[3] - 1);
+			if (_state.b(0x66)) {
+				_log.line(Common::String::format("Story: Gurney is where a troop trains (place %u): phase 0x30 (CD 6c46)",
+						gurney[3] - 1));
+				_requestedPhase = 0x30;
+			}
+		}
+	}
 	for (uint id = 1; troopEvents && id < kTroops; ++id) {
 		const Troop t = troop(id);
 		if (!t.id)
@@ -1729,7 +1756,9 @@ void World::runPeriod() {
 		const uint16 stock = _state.w(kSpiceStock);
 		const uint16 spent = word(0x1172);
 		setWord(0x1172, 0);
-		const uint32 gained = (uint32)spent + stock;
+		// The DOS programs add in 16 bits (seg000:1c6e-1c84) before they take
+		// yesterday's stock away.
+		const uint32 gained = dos() ? (uint16)(spent + stock) : (uint32)spent + stock;
 		_state.setW(0xa6, (uint16)(gained >= word(0x1170) ? gained - word(0x1170) : 0));
 		setWord(0x1170, stock);
 		if (dos()) {
