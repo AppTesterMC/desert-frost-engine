@@ -28,9 +28,10 @@ an unlit one about 50 (the original's pictures). The engine's log lines
 "Command: row N lit under the pointer" and "Book: topic N" / "Book: closed"
 are checked too.
 
-Before the book the map is opened: every row menu lights (floppy cff3-d04f),
-and row r is hit where 159 + 8 r < y <= 167 + 8 r (d009-d011), so y = 167 is
-still row 0 and y = 168 row 1 (checkpoints map-row0 and map-row1).
+Every row menu lights (floppy cff3-d04f): before the book the map is opened
+(checkpoint map-row0, its one row). Row r is hit where
+159 + 8 r < y <= 167 + 8 r (d009-d011): in the book y = 167 is still row 0 and
+y = 168 row 1 (checkpoints edge-row0 and edge-row1).
 
 --data takes the folder with the DOS data (the floppy's, or the CD's with
 --cd). Only the engine is run: no original, no save.
@@ -48,9 +49,9 @@ ROW_HEIGHT = 8
 LIT_MIN = 85  # the mean brightness of a lit band's margin is above this, an unlit one's below
 
 OPEN_BOOK = 'click left 48 166\nwait 500\n'
-# SEE DUNE MAP, the pointer on the two sides of the first rows' edge, EXIT MAPS.
+# SEE DUNE MAP, the pointer on the map's row, EXIT MAPS.
 MAP = ('click left 160 163\nwait 3000\nmove 160 167\nwait 40\ncheckpoint map-row0\n'
-       'move 160 168\nwait 40\ncheckpoint map-row1\nclick left 160 163\nwait 3000\n')
+       'click left 160 163\nwait 3000\n')
 
 
 def icon_turned_back(run):
@@ -117,6 +118,8 @@ def mouse_script():
     # Row 1 is an enabled topic on both releases (floppy TOPIC: POLITICS, CD TOPIC: PAUL
     # ON DUNE); row 3 is greyed on both (floppy and CD: TOPIC: SPICE or THE FREMEN).
     return ('wait 15000\n' + MAP + OPEN_BOOK +
+            'move 160 167\nwait 40\ncheckpoint edge-row0\n'
+            'move 160 168\nwait 40\ncheckpoint edge-row1\n'
             'move 160 171\nwait 40\ncheckpoint hover-row1\n'
             'move 160 187\nwait 40\ncheckpoint hover-greyed\n'
             'move 160 80\nwait 40\ncheckpoint hover-left\n'
@@ -140,10 +143,9 @@ def expect(wrong, what, condition):
 def check_mouse(run):
     wrong = []
     expect(wrong, 'engine exit %d' % run.code, run.code == 0)
-    for row, name in ((0, 'map-row0'), (1, 'map-row1')):
+    for row, name in ((0, 'map-row0'), (0, 'edge-row0'), (1, 'edge-row1')):
         lit = run.lit(name)
-        expect(wrong, 'map: row %d is not the one lit at %s (%s)' % (row, name, lit),
-               lit is not None and lit[row] and not lit[1 - row])
+        expect(wrong, 'row %d is not the one lit at %s (%s)' % (row, name, lit), lit is not None and lit[row])
     row1 = run.lit('hover-row1')
     expect(wrong, 'hover-row1 has no picture', row1 is not None)
     if row1 is not None:

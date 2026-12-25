@@ -143,6 +143,9 @@ def contact(engine, data, out, release):
               + click(160, 163)  # EXIT MAPS: the sietch's room
               + click(160, chief_row)  # the Fremen Chief
               + 'wait 75000\n' + click(160, stop_row)  # STOP TALKING
+              # The head and the panel's fold; a click made and gone while
+              # they run is not a click to the original.
+              + 'wait 2000\n'
               + click(160, 163) + save + click(160, 163) + 'quit\n')  # Log 1 again
     shown = out / 'talk'
     code, log = run(engine, data, shown, script, {prefix + '1.SAV': bytes(dune_save_patch.pack(body, packed))},

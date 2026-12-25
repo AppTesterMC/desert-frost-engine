@@ -3033,6 +3033,9 @@ void GameScreen::storySetup(const Common::String &what) {
 		};
 		setGamePhase(0x14);
 		_world.setPosition(0, 10);
+		// Both troops within contact range (ds:1174, CD 1176), whatever the
+		// marches take them to: a troop too far has no order rows.
+		WRITE_LE_UINT16(&_state.vars[_world.ds(0x1176)], 0xff);
 		for (uint id = 1; id <= 2; ++id)
 			if (!_world.troop(id).hired())
 				_world.rallyTroop(id);
