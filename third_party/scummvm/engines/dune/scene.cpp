@@ -6030,6 +6030,14 @@ bool GameScreen::usesFloppyBalloon() const {
 	return _world.floppy() && !_world.amiga() && (!_visionDream || _world.dosFloppy());
 }
 
+bool GameScreen::usesDescriptorBalloon() const {
+	// The DOS CD's balloon in mode 1 (CD 8d62-8f7f, 91ce): the same three
+	// descriptors, margins and layout as the floppy's, the left edge taken
+	// from the speaker's table (ds:22a8) and the rectangles at ds:2224. The
+	// CD's dream keeps its own box.
+	return usesFloppyBalloon() || (_world.dos() && !_world.floppy() && !_visionDream);
+}
+
 void GameScreen::layoutTalkPage() {
 	_talkLine = 0;
 	_talkLines.clear();
@@ -6056,7 +6064,7 @@ void GameScreen::layoutTalkPage() {
 	// Per-head x in floppy DS:28FE, stored into all three descriptors
 	// (9cc3-9ccf): the balloon's left edge and its tiles start there (9ada).
 	static const byte kBalloonX[] = { 96, 90, 116, 96, 100, 104, 126, 104, 106, 112, 124, 96, 80, 80, 114, 116, 90 };
-	const bool native = usesFloppyBalloon();
+	const bool native = usesDescriptorBalloon();
 	bool promoted = false;
 	for (uint i = 0; i < ARRAYSIZE(kBalloons); ++i) {
 		const Balloon &box = kBalloons[i];
@@ -6086,7 +6094,8 @@ void GameScreen::layoutTalkPage() {
 			if (promoted || i + 1 == ARRAYSIZE(kBalloons))
 				break;
 			if (height < _talkBox.height()) {
-				promoted = _world.floppyDisplayRandom(1) != 0;
+				// The CD's roll is rand_masked (CD 8dd3, e3b7 with bx = 1): the battles' generator.
+				promoted = (usesFloppyBalloon() ? _world.floppyDisplayRandom(1) : _world.lcgRandMasked(1)) != 0;
 				if (!promoted)
 					break;
 			}
@@ -6097,6 +6106,9 @@ void GameScreen::layoutTalkPage() {
 	if (_visionDream)
 		_log.line(Common::String::format("Vision: the balloon from (%d, %d) to (%d, %d), %u lines",
 				_talkBox.left, _talkBox.top, _talkBox.right, _talkBox.bottom, _talkLines.size()));
+	else if (native && !usesFloppyBalloon())
+		_log.line(Common::String::format("Balloon: CD box (%d, %d) to (%d, %d), %u lines, speaker %u",
+				_talkBox.left, _talkBox.top, _talkBox.right, _talkBox.bottom, _talkLines.size(), head));
 }
 
 void GameScreen::drawContactLine(int x, int y, int height) {
@@ -6844,11 +6856,13 @@ void GameScreen::dropPortrait() {
 }
 
 void GameScreen::drawTalkFigure() {
-	const bool floppyBalloon = usesFloppyBalloon();
-	if (floppyBalloon && _talkLine < _talkLines.size()) {
+	// The CD's strip (mode 0 or 2 with a voice) is no balloon, whatever the descriptors.
+	const bool descriptorBalloon = usesDescriptorBalloon() && (usesFloppyBalloon() || _lineForm == kFormBalloon);
+	if (descriptorBalloon && _talkLine < _talkLines.size()) {
 		const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
-		// DOS uses the portrait palette's ink 240 in voice-mode balloons.
-		drawBubble(_talkLines, _talkLine, count, _talkBox, 240, kFloppyBalloonLeftMargin);
+		// DOS uses the portrait palette's ink 240 in voice-mode balloons; the
+		// CD's balloon is in ink 0 (capture bal-leto-1).
+		drawBubble(_talkLines, _talkLine, count, _talkBox, _world.floppy() ? 240 : 0, kFloppyBalloonLeftMargin);
 	}
 	if (_faceVoiced && _faceSheet) {
 		// The voice's face: the picture held, its mouth as drawn last.
@@ -6874,7 +6888,7 @@ void GameScreen::drawTalkFigure() {
 		const int place = _visionDream ? _dreamPlace : _insetPlace;
 		if (place >= 0)
 			drawPlaceInset((uint)place);
-	} else if (!floppyBalloon && _talkLine < _talkLines.size()) {
+	} else if (!descriptorBalloon && _talkLine < _talkLines.size()) {
 		const uint count = MIN<uint>(bubbleLines(), _talkLines.size() - _talkLine);
 		drawBubble(_talkLines, _talkLine, count, _talkBox, _visionDream ? 240 : 0, _visionDream ? 3 : 12);
 	}
@@ -7214,7 +7228,7 @@ void GameScreen::drawBubble(const Common::Array<Common::String> &lines, uint fir
 	// justified as layout_subtitle_lines does (the spare width shared out
 	// between the words, the last line of a paragraph left alone) and
 	// centred vertically.
-	const bool floppyBalloon = usesFloppyBalloon();
+	const bool floppyBalloon = usesDescriptorBalloon();
 	if (_world.amiga()) {
 		// The Amiga's balloon is a plain box in colour 16 (0xa9b in every
 		// character sheet) with the text in colour 29 (dark red), as the

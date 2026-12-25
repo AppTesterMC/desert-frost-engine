@@ -1054,6 +1054,8 @@ private:
 	void setTalkRows();
 	bool usesDialogueStrip() const;
 	bool usesFloppyBalloon() const;
+	/** A talk's balloon laid out by the DOS descriptors: the floppy's, and the CD's in mode 1 (not a dream). */
+	bool usesDescriptorBalloon() const;
 	void layoutTalkPage();
 	/** The DOS troop popup's line, in its area from (x, y). */
 	void drawContactLine(int x, int y, int height);

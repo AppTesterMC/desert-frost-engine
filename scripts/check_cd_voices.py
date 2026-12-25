@@ -15,6 +15,7 @@ SDL dummy driver (the audio part with SDL's disk driver). Parts:
             and ignores taps
   stops     a load, a new game, the book, the map and the game's end stop a voice
   modes     the same line with no text, in the strip and in a balloon
+  balloon   the balloon's box in mode 1: the speaker's left edge, the three rectangles
   starts    the mode a first start gives in English and French, with ScummVM's
             subtitles, speech_mute and mute, and on the floppy
   sound     the recording comes out of the mixer, and the music goes down under
@@ -385,6 +386,44 @@ def part_modes(runner, data):
     check(balloon is not None and balloon[1] < 40 and balloon[2] > 200, 'mode 1 has a balloon', str(balloon))
 
 
+def part_balloon(runner, data):
+    """The CD's balloon in mode 1: the speaker's left edge from ds:22a8, the three rectangles of ds:2224.
+
+    The original (CD 91ce, 8d8a-8f7f) takes the left edge from the table at
+    ds:22a8 for the speaker (ds:47c4): Leto's is 96. The rectangles are the
+    floppy's three: (96, 14, 192, 72), (96, 16, 200, 86) and (96, 8, 208, 97),
+    as left, top, width, height. A page that fits none of them is said in the
+    tallest box. The engine logs the box it chose; the capture bal-leto-1
+    shows the second one for four lines.
+    """
+    script = 'wait 1500\nclick left 160 180\nwait 1500\ncheckpoint line\nquit\n'
+    run = runner.run('balloon', script, ['dune_cd_voice_mode=1', 'dune_rng_seed=1', 'dune_real_time=true',
+                                         'dune_test_mouth_step=0'])
+    lines = runner.log(run)
+    boxes = [l for l in lines if l.startswith('Balloon: CD box ')]
+    check(len(boxes) == 1, 'mode 1 lays the CD balloon out by the descriptors', '%d line(s)' % len(boxes))
+    if len(boxes) != 1:
+        return
+    m = re.match(r'Balloon: CD box \((\d+), (\d+)\) to \((\d+), (\d+)\), (\d+) lines, speaker (\d+)', boxes[0])
+    check(m is not None, 'the balloon line has its box, lines and speaker', boxes[0])
+    if m is None:
+        return
+    left, top, right, bottom, count, speaker = (int(g) for g in m.groups())
+    check(speaker == 0 and left == 96, "Leto's left edge is the table's entry (ds:22a8[0] = 96)", boxes[0])
+    # The three descriptors at (96, top) with their widths and heights.
+    descriptors = {(96, 14, 288, 86), (96, 16, 296, 102), (96, 8, 304, 105)}
+    check((left, top, right, bottom) in descriptors, 'the box is one of the three of ds:2224', boxes[0])
+    check(count >= 2, 'the page keeps its lines in the box', boxes[0])
+    # dune_rng_seed=1 pins the roll that picks the box (rand_masked, CD e3b7).
+    check((left, top, right, bottom) == (96, 16, 296, 102), 'with seed 1 the second box holds the line',
+          boxes[0])
+    # The mode 0 and mode 2 pictures draw no balloon.
+    for mode in (0, 2):
+        run = runner.run('balloon%d' % mode, script, ['dune_cd_voice_mode=%d' % mode, 'dune_rng_seed=1',
+                                                      'dune_real_time=true', 'dune_test_mouth_step=0'])
+        check(not [l for l in runner.log(run) if l.startswith('Balloon: CD box ')], 'mode %d draws no balloon' % mode)
+
+
 def part_starts(runner, data, floppy):
     cases = [
         ('english', runner.data, [], 'on', 2),
@@ -527,7 +566,7 @@ def part_sound(runner, data):
           'sound: about 9 dB down while the voice sounds, and back after it')
 
 
-PARTS = ['count', 'talk', 'takes', 'orders', 'message', 'water', 'stops', 'modes', 'starts', 'sound']
+PARTS = ['count', 'talk', 'takes', 'orders', 'message', 'water', 'stops', 'modes', 'balloon', 'starts', 'sound']
 
 
 def main():

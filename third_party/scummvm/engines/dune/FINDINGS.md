@@ -5682,9 +5682,25 @@ output with each slider at both ends.
   nothing there. This difference is deliberate.
 - A queued place name is dropped when its sentence is cut off. The original
   keeps it in ds:DC30 until `a789` takes it (read, not run).
-- The CD's balloon in mode 1 is not the original's: the original puts its left
-  edge by the speaker from the table ds:22A8 (`91ce`), with margins of its own
-  (`9f6a-9f7c`), and the engine places it by the speaker's mouth as before.
+- **The CD's balloon in mode 1** (read from DNCDPRG.EXE, 2026-12-25; the
+  captures bal-leto-1, bal-leto-2 and bal-jessica-1 agree). The talk's line
+  goes into the same three descriptors as the floppy's, at ds:2224, ds:222C
+  and ds:2234, each (left, top, width, height): (x, 14, 192, 72), (x, 16, 200,
+  86) and (x, 8, 208, 97), with x = ds:22A8[speaker] (ds:47C4, the table is
+  the floppy's kBalloonX word for word; Leto 96, Jessica 90). The margins are
+  left 40 (ds:4784, set at `9f6a`), right 16, top 16 and bottom 16 (`9f76-9f7c`),
+  so the text is `width - 56` wide, justified and centred as the floppy's
+  (`8e16`, `8d8a-8dcd`, `8f28`). The box is fitted by `8da5`: the lines times
+  10 plus 32 must be less than the height; a box that fits may roll rand_masked
+  (`e3b7` with bx = 1, the battle generator) to the next one. The right edge is
+  clipped at 320 (`8f73`). Ink 0 on the CD, as the capture shows. The engine
+  does this in `usesDescriptorBalloon` and logs `Balloon: CD box`. Not done: a
+  dream keeps its own box; the troop's Fremen head uses the same index as the
+  floppy, not checked on the CD. **The arrow under the balloon:** no code in
+  `8d8a-8f7f` draws one, and none shows in the three captures under the box;
+  the only arrows of the talk are the compass's (read, not built).
+  **Check:** `scripts/check_cd_voices.py --only balloon` (Leto's box, the
+  three descriptors, mode 0 and mode 2 without a balloon).
 - Not built yet: the voices of the prologue's cards, the intro's line and the
   flight.
 - **Check:** `scripts/check_cd_voices.py` (its parts are listed at its top).
