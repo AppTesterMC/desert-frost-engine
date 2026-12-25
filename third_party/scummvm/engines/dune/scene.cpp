@@ -4620,7 +4620,24 @@ void GameScreen::troopPickTap(int x, int y) {
 	// 9 pixels on the popup's window; move_troop_validate_pick (8256).
 	if (!_map || dropGoneTroop())
 		return;
-	const int hit = _map->densityHit(x, y);
+	int hit;
+	if (_world.dos()) {
+		// CD 81ec (floppy 8ee8): a click outside the panel cancels the pick;
+		// in it the close box cancels, the footer toggles the panel's mode,
+		// and a marker is taken by the "place under the pointer" test.
+		const Common::Rect panel = _map->densityRect();
+		if (!panel.contains(x, y) || Common::Rect(panel.left, panel.top, panel.left + 10, panel.top + 10).contains(x, y)) {
+			endTroopPick(-1);
+			return;
+		}
+		if (y >= panel.top + 7 + 0x59) {
+			_map->setDensityMode(!_map->densityMode());
+			drawTroop();
+			return;
+		}
+		hit = _map->densityPlace(x, y);
+	} else
+		hit = _map->densityHit(x, y);
 	if (hit < 0)
 		return;
 	if (_troopId != World::kProspectorTroop) {
@@ -5151,11 +5168,12 @@ void GameScreen::drawTroop() {
 		_map->setRoute(route);
 		// The density popup goes over the troop panel (sub_ACC0 draws the
 		// panel, then sub_80B0 the popup), so the map is drawn without it.
-		const bool overlay = _map->density();
+		const bool overlay = _map->density(), occupation = _map->densityMode();
 		_map->setDensity(false);
 		syncMapPaul();
 		_map->draw(_surface, _panel, _sentences, _state.b(GameState::kFremenTroops));
 		_map->setDensity(overlay);
+		_map->setDensityMode(occupation);
 		// map_draw_troop_contact_popup (seg000:79ee): the panel at the top
 		// (the troop's icon is below it), a 61x61 head box (frame
 		// 0xf5) at +(4,3) and the line at +(0x49,3) in a 153x63 area, all on

@@ -279,6 +279,20 @@ class Release:
         if near < 0.6:
             self.fail('density-place', 'the sietch is not in the middle of the map (%.2f)' % near)
 
+    def pick(self):
+        """A troop's destination is taken in the density panel (CD 81ec): the marker
+        within |dx| + |dy| below 9 (CD 820a), and a click outside the panel
+        cancels the pick."""
+        contact = lambda p, top: click(*p) + click(*ROWS[3])
+        # The panel over a popup: (92,14) for a popup at the bottom, else (92,30).
+        log, _ = self.on_map('pick-outside', lambda p, top, r: contact(p, top) + click(40, 140 if top >= 76 else 20)
+                             + 'checkpoint after\n')
+        if log is None:
+            return
+        after = log.split('picks a destination', 1)
+        if len(after) < 2 or 'ASK FOR MORE INFORMATION' not in after[1]:
+            self.fail('pick-outside', 'a click outside the panel did not cancel the pick')
+
     def rim(self):
         """The video driver ends a zoomed window's rows at the globe's edge (DNVGA
         2296, DUNEVGA 2170): with the map at its northern end the density panel
@@ -461,6 +475,7 @@ def main():
             case.box()
             case.density()
             case.density_place()
+            case.pick()
             case.rim()
             case.prospectors()
             case.prospector_rules()

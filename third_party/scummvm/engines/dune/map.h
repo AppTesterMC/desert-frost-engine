@@ -182,6 +182,9 @@ public:
 			int16 latitude, const Panel &panel) const;
 	/** The known place whose marker is within 9 pixels of (x, y) in a zoomed window (floppy 5e6d), or -1. */
 	int windowHit(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y) const;
+	/** The nearest marker of the window below @p limit, |dx| + |dy| (@p sum) or the larger of the two. */
+	int nearestMarker(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y, int limit,
+			bool sum) const;
 	/** The zoomed window's latitude clamp (+-(0x56 - height / 2)). */
 	static int16 clampWindowLatitude(const Common::Rect &window, int16 latitude);
 	/** Where a map position falls in the flat view (rows 0-151); false off the view. */

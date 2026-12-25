@@ -5525,8 +5525,17 @@ original CD (passes over day 1 and day 25 saves).
   CS:69d0-69ef); with none, nothing happens. On a touch screen the engine takes
   20, the reach of a place on the map (not from the original).
 - A place is hit by the nearest of them, |dx| + |dy| below 20, among those of
-  appearance below 0x31 (5e6d). The engine wanted the click on the icon. In
-  destination picking the engine keeps the icon test (not traced there).
+  appearance below 0x31 (5e6d). The engine wanted the click on the icon.
+- A destination is picked in a small window, not on the flat map: a troop's in
+  the density panel (CD 81ec, floppy 8ee8), Paul's in the cockpit's window (CD
+  450e/4586, floppy 4d4e/4d9f). Both take the nearest marker with
+  |dx| + |dy| below 9, of any appearance; the engine took the larger of the two
+  below 10, which a touch screen keeps in the cockpit (in the panel it has 20;
+  not from the original). Under a troop's pick a click outside the panel
+  cancels it, as its close box does, and its footer toggles the mode (81f3 ->
+  d2e2, 5944); the engine ignored all three. Not built: the original's drag of
+  the panel by its header. The flat map's own icon test with a destination
+  wanted (`MapScreen::hitPlace`) is not reached on DOS.
 - The distance (CD 7c63 and 7c8f, floppy 8974 and 89a0) divides the longitude
   difference by ds:4880 (floppy ds:43C7). That rule is the contact's alone
   (`World::contactDistance`): the CD calls 7c8f only from 5e1e and 7c63, 7c63

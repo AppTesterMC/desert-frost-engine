@@ -1262,13 +1262,23 @@ void MapScreen::drawWindowMarkers(Graphics::ManagedSurface &surface, const Commo
 }
 
 int MapScreen::windowHit(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y) const {
-	int best = -1, bestDistance = 10;
+	// The DOS programs' test in their small windows, a label or a click (CD
+	// 5e6d with cmp ax,9 at 4593, 5c46, 820a; floppy 4dac, 69e4, 8f06): the
+	// nearest marker with |dx| + |dy| below 9. A finger, and the other
+	// releases, have the wider square.
+	const bool original = _world.dos() && !_system->hasFeature(OSystem::kFeatureTouchscreen);
+	return nearestMarker(window, longitude, latitude, x, y, original ? 9 : 10, original);
+}
+
+int MapScreen::nearestMarker(const Common::Rect &window, uint16 longitude, int16 latitude, int x, int y, int limit,
+		bool sum) const {
+	int best = -1, bestDistance = limit;
 	for (uint i = 0; i < _world.locationCount(); ++i) {
 		const Location l = _world.location(i);
 		int px, py;
 		if (l.hidden() || !windowProject(window, longitude, latitude, l.longitude, l.latitude, px, py))
 			continue;
-		const int d = MAX(ABS(px - x), ABS(py - y));
+		const int d = sum ? ABS(px - x) + ABS(py - y) : MAX(ABS(px - x), ABS(py - y));
 		if (d < bestDistance) {
 			bestDistance = d;
 			best = (int)i;
@@ -1298,19 +1308,9 @@ int MapScreen::densityPlace(int x, int y) const {
 	if (y < window.top || y >= window.bottom)
 		return -1;
 	// A finger is wider than a marker: the 20 points that reach a place on the map.
-	int best = _system->hasFeature(OSystem::kFeatureTouchscreen) ? 20 : 9, place = -1;
-	for (uint i = 0; i < _world.locationCount(); ++i) {
-		const Location l = _world.location(i);
-		int mx, my;
-		if (l.hidden() || !windowProject(window, _longitude, centreLatitude(), l.longitude, l.latitude, mx, my))
-			continue;
-		const int d = ABS(x - mx) + ABS(y - my);
-		if (d < best) {
-			best = d;
-			place = (int)i;
-		}
-	}
-	return place;
+	if (_system->hasFeature(OSystem::kFeatureTouchscreen))
+		return nearestMarker(window, _longitude, centreLatitude(), x, y, 20, true);
+	return windowHit(window, _longitude, centreLatitude(), x, y);
 }
 
 bool MapScreen::setDensityHover(int x, int y) {
