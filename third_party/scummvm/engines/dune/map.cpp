@@ -1917,7 +1917,12 @@ void MapScreen::drawDosTroopBox(Graphics::ManagedSurface &surface, const Panel &
 		return sentences.text((uint16)((floppy ? floppyIndex : cdIndex) + 1), false, state);
 	};
 
-	put(words((t.occupation & 0x40) ? 0x30 : 0x2f, (t.occupation & 0x40) ? 0x3a : 0x39), 12, 4, yellow);
+	const uint16 settledCmd = floppy ? 0x2f : 0x39;
+	const uint16 movingCmd = floppy ? 0x30 : 0x3a;
+	const uint16 repairingCmd = floppy ? 0x34 : 0x3e;
+	const uint16 inactiveCmd = floppy ? 0x35 : 0x3f;
+	const uint16 headCmd = (t.occupation & 0x40) ? movingCmd : settledCmd;
+	put(sentences.text((uint16)(headCmd + 1), false, state), 12, 4, yellow);
 	const int place = _world.troopPlace(troopId);
 	if (place >= 0)
 		put(_world.locationName((uint)place, sentences), 4, 13, white);
@@ -1930,7 +1935,24 @@ void MapScreen::drawDosTroopBox(Graphics::ManagedSurface &surface, const Panel &
 		// The job, then "<men> men  Motiv. <motivation>%" (the derived
 		// motivation, ds:36): one string whose codes read the troop's
 		// staged bytes.
-		put(words(0x31, 0x3b), 4, row, yellow);
+		// The program's printer draws every byte (CD d1bb): the German
+		// "Mann\tMotiv." has a tab of the font's own width, which the
+		// sentence decoder leaves out on the floppy.
+		Common::String line = words(0x31, 0x3b);
+		const Common::String form = panel.commandString(floppy ? 0x31 : 0x3b);
+		const char *after = strstr(form.c_str(), "<0");
+		const char *next = after ? strchr(after + 2, '\x91') : nullptr;
+		if (next) {
+			const Common::String between(after + 2, next);
+			Common::String bare;
+			for (uint i = 0; i < between.size(); ++i)
+				if (between[i] != '\t')
+					bare += between[i];
+			const size_t at = line.find(bare);
+			if (bare != between && at != Common::String::npos)
+				line = line.substr(0, at) + between + line.substr(at + bare.size());
+		}
+		put(line, 4, row, yellow);
 		row += 15;
 		if (t.occupation != 2) {
 			// The skill in the job's class, the word the staging put at
@@ -1944,9 +1966,9 @@ void MapScreen::drawDosTroopBox(Graphics::ManagedSurface &surface, const Panel &
 				const uint16 bits = READ_LE_UINT16(r + 0x10);
 				int status = -1;
 				if (bits & 0x200)
-					status = floppy ? 0x34 : 0x3e; // Repairing
+					status = repairingCmd;
 				else if (!(bits & 0x100) || (t.dissatisfaction & 0x30))
-					status = floppy ? 0x35 : 0x3f; // Inactive
+					status = inactiveCmd;
 				else if (t.occupation == 0)
 					status = floppy ? 0x32 : 0x3c; // Average / Current
 				else if ((t.occupation & 0x0f) == 1)
@@ -2068,7 +2090,6 @@ void MapScreen::drawTroopInfoPopup(Graphics::ManagedSurface &surface, const Pane
 	panel.drawText(surface, word(panel, "Equipment:").c_str(), px, py, ink, false);
 	py += 8;
 	int ex = px;
-	const int bottom = box.bottom;
 	static const uint16 kEquipmentSprites[7] = { 0x63, 0x68, 0x71, 0x72, 0x73, 0x74, 0x77 };
 	for (uint k = 0; k < 7; ++k) {
 		if (!(t.equipment & (0x80 >> k)))
