@@ -112,9 +112,16 @@ bool optionEnabled(const char *key, const Common::String &domain) {
 
 } // namespace
 
+bool textByDefault(const Common::String &domain) {
+	// The original starts without text in English and American (cfa0); a
+	// ticked balloons box is a choice for text.
+	const int language = ConfMan.hasKey("dune_language", domain) ? ConfMan.getInt("dune_language", domain) : 1;
+	return optionEnabled("dune_speech_balloons", domain) || (language != 1 && language != 4);
+}
+
 OriginalOptionsWidget::OriginalOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &domain, bool amiga) :
 		OptionsContainerWidget(boss, name, amiga ? "DuneAmigaOptions" : "DuneOriginalOptions", domain),
-		_language(nullptr), _sound(nullptr), _balloons(nullptr) {
+		_language(nullptr), _sound(nullptr), _balloons(nullptr), _setSubtitlesDefault(false) {
 	if (!amiga) {
 		new GUI::StaticTextWidget(widgetsBoss(), _dialogLayout + ".languageLabel", _("Text language:"));
 		_language = new GUI::PopUpWidget(widgetsBoss(), _dialogLayout + ".language",
@@ -137,10 +144,22 @@ OriginalOptionsWidget::OriginalOptionsWidget(GUI::GuiObject *boss, const Common:
 	if (!amiga && hasArchive(ConfMan.getPath("path", domain)))
 		_balloons = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".balloons", _("Speech balloons"),
 			_("Show what people say in balloons, not in a strip at the foot of the picture."));
+	// The dialog's Audio tab shows ScummVM's "subtitles". Until one is stored,
+	// give it the CD's own start as the default, so that the tab shows what the
+	// game does and another choice there is written.
+	if (_balloons) {
+		ConfMan.registerDefault("subtitles", textByDefault(domain));
+		_setSubtitlesDefault = true;
+	}
 	_leto = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".leto", _("Fix the Leto loop"),
 		_("Remove Duke Leto from the palace after his death, from phase 0x4c."));
 	_celimyn = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".celimyn", _("Fix Celimyn-Tuek"),
 		_("Allow the sietch Celimyn-Tuek to be discovered from story phase 0x58."));
+}
+
+OriginalOptionsWidget::~OriginalOptionsWidget() {
+	if (_setSubtitlesDefault)
+		ConfMan.registerDefault("subtitles", false); // ScummVM's own
 }
 
 void OriginalOptionsWidget::load() {

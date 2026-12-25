@@ -51,7 +51,10 @@ plays one recording on the speech channel. The CD's Game Options also have a
 **Speech balloons** box. Until a text mode is chosen, the CD starts without
 text in English and American, as the original does, and with subtitles in the
 other languages; a ticked balloons box gives balloons. With speech or all sound
-muted, or ScummVM's speech volume at zero, the text is always shown. The floppy has no voices, so ScummVM's switch
+muted, or ScummVM's speech volume at zero, the text is always shown. While the
+CD's **Edit Game** dialog is open, ScummVM's text and speech choice in its
+Audio tab shows that start (or what was chosen), so that a different choice
+there is stored. The floppy has no voices, so ScummVM's switch
 between text and speech is not offered for it.
 
 ## Binary evidence

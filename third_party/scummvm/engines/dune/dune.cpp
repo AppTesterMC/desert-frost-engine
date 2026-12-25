@@ -109,12 +109,11 @@ Common::Error DuneEngine::run() {
 		}
 		log.line(Common::String::format("Option: text language %u (%s)", language, originalLanguageName(language)));
 	}
-	// The CD starts without text in English and with it elsewhere (cfa0):
-	// what ScummVM's options show before anyone chose.
-	if (isCD) {
-		const int language = ConfMan.hasKey("dune_language") ? ConfMan.getInt("dune_language") : 1;
-		ConfMan.registerDefault("subtitles", language != 1 && language != 4);
-	}
+	// The CD starts without text in English and with it elsewhere (cfa0), or
+	// with balloons where their box is ticked: what ScummVM's options show
+	// before anyone chose.
+	if (isCD)
+		ConfMan.registerDefault("subtitles", textByDefault(Common::String()));
 	struct SubtitlesDefaultGuard {
 		~SubtitlesDefaultGuard() { ConfMan.registerDefault("subtitles", false); } // ScummVM's own
 	} subtitlesDefaultGuard;
