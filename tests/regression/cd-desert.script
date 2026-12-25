@@ -27,7 +27,7 @@ checkpoint south-4
 click left 290 176
 wait 1000
 checkpoint east
-click left 160 183
+click left 160 187
 wait 1500
 checkpoint mixer
 quit

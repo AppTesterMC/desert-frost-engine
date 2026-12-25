@@ -1408,7 +1408,7 @@ void GameScreen::drawEnding() {
 				add(kRowWhat, "\" WHAT ? \"");
 			setRows(actions, arguments, commands, count);
 		}
-		const int hoverRow = endingRowAt(_talkPointer.x, _talkPointer.y);
+		const int hoverRow = touchScreen() ? -1 : endingRowAt(_talkPointer.x, _talkPointer.y);
 		_endingHoverRow = hoverRow;
 		_panel.setLeftPanel(Panel::kLeftBook);
 		_panel.setCompanions(_world.companion(0), _world.companion(1));

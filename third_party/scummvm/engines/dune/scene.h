@@ -1107,6 +1107,9 @@ private:
 	void hoverCommandRow(int x, int y);
 	/** The row the mouse pointer lights in this mode (-1 none). */
 	int mouseHoverRow() const;
+	bool commandRowsLight() const;
+	/** The loops of a flight read their own events: light the row for them too. */
+	void hoverInLoop(const Common::Event &event);
 	/** Set the command rows; a new set lights the row under the last mouse position again. */
 	void setPanelRows(const uint16 *rows);
 	void drawTalk();

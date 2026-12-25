@@ -146,6 +146,8 @@ public:
 	 */
 	int hoverRow() const { return _hoverRow; }
 	void setHoverRow(int row) { _hoverRow = row; }
+	/** The command row a point is in (-1 none), by the release's own hit test. */
+	int commandRowAt(int x, int y) const;
 	/** The enabled row with text under (x, y), in the taps' zones; -1 none. */
 	int enabledRowAt(int x, int y) const;
 	/**

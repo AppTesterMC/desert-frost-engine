@@ -110,11 +110,19 @@ bool Panel::rowPressed(uint row, int pressedRow) const {
 			(_commandRows[row] != 0xffff && (_commandRows[row] & kCommandHighlight));
 }
 
-int Panel::enabledRowAt(int x, int y) const {
-	if (x < kCommandLeft || x >= kCommandRight || y < kCommandTop)
+int Panel::commandRowAt(int x, int y) const {
+	// The DOS programs' records (floppy ds:21e8, CD ds:1b48) hit row r where
+	// 159 + 8 r < y <= 167 + 8 r (floppy d009-d011), one line below the row's
+	// own top; the other releases keep the drawn rows.
+	const int top = kCommandTop + (_dos ? 1 : 0);
+	if (x < kCommandLeft || x >= kCommandRight || y < top)
 		return -1;
-	const uint hit = MIN<uint>((y - kCommandTop) / kCommandHeight, kCommandRows - 1);
-	return commandText(hit) && !_rowDisabled[hit] ? (int)hit : -1;
+	return MIN<int>((y - top) / kCommandHeight, kCommandRows - 1);
+}
+
+int Panel::enabledRowAt(int x, int y) const {
+	const int hit = commandRowAt(x, y);
+	return hit >= 0 && commandText(hit) && !_rowDisabled[hit] ? hit : -1;
 }
 
 void Panel::drawCommandRow(Graphics::ManagedSurface &surface, uint row) {
@@ -425,8 +433,8 @@ Panel::Action Panel::hitTest(int x, int y, int &row, int &arrow) const {
 		}
 	}
 
-	if (x >= kCommandLeft && x < kCommandRight && y >= kCommandTop) {
-		const uint hit = MIN<uint>((y - kCommandTop) / kCommandHeight, kCommandRows - 1);
+	const int hit = commandRowAt(x, y);
+	if (hit >= 0) {
 		if (commandText(hit) && !_rowDisabled[hit]) {
 			row = hit;
 			return kActionCommand;
@@ -438,17 +446,13 @@ Panel::Action Panel::hitTest(int x, int y, int &row, int &arrow) const {
 }
 
 int Panel::greyedRowAt(int x, int y) const {
-	if (x < kCommandLeft || x >= kCommandRight || y < kCommandTop)
-		return -1;
-	const uint hit = MIN<uint>((y - kCommandTop) / kCommandHeight, kCommandRows - 1);
-	return commandText(hit) && _rowDisabled[hit] ? (int)hit : -1;
+	const int hit = commandRowAt(x, y);
+	return hit >= 0 && commandText(hit) && _rowDisabled[hit] ? hit : -1;
 }
 
 bool Panel::deadRowAt(int x, int y) const {
-	if (x < kCommandLeft || x >= kCommandRight || y < kCommandTop)
-		return false;
-	const uint hit = MIN<uint>((y - kCommandTop) / kCommandHeight, kCommandRows - 1);
-	return !commandText(hit) || _rowDisabled[hit];
+	const int hit = commandRowAt(x, y);
+	return hit >= 0 && (!commandText(hit) || _rowDisabled[hit]);
 }
 
 void Panel::wrapText(const Common::String &text, int width, bool small, Common::Array<Common::String> &lines,

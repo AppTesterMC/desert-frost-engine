@@ -537,6 +537,7 @@ void GameScreen::showSighting(uint place, byte relativeBearing) {
 		Common::Event event;
 		bool done = false;
 		while (pollDuneEvent(_system, event)) {
+			hoverInLoop(event);
 			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
 				_quitRequested = true;
 			int row, arrow;

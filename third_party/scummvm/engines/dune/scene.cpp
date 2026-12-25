@@ -3903,6 +3903,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		while (_cockpit && !_quitRequested) {
 			Common::Event event;
 			while (_cockpit && pollDuneEvent(_system, event)) {
+				hoverInLoop(event);
 				if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER) {
 					_quitRequested = true;
 				} else if (event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_ESCAPE) {
@@ -3998,6 +3999,7 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 				}
 				Common::Event event;
 				while (pollDuneEvent(_system, event)) {
+					hoverInLoop(event);
 					if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER) {
 						_quitRequested = true;
 					} else if (event.type == Common::EVENT_LBUTTONUP) {
@@ -4359,6 +4361,7 @@ bool GameScreen::askHostileZone() {
 	for (bool done = false; !done && !_quitRequested;) {
 		Common::Event event;
 		while (pollDuneEvent(_system, event)) {
+			hoverInLoop(event);
 			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER) {
 				_quitRequested = true;
 				break;
@@ -7587,15 +7590,29 @@ int GameScreen::highlightedTalkRow() const {
 }
 
 int GameScreen::mouseHoverRow() const {
-	if (!_world.dos() || touchScreen() || _ending || _battle || _sceneActive || _visionDream || _deferDreamPresentation)
-		return -1;
-	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || _mode == kMixer ||
-			(_mode == kTalk && !endingMenu())))
+	if (!commandRowsLight())
 		return -1;
 	// The pointer of the last event polled: a flight or a video reads events
 	// too, and _talkPointer keeps only those handleEvent() saw.
 	const Common::Point pointer = duneMousePosition();
 	return _panel.enabledRowAt(pointer.x, pointer.y);
+}
+
+void GameScreen::hoverInLoop(const Common::Event &event) {
+	if (event.type != Common::EVENT_MOUSEMOVE && event.type != Common::EVENT_LBUTTONDOWN)
+		return;
+	hoverCommandRow(event.mouse.x, event.mouse.y);
+	_system->updateScreen();
+}
+
+bool GameScreen::commandRowsLight() const {
+	// Every row menu of the command box lights under the pointer (floppy
+	// cff3-d04f, CD d5b1-d60a): rooms, talks, the book, the menus, the map's,
+	// the troop's, a flight's and the night battle's. A game over keeps its own
+	// row (endingRowAt); during a CD scene the " Continue..." row blinks in the
+	// pointer's place (CD d515); a dream has no rows.
+	return _world.dos() && !touchScreen() && !_ending && !(_sceneActive && !_world.floppy()) && !_visionDream &&
+			!_deferDreamPresentation;
 }
 
 void GameScreen::setPanelRows(const uint16 *rows) {
@@ -7604,13 +7621,7 @@ void GameScreen::setPanelRows(const uint16 *rows) {
 }
 
 void GameScreen::hoverCommandRow(int x, int y) {
-	if (!_world.dos() || touchScreen() || _ending || _battle || _sceneActive || _visionDream || _deferDreamPresentation)
-		return;
-	// The room, the talks, the book, the mirror's game menu and the CD's
-	// Mixer Panel (explore-54-evening) list their rows in the command box;
-	// the other modes are left as they are.
-	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || _mode == kMixer ||
-			(_mode == kTalk && !endingMenu())))
+	if (!commandRowsLight())
 		return;
 	const int row = _panel.enabledRowAt(x, y);
 	const int previous = _panel.hoverRow();
@@ -8231,7 +8242,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			// a tap elsewhere leaves the plate up (the retained staged pair:
 			// a click at (160,80) keeps it displayed). The lit row follows
 			// the pointer, as the task menu redraws it (cecc).
-			const int hover = endingRowAt(_talkPointer.x, _talkPointer.y);
+			const int hover = touchScreen() ? -1 : endingRowAt(_talkPointer.x, _talkPointer.y);
 			if (event.type == Common::EVENT_MOUSEMOVE) {
 				if (hover != _endingHoverRow) {
 					_endingHoverRow = hover;
@@ -8242,7 +8253,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			if (event.type == Common::EVENT_LBUTTONDOWN) {
 				const int row = endingRowAt(event.mouse.x, event.mouse.y);
 				if (row >= 0) {
-					_endingHoverRow = row;
+					_endingHoverRow = touchScreen() ? -1 : row;
 					switch (_rowActions[row]) {
 					case kRowRestart:
 						_log.line("Ending: RESTART GAME");
