@@ -1722,10 +1722,14 @@ void MapScreen::applyPalette() const {
 	// The DOS CD's entries 16-19 are in no palette of the map: they are still
 	// what VIRGIN.HNM, the first video, loaded (its chunk 1-32), in every
 	// picture and DAC dump of the original CD. 16 fills the place's box. The
-	// floppy has no such video, and black there.
+	// floppy has no such video: 16 is black there, whatever the engine showed
+	// before the map.
 	if (_world.dos() && !_world.floppy()) {
 		static const byte kLogo[4 * 3] = { 56, 32, 32, 44, 32, 36, 24, 12, 12, 204, 152, 148 };
 		_system->getPaletteManager()->setPalette(kLogo, 16, 4);
+	} else if (_world.dos()) {
+		static const byte kBlack[3] = { 0, 0, 0 };
+		_system->getPaletteManager()->setPalette(kBlack, 16, 1);
 	}
 }
 
