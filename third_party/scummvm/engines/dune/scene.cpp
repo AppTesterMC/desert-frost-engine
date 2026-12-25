@@ -5054,6 +5054,28 @@ bool GameScreen::nextTroopLine() {
 	}
 	return true;
 }
+void GameScreen::stepTroopPopupMap() {
+	// The popup, its head's sheet and the panel stay as the last full draw
+	// left them; only the figures move under them. _troopFrame is that draw.
+	Common::Rect dirty = _map->redrawTroopIcons(_surface);
+	_panel.drawHead(_surface); // Paul's head stands over the map's lower edge
+	Common::Rect over[3];
+	over[0] = _contactRect;
+	over[1] = _map->densityRect();
+	if (_troopEquipment)
+		over[2] = _equipPlaceRect;
+	for (uint i = 0; i < 3; ++i) {
+		over[i].clip(Common::Rect(0, 0, 320, 152));
+		if (!over[i].isEmpty())
+			_surface.blitFrom(_troopFrame, over[i], Common::Point(over[i].left, over[i].top));
+	}
+	if (dirty.isEmpty())
+		return;
+	_system->copyRectToScreen(_surface.getBasePtr(dirty.left, dirty.top), _surface.pitch, dirty.left, dirty.top,
+			dirty.width(), dirty.height());
+	_system->updateScreen();
+}
+
 void GameScreen::drawTroop() {
 	// Every draw of the DOS popup stages its troop's figures (floppy
 	// 8918-891b), so they are the ones staged last when it closes.
@@ -5189,6 +5211,7 @@ void GameScreen::drawTroop() {
 			_panel.draw(_surface, noExits, -1, -1, day());
 			if (_map)
 				_map->drawPanelExtras(_surface, _panel);
+			_troopFrame.copyFrom(*_surface.surfacePtr());
 			_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 			_system->updateScreen();
 			return;
@@ -5393,6 +5416,7 @@ void GameScreen::drawTroop() {
 	if (overPanel)
 		_surface.blitFrom(popup, Common::Point(_contactRect.left, _contactRect.top));
 	debugOverlay(*_surface.surfacePtr());
+	_troopFrame.copyFrom(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
 	_system->updateScreen();
 }
@@ -6957,7 +6981,9 @@ void GameScreen::update() {
 		updateCockpit(now);
 		if ((_mode == kMap || (_mode == kTroop && _troopFromMap)) && _map &&
 				_map->mode() == MapScreen::kFlat && !_cockpit && !isDumpRun() && _map->tickTroopIcons(now)) {
-			if (_mode == kTroop)
+			if (_mode == kTroop && _world.dos())
+				stepTroopPopupMap(); // the ring steps every 75 ms: nothing else is redrawn
+			else if (_mode == kTroop)
 				drawTroop(); // keep the contact/density windows over the animated map
 			else
 				drawMapScreen();

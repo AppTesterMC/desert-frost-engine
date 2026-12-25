@@ -231,6 +231,12 @@ public:
 	}
 	/** Floppy CS:78ce: a 15-tick task; the ring steps on every one, the figures on every fourth. */
 	bool tickTroopIcons(uint32 now);
+	/**
+	 * The figures and the ring alone, over the map of the last full draw; what
+	 * was drawn over them since is the caller's to put back. Returns the
+	 * rectangle of the figures before and after.
+	 */
+	Common::Rect redrawTroopIcons(Graphics::ManagedSurface &surface);
 	bool hasTroopIcon(uint id) const;
 	void select(int locationIndex) { _destination = locationIndex; }
 	/** Pick a desert point (arm_pending_travel's desert case): destination -2, its position kept. */
@@ -450,6 +456,7 @@ private:
 	void animateIcon(TroopIcon &icon);
 	Common::Array<TroopIcon> _troopIcons;
 	uint32 _troopIconsAt = 0;
+	Graphics::ManagedSurface _iconBase; ///< the flat map without its figures
 	byte _troopIconPhase = 0;
 	uint16 _iconSeed = 1; ///< local animation phases, independent of gameplay RNG
 	Common::Rect _placePopup;

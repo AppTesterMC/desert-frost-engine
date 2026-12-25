@@ -977,6 +977,29 @@ uint MapScreen::hitTroop(int x, int y) const {
 	return troop;
 }
 
+Common::Rect MapScreen::redrawTroopIcons(Graphics::ManagedSurface &surface) {
+	const Common::Rect view(4, 4, 316, 148); // the figures' window
+	Common::Rect dirty;
+	auto take = [&]() {
+		for (uint i = 0; i < _troopIcons.size(); ++i) {
+			const TroopIcon &ic = _troopIcons[i];
+			Common::Rect r(ic.left, ic.top, ic.left + ic.width, ic.top + ic.height);
+			r.clip(view);
+			if (r.isEmpty())
+				continue;
+			if (dirty.isEmpty())
+				dirty = r;
+			else
+				dirty.extend(r);
+		}
+	};
+	take();
+	surface.blitFrom(_iconBase, view, Common::Point(view.left, view.top));
+	drawTroopIcons(surface);
+	take();
+	return dirty;
+}
+
 bool MapScreen::tickTroopIcons(uint32 now) {
 	if (_mode != kFlat || _troopIcons.empty())
 		return false;
@@ -1869,6 +1892,8 @@ void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, cons
 		drawIcons(surface);
 		if (_world.dos())
 			drawPaulSign(surface, panel);
+		// What the figures stand on, for the steps between full draws.
+		_iconBase.copyFrom(*surface.surfacePtr());
 		drawTroopIcons(surface);
 	}
 	_placePopup = Common::Rect();

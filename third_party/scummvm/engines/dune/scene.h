@@ -934,6 +934,9 @@ private:
 	Common::String _pickLineBefore;
 	void startTroopPick();
 	void troopPickTap(int x, int y);
+	/** A step of the figures and the ring under a DOS troop popup. */
+	void stepTroopPopupMap();
+	Graphics::ManagedSurface _troopFrame; ///< the popup's last full draw
 	/** True, and the contact closed, when the popup's troop has left the game. */
 	bool dropGoneTroop();
 	void endTroopPick(int dest);

@@ -5447,6 +5447,14 @@ on the figure's present rectangle. The floppy's `troops-01-icon-contact` and
 the CD's `c-09-contact1` differ from the engine only in the pointer and the
 ring's phase.
 
+A step of the engine redraws the figures and the ring over the map of the
+last full draw and puts Paul's head, the popup and the other boxes back
+(`GameScreen::stepTroopPopupMap`). It drew the whole popup each time, the
+head's sheet included: 2.4 ms a step on the build computer (unoptimised
+build), now 0.3 ms. The two pictures were compared byte for byte over some
+190 steps on both releases (contact, far contact, destination pick,
+equipment) with temporary code, and were equal.
+
 ### Clicks on the map and the contact popup's menus (2026-12-25)
 
 Read in the CD (seg000) and floppy code and compared with pictures of the
