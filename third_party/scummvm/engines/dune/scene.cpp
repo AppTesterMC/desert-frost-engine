@@ -4293,9 +4293,11 @@ bool GameScreen::askHostileZone() {
 		_cabinView = true;
 		_cabinWarning = true;
 		_talkLastPage = line;
+		prepareCabinVoice((uint)speaker);
 		layoutTalkPage();
 		startTalkAnimation();
 		drawTalk();
+		startPreparedVoice();
 	} else {
 		_log.line("Flight: entering the Harkonnen zone (nobody aboard)");
 		_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
@@ -4376,8 +4378,10 @@ bool GameScreen::askHostileZone() {
 				break;
 			}
 			if (row == 2 && speaker >= 0 && what != 0xffff) {
-				layoutTalkPage(); // " WHAT ? " (9ed5): the line again
+				repeatLineVoice(); // " WHAT ? " (9ed5): the line again
+				layoutTalkPage();
 				drawTalk();
+				startPreparedVoice();
 			}
 		}
 		if (done)

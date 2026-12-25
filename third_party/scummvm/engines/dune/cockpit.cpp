@@ -484,6 +484,9 @@ bool GameScreen::flyoverLine(byte action, Common::String &line) {
 	Common::String page;
 	if (_conversation->next(page, newSentence))
 		line = page; // the fly-over lines are single pages
+	// 96d8 draws and says it through the talk's own routine (9f8b -> a0aa ->
+	// 9efd): a line of group 16 in the speaker's folder.
+	_cabinVoice = conversationVoice(0);
 	_conversation->finishPending(); // marked said (bit 7), action 0
 	_conversation->stop();
 	_state.setB(0x23, 0); // the next dispatch pass clears it (CD 35f1, floppy 3891)
@@ -527,9 +530,11 @@ void GameScreen::showSighting(uint place, byte relativeBearing) {
 	_cabinView = true;
 	_cabinWarning = false;
 	_talkLastPage = line;
+	prepareCabinVoice((uint)speaker);
 	layoutTalkPage();
 	startTalkAnimation();
 	drawTalk();
+	startPreparedVoice();
 	dumpScreen(_system, "flight-sighting");
 	// GO TOWARDS THIS PLACE closes the talk; the flight goes on toward the
 	// place. The CD's menu (ds:1f92) has " WHAT ? " too.
@@ -545,8 +550,11 @@ void GameScreen::showSighting(uint place, byte relativeBearing) {
 					_panel.hitTest(event.mouse.x, event.mouse.y, row, arrow) == Panel::kActionCommand) {
 				if (row == 0)
 					done = true;
-				else if (row == 1 && !_world.floppy())
-					drawTalk(); // " WHAT ? ": the line again
+				else if (row == 1 && !_world.floppy()) {
+					repeatLineVoice(); // " WHAT ? " (9ed5): the line again
+					drawTalk();
+					startPreparedVoice();
+				}
 			}
 		}
 		if (done)

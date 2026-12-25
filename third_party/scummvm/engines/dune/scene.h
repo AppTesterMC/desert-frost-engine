@@ -804,6 +804,7 @@ private:
 	void prepareTroopVoice();  ///< the troop popup's new line, before drawTroop()
 	void preparePromptVoice(uint commandId); ///< "Show me where ..." (80df)
 	void repeatLineVoice();    ///< " WHAT ? " (9ed5), before the line is laid out again
+	void prepareCabinVoice(uint speaker); ///< the flight's line, before the cabin is drawn
 	void startPreparedVoice(); ///< after the line is drawn (a0d3)
 	/** The voice goes on over the map: a march ordered from the popup (8243 jumps to the map). */
 	void keepVoiceOnMap() { _voiceOwner = kMap; }
@@ -822,6 +823,7 @@ private:
 	Common::RandomSource _voiceRandom{"dune-voice"}; ///< the takes (89d3); the game's generator is not touched
 	uint16 _voiceBaseTable[kVoiceGroups] = {};
 	int _voiceBaseState = 0;    ///< 0 not built yet, 1 built, -1 no data
+	VoiceLine _cabinVoice;      ///< the flyover line flyoverLine() picked
 	VoiceLine _lastVoice;       ///< the line " WHAT ? " says again
 	bool _lastVoiceValid = false;
 	byte _commSender = 0;       ///< ds:47a9, the sender on the COMM receiver (28a1), 0 once it has closed (2902)

@@ -241,10 +241,9 @@ bool GameScreen::talkLineVoiced() const {
 	// positive; a message delivered in person is spoken by its own routine
 	// once ds:EA is 0xff (2b1a, 9ef1). A dream is spoken by 9ef1 after its
 	// picture (2c4a), whatever ds:EA holds. The receiver's announcer goes
-	// through narrate(); the lines said in the cabin in flight have no voice
-	// here yet.
+	// through narrate(). The cabin's lines in flight go through the same routine.
 	// A COMM message's line (96f1, normal numbering) is spoken like any other.
-	return voicesOn() && _mode == kTalk && !_cabinView &&
+	return voicesOn() && _mode == kTalk &&
 			(_visionDream || _talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
 }
 
@@ -281,6 +280,23 @@ void GameScreen::prepareLineVoice() {
 		if (!loadVoice(place, _nextPlaceClip, _nextPlaceName))
 			_nextPlaceClip = VoiceClip();
 	}
+}
+
+void GameScreen::prepareCabinVoice(uint speaker) {
+	// flyoverLine() kept the line's number and take; the speaker is aboard.
+	_lineHasVoice = false;
+	_lastVoiceValid = false;
+	_placeNumber = 0;
+	if (!talkLineVoiced())
+		return;
+	_lastVoice = _cabinVoice;
+	_lastVoice.speaker = (byte)MIN<uint>(speaker, World::kFremenChief);
+	_lastVoice.outside = voiceOutsideNow();
+	_lastVoiceValid = true;
+	if (!loadVoice(_lastVoice, _nextClip, _nextName, &_nextFace))
+		return;
+	_nextPlaceClip = VoiceClip();
+	_lineHasVoice = _voicePrepared = _faceStart = true;
 }
 
 void GameScreen::prepareTroopVoice() {
