@@ -5199,9 +5199,10 @@ bool GameScreen::nextTroopLine() {
 }
 bool GameScreen::popupShowsPrisoner() const {
 	// The CD shows the captain's head for a captured troop by its state (CD
-	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none. Not so where
-	// its place (troop word +4) is a fortress with status bit 8 and no battle
-	// (7a77: bit 2; 5d36: type 0x28 or more, mask 8 of record byte 10).
+	// 7a6a: occupation bit 0x20 at troop byte 3), voice or none, only where
+	// its place (troop word +4) has a battle (7a77: bit 2 of record byte 10) or
+	// is not Atreides (5d36, carry: a sietch or village, type below 0x28, or a
+	// place with mask 8 of byte 10; 7a80 jb keeps the Fremen's head).
 	if (!_world.dos() || _world.floppy())
 		return false;
 	const Troop troop = _world.troop(_troopId);
@@ -5210,7 +5211,7 @@ bool GameScreen::popupShowsPrisoner() const {
 	if (troop.location < Location::kTableOffset || troop.location + Location::kRecordSize > GameState::kSize)
 		return true;
 	const byte *place = _state.vars + troop.location;
-	return (place[10] & 2) || place[8] < Location::kFortressMin || !(place[10] & 8);
+	return (place[10] & 2) || (place[8] >= Location::kFortressMin && !(place[10] & 8));
 }
 
 void GameScreen::drawTroopHead(const Common::Rect &head) {

@@ -480,6 +480,12 @@ def part_popup(runner, data):
     fremen = Face(data, 15, 1, 0)
     fremen.say([], everywhere)
     head_shows(run, data, fremen, 1, "the Fremen's head for a prisoner at a fortress with status bit 8")
+    # A sietch is Atreides to 5d36: the Fremen's head there too.
+    run = runner.run('captive-sietch', script, [VOICES, 'speech_mute=true', 'dune_story_setup=voice-captive',
+                                                'dune_test_sietch=1'])
+    fremen = Face(data, 15, 1, 0)
+    fremen.say([], everywhere)
+    head_shows(run, data, fremen, 1, "the Fremen's head for a prisoner at a sietch")
 
 
 def part_idle(runner, data):

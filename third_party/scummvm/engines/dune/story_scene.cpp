@@ -2933,12 +2933,16 @@ void GameScreen::storySetup(const Common::String &what) {
 		_world.rallyTroop(id);
 		if (what == "voice-captive")
 			_world.troopByteForTest(id, 3) = 0x25;
-		// dune_test_fortress: its place made a fortress with status bit 8,
-		// where the popup keeps the Fremen's head (CD 5d36).
-		if (ConfMan.hasKey("dune_test_fortress")) {
+		// The prisoner is held at a Harkonnen fortress, where the popup shows
+		// the captain (CD 7a6a). dune_test_fortress: the fortress has status
+		// bit 8; dune_test_sietch: the place is left a sietch. Both keep the
+		// Fremen's head (CD 5d36).
+		if (what == "voice-captive" && !ConfMan.hasKey("dune_test_sietch")) {
 			byte *place = _state.vars + _world.troop(id).location;
 			place[8] = Location::kFortressMin;
-			place[10] = (place[10] | 8) & ~2;
+			place[10] &= ~(8 | 2);
+			if (ConfMan.hasKey("dune_test_fortress"))
+				place[10] |= 8;
 		}
 		openMap(MapScreen::kFlat, false);
 		_map->setCaption(false); // no DUNE MAP popup over the head

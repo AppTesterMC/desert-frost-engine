@@ -6069,11 +6069,15 @@ Where the engine differs:
   the captain's line had a voice; it now takes HARK by the state
   (`drawTroopHead`, CD only). The place test (`7a72-7a80`, `5d36`): the troop's
   place record (its word at +4) with bit 2 of byte 10 (a battle) gives HARK;
-  else byte 8 at 0x28 or more with mask 0x08 set in byte 10 gives the Fremen's
-  head. Not read on the floppy (its counterpart was not found).
+  else `5d36` returns carry for an Atreides place (byte 8 below 0x28, or mask
+  0x08 set in byte 10) and `7a80 jb` then keeps the Fremen's head. So HARK
+  outside a battle only at a Harkonnen fortress. The original's picture of a
+  captured troop at a sietch shows the Fremen (`check_map_troops.py`,
+  `e-07-contact-freed`). Not read on the floppy (its counterpart was not found).
   **Check:** `scripts/check_cd_mouths.py --only popup` (the cases
-  `captive-silent`, speech muted: the rest face of HARK; `captive-fort`: the
-  Fremen's head, the place made a fortress by `dune_test_fortress`).
+  `captive-silent`, speech muted: the rest face of HARK; `captive-fort` and
+  `captive-sietch`: the Fremen's head; the setup puts the prisoner at a
+  fortress unless `dune_test_sietch` is set).
 - A code past the end of a sheet's set draws nothing (no recording has one).
 - Test runs take no pictures by the clock. A fast-capture run shows the face as
   after the last code; `dune_test_mouth_step=N` as after step N of the line
