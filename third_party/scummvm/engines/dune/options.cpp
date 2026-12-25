@@ -96,15 +96,32 @@ uint installedLanguages(const Common::Path &path) {
 	return mask;
 }
 
+/** The DOS CD keeps everything, the voices too, in DUNE.DAT. */
+bool hasArchive(const Common::Path &path) {
+	Common::FSList children;
+	Common::FSNode(path).getChildren(children, Common::FSNode::kListFilesOnly);
+	for (uint i = 0; i < children.size(); ++i)
+		if (children[i].getName().equalsIgnoreCase("DUNE.DAT"))
+			return true;
+	return false;
+}
+
 bool optionEnabled(const char *key, const Common::String &domain) {
 	return ConfMan.hasKey(key, domain) && ConfMan.getBool(key, domain);
 }
 
 } // namespace
 
+bool textByDefault(const Common::String &domain) {
+	// The original starts without text in English and American (cfa0); a
+	// ticked balloons box is a choice for text.
+	const int language = ConfMan.hasKey("dune_language", domain) ? ConfMan.getInt("dune_language", domain) : 1;
+	return optionEnabled("dune_speech_balloons", domain) || (language != 1 && language != 4);
+}
+
 OriginalOptionsWidget::OriginalOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &domain, bool amiga) :
 		OptionsContainerWidget(boss, name, amiga ? "DuneAmigaOptions" : "DuneOriginalOptions", domain),
-		_language(nullptr), _sound(nullptr) {
+		_language(nullptr), _sound(nullptr), _balloons(nullptr), _setSubtitlesDefault(false) {
 	if (!amiga) {
 		new GUI::StaticTextWidget(widgetsBoss(), _dialogLayout + ".languageLabel", _("Text language:"));
 		_language = new GUI::PopUpWidget(widgetsBoss(), _dialogLayout + ".language",
@@ -124,10 +141,25 @@ OriginalOptionsWidget::OriginalOptionsWidget(GUI::GuiObject *boss, const Common:
 	if (!amiga)
 		_sound = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".sound", _("Sampled sounds"),
 			_("Play sound effects and CD video soundtracks (SDB/SBP). Volume is set in the Volume tab."));
+	if (!amiga && hasArchive(ConfMan.getPath("path", domain)))
+		_balloons = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".balloons", _("Speech balloons"),
+			_("Show what people say in balloons, not in a strip at the foot of the picture."));
+	// The dialog's Audio tab shows ScummVM's "subtitles". Until one is stored,
+	// give it the CD's own start as the default, so that the tab shows what the
+	// game does and another choice there is written.
+	if (_balloons) {
+		ConfMan.registerDefault("subtitles", textByDefault(domain));
+		_setSubtitlesDefault = true;
+	}
 	_leto = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".leto", _("Fix the Leto loop"),
 		_("Remove Duke Leto from the palace after his death, from phase 0x4c."));
 	_celimyn = new GUI::CheckboxWidget(widgetsBoss(), _dialogLayout + ".celimyn", _("Fix Celimyn-Tuek"),
 		_("Allow the sietch Celimyn-Tuek to be discovered from story phase 0x58."));
+}
+
+OriginalOptionsWidget::~OriginalOptionsWidget() {
+	if (_setSubtitlesDefault)
+		ConfMan.registerDefault("subtitles", false); // ScummVM's own
 }
 
 void OriginalOptionsWidget::load() {
@@ -137,6 +169,8 @@ void OriginalOptionsWidget::load() {
 	_music->setState(!optionEnabled("dune_no_music", _domain));
 	if (_sound)
 		_sound->setState(!optionEnabled("dune_no_sound", _domain));
+	if (_balloons)
+		_balloons->setState(optionEnabled("dune_speech_balloons", _domain));
 	_leto->setState(optionEnabled("dune_fix_leto_loop", _domain));
 	_celimyn->setState(optionEnabled("dune_fix_celimyn_tuek", _domain));
 }
@@ -150,6 +184,8 @@ bool OriginalOptionsWidget::save() {
 	ConfMan.setBool("dune_no_music", !_music->getState(), _domain);
 	if (_sound)
 		ConfMan.setBool("dune_no_sound", !_sound->getState(), _domain);
+	if (_balloons)
+		ConfMan.setBool("dune_speech_balloons", _balloons->getState(), _domain);
 	ConfMan.setBool("dune_fix_leto_loop", _leto->getState(), _domain);
 	ConfMan.setBool("dune_fix_celimyn_tuek", _celimyn->getState(), _domain);
 	return true;
@@ -165,6 +201,8 @@ void OriginalOptionsWidget::defineLayout(GUI::ThemeEval &layouts, const Common::
 	layouts.addWidget("music", "Checkbox");
 	if (_sound)
 		layouts.addWidget("sound", "Checkbox");
+	if (_balloons)
+		layouts.addWidget("balloons", "Checkbox");
 	layouts.addSpace(8)
 		.addWidget("leto", "Checkbox")
 		.addWidget("celimyn", "Checkbox")

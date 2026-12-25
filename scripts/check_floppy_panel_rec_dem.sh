@@ -38,9 +38,11 @@ done
 rec_log="$run/rec-saves/dune-ios.log"
 dem_log="$run/dem-saves/dune-ios.log"
 if ! awk -v marker="$marker" -v held="$held" '
-	/Panel: floppy fold begins/ {begin=1}
+	# The talk folds its menu in when it opens, too: this is about its close.
+	/Conversation: over/ {over=1}
+	over && /Panel: floppy fold begins/ {begin=1}
 	index($0, marker) && !press {if (!begin || end) bad=1; press=1}
-	/Panel: floppy fold ends/ {end=1}
+	over && /Panel: floppy fold ends/ {end=1}
 	/button-up left 160 163/ && held {if (!end) bad=1; released=1}
 	END {exit !(begin && press && end && (!held || released) && !bad)}
 ' "$rec_log"; then
@@ -55,8 +57,9 @@ if ! grep -q 'REC: finalized' "$rec_log" || ! grep -q 'DEM: completed' "$dem_log
 fi
 for log in "$rec_log" "$dem_log"; do
 	if ! awk '
-		/Panel: floppy fold begins/ {begin=1}
-		/Panel: floppy fold ends/ {if (!begin) bad=1; end=1}
+		/Conversation: over/ {over=1}
+		over && /Panel: floppy fold begins/ {begin=1}
+		over && /Panel: floppy fold ends/ {if (!begin) bad=1; end=1}
 		/Command selected: SEE DUNE MAP/ {if (!end) bad=1; maps++}
 		END {exit !(begin && end && maps == 1 && !bad)}
 	' "$log"; then

@@ -32,6 +32,8 @@ struct ADGameDescription;
 
 namespace Dune {
 
+class GameScreen;
+
 /**
  * Engine entry point. run() is the whole life of a game session: data check,
  * graphics, music, intro, then the GameScreen event loop. See README.md in
@@ -48,6 +50,7 @@ public:
 
 private:
 	const ADGameDescription *_gameDescription;
+	GameScreen *_screen = nullptr; ///< while the game runs, for changed settings
 };
 
 } // namespace Dune

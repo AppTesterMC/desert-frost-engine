@@ -41,6 +41,8 @@ void setDuneHarnessLog(StartupLog *log);
 bool duneMouseButtonsHeld();
 /** Current explicitly held left/right bits, including while recording. */
 byte duneMouseButtonBits();
+/** Where the pointer was in the last mouse event polled, by any loop. */
+Common::Point duneMousePosition();
 
 /** True when named checkpoint capture is enabled for a desktop run. */
 bool isDuneHarnessRun();

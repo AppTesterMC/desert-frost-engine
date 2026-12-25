@@ -30,15 +30,19 @@
 #include "common/random.h"
 #include "common/scummsys.h"
 #include "common/str.h"
+#include "common/system.h"
 
 #include "graphics/managed_surface.h"
 
 #include "dune/dialogue.h"
 #include "dune/hnm.h"
 #include "dune/map.h"
+#include "dune/mixer.h"
+#include "dune/mouth.h"
 #include "dune/panel.h"
 #include "dune/portraits.h"
 #include "dune/sound.h"
+#include "dune/voices.h"
 #include "dune/world.h"
 
 class OSystem;
@@ -111,7 +115,7 @@ public:
 	/** A new game: the executable's initial data, then the throne room. */
 	void startNewGame();
 	/** Show a room of the current place (1-based in its room table; also used by dump runs). */
-	void showRoom(uint number, const uint32 *sietchExitClick = nullptr, bool shipmentEntry = false);
+	void showRoom(uint number, bool shipmentEntry = false);
 	/** Kept for the palace dumps: the palace rooms are numbered as in palace.h. */
 	void showPalaceRoom(uint number) { showRoom(number); }
 	/** Fly to a place and land in its entrance. */
@@ -133,6 +137,28 @@ public:
 	void lookInMirror() { openMirror(); }
 	/** STOP TALKING. */
 	void stopTalking() { endConversation(); }
+
+	// ---- The DOS CD's voices (scene_voice.cpp) ----
+	/**
+	 * Whether a voice can sound: the DOS CD, the mixer ready, none of
+	 * ScummVM's mute, speech_mute and dune_no_sound, and not a test run that
+	 * names no dune_cd_voice_mode.
+	 */
+	bool voicesOn() const;
+	/** ScummVM's settings changed: the next line follows them (ds:28e8). */
+	void settingsChanged();
+	/** At the start: what the settings give (voices, ds:28e8). */
+	void logVoiceSettings() const;
+	/** A line's recording, named and read; false when there is none (logged). */
+	bool loadVoice(const VoiceLine &line, VoiceClip &clip, Common::String &name, byte *face = nullptr);
+	/** Speak @p clip, then @p then, for the screen that is up: leaving it stops the voice. */
+	bool speak(const VoiceClip &clip, const Common::String &name, const VoiceClip *then = nullptr,
+			const Common::String &thenName = Common::String());
+	void stopVoice(const char *why);
+	/** A voice is sounding. */
+	bool voiceSounding() const { return _speech.speaking(); }
+	/** The lip code of this moment (block 5), -1 when none. */
+	int mouthCode() const { return _speech.mouthCode(); }
 
 	enum BookAction {
 		kBookTopic,
@@ -219,7 +245,7 @@ private:
 		kTalk,
 		kBook,
 		kTroop, ///< a troop's orders: its figures in a box over the room or the map
-		kMixer, ///< the CD room mixer music commands
+		kMixer, ///< the CD's Mixer Panel over a room, with the music commands (mixer.cpp)
 		kMirror ///< the palace bedroom's mirror: Paul's reflection and the game menu
 	};
 
@@ -267,7 +293,7 @@ private:
 		kRowCompanion,  ///< " COME WITH ME " / " STAY HERE " (characters)
 		kRowAskMore,    ///< ASK FOR MORE INFORMATION (troop contact)
 		kRowMirror,     ///< LOOK AT MIRROR (palace bedroom)
-		kRowMixer,      ///< Mixer Panel (CD rooms; the panel is not built)
+		kRowMixer,      ///< Mixer Panel (CD rooms)
 		kRowOthers,     ///< "  Others...": the next page of rows, or the first (CD d45d)
 		kRowMirrorAway, ///< Look away from the mirror
 		kRowBargain,    ///< ARGUE / ACCEPT / REFUSE (rowArgument = the ds:9f value)
@@ -346,7 +372,14 @@ private:
 	/** Whether a scan or script stages @p character's troop (seg000:96f1). */
 	bool stagesScannedFigures(uint character) const;
 	/** Present @p character's list @p list, one line, with @p speaker's portrait. */
-	void presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind);
+	void presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind, bool roomGreeting = false);
+	/**
+	 * The said mask of the room scans. A line is skipped only when it was said,
+	 * does not repeat and has a bit of the mask: the DOS programs force 0x20
+	 * for every line a scan presents (floppy a79b, CD 9f8b); TALK uses 0x80.
+	 * The Amiga and the Sega CD keep 0x80 here.
+	 */
+	byte roomScanMask() const { return _world.dos() ? 0x20 : 0x80; }
 	/** Start the script at @p cdOffset; @p holdLine keeps its triggering line until Continue. */
 	void startScene(uint16 cdOffset, bool holdLine = false);
 	void sceneStep();
@@ -354,6 +387,16 @@ private:
 	bool maybeStartScene();
 	void openComm(bool seen);
 	void animateCommReceiver(bool incoming);
+	/** The sender's face in the console: COMM.HSQ sprite 0x1e + sender (CD 28b5, floppy 2bbe). */
+	Common::Point commFacePosition(uint sender) const;
+	void drawCommFace(uint sender);
+	void revealCommSender(uint sender);
+	void closeCommSender(uint sender, bool animate);
+	/**
+	 * One step of an effect that goes by the clock: @view is shown until
+	 * @millis after @due; a slow host drops pictures, not time.
+	 */
+	bool presentByClock(const Graphics::Surface &view, uint millis, uint32 &due, bool interruptible = false);
 	void rollCommSignalRows();
 	void playShipmentJourney();
 	void drawCommReceiver(Sprite &console, uint glow, uint panelFrame);
@@ -362,7 +405,7 @@ private:
 	void peopleAtCurrentPosition(Common::Array<byte> &people) const;
 	void updateRoomVars();
 	/** room_person_present_auto_dialogue over the people here (seg000:35b4); true when one speaks. */
-	bool roomEntryScan(bool always = false, byte mask = 0x80, bool preserveContext = false);
+	bool roomEntryScan(bool always = false, bool preserveContext = false);
 	void landInDesert();
 	/** Draw the desert again (the map or the book closes over it). */
 	void showDesert();
@@ -440,9 +483,30 @@ private:
 	void checkIdle(uint32 now, bool pendingFoldCallback = false);
 	void presentVision(bool dream);
 	void emperorEnding();
-	/** The DOS floppy's game-over screen (seg000:10e7): portrait plate and RESTART/LOAD/EXIT menu. */
-	bool floppyEndingMenu() const;
-	int floppyEndingRowAt(int x, int y) const;
+	/**
+	 * The DOS game-over screen (floppy 10e7, CD 0d8e): a speaker's window, a
+	 * caption and RESTART / LOAD / EXIT, on the CD also " WHAT ? ".
+	 */
+	bool endingMenu() const;
+	/**
+	 * The CD's DEAD.HNM (at the death) or DEAD2.HNM (at RESTART) in the game
+	 * area (e6c -> c8fb), Paul's head going down once its first frame shows.
+	 * The last picture stays behind the game-over window.
+	 */
+	void playEndingVideo(const char *name);
+	/**
+	 * The floppy's death animation (CS:11d0): 25 frames of DEATH1-3 as the
+	 * game is lost, backwards as the player leaves the game over. The last
+	 * picture stays behind the game-over window.
+	 */
+	void playDeathAnimation(bool reverse);
+	/** RESTART or LOAD from the game over: the floppy's animation backwards, the CD's DEAD2.HNM. */
+	void leaveGameOver();
+	/** " WHAT ? " on the game over (9ed5): the caption's voice again, with the other take. */
+	void speakEndingCaption();
+	/** The caption's voice when the game-over plate is up (0e1f, 9efd with bx = -1). */
+	void startEndingVoice();
+	int endingRowAt(int x, int y) const;
 	void endingCreditsSlideshow();
 	void floppyEndingCreditsSlideshow();
 	void waterOfLifeWakeUp();
@@ -633,6 +697,7 @@ private:
 	int _dreamPlace = -1;
 	uint32 _dreamStart = 0;
 	uint32 _dreamUntil = 0;
+	uint32 _dreamSeen = 0;   ///< when the hold was last looked at (time asleep does not count)
 	byte _dreamPalette[64 * 3];
 	bool _dreamPaletteValid = false;
 	uint _dreamStep = 0xffff;
@@ -647,6 +712,9 @@ private:
 	byte _endingCode = 0;         ///< pending_room_screen_request of the death ending (2, 3, 4, 6, 7)
 	int _endingHoverRow = -2;     ///< panel row lit on the game-over screen, or -1
 	const char *_pendingEnding = nullptr; ///< an ending waiting for the talk to close
+	bool _endingWaits = false;    ///< CD 0d8e: an ending waiting for the COMM receiver to close
+	Common::Array<byte> _endingPicture; ///< behind the game over: DEAD.HNM's or the death animation's last picture (320x152)
+	Common::Array<byte> _endingColours; ///< and the palette it was shown with
 	byte _pendingEndingCode = 0;  ///< pending_room_screen_request behind _pendingEnding
 	bool _pendingWakeUp = false; ///< Paul drank the Water of Life: he comes to after Stilgar's line (seg000:2d1e)
 	uint32 _wakeUpAt = 0;        ///< when, in real play (the line's 600 ticks)
@@ -699,14 +767,101 @@ private:
 	void lineHeadDown();
 	bool _headTravel = false; ///< ds:11C9 (CD) / ds:11D6 (floppy) set: the head cannot come up
 	/**
-	 * The CD's voice_subtitle_mode (ds:28E7): the default (ds:28E8) is 2 when
-	 * DNCDPRG finds digital voices and the language is 0 or 3 (cfa0), else 0
-	 * (text). The engine plays no CD voices, so its default is 0; the dev key
-	 * dune_cd_voice_mode models the voiced modes. The globe/map view forces 1
-	 * (5a1a); the room view restores the default (1877).
+	 * The CD's voice_subtitle_mode (ds:28E7): 0 text in the strip at the
+	 * foot, 1 a balloon, 2 no text. The globe/map view forces 1 (5a1a); the
+	 * room view restores the player's choice (ds:28E8, 1877), which
+	 * defaultVoiceMode() takes from the settings (the original's start: 2
+	 * with digital voices in English, cfa0).
 	 */
 	byte _voiceMode = 0;
 	byte defaultVoiceMode() const;
+	/** How the line on screen shows its words; chosen when it is laid out. */
+	enum LineForm { kFormStrip, kFormBalloon, kFormNone };
+	LineForm lineForm() const;
+	LineForm _lineForm = kFormBalloon;
+	bool voiceBase();
+	bool voiceOutsideNow() const;
+	VoiceLine conversationVoice(byte speaker) const;
+	/** The page on screen is a line of a talk that the CD speaks. */
+	bool talkLineVoiced() const;
+	void prepareLineVoice();   ///< the conversation's new page, before it is laid out
+	void prepareTroopVoice();  ///< the troop popup's new line, before drawTroop()
+	void preparePromptVoice(uint commandId); ///< "Show me where ..." (80df)
+	void repeatLineVoice();    ///< " WHAT ? " (9ed5), before the line is laid out again
+	void startPreparedVoice(); ///< after the line is drawn (a0d3)
+	/** The voice goes on over the map: a march ordered from the popup (8243 jumps to the map). */
+	void keepVoiceOnMap() { _voiceOwner = kMap; }
+	void updateVoice();        ///< the end of a voice, and a screen left behind
+	/** Hold the screen until the voice is over (abd5), at least @p minimum ms. */
+	void waitForVoice(uint32 minimum, bool interruptible);
+	/** The narrator's file PZ<number>I (ab45): the COMM room's and the worm's words. */
+	void narrate(uint number);
+	/** The wait of aba9: the narrator's file to its end, at most 1000 ticks. */
+	void waitForNarrator();
+	/** The talk menu's first row reads ">>>>  TALK TO ME  <<<<" while a voice sounds (d617). */
+	void applySpeechRow();  ///< the row's words only, for a draw that follows
+	void showSpeechRow();   ///< applySpeechRow(), and the panel drawn
+	void redrawTalkRows();
+	Speech _speech{g_system};
+	Common::RandomSource _voiceRandom{"dune-voice"}; ///< the takes (89d3); the game's generator is not touched
+	uint16 _voiceBaseTable[kVoiceGroups] = {};
+	int _voiceBaseState = 0;    ///< 0 not built yet, 1 built, -1 no data
+	VoiceLine _lastVoice;       ///< the line " WHAT ? " says again
+	bool _lastVoiceValid = false;
+	byte _commSender = 0;       ///< ds:47a9, the sender on the COMM receiver (28a1), 0 once it has closed (2902)
+	bool _endingVoiceTake = false; ///< the game-over caption's take (a6d1): none, then B, alternately
+	VoiceClip _nextClip, _nextPlaceClip; ///< prepared, not yet started
+	Common::String _nextName, _nextPlaceName;
+	uint _placeNumber = 0;      ///< ds:dc30: the place name after the line (a28e)
+	bool _voicePrepared = false;
+	bool _lineHasVoice = false; ///< the line on screen has its recording
+	bool _voiceActive = false;  ///< started and not yet seen to end
+	bool _speechRow = false;
+	uint32 _voiceRan = 0, _voiceSeen = 0, _voiceFirstMillis = 0;
+	Mode _voiceOwner = kRoom;
+	bool _talkExits[4] = { false, false, false, false };
+
+	// The CD's face while a line is spoken (FINDINGS "The CD's mouths").
+	/** Capture runs: the mouth does not follow the clock. */
+	bool capturesAtOnce() const;
+	/** The talk's face for the voice that is about to start (9f1c, a75c). */
+	void beginVoiceFace();
+	/** The troop popup's head for it (9e75). */
+	void beginPopupMouth();
+	/** The first code, or in capture runs the codes up to the last, on @p face. */
+	void beginMouth(VoiceFace &face, Sprite &sheet, uint portrait, uint variant, const Common::Rect &clip);
+	void drawMouth(uint code, uint step);
+	void stepMouth();          ///< the code of this moment (a7c2)
+	bool mouthRunning() const; ///< ds:dc2b: the stream, or a recording without one, is not over
+	/** The talk's figure drawn again over its view, and @p area shown. */
+	void showFace(Common::Rect area);
+	/** The speaker, his words and the place window over the view. */
+	void drawTalkFigure();
+	/** The DOS troop popup's head box. */
+	void drawTroopHead(const Common::Rect &head);
+	void forgetVoiceFace();    ///< another face comes: nothing of this one stays
+
+	VoiceFace _voiceFace;      ///< the talk's face as its voice has left it
+	VoiceFace _popupFace;      ///< the popup head's mouth, over its rest frame
+	bool _faceVoiced = false;  ///< the talk shows _voiceFace, not a talking set
+	bool _faceStart = false;   ///< a prepared voice whose face is not set up yet
+	byte _nextFace = 0;        ///< its face (a6cc puts the captain's there for two lines)
+	Sprite *_captainFace = nullptr; ///< HARK.HSQ for those lines
+	Sprite *_faceSheet = nullptr;   ///< the sheet _voiceFace is of: _talkSheet or _captainFace
+	uint _faceRestSet = 0, _facePerson = 0, _faceVariant = 0;
+	int _faceMouthTop = 200;   ///< the row idle redraws stop at while the mouth moves (9c94)
+	Common::Array<byte> _talkBackdrop; ///< the view under a voiced talk's figure
+	VoiceFace *_mouthFace = nullptr; ///< where the codes are drawn now
+	Sprite *_mouthSheet = nullptr;
+	Common::Rect _mouthClip;   ///< the speaker's rectangle (ds:dc28), or all of the popup's head
+	uint _mouthPortrait = 0, _mouthVariant = 0, _mouthPart = 0;
+	int _mouthCode = -1;       ///< ds:dc2a
+	bool _mouthLive = false;   ///< the stream is still followed by the clock
+	uint32 _mouthTailAt = 0;   ///< _voiceRan when the sound ended, 0 while it sounds
+	Sprite *_popupSheet = nullptr; ///< the popup head's sheet while a mouth is on it
+	uint _popupTroop = 0, _popupHead = 0;
+	bool _popupVoiced = false;
+	Common::Rect _popupBox;    ///< the head box as last drawn
 	void openMirror();
 	void drawMirror();
 	/** The mirror's picture, the view's rows only. */
@@ -715,8 +870,18 @@ private:
 	bool mirrorWithChani() const;
 	/** The DOS programs move both faces in the mirror; real time only. */
 	void updateMirror(uint32 now);
+	// ---- The CD's Mixer Panel (mixer.cpp) ----
+	void openMixer();
+	void closeMixer(const char *why);
+	/** The panel over the room's picture, the music commands under it. */
 	void drawCdMusicMenu();
 	void cdMusicCommand(int row);
+	void mixerEvent(const Common::Event &event);
+	void setMixerLanguage(uint language);
+	void setMixerMode(byte mode);
+	void setMixerLevel(Mixer::Slider slider, byte level);
+	void playVoiceTest(); ///< a553: the panel's VOICE TEST
+	int _mixerDrag = -1; ///< the slider the finger holds
 	void drawResults();
 	/** The two titles of the results page: the day and the charisma. */
 	void resultsTitles(uint day, uint charisma, Common::String &dayTitle, Common::String &charismaTitle);
@@ -753,15 +918,64 @@ private:
 	void updateSkyBlend(uint32 now);
 	void spiralPresent(uint32 actionTime);
 	uint32 roomSpiralMillis(uint steps, uint refreshRemainder = 0) const;
-	void dissolveSietchExit(uint32 clickTime);
+	/**
+	 * The view dissolve (floppy CS:30bb-30f7, CD seg000:2e05-2e44): every
+	 * present of a room compares "this view drew a sky" (ds:423b, CD 46df)
+	 * with the value of the present before it (ds:423c, CD 46e0); where they
+	 * differ the new view comes through driver effect 0x10.
+	 */
+	bool viewDrawsSky(uint room) const;
+	bool noteViewSky();
+	void dissolveSceneShot();
+	void dissolveView(const byte *oldPalette);
+	int _viewSky = -1;           ///< ds:423c / CD 46e0; -1 before the first present
+	bool _outerTransition = false; ///< the present is the drawer of another transition
+	uint32 _walkClick = 0;       ///< the click that walks into the room being presented
+	bool _walkSietchExit = false; ///< the floppy walk out of a sietch (dissolves in harness runs too)
 	bool waitPumping(uint32 millis, bool interruptible = false);
 	void beginBlockingInput();
 	void endBlockingInput();
 	bool waitPanelTransition(uint32 millis);
-	void playFloppyPanelFold(const Common::Array<byte> &oldFrame);
-	void playFloppyVisionGlance(bool medium);
+	/**
+	 * The command panel's fold (floppy CS:cce4-cd02, CD seg000:d280-d2bc):
+	 * an action that changes the panel's menu asks for it (ds:fed6, CD dce6,
+	 * set by the menu push and pop), and the next present of the panel folds
+	 * the old one into the new: the hands close, seventeen steps, the hands
+	 * open.
+	 */
+	bool panelFoldAllowed() const;
+	void requestPanelFold();
+	enum PanelOwner { kPanelOther, kPanelTalk, kPanelTroop };
+	void presentPanel(PanelOwner owner = kPanelOther);
+	bool panelRowsChanged() const;
+	void playPanelFold(const Common::Array<byte> &oldFrame);
+	bool _foldRequested = false;
+	Common::Array<byte> _foldFrame;
+	uint16 _rowCommands[Panel::kCommandRows] = {};    ///< the rows last set
+	uint16 _screenCommands[Panel::kCommandRows] = {}; ///< the rows last presented
+	PanelOwner _screenOwner = kPanelOther;
+	bool _talkOpening = false; ///< the talk's first present is still to come
+	void playVisionGlance(bool medium);
 	void waitForFirstDream();
-	void playFloppyDreamEntry(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette);
+	bool dreamMosaic() const;
+	void grabScreen(Common::Array<byte> &frame);
+	/**
+	 * A turn of the book's page (floppy CS:b132-b16e and afd6-afe6, CD
+	 * seg000:b1af-b036): the panel's little book flips a page, the page's
+	 * sound, then driver effect 0x0e curls the old page over to the new one.
+	 * The book is already at the new page.
+	 */
+	void turnBookPage(bool forward);
+	void composeBook();
+	bool _bookPastEnd = false; ///< ds:c6 bit 2: turned past the last page
+	/** The floppy's credits behind the book (CS:0a1f, task 0b06). */
+	void startBookCredits();
+	void stopBookCredits();
+	void drawBookCredits();
+	bool _bookCredits = false;
+	uint32 _bookCreditsStart = 0;
+	int _bookCreditsScroll = 0; ///< the last scroll shown, in pixels
+	void playDreamMosaic(const Common::Array<byte> &oldFrame, const byte *oldPalette, const byte *newPalette, bool entry);
 	Common::Array<Common::Event> _panelDeferredInput;
 	Common::Event _panelLastMouseEvent;
 	uint _blockingInputDepth = 0;
@@ -801,6 +1015,7 @@ private:
 	uint _lingerPlace = 0, _lingerRoom = 0;
 	bool _keepPortrait = false; ///< the next drawRoom keeps that portrait
 	bool _lingerUnseen = false; ///< a talk in a battle: the hit areas stay, the portrait is gone
+	bool _lingerVoiced = false; ///< the portrait left is _voiceFace, its mouth as the voice left it
 	bool _talkZoomed = false;   ///< the view was zoomed on this talk's speaker (ds:42fb bit 7, CD 47a4)
 	void dropPortrait();
 	/** Draw a talking head's sheet over the view, with its colours. */
@@ -845,10 +1060,25 @@ private:
 	int highlightedTalkRow() const;
 	/** A scripted scene's compass is dark by now. */
 	bool sceneCompassDark() const;
+	/**
+	 * A touch screen has no pointer: a finger leaves no row lit (the talk's
+	 * tap highlight is kept). A mouse lights the command row it points at.
+	 * The developer key dune_touchscreen=1 makes the engine act as a touch
+	 * screen (for the checks).
+	 */
+	bool touchScreen() const;
+	/** The mouse lights the command row under (x, y) in a room or a talk; one row redraw per change. */
+	void hoverCommandRow(int x, int y);
+	/** The row the mouse pointer lights in this mode (-1 none). */
+	int mouseHoverRow() const;
+	/** Set the command rows; a new set lights the row under the last mouse position again. */
+	void setPanelRows(const uint16 *rows);
 	void drawTalk();
 	void setTalkRows();
 	bool usesDialogueStrip() const;
 	bool usesFloppyBalloon() const;
+	/** A talk's balloon laid out by the DOS descriptors: the floppy's, and the CD's in mode 1 (not a dream). */
+	bool usesDescriptorBalloon() const;
 	void layoutTalkPage();
 	/** The DOS troop popup's line, in its area from (x, y). */
 	void drawContactLine(int x, int y, int height);
@@ -915,6 +1145,7 @@ private:
 	Resource &_resources;
 	StartupLog &_log;
 	mutable Panel _panel;
+	Sound _pageSound{_system}; ///< SN2 (CD) / SD2 (floppy): a page turns
 	Sound _shipmentSound; // the final receiver beep continues as Duncan opens his report
 	Sound _harvesterSound; ///< SN5 (CD) / SD5 (floppy): a working harvester in view
 	Graphics::ManagedSurface _surface;

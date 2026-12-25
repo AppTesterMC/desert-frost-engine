@@ -81,6 +81,8 @@ void GameScreen::openCockpit(bool changing) {
 	_mode = kMap;
 	debugSetScene("map/cockpit");
 	_log.line(changing ? "Cockpit: CHANGE DESTINATION" : _wormMap ? "Worm map: select destination" : "Cockpit: select destination");
+	if (!changing)
+		requestPanelFold(); // the cockpit's menu (floppy 4b43, the CD's d323)
 	drawMapScreen();
 	dumpScreen(_system, changing ? "orni-cockpit-change" : _wormMap ? "worm-map" : "orni-cockpit");
 }
@@ -332,7 +334,7 @@ void GameScreen::drawCockpit() {
 	_panel.drawIcon(_surface, 53, 266, 171);
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
+	presentPanel();
 	_cockpitDrawn = now;
 }
 
@@ -353,6 +355,13 @@ void GameScreen::cockpitTap(int x, int y) {
 		if (!_map->windowUnproject(kWindow, centreLng, centreLat, x, y, lng, lat))
 			return;
 		_map->selectPosition(lng, lat);
+	}
+	if (_wormMap && hit >= 0) {
+		// 450e-4564: a valid place's name (PZ, its number), the mark flashes nine
+		// times (not built), then the wait (aba9) before the departure.
+		const Location l = _world.location((uint)hit);
+		narrate(voicePlaceNumber(l.firstName, l.lastName));
+		waitForNarrator();
 	}
 	_cockpit = false;
 	if (_wormMap) {
@@ -408,6 +417,7 @@ void GameScreen::cockpitCancel() {
 		_changeTarget = -1;
 		return;
 	}
+	requestPanelFold(); // its menu is popped (cd2b)
 	if (_desert) {
 		_mode = kRoom;
 		_panel.setLeftPanel(Panel::kLeftBook);

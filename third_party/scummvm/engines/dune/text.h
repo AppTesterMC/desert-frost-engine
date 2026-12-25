@@ -34,6 +34,7 @@ namespace Dune {
 class Resource;
 class StartupLog;
 struct GameState;
+struct VoiceTake;
 
 /**
  * The game's sentences.
@@ -84,8 +85,10 @@ public:
 	 * breaks and kPageBreak between pages. On DOS every word in the small
 	 * font starts with kSmallFont, and kLargeFont stays where the large one
 	 * comes back, so a word can be measured and drawn by itself.
+	 * @p take, when given, is told the names and numbers put in (the CD's
+	 * voice takes, voices.h); the first page's end settles it.
 	 */
-	Common::String text(uint16 id, bool secondPhraseFile, const GameState &state) const;
+	Common::String text(uint16 id, bool secondPhraseFile, const GameState &state, VoiceTake *take = nullptr) const;
 
 	/**
 	 * The 0-based command string, or "" when it does not exist. With
@@ -107,7 +110,7 @@ private:
 	byte firstGlyph() const;
 	const byte *raw(uint16 id, bool secondPhraseFile, uint &length) const;
 	void expand(const byte *p, uint length, bool secondPhraseFile, const GameState &state,
-				Common::String &out, uint depth) const;
+				Common::String &out, uint depth, VoiceTake *take) const;
 
 	Resource &_resources;
 	StartupLog &_log;

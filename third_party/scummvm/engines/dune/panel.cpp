@@ -38,7 +38,7 @@
 namespace Dune {
 
 Panel::Panel(OSystem *system, Resource &resources)
-	: _system(system), _leftPanel(kLeftBook), _disabledInk(resources.amiga() ? 246 : 245),
+	: _system(system), _resources(resources), _leftPanel(kLeftBook), _disabledInk(resources.amiga() ? 246 : 245),
 	  _dos(!resources.amiga() && !resources.segaCd()) {
 	for (uint i = 0; i < kCommandRows; ++i) {
 		_commandRows[i] = 0xffff;
@@ -46,9 +46,17 @@ Panel::Panel(OSystem *system, Resource &resources)
 	}
 	resources.load("ICONES.HSQ", _icons);
 	resources.load("PERS.HSQ", _characters);
-	if (!resources.load("DNCHAR.BIN", _font))
-		resources.load("DUNECHAR.HSQ", _font);
+	loadText();
+}
 
+void Panel::loadText() {
+	// The font and the command words of the text language, again after the
+	// Mixer Panel changes it (CD cfe4). Resource picks the files.
+	_font.clear();
+	_commandStrings.clear();
+	_commandKeys.clear();
+	if (!_resources.load("DNCHAR.BIN", _font))
+		_resources.load("DUNECHAR.HSQ", _font);
 	auto readCommands = [](const Common::Array<byte> &data, Common::Array<Common::String> &strings) {
 		if (data.size() < 2)
 			return;
@@ -67,12 +75,12 @@ Panel::Panel(OSystem *system, Resource &resources)
 		}
 	};
 	Common::Array<byte> commands;
-	if (resources.load("COMMAND1.HSQ", commands))
+	if (_resources.load("COMMAND1.HSQ", commands))
 		readCommands(commands, _commandStrings);
 	// Engine callers currently identify a command by its English wording.
 	// Its index is the same in every language: translate the display, not
 	// the identifier, or non-English map/save/troop rows disappear.
-	if (resources.language() != 1 && resources.loadUntranslated("COMMAND1.HSQ", commands))
+	if (_resources.language() != 1 && _resources.loadUntranslated("COMMAND1.HSQ", commands))
 		readCommands(commands, _commandKeys);
 }
 
@@ -81,12 +89,49 @@ void Panel::applyPalette() {
 		Sprite(_system, _characters).setPalette();
 }
 
-void Panel::setCommandRows(const uint16 *indices, uint count) {
+bool Panel::setCommandRows(const uint16 *indices, uint count) {
+	bool changed = false;
 	for (uint i = 0; i < kCommandRows; ++i) {
-		_commandRows[i] = i < count ? indices[i] : 0xffff;
+		const uint16 index = i < count ? indices[i] : 0xffff;
+		if ((index & ~kCommandHighlight) != (_commandRows[i] & ~kCommandHighlight))
+			changed = true;
+		_commandRows[i] = index;
 		_rowText[i].clear();
 		_rowDisabled[i] = false;
 	}
+	return changed;
+}
+
+bool Panel::rowPressed(uint row, int pressedRow) const {
+	// The pointer lights an enabled row with text only: a greyed row keeps
+	// its ink (floppy cf07-cf1c), an empty one has nothing to invert.
+	const bool hovered = (int)row == _hoverRow && !_rowDisabled[row] && commandText(row);
+	return (int)row == pressedRow || hovered ||
+			(_commandRows[row] != 0xffff && (_commandRows[row] & kCommandHighlight));
+}
+
+int Panel::enabledRowAt(int x, int y) const {
+	if (x < kCommandLeft || x >= kCommandRight || y < kCommandTop)
+		return -1;
+	const uint hit = MIN<uint>((y - kCommandTop) / kCommandHeight, kCommandRows - 1);
+	return commandText(hit) && !_rowDisabled[hit] ? (int)hit : -1;
+}
+
+void Panel::drawCommandRow(Graphics::ManagedSurface &surface, uint row) {
+	if (_icons.empty() || row >= kCommandRows)
+		return;
+	Graphics::Surface *target = surface.surfacePtr();
+	Sprite icons(_system, _icons);
+	const int y = commandRowTop(row);
+	surface.fillRect(Common::Rect(kCommandLeft, y, kCommandRight, y + kCommandHeight), kLightColour);
+	icons.drawFrame(27, target, kCommandLeft, y);
+	const bool pressed = rowPressed(row, _drawnPressedRow);
+	if (pressed)
+		surface.fillRect(Common::Rect(kCommandLeft + 1, y + 1, kCommandRight - 1, y + 1 + 7), kLightColour);
+	const char *label = commandText(row);
+	if (label)
+		drawText(surface, label, kTextLeft, y + 1, pressed ? kDarkColour : _rowDisabled[row] ? _disabledInk : kLightColour,
+				true);
 }
 
 void Panel::setRowDisabled(uint row, bool disabled) {
@@ -214,6 +259,7 @@ Common::Rect Panel::drawCompanions(Graphics::ManagedSurface &surface) const {
 }
 
 void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pressedRow, int pressedArrow, uint day) {
+	_drawnPressedRow = pressedRow;
 	surface.fillRect(Common::Rect(0, kTop, 320, 200), 0);
 	if (_icons.empty())
 		return;
@@ -304,8 +350,7 @@ void Panel::draw(Graphics::ManagedSurface &surface, const bool exits[4], int pre
 	for (uint row = 0; row < kCommandRows; ++row) {
 		const int y = kCommandTop + (int)row * kCommandHeight;
 		icons.drawFrame(27, target, kCommandLeft, y);
-		const bool pressed = (int)row == pressedRow ||
-				(_commandRows[row] != 0xffff && (_commandRows[row] & kCommandHighlight));
+		const bool pressed = rowPressed(row, pressedRow);
 		if (pressed)
 			surface.fillRect(Common::Rect(kCommandLeft + 1, y + 1, kCommandRight - 1, y + 1 + 7), kLightColour);
 		const char *label = commandText(row);

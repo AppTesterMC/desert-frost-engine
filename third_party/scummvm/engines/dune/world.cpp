@@ -207,6 +207,7 @@ bool World::loadInitialData() {
 	_mapTroopIconData.clear();
 	_daySuffixes.clear();
 	_shipmentFlight.clear();
+	_mouthRects.clear();
 	if (_resources.amiga())
 		return loadAmigaInitialData();
 	if (_segaCdProgram)
@@ -249,9 +250,27 @@ bool World::loadInitialData() {
 	// words at DS:15db; the word after the thirtieth position is -1.
 	if (_floppy && found + 0x1691 <= image.size() && READ_LE_UINT16(image.data() + found + 0x168f) == 0xffff)
 		_shipmentFlight.assign(image.data() + found + 0x15db, image.data() + found + 0x168f);
+	// The CD has the same thirty records at DS:15b2 (seg000:263f).
+	if (!_floppy && found + 0x1668 <= image.size() && READ_LE_UINT16(image.data() + found + 0x1666) == 0xffff)
+		_shipmentFlight.assign(image.data() + found + 0x15b2, image.data() + found + 0x1666);
+	// Beyond GameState::kSize: the CD's mouth rectangles (DS:27fa).
+	if (!_floppy && found + 0x27fa + 17 * 8 <= image.size())
+		_mouthRects.assign(image.data() + found + 0x27fa, image.data() + found + 0x27fa + 17 * 8);
 	findSceneScripts(image);
 	_log.line(Common::String::format("World: initial data from %s at %u (%u bytes)", used, found, available));
 	return findTables();
+}
+
+bool World::mouthRect(uint portrait, Common::Rect &rect) const {
+	if (portrait * 8 + 8 > _mouthRects.size())
+		return false;
+	const byte *r = _mouthRects.data() + portrait * 8;
+	const uint16 x0 = READ_LE_UINT16(r), y0 = READ_LE_UINT16(r + 2);
+	const uint16 x1 = READ_LE_UINT16(r + 4), y1 = READ_LE_UINT16(r + 6);
+	if (x0 >= x1 || y0 >= y1 || x1 > 320 || y1 > 200)
+		return false; // not the table this program has there
+	rect = Common::Rect(x0, y0, x1, y1);
+	return true;
 }
 
 void World::findSceneScripts(const Common::Array<byte> &image) {

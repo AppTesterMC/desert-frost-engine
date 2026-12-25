@@ -576,6 +576,34 @@ void Sprite::checkAnimationFrame(uint16 animationIndex, uint16 frameIndex, uint 
 	}
 }
 
+bool Sprite::animationOrigin(Common::Point &origin) {
+	parseAnimations();
+	if (_animations.empty())
+		return false;
+	origin = Common::Point(_animations[0].x, _animations[0].y);
+	return true;
+}
+
+bool Sprite::animationParts(uint16 animationIndex, uint16 frameIndex, Common::Array<Part> &parts) {
+	parseAnimations();
+	parts.clear();
+	if (animationIndex >= _animations.size() || frameIndex >= _animations[animationIndex].frames.size())
+		return false;
+	const Animation &animation = _animations[animationIndex];
+	const AnimationFrame &frame = animation.frames[frameIndex];
+	for (uint i = 0; i < frame.groups.size(); ++i) {
+		if (frame.groups[i] >= _animationGroups.size())
+			return false;
+		const AnimationGroup &group = _animationGroups[frame.groups[i]];
+		for (uint j = 0; j < group.images.size(); ++j) {
+			const AnimationImage &image = group.images[j];
+			const Part part = { image.frame, animation.x + image.x, animation.y + image.y };
+			parts.push_back(part);
+		}
+	}
+	return true;
+}
+
 bool Sprite::drawAnimationFrame(uint16 animationIndex, uint16 frameIndex, Graphics::Surface *target, int x, int y) {
 	parseAnimations();
 	if (animationIndex >= _animations.size() || frameIndex >= _animations[animationIndex].frames.size())

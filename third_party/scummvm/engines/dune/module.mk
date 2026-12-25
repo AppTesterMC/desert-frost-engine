@@ -19,6 +19,8 @@ MODULE_OBJS := \
 	intro.o \
 	intro_first.o \
 	map.o \
+	mixer.o \
+	mouth.o \
 	intro_scenes.o \
 	metaengine.o \
 	options.o \
@@ -35,6 +37,7 @@ MODULE_OBJS := \
 	segacd_resources.o \
 	segacd_world.o \
 	scene.o \
+	scene_voice.o \
 	shipment.o \
 	sky.o \
 	sprite.o \
@@ -46,6 +49,8 @@ MODULE_OBJS := \
 	troops.o \
 	speedrun.o \
 	text.o \
+	voice_test.o \
+	voices.o \
 	world.o \
 	worm.o
 
