@@ -152,7 +152,9 @@ bool voicesCanSound() {
 	for (uint i = 0; i < ARRAYSIZE(keys); ++i)
 		if (ConfMan.hasKey(keys[i]) && ConfMan.getBool(keys[i]))
 			return false;
-	return true;
+	// ScummVM's Speech volume slider at zero is as silent as its mute: with no
+	// text as the mode, a line would be neither heard nor read.
+	return !ConfMan.hasKey("speech_volume") || ConfMan.getInt("speech_volume") > 0;
 }
 
 int forcedMode() {

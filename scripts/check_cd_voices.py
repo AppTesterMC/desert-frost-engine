@@ -17,7 +17,7 @@ SDL dummy driver (the audio part with SDL's disk driver). Parts:
   modes     the same line with no text, in the strip and in a balloon
   balloon   the balloon's box in mode 1: the speaker's left edge, the three rectangles
   starts    the mode a first start gives in English and French, with ScummVM's
-            subtitles, speech_mute and mute, and on the floppy
+            subtitles, speech_mute, mute and the speech volume, and on the floppy
   sound     the recording comes out of the mixer, and the music goes down under
             it and comes back (needs numpy)
 
@@ -434,6 +434,8 @@ def part_starts(runner, data, floppy):
         ('english-speech-mute', runner.data, ['speech_mute=true'], 'off', 0),
         ('english-mute', runner.data, ['mute=true'], 'off', 0),
         ('english-no-sound', runner.data, ['dune_no_sound=true'], 'off', 0),
+        # ScummVM's Speech volume at zero: no voice can be heard, so the words are shown.
+        ('english-speech-volume-0', runner.data, ['speech_volume=0'], 'off', 0),
     ]
     if floppy:
         cases.append(('floppy', floppy, [], None, None))

@@ -5652,8 +5652,10 @@ the Sega CD have no voices and were not changed.
      without that key has mode 0 and no voices, so that the older checks and
      pictures stay as they were; the value `player` gives such a run the
      player's rule;
-  3. without a voice (speech muted, mute, no mixer): balloons with
-     `dune_speech_balloons`, else the strip. The text is never hidden;
+  3. without a voice (speech muted, ScummVM's speech volume at zero, mute,
+     no mixer): balloons with `dune_speech_balloons`, else the strip. The text
+     is never hidden. The Mixer Panel's own voice slider at zero is the
+     original's control and keeps the mode;
   4. ScummVM's `subtitles` once it is stored: off is no text, on is the strip,
      or balloons with `dune_speech_balloons`;
   5. else a ticked balloons box (it counts as a choice);
@@ -5803,7 +5805,7 @@ Offsets are in the CD's seg000 and data segment. The floppy has no such panel.
 
 - **Where.** `mixer.h`, `mixer.cpp` (the picture, the hit zones and `GameScreen`'s part, VOICE TEST included). The picture matches `captures/cd-explore/explore-16-leto-1.png` to `explore-19`.
 - **Settings, saved at once.** A language: `dune_language` = ds:ceeb + 1; the panel's words, the sentence banks and the book are loaded again. A language whose files are missing does nothing. A mode: `subtitles` (false for No Subtitles only), `dune_speech_balloons` (Subtitles, Balloons), `speech_mute` = false with No Subtitles. A slider: `dune_voice_level`, `dune_music_level`, `dune_music_voice_level` (0 to 255), then `syncSoundSettings`, where the speech channel and the music read them.
-- **The mode in use.** `GameScreen::defaultVoiceMode`, the one rule of the talks (see "The three ways to show the words"). No Subtitles is in use only when voices can sound (not `dune_no_sound`, not muted speech).
+- **The mode in use.** `GameScreen::defaultVoiceMode`, the one rule of the talks (see "The three ways to show the words"). No Subtitles is in use only when voices can sound (not `dune_no_sound`, not muted speech, not a speech volume of zero).
 - **VOICE TEST** (`a553`, `a564`). PF\PF004, indoors or outdoors, on the speech channel, so the music goes down under it; no mouth. The original then waits for the file's end (`a573`: `jmp aba9`); the engine takes taps at once, and closing the panel stops the voice. A voice already sounding when the panel opens is stopped.
 - **Fingers.** The list's rows are 7 lines high: a tap in the list takes the nearest row, and a tap anywhere on a slider's column (35 pixels wide) sets it and starts a drag. A drag needs the button held: a phone's plain swipe sends only pointer moves, a tap sets the level as well.
 - **Ways out.** Done, a press outside, Escape, the compass (which also walks), the book, a head or the plan dot, a game period passing, a load and an ending. Each of them, and a restart, a new game and the launcher, stops a voice and brings the music back. That the original lets the command rows, the book, the heads and the compass act through the panel is read in part only (`d820`, `d6b7`, `d694`); the compass is seen in `explore-20`.
