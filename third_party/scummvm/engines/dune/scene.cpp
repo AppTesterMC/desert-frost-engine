@@ -7129,7 +7129,8 @@ int GameScreen::highlightedTalkRow() const {
 int GameScreen::mouseHoverRow() const {
 	if (!_world.dos() || touchScreen() || _ending || _battle || _sceneActive || _visionDream || _deferDreamPresentation)
 		return -1;
-	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || (_mode == kTalk && !endingMenu())))
+	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || _mode == kMixer ||
+			(_mode == kTalk && !endingMenu())))
 		return -1;
 	// The pointer of the last event polled: a flight or a video reads events
 	// too, and _talkPointer keeps only those handleEvent() saw.
@@ -7145,9 +7146,11 @@ void GameScreen::setPanelRows(const uint16 *rows) {
 void GameScreen::hoverCommandRow(int x, int y) {
 	if (!_world.dos() || touchScreen() || _ending || _battle || _sceneActive || _visionDream || _deferDreamPresentation)
 		return;
-	// The room, the talks, the book and the mirror's game menu list their
-	// rows in the command box; the other modes are left as they are.
-	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || (_mode == kTalk && !endingMenu())))
+	// The room, the talks, the book, the mirror's game menu and the CD's
+	// Mixer Panel (explore-54-evening) list their rows in the command box;
+	// the other modes are left as they are.
+	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || _mode == kMixer ||
+			(_mode == kTalk && !endingMenu())))
 		return;
 	const int row = _panel.enabledRowAt(x, y);
 	const int previous = _panel.hoverRow();

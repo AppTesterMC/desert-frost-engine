@@ -407,7 +407,7 @@ def case_exits(args):
     # Inside the panel on nothing; the music's submenus keep the panel.
     script += open_panel() + click((160, 80)) + ['checkpoint inside'] + click((160, 179)) \
         + ['checkpoint order'] + click((160, 179)) + click((160, 187)) + ['checkpoint quit'] \
-        + click((160, 171)) + ['checkpoint stayed'] + click(DONE)
+        + click((160, 171)) + ['checkpoint stayed', 'move 160 179', 'wait 600', 'checkpoint lit'] + click(DONE)
     # The compass: Paul walks on; in the next room the verb is the third row.
     third = (160, 179)
     script += open_panel() + click((275, 164)) + ['wait 800', 'checkpoint walked']
@@ -423,6 +423,9 @@ def case_exits(args):
         run.expect(not left, 'after %s: %d pixels differ from the room' % (name, len(left)))
     for name in ('inside', 'order', 'quit', 'stayed'):
         run.expect(marks(run, name) == [0, 12], 'the panel is gone at ' + name)  # first start: no text
+    # The third row is lit under the pointer (explore-54-evening).
+    rows = [point for point in differing(run.picture('lit'), run.picture('stayed')) if point[1] >= 152]
+    run.expect(rows and all(176 <= y < 184 for _, y in rows), 'the row under the pointer is not lit')
     for name in ('walked', 'book', 'closed', 'back', 'later'):
         run.expect(marks(run, name) == [], 'the panel is left on the screen at ' + name)
     run.expect(len(differing(run.picture('walked'), room)) > 2000, 'the compass did not walk')
