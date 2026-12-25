@@ -16,8 +16,8 @@ Parts:
   french    the cards' text follows the game's language
   esc       Escape goes to the throne room at once, from the opening, the
             credits and a card (0309 and 021c: je to 0292)
-  touch     two fingers (the right button) are Escape on a touch screen, a
-            click elsewhere
+  touch     the right button is a click on a touch screen (a long press on
+            Android, two fingers): only Escape from the keyboard skips
   quit      quitting ends every wait, in a scene and in the credits
   files     missing and damaged files: their scenes are passed over
 
@@ -332,10 +332,17 @@ def part_esc(runner):
 
 
 def part_touch(runner):
+    # On a touch screen the right button is a click: Android sends it for a finger
+    # held over half a second, and for two fingers, which cannot be told apart.
     run, _ = runner.run('touch', 'wait 1500\nclick right 100 100\nwait 5000\nquit\n', extra=['dune_test_touchscreen=1'])
     lines = log(run)
-    check(any(l.startswith('Opening: Esc, to the throne room') for l in lines), 'touch: two fingers are Escape')
-    finished('touch', lines)
+    check(index(lines, r'^Opening: a key or a click, to the credits') >= 0 and index(lines, r'^Opening: Esc') < 0,
+          'touch: a right button is a click on a touch screen, not Escape')
+    run, _ = runner.run('touch-esc', 'wait 1500\nkey ESC\nwait 5000\nquit\n', extra=['dune_test_touchscreen=1'])
+    lines = log(run)
+    check(any(l.startswith('Opening: Esc, to the throne room') for l in lines),
+          'touch: Escape from the keyboard still goes to the throne room')
+    finished('touch-esc', lines)
     run, _ = runner.run('touch-mouse', 'wait 1500\nclick right 100 100\nwait 1500\nquit\n')
     lines = log(run)
     check(any(l.startswith('Opening: a key or a click') for l in lines) and index(lines, r'^Opening: credits') >= 0,

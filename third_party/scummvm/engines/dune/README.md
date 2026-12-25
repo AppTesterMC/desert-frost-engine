@@ -174,10 +174,9 @@ there before it is ported to C++.
 | Input | What it does |
 |---|---|
 | Tap, click or any key | In the opening: to the credits. In the credits: to the cards. On a card or at the arrival: on to the next. |
-| Escape | Straight to the throne room, where a new game begins. |
-| Two fingers (touch screens) | The same as Escape, so a phone without keys can skip everything. |
+| Escape | Straight to the throne room, where a new game begins. A key only: a touch screen has no Escape. |
 
-Without a touch screen the right button is a click like the left one.
+The right button is a click like the left one, on a touch screen too: a phone moves on one step at a time (a long press on Android is the right button as well as two fingers).
 ScummVM's own menu, the back button and quitting work at every moment.
 
 ## Game options

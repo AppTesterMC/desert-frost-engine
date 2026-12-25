@@ -332,11 +332,11 @@ HnmPlayer::Result CdOpening::handle(const Common::Event &event) {
 			_break = kTapped;
 		return HnmPlayer::kSkipped;
 	case Common::EVENT_RBUTTONDOWN:
-		// On a touch screen ScummVM gives the right button for two fingers:
-		// a phone without keys skips everything with it.
-		if (_touch)
-			_break = kEscaped;
-		else if (_break != kEscaped)
+		// A click, touch screen or not. ScummVM's Android backend sends the
+		// right button for a finger held over half a second as well as for two
+		// fingers, and the two cannot be told apart here: a finger resting on
+		// a card must not skip the opening. Escape needs a key.
+		if (_break != kEscaped)
 			_break = kTapped;
 		return HnmPlayer::kSkipped;
 	case Common::EVENT_KEYDOWN:

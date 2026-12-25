@@ -5842,8 +5842,9 @@ the opening repeats for ever.
 A key or a click ends the opening and the credits begin; another ends the
 credits and the cards begin. Esc leaves everything: `0309` and `021c` jump
 to `0292`, the landing, past the arrival's pictures. The engine takes a tap
-as a click, and on a touch screen the right button (ScummVM's two fingers)
-as Esc.
+as a click, and so the right button on a touch screen too. ScummVM's Android
+backend sends the right button for a finger held over half a second as well
+as for two fingers, and the two cannot be told apart, so no touch input is Esc.
 
 ### The credits (0309)
 
