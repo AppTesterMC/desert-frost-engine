@@ -5362,8 +5362,11 @@ void GameScreen::drawTroop() {
 			_panel.draw(_surface, noExits, -1, -1, day());
 			if (_map)
 				_map->drawPanelExtras(_surface, _panel);
+			// MODIFY EQUIPMENT pushes a menu, which folds in (floppy cd61, CD d323).
+			if (panelRowsChanged())
+				requestPanelFold();
 			_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-			_system->updateScreen();
+			presentPanel(kPanelTroop);
 			startPreparedVoice(); // the report's line is spoken too (7c37)
 			return;
 		}
