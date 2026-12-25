@@ -240,8 +240,9 @@ bool GameScreen::talkLineVoiced() const {
 	// a0aa-a0d3: not on the map or globe, a speaker below 16, ds:EA not
 	// positive; a message delivered in person is spoken by its own routine
 	// once ds:EA is 0xff (2b1a, 9ef1). A dream is spoken by 9ef1 after its
-	// picture (2c4a), whatever ds:EA holds. The flight and the receiver have
-	// voices of their own to come.
+	// picture (2c4a), whatever ds:EA holds. The receiver's announcer goes
+	// through narrate(); the lines said in the cabin in flight have no voice
+	// here yet.
 	// A COMM message's line (96f1, normal numbering) is spoken like any other.
 	return voicesOn() && _mode == kTalk && !_cabinView &&
 			(_visionDream || _talkKind == kTalkVision || (int8)_state.b(0xea) <= 0) && _conversation;
