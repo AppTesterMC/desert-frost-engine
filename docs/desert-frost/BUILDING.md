@@ -300,7 +300,7 @@ DUNE_LOCAL_BUILD_ROOT=/path/to/build DUNE_IOS_FRAMEWORKS=/path/to/frameworks \
 # Install it, copy the game in, play the steps, collect pictures and logs.
 python3 scripts/ios_touch.py \
   /path/to/build/ios-sim/sym/Release-iphonesimulator/scummvm.app \
-  steps.txt out --data dune-floppy=/path/to/floppy-data --ini direct.ini
+  steps.txt out --data dune-floppy=/path/to/floppy-data
 ```
 
 `steps.txt`, with positions in pixels of the game's picture:
@@ -322,6 +322,10 @@ It uses its own simulator device, "Claude Dune" (iPhone 14 Pro, iOS 16.4),
 without opening a window, and keeps the sound off. `ios_touch.py --help` lists
 all steps and explains the touch mode. The build for the simulator tells
 ScummVM that no hardware keyboard is attached, as on a phone.
+
+`scripts/ios_touch/first-start.steps` is a check for the phone: a fresh install,
+the game started from ScummVM's launcher, and a tap that must act where the
+finger is. Run it after a change to the touch mode or to `scripts/patches/`.
 
 ## 4. Developer options
 

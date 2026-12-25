@@ -396,14 +396,16 @@ checks the rule on the desktop.
 
 **The setting alone does not reach the iOS app.** Its backend reads the key when
 the graphics surface is made, at app start, in the launcher (`ios-graphics.cpp`
-`initSurface`), and Android reads it at surface creation and in `engineInit()`,
-all before the engine runs. Seen on the iOS 16.4 simulator: a game started from
-the launcher of a fresh install is in touchpad mode, and the on-screen mode
-button (top right) switches at once. Repairing this needs a patch to the two
-backends in `scripts/patches/` (not written here): read the key again when the
-game's video mode is loaded, and in `applyBackendSettings()` when its value has
-changed. iOS's options also store `<default>` as `touchpad`, which then counts
-as a choice for the game.
+`initSurface`), before the engine runs. `scripts/patches/0002-ios7-dune-touch-mode.patch`
+reads it again when the game's video mode is loaded and, if its value has
+changed, in `applyBackendSettings()`. It also gives `<default>` in the game's
+options a tag of its own; ScummVM stored it as `touchpad`, which then counted as
+a choice for the game. Seen on the iOS 16.4 simulator with
+`scripts/ios_touch/first-start.steps`: without the patch the first tap of a
+fresh install goes to the unseen pointer, with it the tap lands on the row.
+Android reads the key at surface creation and in `engineInit()`, also before the
+engine runs, and needs the same change in its own backend. That is not written:
+this project has no Android build to try it on.
 
 **Bug to remember:** ScummVM backends repaint the pointer only inside
 `updateScreen()`. The first pointer build called it only when a room was

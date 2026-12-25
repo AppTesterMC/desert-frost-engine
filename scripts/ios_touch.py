@@ -37,12 +37,15 @@ game's picture (0-319, 0-199) or "pt X Y" in points of the screen.
   tree                        OUT_FOLDER/tree.log, the app's elements
   game-size W H               if the picture is not 320x200
 
-ScummVM starts an iPhone in touchpad mode: a tap clicks where the pointer is,
-not under the finger, and the engine's request for direct touch comes too late
-for the iOS backend (seen 2026-12-25; its on-screen button can show the other
-mode). For taps at the finger pass --ini with a file that holds
+A tap clicks under the finger, as the engine asks (scripts/patches/0002 lets the
+iOS backend hear it). In an app without that patch a tap clicks where the
+pointer is; there, pass --ini with a file that holds
   [scummvm]
   touch_mode_2d_games=direct
+
+ios_touch/first-start.steps is a check: a fresh install, the game started from
+ScummVM's launcher, and a tap that must open Leto's talk. How to run it is
+written in that file.
 
 The keyboard: a game started from the command line has none. Turning the phone
 to portrait opens it and moves the picture up; landscape closes it.

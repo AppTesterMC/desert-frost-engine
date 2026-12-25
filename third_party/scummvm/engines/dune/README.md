@@ -253,7 +253,9 @@ rest (seen on the iOS 16.4 simulator).
 
 - **A tap does not act where the finger is?** The app is in "touchpad" mode,
   in which the finger moves the pointer. Tap the mode button at the top right
-  to switch to "direct mouse". The button's choice is not stored.
+  to switch to "direct mouse". The button's choice is not stored. An iOS app
+  built with this project's scripts starts the game in "direct mouse" mode;
+  another ScummVM app, or an Android one, may start it as a touchpad.
 - A two-finger swipe to the right switches the same mode. If taps go astray in
   the middle of a game, tap the mode button.
 - On the flight map a tap on a place flies there at once, as a click does. The

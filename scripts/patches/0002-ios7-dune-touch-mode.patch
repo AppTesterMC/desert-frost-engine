@@ -1,0 +1,136 @@
+diff -urN a/backends/graphics/ios/ios-graphics.cpp b/backends/graphics/ios/ios-graphics.cpp
+--- a/backends/graphics/ios/ios-graphics.cpp	2026-12-25 10:00:05
++++ b/backends/graphics/ios/ios-graphics.cpp	2026-12-25 10:00:05
+@@ -20,6 +20,7 @@
+  */
+ #define FORBIDDEN_SYMBOL_ALLOW_ALL
+ 
++#include "common/config-manager.h"
+ #include "backends/graphics/ios/ios-graphics.h"
+ #include "backends/graphics/ios/renderbuffer.h"
+ #include "backends/graphics/opengl/pipelines/pipeline.h"
+@@ -68,8 +69,24 @@
+ 		warning("Requesting antialiased video mode while not available");
+ 	}
+ 
++	// Dune patch: the engine may have set touch_mode_2d_games for this game
++	// (and the launcher leaves the game's own section unread), so read it now.
++	applyGameTouchMode(false);
++
+ 	/* The iOS and tvOS video modes are always full screen */
+ 	return true;
++}
++
++void iOSGraphicsManager::applyGameTouchMode(bool onlyIfChanged) {
++	if (_overlayVisible && _overlayInGUI)
++		return; // the menus' mode stays; hideOverlay() restores the game's
++
++	// Only a new value: the on-screen button's choice is not stored and stays.
++	const Common::String mode = ConfMan.get("touch_mode_2d_games");
++	if (onlyIfChanged && mode == _appliedTouchMode)
++		return;
++	_appliedTouchMode = mode;
++	dynamic_cast<OSystem_iOS7 *>(g_system)->applyTouchSettings(false, false);
+ }
+ 
+ void iOSGraphicsManager::showOverlay(bool inGUI) {
+diff -urN a/backends/graphics/ios/ios-graphics.h b/backends/graphics/ios/ios-graphics.h
+--- a/backends/graphics/ios/ios-graphics.h	2026-12-25 10:00:05
++++ b/backends/graphics/ios/ios-graphics.h	2026-12-25 10:00:05
+@@ -23,6 +23,7 @@
+ #define BACKENDS_GRAPHICS_IOS_IOS_GRAPHICS_H
+ 
+ #include "common/scummsys.h"
++#include "common/str.h"
+ #include <OpenGLES/ES2/gl.h>
+ 
+ #include "backends/graphics/opengl/opengl-graphics.h"
+@@ -46,6 +47,9 @@
+ 	void setSafeAreaInsets(int l, int r, int t, int b) { _insets.left = l; _insets.top = t; _insets.right = r; _insets.bottom = b; }
+ 	WindowedGraphicsManager::Insets getSafeAreaInsets() const override { return _insets; }
+ 
++	/** Dune patch: read the 2D games' touch mode again, outside the GUI. */
++	void applyGameTouchMode(bool onlyIfChanged);
++
+ protected:
+ 	void setSystemMousePosition(const int x, const int y) override {}
+ 
+@@ -56,6 +60,7 @@
+ 	void refreshScreen() override;
+ 
+ 	int _old_touch_mode;
++	Common::String _appliedTouchMode;
+ 	WindowedGraphicsManager::Insets _insets;
+ };
+ 
+diff -urN a/backends/platform/ios7/ios7_options.mm b/backends/platform/ios7/ios7_options.mm
+--- a/backends/platform/ios7/ios7_options.mm	2026-12-25 10:00:05
++++ b/backends/platform/ios7/ios7_options.mm	2026-12-25 10:00:25
+@@ -37,6 +37,9 @@
+ 	kGamepadControllerOpacityChanged = 'gcoc',
+ };
+ 
++// Dune patch: the pop-ups' tag for <default>; no TouchMode has this value.
++static const uint32 kTouchModeTagDefault = 0xffffffff;
++
+ class IOS7OptionsWidget final : public GUI::OptionsContainerWidget {
+ public:
+ 	explicit IOS7OptionsWidget(GuiObject *boss, const Common::String &name, const Common::String &domain);
+@@ -129,8 +132,10 @@
+ 	_preferredTouchMode3DGamesPopUp = new GUI::PopUpWidget(widgetsBoss(), "IOS7OptionsDialog.TouchMode3DGames");
+ 
+ 	if (!inAppDomain) {
+-		_preferredTouchMode2DGamesPopUp->appendEntry(_("<default>"), kTouchModeTouchpad);
+-		_preferredTouchMode3DGamesPopUp->appendEntry(_("<default>"), kTouchModeTouchpad);
++		// Dune patch: a tag of its own, so that <default> removes the key
++		// instead of storing "touchpad".
++		_preferredTouchMode2DGamesPopUp->appendEntry(_("<default>"), kTouchModeTagDefault);
++		_preferredTouchMode3DGamesPopUp->appendEntry(_("<default>"), kTouchModeTagDefault);
+ 	}
+ 
+ 	_preferredTouchMode2DGamesPopUp->appendEntry(_("Touchpad emulation"), kTouchModeTouchpad);
+@@ -291,7 +296,7 @@
+ 			return defaultValue;
+ 		}
+ 	} else {
+-		return iOS7_isBigDevice() ? kTouchModeDirect : kTouchModeTouchpad;
++		return kTouchModeTagDefault; // a game without its own choice
+ 	}
+ }
+ 
+@@ -533,6 +538,8 @@
+ void OSystem_iOS7::applyBackendSettings() {
+ 	virtualController(ConfMan.getBool("gamepad_controller"));
+ 	// _currentTouchMode is applied by the graphic manager
++	// Dune patch: also when the value changes while a game runs.
++	applyChangedTouchMode();
+ 
+ #if TARGET_OS_IOS
+ 	applyOrientationSettings();
+diff -urN a/backends/platform/ios7/ios7_osys_events.cpp b/backends/platform/ios7/ios7_osys_events.cpp
+--- a/backends/platform/ios7/ios7_osys_events.cpp	2026-12-25 10:00:25
++++ b/backends/platform/ios7/ios7_osys_events.cpp	2026-12-25 10:00:25
+@@ -242,6 +242,11 @@
+ 	}
+ }
+ 
++void OSystem_iOS7::applyChangedTouchMode() {
++	if (_graphicsManager)
++		dynamic_cast<iOSGraphicsManager *>(_graphicsManager)->applyGameTouchMode(true);
++}
++
+ void OSystem_iOS7::handleEvent_touchModeChanged() {
+ 	switch (_currentTouchMode) {
+ 	case kTouchModeDirect:
+diff -urN a/backends/platform/ios7/ios7_osys_main.h b/backends/platform/ios7/ios7_osys_main.h
+--- a/backends/platform/ios7/ios7_osys_main.h	2026-12-25 10:00:25
++++ b/backends/platform/ios7/ios7_osys_main.h	2026-12-25 10:00:25
+@@ -96,6 +96,8 @@
+ 	void setFeatureState(Feature f, bool enable) override;
+ 	bool getFeatureState(Feature f) override;
+ 
++	/** Dune patch: read the games' touch mode again when it has changed. */
++	void applyChangedTouchMode();
+ 	TouchMode getCurrentTouchMode() const { return _currentTouchMode; };
+ 	void setCurrentTouchMode(TouchMode mode) { _currentTouchMode = mode; };
+ 

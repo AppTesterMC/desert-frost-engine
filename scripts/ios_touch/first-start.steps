@@ -1,0 +1,25 @@
+# The first start on a fresh install, from ScummVM's launcher: the player has
+# chosen no touch mode, and a tap must act where the finger is. Without
+# scripts/patches/0002 the last wait-log fails.
+#
+#   python3 scripts/ios_touch.py APP scripts/ios_touch/first-start.steps OUT \
+#     --data dune-floppy=FLOPPY_FILES --ini scripts/ios_touch/first-start.ini
+#
+# The two "pt" positions are the launcher's entry and its Start button on the
+# iPhone 14 Pro in portrait.
+launch
+wait 5000
+tap pt 105 191
+wait 1000
+picture launcher
+tap pt 312 791
+wait 6000
+two-finger-double-tap pt 196 420
+wait 1500
+two-finger-double-tap pt 196 420
+wait-log 30 Startup complete
+wait 2000
+tap 140 171
+wait-log 15 Talk: zoom on person
+wait 1500
+picture talk
