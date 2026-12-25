@@ -163,6 +163,7 @@ private:
 	bool musicPlaying() const { return _musicOn && _music.isPlaying(); }
 	void startSong(uint number);
 	void stopSong();
+	void stallAt(int where);
 	void setLevels(const char *voiceKey, byte original);
 	void playSound(const char *name);
 	bool loadClip(const Common::String &name, VoiceClip &clip);
@@ -217,6 +218,8 @@ private:
 	Music &_music;
 	const bool _musicEnabled;
 	bool _musicOn;
+	int _stallWhere = -1; ///< developer key dune_cd_opening_stall: where the driver stops
+	uint32 _stallEnd = 0; ///< when that stop ends
 	uint _song;
 
 	GameState _state;
@@ -428,6 +431,10 @@ void CdOpening::tick() {
 			dirty = true;
 		}
 	}
+	if (_stallEnd && _ran >= _stallEnd) {
+		_stallEnd = 0;
+		_music.setPaused(false);
+	}
 	// A driver whose timer does not run leaves the measures standing: the
 	// tick counts rule then, as without music.
 	if (musicPlaying()) {
@@ -483,9 +490,12 @@ void CdOpening::startSong(uint number) {
 	stopSong();
 	const char *name = Music::cdSongName(number);
 	Common::Array<byte> song;
-	if (!_musicOn || !name)
+	if (!_musicEnabled || !name)
 		return;
+	// A driver that stopped (tick()'s rule) is given up for one scene only:
+	// the next song starts it again.
 	if (_resources.load(name, song) && _music.play(song, true)) {
+		_musicOn = true;
 		_song = number;
 		_beat = 0;
 		_beatAt = _ran;
@@ -498,6 +508,17 @@ void CdOpening::startSong(uint number) {
 void CdOpening::stopSong() {
 	_music.stop();
 	_song = 0;
+}
+
+void CdOpening::stallAt(int where) {
+	// Developer key dune_cd_opening_stall=<where>: at that place the music driver
+	// stops for 10 s of the opening's clock, once (a test of tick()'s rule).
+	if (where != _stallWhere || !musicPlaying())
+		return;
+	_stallWhere = -1;
+	_stallEnd = _ran + 10000;
+	_music.setPaused(true);
+	_log.line("Opening: test, the music driver stops");
 }
 
 void CdOpening::setLevels(const char *voiceKey, byte original) {
@@ -1229,6 +1250,7 @@ void CdOpening::playRound() {
 				if (y < kStoryTop || y >= kStoryTop + kViewHeight)
 					memset(_next.getBasePtr(0, y), 0, 320);
 		const bool ready = initScene(i);
+		stallAt(i);
 		if (!ready) {
 			_log.line(Common::String::format("Opening: scene %u skipped", i));
 			endScene();
@@ -1271,6 +1293,7 @@ void CdOpening::credits() {
 	if (ready)
 		transition(0x3a, kStoryTop);
 	startSong(3);
+	stallAt(kWhereCredits);
 	_shownAt = MAX<uint32>(_ran, 1);
 	if (ready) {
 		_videoRunning = true;
@@ -1342,6 +1365,7 @@ void CdOpening::cards() {
 	for (uint card = 1; card <= 8 && !_quit; ++card) {
 		endScene();
 		_where = kWhereCard + card;
+		stallAt(kWhereCard + card);
 		_shownAt = 0;
 		debugSetScene(Common::String::format("cd/card/%u", card));
 		memcpy(_nextPal, _pal, sizeof(_nextPal));
@@ -1414,6 +1438,8 @@ bool CdOpening::run() {
 			(ConfMan.hasKey("dune_test_touchscreen") && ConfMan.getBool("dune_test_touchscreen"));
 	_voices = Mixer::voicesCanSound() && _speech.ready();
 	_musicOn = _musicEnabled;
+	if (ConfMan.hasKey("dune_cd_opening_stall"))
+		_stallWhere = ConfMan.getInt("dune_cd_opening_stall");
 	_music.setSpeedUp(_speed);
 	// Developer key: pictures for a comparison, "<where>@<cue>" or
 	// "<where>+<ms>" (where: the record, 100 + card, 200 credits, 201 arrival).

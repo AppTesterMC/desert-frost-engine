@@ -5873,10 +5873,13 @@ black, then `0292` and the landing.
 - Runs of the harness and those with `dune_skip_cd_story`, `dune_intro_start`
   or `dune_speedrun` do not play it (they play the videos alone, as before);
   `dune_cd_opening=1` or `0` overrides.
-- A song whose driver does not run (no audio callback for a second) is given
-  up, and the ticks rule.
+- A song whose driver does not run (no timer tick for 1000 x speed ms of the
+  opening's clock) is given up for its scene, and the ticks rule holds there;
+  the next song starts the driver again. A driver that never returns costs
+  that wait in every scene with a song.
 - Developer keys: `dune_opening_speed=N` (the clock and the music N times as
-  fast), `dune_test_touchscreen=1`, `dune_cd_opening_shots=<where>@<cue>` or
+  fast), `dune_test_touchscreen=1`, `dune_cd_opening_stall=<where>` (the driver
+  stops for 10 s there, once), `dune_cd_opening_shots=<where>@<cue>` or
   `<where>+<ms>,...` (where: the scene 0-47, 100 + card, 200 the credits, 201
   the arrival; pictures go to `dune_checkpoint_dir`).
 - The opening keeps the music at 180 under a voice and the cards at 140,

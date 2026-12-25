@@ -18,6 +18,7 @@ Parts:
             credits and a card (0309 and 021c: je to 0292)
   touch     the right button is a click on a touch screen (a long press on
             Android, two fingers): only Escape from the keyboard skips
+  stall     a music driver that stops in the credits gets its song back in the cards
   quit      quitting ends every wait, in a scene and in the credits
   files     missing and damaged files: their scenes are passed over
 
@@ -349,6 +350,21 @@ def part_touch(runner):
           'touch: without a touch screen the right button is a click')
 
 
+def part_stall(runner):
+    # The credits' song (3): a music driver that stops for 10 s of the opening's
+    # clock is given up for that scene only, and the cards start the song again.
+    run, _ = runner.run('stall', 'wait 1500\nkey SPACE\nwait 25000\nkey ESC\nwait 3000\nquit\n',
+                        extra=['dune_cd_opening_stall=200'], timeout=120)
+    lines = log(run)
+    stop = index(lines, r'^Opening: test, the music driver stops')
+    rule = index(lines, r'^Opening: the music driver does not run', stop) if stop >= 0 else -1
+    again = index(lines, r'^Music: \S+ started', rule) if rule >= 0 else -1
+    card = index(lines, r'^Opening: card 1 at')
+    check(stop >= 0 and rule > stop and 0 <= again < card, 'stall: the cards start their song after a stall',
+          'stop %d, rule %d, song %d, card %d' % (stop, rule, again, card))
+    finished('stall', lines)
+
+
 def part_quit(runner):
     run, seconds = runner.run('quit', 'wait 3000\nquit\n', speed=1)
     check('Opening: quit' in log(run), 'quit: in a scene')
@@ -424,7 +440,7 @@ def part_files(runner):
 
 
 # The long ones first: two run at a time.
-PARTS = ['files', 'tap', 'music', 'silent', 'taps', 'french', 'esc', 'touch', 'quit']
+PARTS = ['files', 'tap', 'music', 'silent', 'taps', 'french', 'esc', 'touch', 'stall', 'quit']
 
 
 def main():
