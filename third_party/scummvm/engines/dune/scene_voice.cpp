@@ -670,6 +670,7 @@ void GameScreen::showFace(Common::Rect area) {
 	drawTalkFigure();
 	for (uint y = 0; y < 48; ++y)
 		memcpy(_surface.getBasePtr(0, 152 + y), panel.data() + y * 320, 320);
+	_panel.drawHead(_surface); // Paul's head: its top rows lie in the view
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getBasePtr(area.left, area.top), _surface.pitch, area.left, area.top,
 			area.width(), area.height());
