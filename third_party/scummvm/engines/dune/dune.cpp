@@ -159,6 +159,11 @@ Common::Error DuneEngine::run() {
 		showStatus("Dune: the audio device did not start - no sound");
 
 	Music music(isAmiga);
+	struct MusicGuard {
+		Music *&music;
+		~MusicGuard() { music = nullptr; }
+	} musicGuard{ _music };
+	_music = &music;
 	const bool musicEnabled = !isDumpRun() && ConfMan.get("music_driver") != "null" &&
 		!(ConfMan.hasKey("dune_no_music") && ConfMan.getBool("dune_no_music"));
 
@@ -332,6 +337,14 @@ void DuneEngine::syncSoundSettings() {
 	}
 	if (_screen)
 		_screen->settingsChanged();
+}
+
+void DuneEngine::pauseEngineIntern(bool pause) {
+	// The mixer's pause stops the emulated OPL with its stream; a driver
+	// with its own timer would play on, and the opening counts the measures.
+	Engine::pauseEngineIntern(pause);
+	if (_music)
+		_music->setPaused(pause);
 }
 
 bool DuneEngine::hasFeature(EngineFeature feature) const {
