@@ -3127,8 +3127,16 @@ recording rules out a black fill); FIND PROSPECTORS (seg000:5b1e).
   menu's place.
 - Box: 106 wide; 88, 60 or 30 high (table floppy ds:11dd, CD 11d0). x =
   marker + 15, less 130 from 210 on; y = marker - height/2 within [4, 148 -
-  height]. Fill 0x10 (black), frame 0x0a on the floppy and 0xf8 on the CD
+  height]. Fill 0x10, frame 0x0a on the floppy and 0xf8 on the CD
   (bytes 8 and 9 of the box record, floppy ds:1691, CD 1668).
+  Colour 16 is black on the floppy and dark brown (6-bit 14,8,8) on the CD: no
+  palette of the map carries entries 16-19; they are what the CD's first
+  video, VIRGIN.HNM, loaded (its chunk for colours 1-32: (14,8,8), (11,8,9),
+  (6,3,3), (51,38,37)), in all the DAC dumps (`.pal`) of the CD runs but two
+  of a long flight. Those runs skipped the intro; what a CD player who watches
+  it all has there was not captured (read: CRYO.HNM and TITLE.HNM write
+  colour 16 too). The engine sets the four with the map's palette
+  (`MapScreen::applyPalette`, DOS CD only; black there until 2026-12-25).
 - Class (floppy 6ff2, CD 6252): 1 (60 high) for a place in battle (status
   bit 1, or a Harkonnen fort with attacking Fremen); else 2 (30) for a
   Harkonnen fort, a sietch or village not visited and the palaces; else a
@@ -5495,9 +5503,14 @@ original CD (passes over day 1 and day 25 saves).
   difference by ds:4880 (floppy ds:43C7). `World::cellDistance` now does so for
   the DOS releases, everywhere it is used; it divided by the exact row length.
 
-Open: the box of a place is filled dark brown in the original's pictures and
-black in the engine, and the density panel's globe has a black sky with an
-orange edge there, grey here (both seen, not traced).
+The density panel's sky and orange edge are the video driver's: it ends the
+rows of a zoomed window 70 rows or more from the equator at the globe's edge
+(DNVGA 2296 with the table at 2284, DUNEVGA 2170 with 215e): inset by 2, 4, 6,
+8, 11, 14, 16, 19, 22, 25, 28, 32, 36, 41, 47, 54, 65, 75 on each side, colour
+0 outside, then colours 0x1c, 0x19, 0x18, 0x17 inwards (two with an inset
+below 4). Both landscape routines use it (CD 22eb and 2341, floppy 21c5 and
+2209), so the other zoomed windows have it too (`MapScreen::drawGlobeRim`,
+DOS only; read for those, compared for the density panel).
 
 ### The right button's troop box (2026-12-25)
 

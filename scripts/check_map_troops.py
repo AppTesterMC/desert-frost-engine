@@ -47,8 +47,6 @@ MARCHING = '[CHANGE DESTINATION] [NEXT TROOP] [  Cancel]'
 ICON = re.compile(r'Map icon: troop (\d+) script \w+ sprite \d+ rect (-?\d+),(-?\d+),(-?\d+),(-?\d+)')
 # The original's passes and the save each was made with.
 PASSES = {'pass2': 'saves1', 'pass4': 'saves3', 'pass5': 'saves3'}
-# Pictures with a place's box, whose fill the engine does not match.
-PLACE_BOX = ('c-07', 'c-12', 'c-13', 'e-16')
 
 
 def run(engine, data, out, script, seeds, release, real_time=False):
@@ -379,8 +377,7 @@ def originals(engine, data, folder, out):
                     for p in (picture, ours))
             differs = sum(1 for r, g, blue in zip(*[iter(ImageChops.difference(a, b).tobytes())] * 3) if r + g + blue > 24) / (320 * 152)
             # Figures stand in other steps and the pointer is elsewhere.
-            limit = 0.22 if picture.name.startswith(PLACE_BOX) else 0.07
-            if differs > limit:
+            if differs > 0.07:
                 failures.append('%s differs from the original in %.1f%% (see %s)' % (
                     picture.name, 100 * differs, ours))
     return failures

@@ -1595,8 +1595,7 @@ void MapScreen::drawPlacePanel(Graphics::ManagedSurface &surface, const Panel &p
 	const int y = CLIP(my - height / 2, 4, 148 - height);
 	const Common::Rect box(x, y, x + 106, y + height);
 	_placePopup = box;
-	// The original fills with 0x10, black in its palette; 0 is black here.
-	surface.fillRect(box, 0);
+	surface.fillRect(box, 0x10); // the box record's byte 9: the map's darkest brown
 	surface.frameRect(box, _world.floppy() ? 0x0a : 0xf8); // the box record's byte 8
 
 	const bool floppy = _world.floppy();
@@ -1688,8 +1687,17 @@ void MapScreen::drawOnmap(Graphics::ManagedSurface &surface, uint sprite, int x,
 }
 
 void MapScreen::applyPalette() const {
-	if (_icons)
-		_icons->setPalette();
+	if (!_icons)
+		return;
+	_icons->setPalette(); // ONMAP carries the map screen's palette, the planet's colours 20-31 included
+	// The DOS CD's entries 16-19 are in no palette of the map: they are still
+	// what VIRGIN.HNM, the first video, loaded (its chunk 1-32), in every
+	// picture and DAC dump of the original CD. 16 fills the place's box. The
+	// floppy has no such video, and black there.
+	if (_world.dos() && !_world.floppy()) {
+		static const byte kLogo[4 * 3] = { 56, 32, 32, 44, 32, 36, 24, 12, 12, 204, 152, 148 };
+		_system->getPaletteManager()->setPalette(kLogo, 16, 4);
+	}
 }
 
 uint MapScreen::onmapWidth(uint sprite) const {
@@ -1824,8 +1832,7 @@ void MapScreen::draw(Graphics::ManagedSurface &surface, const Panel &panel, cons
 	_sentences = sentences;
 	Graphics::Surface *target = surface.surfacePtr();
 	surface.fillRect(Common::Rect(0, 0, 320, 152), 0);
-	if (_icons)
-		_icons->setPalette(); // ONMAP carries the map screen's palette, the planet's colours 20-31 included
+	applyPalette();
 	if (amigaRelease())
 		amigaMirrorUiColours(_system);
 	if (_mode == kFlat) {
