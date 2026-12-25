@@ -15,6 +15,11 @@ speaker (the original's c11-40-c7 has the plain night desert there).
 The compass stays lit under the first line and both kisses (c11-40-c4 to c6)
 and is dark from the next line on (c7), after the scene's action 02 draws the
 room with its panel.
+
+While a scripted scene runs the DOS programs give a click anywhere to the
+scene, on the panel too (CD d89b-d8ab, floppy d288-d29b). A second run taps
+the compass, the head and the book instead of " Continue...", and presses an
+arrow key: it must hear the same lines, end the scene and walk nowhere.
 The game files are the user's own; the pictures stay in the output folder.
 """
 import argparse
@@ -31,6 +36,39 @@ import dune_dat
 import dune_sprite_sheet
 
 KISSES = ((0, 78, 33), (1, 26, 4))
+STEPS = 8
+ROW = 'click left 160 163\n'  # " Continue..."
+# Compass down, the head's edge, compass up, the book, compass right, an arrow
+# key (nothing) and compass left, compass down, compass up.
+PANEL = ['click left 275 189\n', 'click left 160 155\n', 'click left 275 167\n', 'click left 47 166\n',
+         'click left 289 177\n', 'key DOWN\nwait 1000\nclick left 260 177\n', 'click left 275 189\n', 'click left 275 167\n']
+
+
+def play(engine, data, out, clicks):
+    """Run the love scene with one click a step; return the log."""
+    shutil.rmtree(out, ignore_errors=True)
+    (out / 'saves').mkdir(parents=True)
+    (out / 'frames').mkdir()
+    (out / 'input.script').write_text('wait 3000\n' + ''.join(
+        'checkpoint s%d\n%swait 2000\n' % (i, clicks[i]) for i in range(STEPS)) + 'quit\n')
+    (out / 'engine.ini').write_text(
+        '[scummvm]\nsavepath=%s\ndune_input=%s\ndune_checkpoint_dir=%s\ndune_rng_seed=1\ndune_story_setup=love-desert\n'
+        'dune_scene_scripts=1\n' % (out / 'saves', out / 'input.script', out / 'frames'))
+    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
+    with open(out / 'stdout.log', 'w') as stream:
+        try:
+            subprocess.run([str(engine), '-c', str(out / 'engine.ini'), '--gfx-mode=surface', '--no-fullscreen',
+                            '--path=%s' % data, 'dune'], cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT,
+                           timeout=120)
+        except subprocess.TimeoutExpired:
+            pass
+    log = out / 'saves' / 'dune-ios.log'
+    return log.read_text(errors='replace') if log.exists() else ''
+
+
+def heard(log):
+    """The lines heard, and the scene's end."""
+    return [line for line in log.splitlines() if line.startswith(('Dialogue: entry', 'Scene: over'))]
 
 
 def shown(picture, sheet, number, left, top):
@@ -62,29 +100,17 @@ def main():
         sheet = dune_dat.Dat(data / 'DUNE.DAT').load('CHANKISS.HSQ')
     else:
         sheet = dune_dat.load_file(data / 'CHANKISS.HSQ')
-    shutil.rmtree(out, ignore_errors=True)
-    (out / 'saves').mkdir(parents=True)
-    (out / 'frames').mkdir()
-    steps = 8
-    (out / 'input.script').write_text('wait 3000\n' + ''.join(
-        'checkpoint s%d\nclick left 160 163\nwait 2000\n' % i for i in range(steps)) + 'quit\n')
-    (out / 'engine.ini').write_text(
-        '[scummvm]\nsavepath=%s\ndune_input=%s\ndune_checkpoint_dir=%s\ndune_rng_seed=1\ndune_story_setup=love-desert\n'
-        'dune_scene_scripts=1\n' % (out / 'saves', out / 'input.script', out / 'frames'))
-    env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
-    with open(out / 'stdout.log', 'w') as stream:
-        try:
-            subprocess.run([str(engine), '-c', str(out / 'engine.ini'), '--gfx-mode=surface', '--no-fullscreen',
-                            '--path=%s' % data, 'dune'], cwd=out, env=env, stdout=stream, stderr=subprocess.STDOUT,
-                           timeout=120)
-        except subprocess.TimeoutExpired:
-            pass
-    log = out / 'saves' / 'dune-ios.log'
+    log = play(engine, data, out, [ROW] * STEPS)
     failures = []
-    if not log.exists() or 'Scene: script 0x1313 starts' not in log.read_text(errors='replace'):
+    if 'Scene: script 0x1313 starts' not in log:
         failures.append('the love scene did not start')
+    tapped = play(engine, data, out / 'panel', PANEL)
+    if heard(tapped) != heard(log) or 'Scene: over' not in heard(tapped):
+        failures.append('taps on the panel do not go through the scene as " Continue..." does')
+    if 'Desert: counted step' in tapped or 'walks back' in tapped:
+        failures.append('a tap or an arrow key walked in the middle of the scene')
     best = [0.0, 0.0]
-    for i in range(steps):
+    for i in range(STEPS):
         path = out / 'frames' / ('s%d.png' % i)
         if path.exists():
             picture = Image.open(path).convert('RGB')
@@ -106,9 +132,9 @@ def main():
         if box is not None:
             failures.append('a kiss stays drawn behind the speaker')
     boxes = [box_state(out / 'frames' / ('s%d.png' % i)) if (out / 'frames' / ('s%d.png' % i)).exists() else 'none'
-             for i in range(steps)]
+             for i in range(STEPS)]
     print('compass at the steps: %s' % ' '.join(boxes))
-    if boxes[:3] != ['arrows'] * 3 or boxes[3:] != ['uniform'] * (steps - 3):
+    if boxes[:3] != ['arrows'] * 3 or boxes[3:] != ['uniform'] * (STEPS - 3):
         failures.append('the compass is not lit for the first three steps and dark after them')
     for failure in failures:
         print('FAIL', failure)

@@ -5331,6 +5331,15 @@ routines of actions 07 and 08 were not read; their scene has had its shots by
 then. The Amiga and the Sega CD blank it for the whole scene, as before. Run:
 `scripts/check_love_scene.py`, floppy and CD.
 
+Lit or dark, the compass does nothing while the scene runs (`ds:4774`, floppy
+`ds:42d0`): a click goes to the scene wherever it lands (CD `d89b-d8ab`, floppy
+`d288-d29b`), so no compass, head, book or row record is dispatched. The CD
+alone looks first whether it is on " WHAT ? " under a talk (`1707-1717`). The
+engine had taken the panel's taps and the arrow keys in a scene: under the
+first kiss the down arrow walked Paul a step while the scene went on. On the
+DOS releases every click now continues the scene and the arrow keys do
+nothing; the Amiga and the Sega CD are unchanged.
+
 ### After a talk in a battle
 
 In a battle (`ds:2b`) the close takes the portrait off the view (`a2e0`, CD

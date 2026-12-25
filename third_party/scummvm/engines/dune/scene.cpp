@@ -7475,7 +7475,13 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		}
 		return false;
 	}
-	if (_mode == kRoom && _sceneActive && event.type == Common::EVENT_LBUTTONDOWN && event.mouse.y < 152) {
+	// While a scripted scene runs (CD ds:4774, floppy ds:42d0) the DOS
+	// programs give a click anywhere to the scene, on the panel too, and
+	// dispatch no record there: no compass, head or book (CD d89b-d8ab,
+	// floppy d288-d29b). Only the CD's " WHAT ? " row, under a talk, still
+	// says the line again (CD 1707-1717).
+	const bool dosScene = _sceneActive && _world.dos();
+	if (_mode == kRoom && _sceneActive && event.type == Common::EVENT_LBUTTONDOWN && (event.mouse.y < 152 || dosScene)) {
 		sceneStep(); // a tap on the shot is " Continue..."
 		return false;
 	}
@@ -8087,7 +8093,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			return false;
 		}
 		if (action >= Panel::kActionUp && action <= Panel::kActionLeft && event.mouse.y >= 152 &&
-				!_talkBargain && _talkKind == kTalkNormal && !_visionDream) {
+				!_talkBargain && _talkKind == kTalkNormal && !_visionDream && !dosScene) {
 			// A compass arrow ends the talk and walks on, even while a line
 			// is up (checked on Spice86: Carthag-Harg's chief, "My troop is
 			// settled...", then the down arrow leads to the exterior).
@@ -8174,7 +8180,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 			}
 			return false;
 		}
-		if ((event.type == Common::EVENT_LBUTTONDOWN && event.mouse.y < 152) ||
+		if ((event.type == Common::EVENT_LBUTTONDOWN && (event.mouse.y < 152 || dosScene)) ||
 				(event.type == Common::EVENT_KEYDOWN && event.kbd.keycode != Common::KEYCODE_ESCAPE)) {
 			_log.line(Common::String::format("Tap: conversation page %u", _talkPage));
 			// In the original a click after the last line closes the talk and
@@ -8207,7 +8213,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		return false;
 	}
 
-	if (event.type == Common::EVENT_KEYDOWN) {
+	if (event.type == Common::EVENT_KEYDOWN && !dosScene) { // the arrow keys are the compass
 		switch (event.kbd.keycode) {
 		case Common::KEYCODE_UP:
 			panelAction(Panel::kActionUp, -1, -1);
