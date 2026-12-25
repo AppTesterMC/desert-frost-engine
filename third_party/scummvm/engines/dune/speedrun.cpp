@@ -1580,7 +1580,16 @@ void GameScreen::speedrunStory() {
 			speedrunCompanions(kStilgarChani, 2);
 			if (phase < 0x48 && ((_state.w(GameState::kPersonsWith) >> 7) & 1)) {
 				// Chani in the desert under the evening sky (route item 25):
-				// her line there opens the next chapter.
+				// her line there opens the next chapter. Beside a harvester
+				// she asks to get away first, and she does not leave the
+				// sietch by air yet, so stand one step east of the harvesters.
+				const Location here = _world.location(_world.currentLocation());
+				if (_world.dos() && here.harvesters) {
+					_walkLng = here.longitude + 1;
+					_walkLat = here.latitude;
+					_walkFine = 0;
+					_landAtSet = true;
+				}
 				landInDesert();
 				const uint slot = _world.timeSlot();
 				passTime(slot < 12 ? 12 - slot : 1);
