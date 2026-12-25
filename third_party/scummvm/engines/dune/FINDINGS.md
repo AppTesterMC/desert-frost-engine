@@ -1100,6 +1100,7 @@ These were checked pixel by pixel against the original on Spice86. Both programs
   - The legend reads "SPICE DENSITY", "−", the shades 0x50–0x5F in 3 × 5 squares, and "+".
   - The row keeps its name and toggles the overlay; the panel's close box also closes it.
 - **Save slots.** The original's Log 1 is DUNE21S1.SAV, Log 2 is S2, and the two "last entering" logs are S3 and S4. The engine used S0–S3.
+  - The DOS programs write the last two themselves, on a step through a door (floppy `41d3-4208`, CD `3f72-3fa7`; save routine `b269` / `b389`): S3 when `ds:0b` is 1, Paul standing in the landing view, and S4 on the first step inside a place whose status bit 0x10 is not yet set, after setting it. Both hold the room the step starts from. The engine writes them at the same two points (not in a speedrun bot run, which keeps checkpoints in slot 2); on a phone they are what is left when the system ends the app. `scripts/check_autosaves.py` walks from a new game to Carthag-Tuek and in, and loads "LAST ENTERING NEW SIETCH".
 - **Still to do:** the curved edges of the window near the poles (map_globe_edge_insets).
 
 ## The prospectors: the map lesson and MOVE TROOP

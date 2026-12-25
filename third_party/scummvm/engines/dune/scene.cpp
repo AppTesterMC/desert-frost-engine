@@ -2366,12 +2366,17 @@ void GameScreen::enterRoom(uint room, int row, int arrow) {
 	// flags the first entry (ds:26 = 0xff); ds:0c the new room; then
 	// pending_room_action 5 for the entry lines (seg000:3fca).
 	_state.setB(0x26, 0);
+	// Walking in from the landing view (room 1) writes "last entering into a
+	// place" (floppy 41d3-41e2, CD 3f72-3f81).
+	if (_room == 1)
+		autoSave(2);
 	byte &status = _state.vars[Location::kTableOffset + _world.currentLocation() * Location::kRecordSize + 10];
 	if (!(status & 0x10)) {
 		status |= 0x10;
 		if (_world.placeType() < 0x20)
 			_state.setB(0x25, (byte)(_state.b(0x25) + 1));
 		_state.setB(0x26, 0xff);
+		autoSave(3); // "last entering new sietch" (floppy 4200-4208, CD 3f9f-3fa7)
 	}
 	_state.setB(0x0c, (byte)room);
 	_state.setB(0x23, 5);
@@ -5360,6 +5365,14 @@ void GameScreen::completeCdJournal() {
 	if (_state.notebook.size() != saved)
 		_log.line(Common::String::format("Saves: %u line(s) of an older save added to the CD journal",
 				_state.notebook.size() - saved));
+}
+
+void GameScreen::autoSave(uint slot) {
+	// The DOS logs only. The speedrun bot keeps its own checkpoints in slot 2.
+	if (!_world.dos() || ConfMan.hasKey("dune_speedrun") || !ensureSaves())
+		return;
+	const SaveGame::Desert desert = { _walkLng, _walkLat, _walkFine };
+	_saves->save(slot, _desert ? &desert : nullptr);
 }
 
 bool GameScreen::loadSlot(uint slot) {

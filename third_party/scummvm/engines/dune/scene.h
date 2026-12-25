@@ -158,6 +158,8 @@ public:
 	/** Write or read one of the original's four save files (SaveGame). */
 	bool saveSlot(uint slot);
 	bool loadSlot(uint slot);
+	/** The original's own saves (slots 2 and 3), without a menu or a message. */
+	void autoSave(uint slot);
 	/** The music the options row switches; the song restarts when it is turned back on. */
 	void setMusic(Music *music, bool playing) { _music = music; _musicOn = playing; }
 	/** EXIT GAME was confirmed: the engine returns to the launcher. */
