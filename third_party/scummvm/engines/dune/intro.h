@@ -53,9 +53,24 @@ void drawFloppyStars(Sprite &stars, Graphics::Surface &view, uint pan);
 void drawFloppyProductionCredits(Sprite &credits, Graphics::Surface &view, uint32 scrollMillis);
 
 /**
- * The CD release's recovered loader order is VIRGIN, CRYO, CRYO2, PRESENT,
- * then TITLE. It comes from the executable's play_intro table and load_*
- * entry points, not from a guessed filename list.
+ * play_IRULx_HSQ (seg000:cf1b): the subtitles of Irulan's narration are the
+ * frames of IRULn.HSQ (n the language, 1 English), each shown from the first
+ * to the second video frame of its pair in the table at ds:35a8 and drawn at
+ * row 190 (seg000:cf4b); the strip is cleared between them.
+ */
+struct IrulanSubtitles {
+	Sprite *sheet = nullptr;
+	Common::Array<uint16> frames; ///< start, end, start, end...
+};
+
+/** An HnmPlayer frame hook whose context is an IrulanSubtitles. */
+void drawIrulanSubtitle(void *context, uint frame, byte *screen);
+/** The subtitles' frame table of DNCDPRG.EXE; false when it is not found. */
+bool findIrulanTable(Resource &resources, Common::Array<uint16> &frames);
+
+/**
+ * The CD's videos alone, in the order of the executable's script: what a run
+ * that skips the opening still shows (the opening itself is in intro_cd.cpp).
  * @return false when the user asked to quit
  */
 bool playCdIntro(OSystem *system, Resource &resources, StartupLog &log);
@@ -94,13 +109,6 @@ public:
 
 	/** @return false when the user asked to quit */
 	bool play();
-	/**
-	 * The CD's story after TITLE (intro_script entries 11-47): the scenes it
-	 * shares with the floppy, in the CD's order, with the flyover to the
-	 * palace (MTG1), the flight to the sietch (MTG2), the night flight
-	 * (MTG3) and the plant growing in the desert (PLANT) in their places.
-	 */
-	bool playCdStory();
 
 private:
 	enum {
@@ -143,7 +151,6 @@ private:
 
 	// ---- infrastructure (intro.cpp) ----
 	bool loadSheet(const char *name, Common::Array<byte> &data);
-	bool playVideo(const char *name, uint top);
 	void applyPalette(uint level);
 	void present();
 	bool wait(uint32 millis);

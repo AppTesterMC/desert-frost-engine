@@ -74,6 +74,8 @@ public:
 	uint32 heartbeat();
 	/** ScummVM's pause: hold the sequencer (a driver's timer may run on). */
 	void setPaused(bool paused);
+	/** Developer key (dune_opening_speed): the sequencer runs @p times as fast. */
+	void setSpeedUp(uint times);
 	/** The file of the DOS CD's song @p number (ds:dbcb, 1-based), or null. */
 	static const char *cdSongName(uint number);
 
@@ -118,6 +120,8 @@ private:
 	};
 
 	void onTimer();
+	/** One 200 Hz step of the sequencer (_mutex held). */
+	void tick();
 	void rewind();
 	void processEvents();
 	void executeCommand(uint t);
@@ -152,6 +156,7 @@ private:
 	bool _once, _ended, _paused;
 	uint _loopCount, _loopTimes;
 	uint32 _beats;
+	uint _speedUp;
 
 	Common::Array<Track> _tracks;
 	Common::Array<Track> _loopTracks;

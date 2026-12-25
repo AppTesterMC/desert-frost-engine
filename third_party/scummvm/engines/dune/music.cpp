@@ -58,7 +58,7 @@ const uint kMaxTracks = 21;
 Music::Music(bool amiga) :
 		_amiga(amiga), _opl(nullptr), _playing(false), _instrumentOffset(0), _instrumentCount(0), _loopStart(0), _loopEnd(0),
 		_speed(0), _time(0), _tickPosition(0), _totalTicks(0), _loopPosition(0), _songEnd(false),
-		_once(false), _ended(false), _paused(false), _loopCount(0), _loopTimes(0), _beats(0),
+		_once(false), _ended(false), _paused(false), _loopCount(0), _loopTimes(0), _beats(0), _speedUp(1),
 		_attenuation(0), _rampTicks(0) {
 	memset(_channels, 0, sizeof(_channels));
 	memset(_levels, 0x3f, sizeof(_levels));
@@ -124,6 +124,11 @@ uint32 Music::heartbeat() {
 void Music::setPaused(bool paused) {
 	Common::StackLock lock(_mutex);
 	_paused = paused;
+}
+
+void Music::setSpeedUp(uint times) {
+	Common::StackLock lock(_mutex);
+	_speedUp = MAX<uint>(times, 1);
 }
 
 bool Music::play(const Common::Array<byte> &data, bool once) {
@@ -271,6 +276,11 @@ void Music::onTimer() {
 		return;
 
 	++_beats;
+	for (uint n = 0; n < _speedUp && !_ended; ++n)
+		tick();
+}
+
+void Music::tick() {
 	rampLevel();
 	_time -= 256;
 	if (_time >= 0)

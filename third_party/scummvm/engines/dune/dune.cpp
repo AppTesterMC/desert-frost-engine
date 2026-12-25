@@ -39,6 +39,7 @@
 #include "dune/dune.h"
 #include "dune/demo.h"
 #include "dune/intro.h"
+#include "dune/intro_cd.h"
 #include "dune/harness.h"
 #include "dune/music.h"
 #include "dune/options.h"
@@ -167,13 +168,19 @@ Common::Error DuneEngine::run() {
 	const bool musicEnabled = !isDumpRun() && ConfMan.get("music_driver") != "null" &&
 		!(ConfMan.hasKey("dune_no_music") && ConfMan.getBool("dune_no_music"));
 
-	if (!isAmiga)
+	// The CD's opening brings its own songs; runs that skip it keep the
+	// intro's song under the videos.
+	const bool cdOpening = isCD && resources.dosCd() && playsCdOpening();
+	if (!isAmiga && !cdOpening)
 		startSong(music, resources, log, "WORMINTR.HSQ", musicEnabled);
 	bool keepRunning;
 	if (isAmiga) {
 		// The Amiga intro is not ported yet: the game starts in the throne room.
 		log.line("Intro: Amiga intro not ported, starting the game");
 		keepRunning = true;
+	} else if (cdOpening) {
+		keepRunning = playCdOpening(_system, resources, log, music, musicEnabled);
+		syncSoundSettings(); // the Mixer Panel's levels again
 	} else if (isCD) {
 		keepRunning = playCdIntro(_system, resources, log);
 	} else {
