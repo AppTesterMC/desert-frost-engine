@@ -1139,8 +1139,33 @@ void MapScreen::drawZoomedWindow(Graphics::ManagedSurface &surface, const Common
 			// buffer holds the window's rows only, so its last row is backdrop.
 			dst[x] = (y + 1 < h && v == source(y, x + 1) && v == source(y + 1, x)) ? xlat[v] : (byte)kBackdrop;
 		}
+		if (_world.dos())
+			drawGlobeRim(dst, w, top + y);
 	}
+}
 
+void MapScreen::drawGlobeRim(byte *row, int width, int latitude) {
+	// The DOS video drivers end the rows of a zoomed window at the globe's
+	// edge (DNVGA 2296, table 2284; DUNEVGA 2170, table 215e): 70 rows and
+	// more from the equator, the row is inset on both sides by the table's
+	// number, black (colour 0) outside, then the four colours of the rim.
+	static const byte kInset[18] = { 2, 4, 6, 8, 11, 14, 16, 19, 22, 25, 28, 32, 36, 41, 47, 54, 65, 75 };
+	const int beyond = ABS(latitude) - 70;
+	if (beyond < 0)
+		return;
+	const int inset = kInset[MIN(beyond, 17)];
+	if (2 * inset > width) {
+		memset(row, 0, width);
+		return;
+	}
+	static const byte kRim[4] = { 0x1c, 0x19, 0x18, 0x17 }; // outside to inside
+	const int rim = inset < 4 ? 2 : 4;
+	memset(row, 0, inset - rim);
+	memset(row + width - inset + rim, 0, inset - rim);
+	for (int k = 0; k < rim; ++k) {
+		row[inset - rim + k] = kRim[4 - rim + k];
+		row[width - 1 - (inset - rim + k)] = kRim[4 - rim + k];
+	}
 }
 
 bool MapScreen::windowProject(const Common::Rect &window, uint16 longitude, int16 latitude, uint16 pointLongitude,

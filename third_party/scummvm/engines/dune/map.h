@@ -167,6 +167,8 @@ public:
 	 */
 	void drawZoomedWindow(Graphics::ManagedSurface &surface, const Common::Rect &window, uint16 longitude, int16 latitude,
 			bool density);
+	/** The globe's edge in one row of a zoomed window, as the DOS video drivers draw it. */
+	static void drawGlobeRim(byte *row, int width, int latitude);
 	/** Where a map position falls in a zoomed window centred on (longitude, latitude). */
 	bool windowProject(const Common::Rect &window, uint16 longitude, int16 latitude, uint16 pointLongitude,
 			int16 pointLatitude, int &x, int &y) const;

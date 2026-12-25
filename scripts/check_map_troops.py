@@ -231,6 +231,24 @@ class Release:
         if log is not None and re.search(r'Map: place \d+ \(.*\) selected', log):
             self.fail('density', 'a click in the panel selected the place behind it')
 
+    def rim(self):
+        """The video driver ends a zoomed window's rows at the globe's edge (DNVGA
+        2296, DUNEVGA 2170): with the map at its northern end the density panel
+        has black corners and the rim's line."""
+        north = 'click left 275 166\nwait 500\n' * 12
+        log, _ = self.on_map('rim', lambda p, top, r: north + click(*ROWS[2]) + 'checkpoint density\n')
+        if log is None:
+            return
+        image = Image.open(self.out / 'rim' / 'frames' / 'density.png').convert('RGB')
+        # The window's second row (the first has the view box's dots) is 85 rows
+        # from the equator: 54 points are cut from each side, the last four of
+        # them the rim.
+        for x, side in ((80, 1), (239, -1)):
+            corner = image.getpixel((x, 23))
+            line = [image.getpixel((x + side * k, 23)) for k in range(50, 54)]
+            if max(corner) > 8 or not all(r > b and r > 60 for r, g, b in line[2:]):
+                self.fail('rim', 'no black sky and rim at the panel\'s edge: %s %s' % (corner, line))
+
     def prospectors(self):
         """FIND PROSPECTORS opens the contact through the common routine (CD 5b52
         -> 86cc -> 8685): the ring, and no other box stays behind."""
@@ -347,6 +365,7 @@ def main():
             case.menus()
             case.box()
             case.density()
+            case.rim()
             case.prospectors()
             case.lesson(not args.no_clock)
             if not args.no_clock:
