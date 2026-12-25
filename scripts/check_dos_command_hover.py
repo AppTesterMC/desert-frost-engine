@@ -44,8 +44,17 @@ ROW_HEIGHT = 8
 LIT_MIN = 85  # the mean brightness of a lit band's margin is above this, an unlit one's below
 
 OPEN_BOOK = 'click left 48 166\nwait 500\n'
-# The book icon (35,176) on the floppy's open book turns back to the cover (floppy b18b).
-BOOK_ICON_LOG = 'Book: back to the cover'
+
+
+def icon_turned_back(run):
+    """Whether the tap on the book icon (35,176) showed the cover again: on the
+    floppy the point is on the open book's left page (CS:af74) and turns back to
+    it; on the CD it is in the panel's book record, (24,155)-(69,176), which
+    opens the book anew."""
+    if run.cd:
+        return run.log.count('Book: opened') > 1
+    return 'Book: back to the cover' in run.log
+
 PARK = 'move 319 199\nwait 20\n'
 
 
@@ -143,7 +152,7 @@ def check_mouse(run):
     expect(wrong, 'no "Command: row 0" log line after the tap', 'Command: row 0 lit under the pointer' in run.log)
     expect(wrong, 'the book did not show topic 0 after the tap', 'Book: topic 0' in run.log)
     expect(wrong, 'the book did not show topic 1 after the tap on row 1', 'Book: topic 1' in run.log)
-    expect(wrong, 'the book icon did not take the book back to the cover', BOOK_ICON_LOG in run.log)
+    expect(wrong, 'the book icon did not take the book back to the cover', icon_turned_back(run))
     return wrong
 
 
@@ -155,7 +164,7 @@ def check_touch(run):
         expect(wrong, 'a touch screen lit row 0 under a move (%s)' % moved, not moved[0])
     expect(wrong, 'a touch screen logged a hover', 'lit under the pointer' not in run.log)
     expect(wrong, 'the tap on TOPIC row 1 did not show topic 1', 'Book: topic 1' in run.log)
-    expect(wrong, 'the book icon did not take the book back to the cover on a touch screen', BOOK_ICON_LOG in run.log)
+    expect(wrong, 'the book icon did not take the book back to the cover on a touch screen', icon_turned_back(run))
     return wrong
 
 
@@ -177,6 +186,7 @@ def main():
             ('touch', touch_script(), 'dune_touchscreen=1\n', check_touch)):
         out = args.out / name
         run = Run(args.engine, args.data, out, script, extra)
+        run.cd = args.cd
         wrong = check(run)
         print('%-6s %s' % (name, 'PASS' if not wrong else 'FAIL'))
         for line in wrong:
