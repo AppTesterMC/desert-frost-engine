@@ -9,7 +9,8 @@ reach or captured, NEXT TROOP and NO MORE ORDERS; marching, CHANGE
 DESTINATION, NEXT TROOP and Cancel. A click on empty map or on an empty row
 closes the contact (CD 5c76). Box (CD 5ce4 and 78bc): the right button on a
 figure shows the troop's box nearer than the contact range, and the same
-figure closes it. The prospectors' map lesson offers Continue
+figure closes it. A click in the SPICE DENSITY
+panel stays with it (CD 5c7c). The prospectors' map lesson offers Continue
 only: Escape does not leave it (CD 177e, b2be). Clock: a period passes while a contact is held, none while
 the SAVE GAME list is up (CD ds:2788, floppy ds:2c74).
 
@@ -220,6 +221,15 @@ class Release:
             if passed != 1:
                 self.fail('lesson', '%d periods passed after the lesson, not 1' % passed)
 
+    def density(self):
+        """A click in the SPICE DENSITY panel is the panel's (CD 5c7c-5c92): no
+        place behind it is selected."""
+        clicks = ''.join('click left %d %d\nwait 200\n' % (x, y)
+                         for x in (95, 130, 165, 200, 232) for y in (32, 48, 64, 80, 96))
+        log, _ = self.on_map('density', lambda p, top, r: click(*ROWS[2]) + 'checkpoint density\n' + clicks)
+        if log is not None and re.search(r'Map: place \d+ \(.*\) selected', log):
+            self.fail('density', 'a click in the panel selected the place behind it')
+
     def box(self):
         def script(p, top, records):
             return ('click right %d %d\nwait 1000\ncheckpoint box\n' % p
@@ -316,6 +326,7 @@ def main():
             case.figures()
             case.menus()
             case.box()
+            case.density()
             case.lesson(not args.no_clock)
             if not args.no_clock:
                 case.clock()

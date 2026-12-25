@@ -5477,6 +5477,10 @@ original CD (passes over day 1 and day 25 saves).
 - A greyed or empty command row is no hit area (CD d6b7), so the click reaches
   the map's handler: it closes the contact, the place box, the troop box and the
   density panel, and under MODIFY EQUIPMENT it is Done (5ca5 -> d2e2).
+- A click inside the SPICE DENSITY panel stays with it (CD 5c7c-5c92 jumps to
+  5923; its close box and footer are the panel's). No place behind it is picked.
+  Not built: a click on a place drawn in the panel's map closes the panel and
+  centres the flat map on that place (5933-5941).
 - A place is hit by the nearest of them, |dx| + |dy| below 20, among those of
   appearance below 0x31 (5e6d). The engine wanted the click on the icon. In
   destination picking the engine keeps the icon test (not traced there).

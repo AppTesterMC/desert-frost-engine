@@ -2569,6 +2569,10 @@ void GameScreen::mapTap(int x, int y) {
 	if (_world.dos() && !_map->selecting() &&
 			(_map->placeRect().contains(x, y) || _map->troopInfoRect().contains(x, y)))
 		return; // a click inside a box stays with it (CD 5c7c-5c8f -> 7e97)
+	// The SPICE DENSITY panel likewise (CD 5c89 -> 5923), its close box and
+	// footer being handled before this: no place behind it is picked.
+	if (_world.dos() && _map->densityRect().contains(x, y))
+		return;
 	if (!_map->selecting()) {
 		const uint troop = _map->hitTroop(x, y);
 		if (troop) {
@@ -2591,7 +2595,7 @@ void GameScreen::mapTap(int x, int y) {
 		} else if (!_map->selecting()) {
 			// A tap on empty map space closes the open popups (seg000:5c76),
 			// on DOS the density panel too (58fa).
-			if (_world.dos() && !_map->densityRect().contains(x, y))
+			if (_world.dos())
 				_map->setDensity(false);
 			_map->setTroopInfo(0);
 			if (_map->destination() >= 0) {
