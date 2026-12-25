@@ -297,6 +297,11 @@ void FloppyIntro::drawSubtitleLine(const Common::Array<Common::String> &words, u
 	}
 }
 
+void FloppyIntro::drawNarration(uint step, Graphics::Surface &screen) {
+	drawSubtitle(prologueSentence(step));
+	for (int y = 152; y < 200; ++y)
+		memcpy(screen.getBasePtr(0, y), _surface.getBasePtr(0, y), 320);
+}
 
 void FloppyIntro::drawSubtitle(uint16 sentenceNumber) {
 	if (!sentenceNumber || sentenceNumber >= _subtitles.size() || _font.size() < 256)

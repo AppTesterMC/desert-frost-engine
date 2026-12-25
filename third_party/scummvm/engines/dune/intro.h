@@ -109,6 +109,12 @@ public:
 
 	/** @return false when the user asked to quit */
 	bool play();
+	/**
+	 * The narration of card @p step (0-7, the same sentences on the CD) into
+	 * rows 152-199 of @p screen, in the language's words; sets its ink,
+	 * palette entry 6.
+	 */
+	void drawNarration(uint step, Graphics::Surface &screen);
 
 private:
 	enum {

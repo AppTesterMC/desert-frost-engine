@@ -53,6 +53,7 @@
 #include "dune/portraits.h"
 #include "dune/resource.h"
 #include "dune/room.h"
+#include "dune/scene.h"
 #include "dune/sound.h"
 #include "dune/sprite.h"
 #include "dune/voices.h"
@@ -73,7 +74,11 @@ enum {
 	kScenes = 48,
 	kStoryTop = 24,   ///< the story's pictures sit 24 rows down (cs:1a3)
 	kViewHeight = 152,
-	kPaulFace = 0x2d ///< PAUL.HSQ (face n is resource n + 2)
+	kPaulFace = 0x2d, ///< PAUL.HSQ (face n is resource n + 2)
+	kCardTicks = 0xfa0,
+	// Where a developer picture is taken (dune_cd_opening_shots).
+	kWhereCard = 100,
+	kWhereCredits = 200
 };
 
 /**
@@ -182,6 +187,7 @@ private:
 	bool drawList(const char *sheetName, const ListItem *items, uint count, Graphics::Surface &target);
 	bool drawStill(const char *name, uint top);
 	bool drawRoom(uint location, uint number, uint16 persons, uint top);
+	bool drawStars(Graphics::Surface &target, bool globe);
 	bool setUpFace(uint face, uint dx, uint top);
 	void drawFace(Graphics::ManagedSurface &surface);
 	bool openVideo(const char *name, uint top, uint32 period);
@@ -198,6 +204,9 @@ private:
 	bool initScene(uint scene);
 	bool playScene(uint scene);
 	void playRound();
+	void credits();
+	void cards();
+	bool drawCard(uint card);
 
 	OSystem *_system;
 	Resource &_resources;
@@ -255,6 +264,11 @@ private:
 	uint32 _attackAt;
 	uint _attackTop;
 
+	bool _globe;
+	uint32 _globeStart;
+	uint _globePhase;
+
+	FloppyIntro *_narration;
 	IrulanSubtitles *_subtitles;
 
 	struct Shot {
@@ -274,7 +288,7 @@ CdOpening::CdOpening(OSystem *system, Resource &resources, StartupLog &log, Musi
 		_fadeSteps(0), _fadeFirst(0), _fadeCount(0), _sunRecord(0), _fadePeriod(80), _fadeNext(0), _fading(false),
 		_faceSheet(nullptr), _facePerson(0), _faceTop(0), _faceShift(0), _mouthCode(-1), _mouthTop(200),
 		_faceLive(false), _voiceLive(false), _idleAt(0), _voiceEndAt(0), _attack(nullptr), _attackSheet(nullptr),
-		_attackAt(0), _attackTop(0), _subtitles(nullptr) {
+		_attackAt(0), _attackTop(0), _globe(false), _globeStart(0), _globePhase(0), _narration(nullptr), _subtitles(nullptr) {
 	_frame.create(320, 200, Graphics::PixelFormat::createFormatCLUT8());
 	_next.create(320, 200, Graphics::PixelFormat::createFormatCLUT8());
 	_frame.fillRect(Common::Rect(320, 200), 0);
@@ -289,6 +303,7 @@ CdOpening::CdOpening(OSystem *system, Resource &resources, StartupLog &log, Musi
 CdOpening::~CdOpening() {
 	endScene();
 	delete _video;
+	delete _narration;
 }
 
 // ---- time and input -------------------------------------------------------
@@ -375,6 +390,18 @@ void CdOpening::tick() {
 		offscreen(_pal, [&]() { _attack->applySkyPalette(); });
 		offscreen(_dac, [&]() { _attack->applySkyPalette(); });
 		dirty = true;
+	}
+	if (_globe) {
+		// The globe starts at phase 39 on both of its cards and turns one
+		// step every 550 ms (fitted to the CD's captured pictures).
+		const uint phase = (39 + (_ran - _globeStart) / 550) % 398;
+		if (phase != _globePhase) {
+			_globePhase = phase;
+			Graphics::Surface area = view(_frame, 0);
+			offscreen(_dac, [&]() { drawStars(area, true); });
+			memcpy(_pal, _dac, sizeof(_pal));
+			dirty = true;
+		}
 	}
 	if (_faceLive) {
 		const Common::Rect before = _mouthClip;
@@ -646,6 +673,25 @@ bool CdOpening::drawRoom(uint location, uint number, uint16 persons, uint top) {
 	return drawn;
 }
 
+bool CdOpening::drawStars(Graphics::Surface &target, bool globe) {
+	// 02de, 02e3: the STARS landscape, and the globe over it (the floppy
+	// prologue's picture).
+	Common::Array<byte> starsData, frescoData;
+	if (!load("STARS.HSQ", starsData) || (globe && !load("FRESK.HSQ", frescoData)))
+		return false;
+	Sprite stars(_system, starsData);
+	stars.setPalette();
+	drawFloppyStars(stars, target, globe ? 32 : 0);
+	if (globe) {
+		Sprite fresco(_system, frescoData);
+		fresco.setPalette();
+		fresco.drawFrame(2, &target, 91, 20);
+		drawGlobeSphere(_system, target, _resources, (uint16)((_globePhase * 65536 + 397) / 398), 32);
+		stars.setPalette();
+	}
+	return true;
+}
+
 bool CdOpening::setUpFace(uint face, uint dx, uint top) {
 	// 09c7: the face's sheet, moved right by dx when it starts left of it.
 	const char *name = face == kPaulFace ? "PAUL.HSQ" : portraitSheet(face, 0, 0);
@@ -840,6 +886,7 @@ void CdOpening::endScene() {
 	_attack = nullptr;
 	delete _attackSheet;
 	_attackSheet = nullptr;
+	_globe = false;
 }
 
 void CdOpening::shoot(bool leaving) {
@@ -1196,13 +1243,125 @@ void CdOpening::playRound() {
 	}
 }
 
+void CdOpening::credits() {
+	// 0309: CREDITS.HNM (152 rows, 24 down) with song 3, to its end.
+	endScene();
+	_where = kWhereCredits;
+	_shownAt = 0;
+	debugSetScene("cd/credits");
+	_log.line("Opening: credits");
+	clearNext();
+	memcpy(_nextPal, _pal, sizeof(_nextPal));
+	const bool ready = openVideo("CREDITS.HNM", kStoryTop, 35);
+	if (ready)
+		transition(0x3a, kStoryTop);
+	startSong(3);
+	_shownAt = MAX<uint32>(_ran, 1);
+	if (ready) {
+		_videoRunning = true;
+		_videoNext = _ran + _videoPeriod;
+		runUntil([&]() { return !_videoRunning; });
+	}
+	_log.line(Common::String::format("Opening: credits over (%s) after %u ms", _break == kEscaped ? "Esc" :
+			_break == kTapped ? "tap" : _quit ? "quit" : "end", _ran - _shownAt));
+}
+
+bool CdOpening::drawCard(uint card) {
+	// cs:020a: the drawer of card 1-8, then its words (COMMAND 0x117 + n).
+	Graphics::Surface area = view(_next, 0);
+	bool drawn = false;
+	clearNext();
+	switch (card) {
+	case 1:
+		offscreen(_nextPal, [&]() { drawn = drawStars(area, false); });
+		break;
+	case 2: case 6:
+		_globePhase = 39;
+		offscreen(_nextPal, [&]() { drawn = drawStars(area, true); });
+		break;
+	case 3: {
+		// 094a: 38b4 the sky at this hour (SKYDN record 9), INTDS over it.
+		Common::Array<byte> skyData, palette, desertData;
+		if (!load("SKY.HSQ", skyData) || !load("SKYDN.HSQ", palette) || !load("INTDS.HSQ", desertData))
+			break;
+		offscreen(_nextPal, [&]() {
+			Sprite sky(_system, skyData);
+			Sprite colours(_system, palette);
+			byte rgb[256 * 3];
+			uint start = 0, count = 0;
+			if (colours.getPaletteRecord(9, rgb, start, count) && start == 73)
+				_system->getPaletteManager()->setPalette(rgb, start, MIN<uint>(count, 151));
+			for (uint row = 0; row < 4; ++row)
+				for (int x = 0; x < 320; x += 40)
+					sky.drawFrame(row, &area, x, row * 20);
+			Sprite desert(_system, desertData);
+			desert.setPalette();
+			drawn = desert.drawFrame(0, &area, 0, 0x3c);
+		});
+		break;
+	}
+	case 4: case 7: // 07ee
+		offscreen(_nextPal, [&]() { drawn = drawList("BACK.HSQ", kRedList, ARRAYSIZE(kRedList), area); });
+		drawn = drawn && setUpFace(kPaulFace, 0, 0);
+		break;
+	case 5: // 09ad
+		offscreen(_nextPal, [&]() { drawn = drawList("BACK.HSQ", kBaronList, ARRAYSIZE(kBaronList), area); });
+		drawn = drawn && setUpFace(9, 0x52, 0);
+		break;
+	default: // 076a
+		drawn = drawStill("INT15.HSQ", 0);
+		break;
+	}
+	if (!_narration)
+		_narration = new FloppyIntro(_system, _resources, _log);
+	offscreen(_nextPal, [&]() { _narration->drawNarration(card - 1, *_next.surfacePtr()); });
+	return drawn;
+}
+
+void CdOpening::cards() {
+	// 021c: the music at 140 under the voice; each card stands 0xfa0 ticks
+	// or until a key or a click; Escape leaves them all.
+	endScene();
+	startSong(3);
+	setLevels("dune_music_voice_level", 140);
+	for (uint card = 1; card <= 8 && !_quit; ++card) {
+		endScene();
+		_where = kWhereCard + card;
+		_shownAt = 0;
+		debugSetScene(Common::String::format("cd/card/%u", card));
+		memcpy(_nextPal, _pal, sizeof(_nextPal));
+		if (!drawCard(card))
+			_log.line(Common::String::format("Opening: card %u without its picture", card));
+		transition(0x3a, 0);
+		pump();
+		if (_quit || _break == kEscaped)
+			return;
+		_shownAt = MAX<uint32>(_ran, 1);
+		_log.line(Common::String::format("Opening: card %u at %u ms", card, _ran - _roundStart));
+		if (card == 2 || card == 6) {
+			_globe = true;
+			_globeStart = _ran;
+		}
+		VoiceClip clip;
+		const Common::String name = voiceName(kVoiceNarrator, card, 0, false);
+		if (_voices && loadClip(name, clip) && _speech.speak(clip))
+			_log.line(Common::String::format("Voice: %s, %u ms", name.c_str(), clip.millis()));
+		waitTicks(kCardTicks);
+		_speech.stop();
+		if (_quit || _break == kEscaped)
+			return;
+		_log.line(Common::String::format("Opening: card %u over (%s)", card, _break == kTapped ? "tap" : "time"));
+		_break = kNoBreak;
+	}
+}
+
 bool CdOpening::run() {
 	_speed = ConfMan.hasKey("dune_opening_speed") ? (uint)CLIP<int>(ConfMan.getInt("dune_opening_speed"), 1, 16) : 1;
 	_voices = Mixer::voicesCanSound() && _speech.ready();
 	_musicOn = _musicEnabled;
 	_music.setSpeedUp(_speed);
 	// Developer key: pictures for a comparison, "<where>@<cue>" or
-	// "<where>+<ms>" (where: the record).
+	// "<where>+<ms>" (where: the record, 100 + card, 200 credits).
 	if (ConfMan.hasKey("dune_cd_opening_shots")) {
 		Common::StringTokenizer tokens(ConfMan.get("dune_cd_opening_shots"), ",");
 		while (!tokens.empty()) {
@@ -1236,6 +1395,18 @@ bool CdOpening::run() {
 				"a key or a click, to the credits", _ran - _roundStart));
 	endScene();
 	stopSong();
+	Break how = _break;
+	_break = kNoBreak;
+	if (!_quit && how == kTapped) {
+		credits();
+		how = _break;
+		_break = kNoBreak;
+	}
+	if (!_quit && how != kEscaped) {
+		cards();
+		how = _break;
+		_break = kNoBreak;
+	}
 	endScene();
 	stopSong();
 	_music.setSpeedUp(1);
