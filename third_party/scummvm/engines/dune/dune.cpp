@@ -160,11 +160,6 @@ Common::Error DuneEngine::run() {
 		showStatus("Dune: the audio device did not start - no sound");
 
 	Music music(isAmiga);
-	struct MusicGuard {
-		Music *&music;
-		~MusicGuard() { music = nullptr; }
-	} musicGuard{ _music };
-	_music = &music;
 	const bool musicEnabled = !isDumpRun() && ConfMan.get("music_driver") != "null" &&
 		!(ConfMan.hasKey("dune_no_music") && ConfMan.getBool("dune_no_music"));
 
@@ -179,7 +174,9 @@ Common::Error DuneEngine::run() {
 		log.line("Intro: Amiga intro not ported, starting the game");
 		keepRunning = true;
 	} else if (cdOpening) {
+		_music = &music; // a pause stops its measures, only while it runs
 		keepRunning = playCdOpening(_system, resources, log, music, musicEnabled);
+		_music = nullptr;
 		syncSoundSettings(); // the Mixer Panel's levels again
 	} else if (isCD) {
 		keepRunning = playCdIntro(_system, resources, log);
@@ -349,6 +346,7 @@ void DuneEngine::syncSoundSettings() {
 void DuneEngine::pauseEngineIntern(bool pause) {
 	// The mixer's pause stops the emulated OPL with its stream; a driver
 	// with its own timer would play on, and the opening counts the measures.
+	// _music is set while the CD's opening runs, and only then.
 	Engine::pauseEngineIntern(pause);
 	if (_music)
 		_music->setPaused(pause);

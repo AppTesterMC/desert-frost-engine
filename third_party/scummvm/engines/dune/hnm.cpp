@@ -363,9 +363,10 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 
 	Result result = kFinished;
 	_escape = false;
-	// Time seen running: a pause (ScummVM's menu) is not caught up on, or
-	// the picture would race past the sound it was stopped with.
-	uint32 seen = _system->getMillis(), ran = 0;
+	// Without setPausesCountNothing() the picture catches up with the clock,
+	// as it always did; with it, a pause (ScummVM's menu) adds no time.
+	const uint32 startTime = _system->getMillis();
+	uint32 seen = startTime, ran = 0;
 	uint32 frame = 0;
 
 	while (offset + 2 <= fileSize) {
@@ -459,9 +460,13 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 				if (result != kFinished)
 					break;
 				const uint32 now = _system->getMillis();
-				if (now - seen < 500)
-					ran += (now - seen) * _speedUp;
-				seen = now;
+				if (_pausesCountNothing) {
+					if (now - seen < 500)
+						ran += (now - seen) * _speedUp;
+					seen = now;
+				} else {
+					ran = now - startTime;
+				}
 				if (ran >= frameTime)
 					break;
 				_system->delayMillis(MIN<uint32>(10, frameTime - ran));

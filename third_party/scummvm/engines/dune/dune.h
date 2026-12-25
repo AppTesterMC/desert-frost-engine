@@ -55,7 +55,7 @@ protected:
 private:
 	const ADGameDescription *_gameDescription;
 	GameScreen *_screen = nullptr; ///< while the game runs, for changed settings
-	Music *_music = nullptr; ///< while run() holds it
+	Music *_music = nullptr; ///< set while the CD's opening runs
 };
 
 } // namespace Dune

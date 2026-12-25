@@ -1159,6 +1159,7 @@ bool CdOpening::playScene(uint scene) {
 		_subtitles = &subtitles;
 		player.setFrameHook(&CdOpening::narrationFrame, this);
 		player.setEventHook(&CdOpening::videoEvent, this);
+		player.setPausesCountNothing(true);
 		if (!_videoData.empty()) {
 			const HnmPlayer::Result result = player.play(_videoData, "IRULAN.HNM");
 			_log.line(Common::String::format("Opening: IRULAN.HNM result %d", (int)result));

@@ -91,6 +91,14 @@ public:
 	 */
 	void setDotted(bool dotted) { _dotted = dotted; }
 
+	/**
+	 * play()'s clock for the CD's opening: a pause (ScummVM's menu) or a stall of
+	 * 500 ms or more adds no time, so the picture does not race past the sound it
+	 * was stopped with. Off (the default: the floppy and the game), the picture
+	 * catches up with the clock.
+	 */
+	void setPausesCountNothing(bool holds) { _pausesCountNothing = holds; }
+
 	/** Developer key (dune_opening_speed): play() runs @p times as fast and does not wait for its sound. */
 	void setSpeedUp(uint times) { _speedUp = times ? times : 1; }
 
@@ -145,6 +153,7 @@ private:
 	uint _top = 0;
 	bool _dotted = false;
 	uint _speedUp = 1;
+	bool _pausesCountNothing = false;
 	FrameHook _hook = nullptr;
 	void *_hookContext = nullptr;
 	EventHook _eventHook = nullptr;

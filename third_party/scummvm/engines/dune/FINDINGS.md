@@ -5882,6 +5882,10 @@ black, then `0292` and the landing.
   stops for 10 s there, once), `dune_cd_opening_shots=<where>@<cue>` or
   `<where>+<ms>,...` (where: the scene 0-47, 100 + card, 200 the credits, 201
   the arrival; pictures go to `dune_checkpoint_dir`).
+- A ScummVM pause (its menu) stops the opening's song, and the IRULAN
+  narration's clock counts no pause (`HnmPlayer::setPausesCountNothing`).
+  Both are for the opening only: the floppy's and the game's music and
+  videos keep the timing they had (the video catches up after a stall).
 - The opening keeps the music at 180 under a voice and the cards at 140,
   unless the player has set `dune_music_voice_level`.
 - Difference kept: the original leaves a repeated opening running at full
