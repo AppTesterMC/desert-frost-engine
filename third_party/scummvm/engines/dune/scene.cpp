@@ -914,6 +914,10 @@ void GameScreen::passTime(uint slots) {
 	const uint place = _world.currentLocation();
 	const byte type = _world.placeType();
 	_world.advanceTime(slots);
+	// A period can move the story (CD 6c46, prospecting's 0x10): the
+	// original sets the phase at once (121f).
+	if (const byte phase = _world.takeRequestedPhase())
+		setGamePhase(phase);
 	if (rowsUp) {
 		Common::Array<uint> after;
 		hiredHere(after);
@@ -6483,14 +6487,20 @@ void GameScreen::endConversation() {
 	// The room is drawn again, and init_room_persons stages a village's
 	// smugglers again: no offer, a new first item (seg000:3166, 2318).
 	stageVillageSmugglers();
+	// After a COMM message the DOS releases draw the room and then enter it
+	// once more without the redraw flag (floppy CS:2cc0 -> 3105 -> 384f, CD
+	// seg000:29c7 -> 2dd3 -> 35ad), so a shipment that is still agreed goes
+	// out again. The CD's shipment has disarmed ds:1158; the floppy's has not
+	// ("Known glitches of the originals" in FINDINGS.md).
+	const bool shipAfterMessage = scanCommRoom && !_sceneActive && _world.shipmentReady();
 	// The shipment has its own blocking sequence and is not yet a tested
 	// caller of this fold. Preserve its existing presentation until compared.
-	const bool revealFold = (foldPanel && !_world.shipmentReady()) || foldViewed;
+	const bool revealFold = !shipAfterMessage && ((foldPanel && !_world.shipmentReady()) || foldViewed);
 	if (revealFold)
 		_holdPresent = true;
 	_roomPeopleKept = peopleKept;
 	_keepPortrait = _lingerSheet != nullptr;
-	showRoom(_world.room());
+	showRoom(_world.room(), shipAfterMessage);
 	_keepPortrait = false;
 	if (scanCommRoom && _mode == kRoom && !_sceneActive && !_state.b(_world.ds(0x11c9))) {
 		// CD 35ad/35d0 (floppy 384f/3866) redraws and scans present

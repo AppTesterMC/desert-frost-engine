@@ -1582,11 +1582,71 @@ The red dot in the compass box of the Atreides palace opens a floor plan of the 
 
 ## The Leto loop (an original bug, fixed as an option)
 
-- **The bug.** After Jessica's "The Duke is dead" (phase 0x4c) the throne room still lists DUKE LETO ATREIDES and he talks ("Keep on going Paul!", speedrun video 2105-2115 s and 6265-6295 s).
-- **The cause.** The death callback (CD `sub_11166`; `phaseCallback(0x4c)` in `world.cpp`) only adds one to ds:1141, moves Jessica (room 2, 0x80, place 0 + 1) and queues vision 0x105. It never touches Leto's character record at ds:FD8 (room 10, the palace, 0x80, place 0 + 1). The presence test (`loc_136EE`: the record's two words against ds:4 and ds:6) therefore still finds him in the throne room. So do the command rows, the room's figures and the persons-in-room bits the dialogue conditions read.
-- **The engine.** By default it keeps the bug, as the original does: `World::characterInRoom` is the same test.
+- **The bug.** After Jessica's "The Duke is dead" (phase 0x4c) the throne room can still list DUKE LETO ATREIDES, and he talks ("Keep on going Paul!", speedrun video 2105-2115 s and 6265-6295 s).
+- **The cause.** It does not happen in every game. The Duke leaves in the phase 0x38 callback (CD `seg000:1127`, floppy `CS:14ef`), which writes 0xff into byte 3 of his record (ds:FD8, room 10, the palace, 0x80, place 0 + 1). The death callback (CD `sub_11166`; `phaseCallback(0x4c)` in `world.cpp`) adds one to ds:1141, moves Jessica (room 2, 0x80, place 0 + 1) and queues vision 0x105; it leaves his record alone. A callback runs only for the phase that is set (CD `121f`, floppy `15e9`), so a story that passes over 0x38 keeps the record. The presence test (`loc_136EE`: the record's two words against ds:4 and ds:6) then still finds him, and so do the command rows, the room's figures and the persons-in-room bits.
+- **When it happens.** In the usual order Duncan's line about the smugglers (condition 168, phases 0x35-0x3a, action 12) brings 0x38. On the floppy the village of Tuono-Pyons can be found from phase 0x28 (location byte 0x0b), so Paul can hear the smuggler's offer first; it brings 0x3c (floppy `26a0`), and 0x38 is never set. The CD's data has 0x38 for that village and no village earlier, so the CD cannot do this. The speedrun recording's route (`notes/speedrun/route.md`) visits the smugglers before the Duke's death and finds him in the throne room after it. See "Known glitches of the originals".
+- **The engine.** By default it keeps the bug where the release has it: the village bytes come from each release's own data, and `World::characterInRoom` is the same test.
 - **The option.** `dune_fix_leto_loop`, shown in Options > Engine and read from `scummvm.ini`, makes `characterInRoom(0)` false from phase 0x4c on. Leto then leaves every room, row, figure and presence test, and the story flags set at his death are unchanged. Scripted scenes place their own cast and are not affected.
-- **Check.** `scripts/check_leto_loop.sh` runs the throne room right after his death (`dune_story_setup=letodead`) on both releases. With the option off, Leto must be listed and talk; with it on, he must be gone.
+- **Checks.** `scripts/check_leto_loop.sh` goes straight to the throne room after his death (`dune_story_setup=letodead`, a jump over 0x38) on both releases: with the option off he is listed and talks, with it on he is gone. `scripts/check_known_glitches.py` (group duke) plays the story from 0x2c in both orders.
+
+## Known glitches of the originals (2026-12-25)
+
+The list comes from a player's guide to the floppy release (https://www.speedrun.com/dune1992/guides/kyybu), which says the CD release corrects most of them. Each was read in both programs and both sets of dialogue data, then played in the engine from story setups. Neither original program was run for this. As elsewhere, a bug of the original is the engine's behaviour by default.
+
+| Glitch | DOS floppy | DOS CD | Engine | Option |
+| --- | --- | --- | --- | --- |
+| One agreement, many shipments | yes: every COMM message viewed ships again, the stock wraps past zero | no: ships once | as each release | none |
+| The Duke stays after his death | yes: smugglers heard before Duncan speaks of them | no: no village that early | as each release | `dune_fix_leto_loop` |
+| Gurney's training moves the story on | yes, from any chapter | yes, the same; the CD also has its own 0x30 check | as each release | none |
+| Chani lost and the game stuck (Gurney at 0x5c-0x5f) | yes | yes | as each release | none |
+| Playing on after the final battle | yes | yes | built ("Playing on after the final battle") | none |
+
+The Amiga and the Sega CD keep their earlier behaviour: the stock is still limited to what there is, and nothing is shipped after a message.
+
+### One agreement, many shipments
+
+- **The gate.** Floppy `CS:384f-3883`, CD `seg000:35ad-35e3`: not travelling, not a redraw (ds:42fd), room 8, an amount agreed (ds:c0; the CD also wants ds:1158), Duncan in the room. The floppy calls `2878`, the CD `2566`.
+- **The difference.** The CD's shipment clears ds:1158 (`25d7`); accepting an offer sets it (`2510`). The floppy has no such word. ds:c0 is cleared on both only when Duncan closes the business with "the answer has just come" (CD `24a3`, floppy `27bb`, action 15), his second line after the shipment.
+- **The way in.** STOP TALKING after "The spice has been shipped" leaves ds:c0 set. Duncan's condition 208 keeps Paul in the room, but after any COMM message, new or already seen, the room is drawn and then entered again without the redraw flag (floppy `2c8f-2cc0` -> `308c` -> `384f`, CD `2999-29c7` -> `35ad`). The floppy therefore ships the same amount again, any number of times.
+- **The stock.** `sub [a0], ax` with no test (floppy `2836`, CD `2524`): 500 kg left and 1000 kg shipped leaves 654 860 kg. The harvest adds in 16 bits (CD `702a`, floppy `7d93`) and so does the day's production before yesterday's stock is taken off (CD `1c6e-1c84`), so a stock past 655 350 kg comes round to zero again.
+- **What shows such a stock.** Duncan's report, his offers and the smugglers' bill compare and print 16-bit words; condition 177 doubles the stock in 16 bits, as the engine's conditions do. The results page shows production, not stock.
+- **Engine changes.** `endConversation` lets the shipment run after a DOS COMM message (`showRoom` with the entry flag); `World::shipSpice` limits the amount to the stock only off DOS; the harvest and the day's production wrap on DOS.
+
+### The Duke who stays
+
+See "The Leto loop". The guide's first way (Gurney trains Fremen, and Paul does not go back to the palace before the next big event) is this one when that event is the smugglers: Gurney's line brings 0x30, the smuggler's offer 0x3c. Gurney alone does not keep the Duke: from 0x34-0x37 his line sets 0x38 itself and the callback runs.
+
+### Gurney's training moves the story on
+
+- **The line.** STAY HERE at a place with a troop in military training: condition 287 on the floppy, 288 on the CD, both only `b[0x66]` (the training troops there), action 12, said once a game. Neither release guards it by the chapter. Action 12 sets `(phase & 0xfc) + 4` and calls the phase setter (CD `a235-a241`, floppy `aa2a`), so the next chapter's callback runs.
+- **The CD's own check.** Each period below stage 7 the CD (`6c6f` -> `6c46`) sets 0x30 when the phase is 0x2d-0x2f, Gurney is not with Paul and the place he stays in has a training troop. The floppy works out the same place (`79e0`) and tests nothing. So on the CD a game whose line was used earlier still gets the Baron's message; on the floppy it has to go on by a smugglers' offer or by a troop chief's "two more sietches" line (condition 456 on the floppy, 459 on the CD, action 12, once).
+
+| Phase when he stays | Phase after | What follows |
+| --- | --- | --- |
+| 0x2c-0x2f | 0x30 | the usual order: the palace, the Baron's message |
+| 0x30-0x33 | 0x34 | Jessica moves |
+| 0x34-0x37 | 0x38 | the Duke leaves, without Duncan's line |
+| 0x40-0x43 | 0x44 | as Stilgar's "I'd like you to meet somebody" |
+| 0x44-0x47 | 0x48 | the love scene (0x1313) without having met Chani |
+| 0x54-0x57 | 0x58 | Kynes's scene (0x12fb) |
+| 0x58-0x5b | 0x5c | as Kynes's bulbs: the epidemic |
+| 0x5c-0x5f | 0x60 | Chani is taken although she travels with Paul (below) |
+| 0x64-0x67 | 0x68 | the kidnapping is over while she is still held (see "Gurney's skip") |
+| 0x68-0x6b | 0x6c | nothing; no ending |
+
+The guide's other claims were not borne out: at 0x40 the Baron's message is long past (it comes with 0x30), and after the rescue Gurney's line does not start the end.
+
+- **Chani lost.** The 0x60 callback (CD `11cb`, floppy `1594`) writes her record into room 2 of the Harkonnen palace. A companion's record moves with Paul only while it says where Paul is (CD `40c3`/`40c9`, floppy `431d`/`4323`), and the room lists people by their records (CD `30a7-30b2` through `36ee`). So she keeps her travelling bit and her portrait but is in no room, and STAY HERE leaves the record where it is (CD `9556`): she is gone. Stilgar then says he does not remember where they left her.
+- **Can the game still be won?** The war council needs `w[0x12] & 0xb6 == 0xb6` (condition 131), Chani's bit among them, so not by the final attack. She comes back only through phase 0x64, which moves her to a fortress: the troop chief's "two more sietches" line if it is still unsaid, the one line found without a chapter in its condition that could be left. A cured troop (the CD's other way to 0x64) needs Chani's cure, which cannot happen once she is gone unless it happened before. On the floppy the vegetation can still take the Harkonnen palace and end the game (see "The ecology win"); that combination was read, not run. Nothing tells the player.
+- **Engine changes.** The engine does not move a companion's record and lists companions wherever Paul is, so it kept Chani in the room and in ds:12 and the game could be won. `World::chaniTaken` (DOS, phase 0x60 or later, her record in the Harkonnen palace, Paul elsewhere) now keeps her out of the room, and `settleCharacter` leaves her record alone. The CD's 0x30 check is new as well. Still unlike the original: CD `3db4` draws the figures from ds:12 xor ds:10, so it may draw her standing in the room although no row lists her; read, not run, and not built.
+
+### Playing on after the final battle
+
+The guide's steps (launch the attack, ride in by worm, MASSIVE ATTACK, stay out of the palace for two days, then walk into the sietch it has become) are the ones built and checked by `scripts/check_endless_play.sh`; see "Playing on after the final battle".
+
+### Check
+
+`scripts/check_known_glitches.py ENGINE OUTPUT_DIR` runs both releases: the shipment repeated and closed properly, a stock near 65535, the Duke in both orders, Gurney's line from each phase above and the CD's own check. Developer keys: `dune_story_setup=glitch-spice`, `glitch-stock`, `glitch-duke` (with `dune_glitch_order=smugglers`), `glitch-gurney` (with `dune_glitch_phase=0x5c` and so on) and `glitch-training`.
 
 ## Northern and southern Fremen quarrel (2026-09-28)
 

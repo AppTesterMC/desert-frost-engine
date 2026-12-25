@@ -485,6 +485,7 @@ private:
 	void endlessPlaySetup(bool withPaul);
 	void epidemicSetup();  ///< dune_story_setup=epidemic (scripts/check_epidemic.sh)
 	void chaniSetup(bool gurney); ///< dune_story_setup=chani / chani-gurney (scripts/check_chani.sh)
+	void glitchSetup(const Common::String &what); ///< dune_story_setup=glitch-* (scripts/check_known_glitches.py)
 	/** Story setups that check a death or the ending keep those rules in a capture run. */
 	static void forceRules(bool on);
 	void drawEnding();

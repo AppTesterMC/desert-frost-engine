@@ -278,6 +278,14 @@ public:
 	bool captainOverpowered() const { return _state.vars[kCharacterTable + kCaptain * kCharacterSize + 0x0f] & 0x10; }
 	/** Put a character's record where Paul is (a companion told to STAY HERE). */
 	void settleCharacter(uint index);
+	/**
+	 * DOS: phase 0x60 (CD 11cb) has written Chani into room 2 of the
+	 * Harkonnen palace although she travels with Paul (Gurney's skip, see
+	 * "Known glitches of the originals" in FINDINGS.md). The original moves a
+	 * companion's record only while it says where Paul is (40c9), so she is
+	 * listed nowhere else, and STAY HERE leaves her there.
+	 */
+	bool chaniTaken() const;
 
 	/**
 	 * A CD data-segment offset in this release: the floppy's block is two

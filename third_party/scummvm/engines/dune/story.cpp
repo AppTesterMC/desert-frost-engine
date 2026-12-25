@@ -428,11 +428,19 @@ void World::shipSpice(uint16 amount) {
 		removeCompanion(duncan);
 	}
 	const uint16 stock = _state.w(kSpiceStock);
-	// Original floppy 2836 wraps if called with an agreement above stock.
-	// Guard imported saves and unexpected re-entry against corrupting stock.
-	if (amount > stock)
-		_log.line(Common::String::format("Shipments: agreed amount %u exceeds stock %u; limited to available stock", amount, stock));
-	amount = MIN(amount, stock);
+	// Floppy CS:2836, CD seg000:2524: "sub [a0], ax" with no test. On the
+	// floppy an agreement still standing ships again after a COMM message
+	// (FINDINGS.md "Known glitches of the originals") and the stock wraps.
+	// The Amiga and the Sega CD keep the limit until their code is read.
+	if (amount > stock) {
+		if (dos()) {
+			_log.line(Common::String::format("Shipments: agreed amount %u exceeds stock %u; the stock wraps to %u as in the original",
+					amount, stock, (uint16)(stock - amount)));
+		} else {
+			_log.line(Common::String::format("Shipments: agreed amount %u exceeds stock %u; limited to available stock", amount, stock));
+			amount = stock;
+		}
+	}
 	_state.setW(kSpiceStock, (uint16)(stock - amount));
 	setWord(kSpentToday, (uint16)(word(kSpentToday) + amount));
 	const uint16 demand = MAX<uint16>(_state.w(kDemand), 1);
