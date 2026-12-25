@@ -490,6 +490,7 @@ void GameScreen::startNewGame() {
 	_walking = false;
 	_commList = -1;
 	_troopEquipment = false;
+	_troopScene = 0;
 	_state.newGame();
 	_world.loadInitialData();
 	_panel.setHeadIndex(_state.b(GameState::kHeadIndex));
@@ -5626,6 +5627,7 @@ bool GameScreen::loadSlot(uint slot) {
 	if (_conversation)
 		_conversation->stop();
 	_battle = _state.b(0x2b) != 0; // Paul in a battle (ds:2b) is saved with the data segment
+	_troopScene = 0; // a lesson over the old game's popup does not come along
 	_roomRowSkip = 0; // a loaded game starts on the first page of room rows
 	_keepRowSkip = _talkRowSkipKept = _talkFromRow = false;
 	dropPortrait();
@@ -8255,6 +8257,11 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		} else if (!greyedClick && !(event.type == Common::EVENT_KEYDOWN && event.kbd.keycode == Common::KEYCODE_ESCAPE)) {
 			return false;
 		}
+		// A "Continue..." scene is left only at its end: the clock stands while
+		// it runs (floppy CS:1b13, CD 177e) and goes again when it is over
+		// (CD b2be). Escape does not leave it.
+		if (_troopScene && _world.dos())
+			return false;
 		if (_troopFromMap) {
 			leaveContact(_troopFromRoom);
 		} else {

@@ -5519,6 +5519,11 @@ the map are drawn again (1f5b). One exception: a prospectors' job that ends in
 that period leaves the popup's troop without its next march or its stop (floppy
 7e9c, CD 7133).
 
+A "Continue..." scene, the prospectors' lesson among them, is left only at its
+end (CD b2be lowers the stop byte there). Escape, which the engine offers as
+Cancel, closed the popup in the lesson and left the count stopped for good; in
+the DOS releases it now does nothing until the lesson is over.
+
 The engine stood still under a troop's popup and started the period over
 afterwards, and ran under the save lists and the scenes. DOS releases only.
 Not read: the floppy's waits at 1273 and ae82 (CD 0ea6, aeec), and whether the

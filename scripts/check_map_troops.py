@@ -9,7 +9,8 @@ reach or captured, NEXT TROOP and NO MORE ORDERS; marching, CHANGE
 DESTINATION, NEXT TROOP and Cancel. A click on empty map or on an empty row
 closes the contact (CD 5c76). Box (CD 5ce4 and 78bc): the right button on a
 figure shows the troop's box nearer than the contact range, and the same
-figure closes it. Clock: a period passes while a contact is held, none while
+figure closes it. The prospectors' map lesson offers Continue
+only: Escape does not leave it (CD 177e, b2be). Clock: a period passes while a contact is held, none while
 the SAVE GAME list is up (CD ds:2788, floppy ds:2c74).
 
 The engine writes a new game's log; copies of it, with troops 1 and 2 hired
@@ -132,10 +133,12 @@ class Release:
         self.reach = distance(self.floppy, body, base, 0, 11)
         return True
 
-    def seed(self, reach, occupations={}, away=()):
+    def seed(self, reach, occupations={}, away=(), moves={}):
         body = bytearray(self.body)
         for number in away:
             move_troop(body, self.base, number, 40)
+        for number, place in moves.items():
+            move_troop(body, self.base, number, place)
         struct.pack_into('<H', body, self.base + CONTACT[self.release], reach)
         for number, occupation in occupations.items():
             body[self.base + TROOP_1 + 27 * (number - 1) + 3] = occupation
@@ -145,14 +148,14 @@ class Release:
         return (click(160, 163) + click(35, 176) + click(160, self.load_row) + click(160, 163) + click(160, 163)
                 + 'checkpoint map\n')
 
-    def on_map(self, name, script, reach=0xff, occupations={}, real_time=False, away=()):
+    def on_map(self, name, script, reach=0xff, occupations={}, real_time=False, away=(), moves={}, troop=1):
         """Load a state, open the map, then script(figure point, figure top, records)."""
-        seeds = self.seed(reach, occupations, away)
+        seeds = self.seed(reach, occupations, away, moves)
         log = run(self.engine, self.data, self.out / (name + '-map'), self.map_script(), seeds, self.release)
         records = icons(log)
-        point, top = point_of(records, 1)
+        point, top = point_of(records, troop)
         if not point:
-            self.fail(name + '-map', 'troop 1 has no figure on the map')
+            self.fail(name + '-map', 'troop %d has no figure on the map' % troop)
             return None, None
         return run(self.engine, self.data, self.out / name, self.map_script() + script(point, top, records), seeds,
                    self.release, real_time), records
@@ -189,6 +192,33 @@ class Release:
             log, _ = self.on_map(name, lambda p, top, r: click(*p), occupations={1: occupation}, away=(2,))
             if log is not None and 'Troop rows (troop 1): ' + rows not in log:
                 self.fail(name, 'the menu is not %s' % rows)
+
+    def lesson(self, clock):
+        """The prospectors' map lesson (CD 12f8) offers Continue only: Escape does not
+        leave it, and time passes again after it."""
+        def script(p, top, records):
+            # SELECT TROOP OCCUPATION, SPECIALIZE IN SPICE, Escape, Continue
+            # until the lesson ends, CUT CONTACT.
+            steps = (click(*p) + click(*ROWS[1]) + click(*ROWS[0]) + 'key ESC\nwait 1000\ncheckpoint escaped\n'
+                     + click(*ROWS[0]) * 3 + click(*ROWS[4]))
+            if clock:
+                steps += 'wait 65000\n' + click(35, 176) + click(160, self.save_row) + click(*ROWS[1])
+            return steps
+
+        log, _ = self.on_map('lesson', script, occupations={3: 2}, away=(1, 2), moves={3: 11}, troop=3,
+                             real_time=clock)
+        if log is None:
+            return
+        if 'troop lesson action 0x10' not in log:
+            self.fail('lesson', 'the lesson did not go on after Escape')
+        elif clock:
+            path = self.out / 'lesson' / 'saves' / (self.prefix + '2.SAV')
+            if not path.is_file():
+                self.fail('lesson', 'the game was not saved afterwards')
+                return
+            passed = struct.unpack_from('<H', path.read_bytes())[0] - struct.unpack_from('<H', self.packed)[0]
+            if passed != 1:
+                self.fail('lesson', '%d periods passed after the lesson, not 1' % passed)
 
     def box(self):
         def script(p, top, records):
@@ -286,6 +316,7 @@ def main():
             case.figures()
             case.menus()
             case.box()
+            case.lesson(not args.no_clock)
             if not args.no_clock:
                 case.clock()
         failures += ['%s %s' % (release, f) for f in case.failures]
