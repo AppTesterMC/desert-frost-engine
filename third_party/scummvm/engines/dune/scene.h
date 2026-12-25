@@ -654,6 +654,10 @@ private:
 	void speedrunOrders(uint id, int job, bool harvester, int moveTo, const uint *queue = nullptr, uint count = 0);
 	bool speedrunClickRow(RowAction action, int argument, const char *what);
 	bool speedrunOpenOrders(uint id);
+	bool speedrunInReach(uint id) const;
+	bool speedrunCanReach(uint id) const;
+	bool speedrunReach(uint id);
+	void speedrunByPlace(Common::Array<uint> &ids) const;
 	void speedrunCloseOrders();
 	/** True the first time a key is seen (the route does each thing once, until something changes). */
 	bool speedrunOnce(const Common::String &key);
