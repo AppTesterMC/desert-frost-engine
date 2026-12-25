@@ -28,6 +28,10 @@ an unlit one about 50 (the original's pictures). The engine's log lines
 "Command: row N lit under the pointer" and "Book: topic N" / "Book: closed"
 are checked too.
 
+Before the book the map is opened: every row menu lights (floppy cff3-d04f),
+and row r is hit where 159 + 8 r < y <= 167 + 8 r (d009-d011), so y = 167 is
+still row 0 and y = 168 row 1 (checkpoints map-row0 and map-row1).
+
 --data takes the folder with the DOS data (the floppy's, or the CD's with
 --cd). Only the engine is run: no original, no save.
 """
@@ -44,16 +48,16 @@ ROW_HEIGHT = 8
 LIT_MIN = 85  # the mean brightness of a lit band's margin is above this, an unlit one's below
 
 OPEN_BOOK = 'click left 48 166\nwait 500\n'
+# SEE DUNE MAP, the pointer on the two sides of the first rows' edge, EXIT MAPS.
+MAP = ('click left 160 163\nwait 3000\nmove 160 167\nwait 40\ncheckpoint map-row0\n'
+       'move 160 168\nwait 40\ncheckpoint map-row1\nclick left 160 163\nwait 3000\n')
 
 
 def icon_turned_back(run):
-    """Whether the tap on the book icon (35,176) showed the cover again: on the
-    floppy the point is on the open book's left page (CS:af74) and turns back to
-    it; on the CD it is in the panel's book record, (24,155)-(69,176), which
-    opens the book anew."""
-    if run.cd:
-        return run.log.count('Book: opened') > 1
-    return 'Book: back to the cover' in run.log
+    """Whether the tap on the book icon (35,176) showed the cover again. While
+    the book is open the point is on its left page picture, which turns back
+    (floppy CS:af74, CD afc7); the panel's own book record is off (CD af26)."""
+    return 'Book: back to the cover' in run.log and run.log.count('Book: opened') == 1
 
 PARK = 'move 319 199\nwait 20\n'
 
@@ -112,7 +116,7 @@ class Run:
 def mouse_script():
     # Row 1 is an enabled topic on both releases (floppy TOPIC: POLITICS, CD TOPIC: PAUL
     # ON DUNE); row 3 is greyed on both (floppy and CD: TOPIC: SPICE or THE FREMEN).
-    return ('wait 15000\n' + OPEN_BOOK +
+    return ('wait 15000\n' + MAP + OPEN_BOOK +
             'move 160 171\nwait 40\ncheckpoint hover-row1\n'
             'move 160 187\nwait 40\ncheckpoint hover-greyed\n'
             'move 160 80\nwait 40\ncheckpoint hover-left\n'
@@ -122,7 +126,7 @@ def mouse_script():
 
 
 def touch_script():
-    return ('wait 15000\n' + OPEN_BOOK +
+    return ('wait 15000\n' + MAP + OPEN_BOOK +
             'click left 160 171\nwait 400\ncheckpoint tap-row1\n'
             'move 160 163\nwait 40\ncheckpoint touch-move\n' + PARK +
             'click left 35 176\nwait 400\ncheckpoint tap-close\n' + PARK)
@@ -136,6 +140,10 @@ def expect(wrong, what, condition):
 def check_mouse(run):
     wrong = []
     expect(wrong, 'engine exit %d' % run.code, run.code == 0)
+    for row, name in ((0, 'map-row0'), (1, 'map-row1')):
+        lit = run.lit(name)
+        expect(wrong, 'map: row %d is not the one lit at %s (%s)' % (row, name, lit),
+               lit is not None and lit[row] and not lit[1 - row])
     row1 = run.lit('hover-row1')
     expect(wrong, 'hover-row1 has no picture', row1 is not None)
     if row1 is not None:
@@ -159,6 +167,9 @@ def check_mouse(run):
 def check_touch(run):
     wrong = []
     expect(wrong, 'engine exit %d' % run.code, run.code == 0)
+    mapped = run.lit('map-row0')
+    if mapped is not None:
+        expect(wrong, 'a touch screen lit a row of the map under a move (%s)' % mapped, not any(mapped))
     moved = run.lit('touch-move')
     if moved is not None:
         expect(wrong, 'a touch screen lit row 0 under a move (%s)' % moved, not moved[0])
@@ -186,7 +197,6 @@ def main():
             ('touch', touch_script(), 'dune_touchscreen=1\n', check_touch)):
         out = args.out / name
         run = Run(args.engine, args.data, out, script, extra)
-        run.cd = args.cd
         wrong = check(run)
         print('%-6s %s' % (name, 'PASS' if not wrong else 'FAIL'))
         for line in wrong:
