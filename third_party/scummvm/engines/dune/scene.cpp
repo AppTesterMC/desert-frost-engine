@@ -7061,14 +7061,51 @@ void GameScreen::drawTalk() {
 	presentPanel(kPanelTalk);
 }
 
+bool GameScreen::touchScreen() const {
+	if (ConfMan.hasKey("dune_touchscreen") && ConfMan.getBool("dune_touchscreen"))
+		return true;
+	return _system->hasFeature(OSystem::kFeatureTouchscreen);
+}
+
 int GameScreen::highlightedTalkRow() const {
 	if (_sceneActive && _rowActions[0] == kRowContinue)
 		return _sceneContinueLit ? 0 : -1;
 	if (_world.amiga())
 		return -1;
+	// A mouse's lit row is Panel::hoverRow(), which the pointer sets; only a
+	// touch screen lights the tapped row here.
+	if (!touchScreen())
+		return -1;
 	int row, arrow;
 	_panel.hitTest(_talkPointer.x, _talkPointer.y, row, arrow);
 	return row;
+}
+
+void GameScreen::hoverCommandRow(int x, int y) {
+	if (!_world.dos() || touchScreen() || _ending || _battle || _sceneActive || _visionDream || _deferDreamPresentation)
+		return;
+	// The room, the talks, the book and the mirror's game menu list their
+	// rows in the command box; the other modes are left as they are.
+	if (!(_mode == kRoom || _mode == kBook || _mode == kMirror || (_mode == kTalk && !endingMenu())))
+		return;
+	const int row = _panel.enabledRowAt(x, y);
+	const int previous = _panel.hoverRow();
+	if (row == previous)
+		return;
+	// The row left goes back to its own state and the row entered is lit
+	// (floppy d01f-d04f: the old row is drawn as it is, the new one with
+	// the lit bit); a greyed or empty row lights nothing.
+	_panel.setHoverRow(row);
+	for (int changed : { previous, row }) {
+		if (changed < 0)
+			continue;
+		_panel.drawCommandRow(_surface, (uint)changed);
+		const int top = Panel::commandRowTop((uint)changed);
+		_system->copyRectToScreen(_surface.getBasePtr(92, top), _surface.pitch, 92, top, 136, 8);
+	}
+	_system->updateScreen();
+	if (row >= 0)
+		_log.line(Common::String::format("Command: row %d lit under the pointer", row));
 }
 
 void GameScreen::endDream() {
@@ -7658,6 +7695,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 		_talkPointer = event.mouse;
 		if (event.type == Common::EVENT_MOUSEMOVE && _mode == kTalk && !endingMenu() && previousRow != highlightedTalkRow())
 			drawTalk();
+		if (event.type != Common::EVENT_RBUTTONDOWN)
+			hoverCommandRow(event.mouse.x, event.mouse.y);
 	}
 	if (_ending) {
 		if (endingMenu()) {
