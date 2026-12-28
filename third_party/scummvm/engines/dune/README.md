@@ -70,14 +70,20 @@ IPA. See `scripts/check_speedrun.sh` and its per-run `evidence.json`.
 | `dialogue.cpp/.h` | `GameState` (the data segment), CONDIT expressions, the DIALOGUE table and the conversation driver |
 | `book.cpp/.h` | Paul's journal: BOOK.HSQ, topics, encyclopedia and recorded lines |
 | `sky.cpp/.h` | Sky tiles and time-of-day palettes from `SKY.HSQ` |
-| `intro.cpp/.h` | CD intro (videos); floppy intro sequencing, narration text, skip to the prologue |
+| `intro.cpp/.h` | The CD's videos alone, for a run that skips the opening; floppy intro sequencing, narration text, skip to the prologue |
+| `intro_cd.cpp/.h` | The DOS CD's opening: the script of 48 scenes, the credits, the narrated cards and the arrival at the palace |
 | `intro_first.cpp` | Floppy intro first half: logos, presents, stars, title, worm, Paul, sunrise, Chani and Liet |
 | `intro_scenes.cpp` | Floppy intro second half, credits and prologue: sietch, palace, backdrops, kiss, ornithopter, flight |
 | `attack.cpp/.h` | The night-attack particle simulation (intro and later battles) |
 | `hnm.cpp/.h` | Blocking HNM video player |
 | `music.cpp/.h` | HERAD song player on OPL; Amiga music routing |
 | `amiga_music.cpp/.h` | Original Amiga tracker replay through Paula |
-| `sound.cpp/.h` | One-shot VOC sample playback (unused at the moment) |
+| `sound.cpp/.h` | `Sound`: sampled effects; `Speech` and `VoiceClip`: the DOS CD's recordings and their lip codes |
+| `scene_voice.cpp` | GameScreen: the voices in the talks and the troop popup, the three ways the words are shown, the moving mouths |
+| `voices.cpp/.h` | The names of the CD's recordings: speaker, sentence number and take |
+| `mouth.cpp/.h` | `VoiceFace`: the face that is drawn while a line is spoken |
+| `mixer.cpp/.h` | The DOS CD's Mixer Panel and the voice, music and text settings it holds |
+| `voice_test.cpp` | Developer key `dune_test_voices`: loads the recording of every dialogue page and logs the count |
 | `cursor.cpp/.h` | The original arrow pointer via ScummVM's cursor manager; direct-touch default |
 | `debug.cpp/.h` | Log file, OSD messages, screenshot dumps, developer config keys |
 | `segacd_resources.cpp/.h` | Sega CD storage: `DUNE.DAT` or the track image, the index inside the game program, the PC names that have a counterpart on the disc |
