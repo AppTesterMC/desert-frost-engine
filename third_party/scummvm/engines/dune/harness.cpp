@@ -384,7 +384,14 @@ bool pollDuneEvent(OSystem *system, Common::Event &event, bool recordMouse) {
 				return true;
 			}
 		}
-		return pollDuneDemo(event);
+		if (!pollDuneDemo(event))
+			return false;
+		// The pointer as the recording had it: the rows light under it.
+		if (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
+				event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
+				event.type == Common::EVENT_RBUTTONUP)
+			g_mousePosition = event.mouse;
+		return true;
 	}
 	recordDuneDemo(Common::Event());
 	if (!pollInput(system, event)) return false;
