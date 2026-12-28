@@ -277,6 +277,36 @@ mended too, unless she was told to stay after that. In the usual order of the
 story nothing changes. See "Known glitches of the originals" in
 [FINDINGS.md](FINDINGS.md).
 
+## Playing on a phone
+
+The game is the mouse game: what a click does, a tap does. ScummVM adds the
+rest (seen on the iOS 16.4 simulator).
+
+| To | Do |
+|---|---|
+| Choose a row, a door, an arrow of the compass, a page | Tap it |
+| Skip one stage of an opening film or the prologue | Tap |
+| Skip the whole opening (the original's Escape) | Tap twice with two fingers; do it again for the next part |
+| Read a troop's data on the map (the right button) | Tap the troop with two fingers |
+| Read a place's name on the flight map | Drag over the map and lift: a drag does not click |
+| Open ScummVM's menu | Swipe down with two fingers, or the menu button |
+
+- **A tap does not act where the finger is?** The app is in "touchpad" mode,
+  in which the finger moves the pointer. Tap the mode button at the top right
+  to switch to "direct mouse". The button's choice is not stored. An iOS app
+  built with this project's scripts starts the game in "direct mouse" mode;
+  another ScummVM app, or an Android one, may start it as a touchpad.
+- A two-finger swipe to the right switches the same mode. If taps go astray in
+  the middle of a game, tap the mode button.
+- On the flight map a tap on a place flies there at once, as a click does. The
+  panel has rows to change the destination or cancel.
+- The rows of the panel are low in portrait. Turn the phone to landscape for
+  larger ones.
+- Turning to portrait can bring up the keyboard; the keyboard button at the
+  top right hides it.
+- When the system ends the app, what was not saved is lost. The game's own two
+  "last entering" logs (LOAD GAME) are written as Paul walks into a place.
+
 ## References
 
 Full credits and licences: [CREDITS.md](CREDITS.md). Clone these next to your

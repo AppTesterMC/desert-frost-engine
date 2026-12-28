@@ -1,0 +1,50 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		D00000000000000000000001 = {isa = PBXProject; buildConfigurationList = D00000000000000000000040; compatibilityVersion = "Xcode 14.0"; mainGroup = D00000000000000000000002; productRefGroup = D00000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (D00000000000000000000010, D00000000000000000000020); attributes = {TargetAttributes = {D00000000000000000000020 = {TestTargetID = D00000000000000000000010;};};};};
+		D00000000000000000000002 = {isa = PBXGroup; sourceTree = "<group>"; children = (D00000000000000000000003, D00000000000000000000004, D00000000000000000000005);};
+		D00000000000000000000003 = {isa = PBXGroup; path = Host; sourceTree = "<group>"; children = (D00000000000000000000006);};
+		D00000000000000000000004 = {isa = PBXGroup; path = UITest; sourceTree = "<group>"; children = (D00000000000000000000007);};
+		D00000000000000000000005 = {isa = PBXGroup; name = Products; sourceTree = "<group>"; children = (D00000000000000000000008, D00000000000000000000009);};
+		D00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>";};
+		D00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TouchPlayer.m; sourceTree = "<group>";};
+		D00000000000000000000008 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = TouchHost.app; sourceTree = BUILT_PRODUCTS_DIR;};
+		D00000000000000000000009 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = TouchPlayer.xctest; sourceTree = BUILT_PRODUCTS_DIR;};
+		D00000000000000000000010 = {isa = PBXNativeTarget; name = TouchHost; productName = TouchHost; productType = "com.apple.product-type.application"; productReference = D00000000000000000000008; buildConfigurationList = D00000000000000000000041; buildPhases = (D00000000000000000000011); buildRules = (); dependencies = ();};
+		D00000000000000000000011 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; runOnlyForDeploymentPostprocessing = 0; files = (D00000000000000000000012);};
+		D00000000000000000000012 = {isa = PBXBuildFile; fileRef = D00000000000000000000006;};
+		D00000000000000000000020 = {isa = PBXNativeTarget; name = TouchPlayer; productName = TouchPlayer; productType = "com.apple.product-type.bundle.ui-testing"; productReference = D00000000000000000000009; buildConfigurationList = D00000000000000000000042; buildPhases = (D00000000000000000000021); buildRules = (); dependencies = (D00000000000000000000023);};
+		D00000000000000000000021 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; runOnlyForDeploymentPostprocessing = 0; files = (D00000000000000000000022);};
+		D00000000000000000000022 = {isa = PBXBuildFile; fileRef = D00000000000000000000007;};
+		D00000000000000000000023 = {isa = PBXTargetDependency; target = D00000000000000000000010; targetProxy = D00000000000000000000024;};
+		D00000000000000000000024 = {isa = PBXContainerItemProxy; containerPortal = D00000000000000000000001; proxyType = 1; remoteGlobalIDString = D00000000000000000000010; remoteInfo = TouchHost;};
+		D00000000000000000000040 = {isa = XCConfigurationList; buildConfigurations = (D00000000000000000000050); defaultConfigurationName = Release; defaultConfigurationIsVisible = 0;};
+		D00000000000000000000041 = {isa = XCConfigurationList; buildConfigurations = (D00000000000000000000051); defaultConfigurationName = Release; defaultConfigurationIsVisible = 0;};
+		D00000000000000000000042 = {isa = XCConfigurationList; buildConfigurations = (D00000000000000000000052); defaultConfigurationName = Release; defaultConfigurationIsVisible = 0;};
+		D00000000000000000000050 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+				SDKROOT = iphoneos;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				ONLY_ACTIVE_ARCH = YES;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+			}; };
+		D00000000000000000000051 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+				PRODUCT_NAME = TouchHost;
+				PRODUCT_BUNDLE_IDENTIFIER = org.desertfrost.touchhost;
+				GENERATE_INFOPLIST_FILE = YES;
+			}; };
+		D00000000000000000000052 = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+				PRODUCT_NAME = TouchPlayer;
+				PRODUCT_BUNDLE_IDENTIFIER = org.desertfrost.touchplayer;
+				GENERATE_INFOPLIST_FILE = YES;
+				TEST_TARGET_NAME = TouchHost;
+			}; };
+	};
+	rootObject = D00000000000000000000001;
+}

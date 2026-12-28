@@ -24,10 +24,13 @@
 
 #include "common/config-manager.h"
 #include "common/scummsys.h"
+#include "common/tokenizer.h"
 
+#include "engines/engine.h"
 #include "graphics/cursorman.h"
 
 #include "dune/cursor.h"
+#include "dune/debug.h"
 
 namespace Dune {
 
@@ -77,10 +80,41 @@ void hideGameCursor() {
 	CursorMan.showMouse(false);
 }
 
-void preferDirectTouch() {
-	// The same key is read by the iOS and Android backends.
-	if (!ConfMan.hasKey("touch_mode_2d_games"))
-		ConfMan.set("touch_mode_2d_games", "direct", Common::ConfigManager::kTransientDomain);
+bool preferDirectTouch() {
+	// The same key is read by the iOS and Android backends; their words for
+	// "a tap clicks under the finger" differ.
+	const char *const key = "touch_mode_2d_games";
+#ifdef __ANDROID__
+	const char *const direct = "mouse";
+#else
+	const char *const direct = "direct";
+#endif
+	const Common::String before = ConfMan.get(key);
+	// Only the engine writes this key in the transient domain, which is read
+	// before the game's own: drop the last answer before deciding again.
+	ConfMan.getDomain(Common::ConfigManager::kTransientDomain)->erase(key);
+	const Common::String &game = ConfMan.getActiveDomainName();
+	const Common::String &global = Common::ConfigManager::kApplicationDomain;
+	const bool chosen = (!game.empty() && ConfMan.hasKey(key, game)) ||
+		(ConfMan.hasKey(key, global) && ConfMan.get(key, global) != "touchpad");
+	if (!chosen)
+		ConfMan.set(key, direct, Common::ConfigManager::kTransientDomain);
+	return ConfMan.get(key) != before;
+}
+
+void checkTouchOptions(Engine &engine, StartupLog &log) {
+	const char *const key = "touch_mode_2d_games";
+	const Common::String &game = ConfMan.getActiveDomainName();
+	Common::StringTokenizer words(ConfMan.get("dune_test_touch_options"), ",");
+	while (!words.empty()) {
+		const Common::String word = words.nextToken();
+		if (word == "default")
+			ConfMan.removeKey(key, game);
+		else
+			ConfMan.set(key, word, game);
+		engine.applyGameSettings();
+		log.line(Common::String::format("Touch: options '%s', 2D games mode '%s'", word.c_str(), ConfMan.get(key).c_str()));
+	}
 }
 
 } // namespace Dune

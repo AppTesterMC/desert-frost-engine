@@ -386,9 +386,26 @@ three-colour palette, so the backend draws and moves it and room palettes cannot
 recolour it. On phones ScummVM defaults 2D games to *touchpad* mode (drag moves
 the pointer, a tap clicks wherever the pointer is); with no visible pointer that
 made taps land in the wrong place on the device. The engine therefore sets
-`touch_mode_2d_games=direct` in the transient domain before `initGraphics()`
-unless the user has chosen a mode in ScummVM's options. The intro runs without a
-pointer, as the original does.
+`touch_mode_2d_games` in the transient domain (`direct`; `mouse` on Android,
+which does not know `direct`) before `initGraphics()` and again when the running
+game's options close, unless the user has chosen a mode: any mode stored for
+this game, or one other than `touchpad` stored for all games. `touchpad` in the
+general options is ScummVM's default, written back by every OK there. The intro
+runs without a pointer, as the original does. `scripts/check_touch_mode.py`
+checks the rule on the desktop.
+
+**The setting alone does not reach the iOS app.** Its backend reads the key when
+the graphics surface is made, at app start, in the launcher (`ios-graphics.cpp`
+`initSurface`), before the engine runs. `scripts/patches/0002-ios7-dune-touch-mode.patch`
+reads it again when the game's video mode is loaded and, if its value has
+changed, in `applyBackendSettings()`. It also gives `<default>` in the game's
+options a tag of its own; ScummVM stored it as `touchpad`, which then counted as
+a choice for the game. Seen on the iOS 16.4 simulator with
+`scripts/ios_touch/first-start.steps`: without the patch the first tap of a
+fresh install goes to the unseen pointer, with it the tap lands on the row.
+Android reads the key at surface creation and in `engineInit()`, also before the
+engine runs, and needs the same change in its own backend. That is not written:
+this project has no Android build to try it on.
 
 **Bug to remember:** ScummVM backends repaint the pointer only inside
 `updateScreen()`. The first pointer build called it only when a room was
@@ -1093,6 +1110,7 @@ These were checked pixel by pixel against the original on Spice86. Both programs
   - The legend reads "SPICE DENSITY", "−", the shades 0x50–0x5F in 3 × 5 squares, and "+".
   - The row keeps its name and toggles the overlay; the panel's close box also closes it.
 - **Save slots.** The original's Log 1 is DUNE21S1.SAV, Log 2 is S2, and the two "last entering" logs are S3 and S4. The engine used S0–S3.
+  - The DOS programs write the last two themselves, on a step through a door (floppy `41d3-4208`, CD `3f72-3fa7`; save routine `b269` / `b389`): S3 when `ds:0b` is 1, Paul standing in the landing view, and S4 on the first step inside a place whose status bit 0x10 is not yet set, after setting it. Both hold the room the step starts from. The engine writes them at the same two points (not in a speedrun bot run, which keeps checkpoints in slot 2); on a phone they are what is left when the system ends the app. `scripts/check_autosaves.py` walks from a new game to Carthag-Tuek and in, and loads "LAST ENTERING NEW SIETCH".
 - **Still to do:** the curved edges of the window near the poles (map_globe_edge_insets).
 
 ## The prospectors: the map lesson and MOVE TROOP

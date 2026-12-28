@@ -63,6 +63,14 @@ DuneEngine::DuneEngine(OSystem *syst, const ADGameDescription *gameDescription) 
 DuneEngine::~DuneEngine() {
 }
 
+void DuneEngine::applyGameSettings() {
+	// The touch mode may have been chosen, or given back to <default>, in the
+	// options of the running game. ScummVM applies the backend's settings
+	// before it calls this, so ask once more when the answer is new.
+	if (preferDirectTouch())
+		_system->applyBackendSettings();
+}
+
 // Start a song and note the outcome in the log. The two songs used here are
 // placeholders for the original's song selection, which is not decoded yet.
 static void startSong(Music &music, Resource &resources, StartupLog &log, const char *name, bool enabled) {
@@ -147,6 +155,9 @@ Common::Error DuneEngine::run() {
 	debugSetRoom(-1);
 	debugSetScene("startup");
 	log.line("Graphics initialized: 320x200");
+	log.line(Common::String::format("Touch: 2D games mode '%s'", ConfMan.get("touch_mode_2d_games").c_str()));
+	if (ConfMan.hasKey("dune_test_touch_options")) // developer / regression key
+		checkTouchOptions(*this, log);
 
 	// A silent run must explain itself in the log: on iOS the backend can fail
 	// to start its audio queue (mixer not ready), and ScummVM's own volume and
