@@ -685,6 +685,9 @@ void World::chaniPrisoner() {
 }
 
 void World::addSighting(uint16 sighting) {
+	// Floppy CS:29e0 updates the sender's variant before checking duplicates.
+	if (dosFloppy())
+		_state.setB(0x11b7 + (sighting & 0x0f), (byte)(sighting >> 8));
 	byte &count = _state.vars[kSightings];
 	for (uint i = 0; i < count && i < 10; ++i)
 		if (word(kSightingList + 2 * i) == sighting)
