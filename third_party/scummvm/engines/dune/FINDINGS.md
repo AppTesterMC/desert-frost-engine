@@ -5424,3 +5424,25 @@ releases).
   c2-09-talk6), `map-report` and `cd-map-report` (a new game; the same troop on the
   map, then in the room). All three fail on the engine before. The CD's battle lines
   were found in the conditions; no walk hears them yet.
+
+## Room settle: ds:14 and ds:1a (DES-308)
+
+| Rule | Floppy | CD |
+| --- | --- | --- |
+| Talk start ORs the speaker bit into ds:14 | `9ed1` | `93f3` |
+| Room-screen draw clears ds:14; closing a talk does not | `30bb` | `2e05` |
+| Settle clears ds:1a, then adds 1 unless a full redraw armed the flag | `384f`-`3866`, flag ds:42fd | `35ad`-`35c4`, flag ds:47a6 |
+| A flight step clears ds:1a | `3889` | `35e9` |
+| Full redraw arms the flag (consumed by the next settle) | `306e` | `2dba` |
+
+Ported for DOS: room move and travel arrival (ds:1a = 1); EXIT MAPS, the shipment report, WAIT and LOOK AWAY from the mirror (ds:1a = 0). Not ported: the other callers of CD `2db1` (continue sequences, time-period redraw, globe room-area click), the COMM message dismissals (`28f5`, `29da`) and the vision dream. Amiga and Sega CD settle code is not mapped.
+
+Paired replay of the DES-290 route (input SHA `d22c8797...`): ds:14 `00` to `08` and ds:1a `01` to `00`, both equal to the original; 14 of 14 selections still match; no other save byte changes.
+
+ds:0 (rand_bits), audited and left as is: the original stores a fresh `rand()` result there on every game-loop pass (floppy `d22e`, CD `d84b`) and keeps the generator state elsewhere (floppy ds:fc4a). The engine uses ds:0 itself as its generator state, so stepping it per frame would make seeded runs depend on frame count.
+
+## Blocked departure: ds:19 ends clear (DES-309)
+
+Floppy only. A person who stops Paul at a door commits the protest (`9688` zeroes ds:430d, `a8b3` sets ds:19 = 0xff); about 5 ms later the normal-talk initializer (`9eea`-`9ef5`) clears ds:19 again, before any input. STOP TALKING writes nothing, so a save keeps 0. In an ordinary talk the order is clear then set, and it ends 0xff. `GameScreen::roomLeaveScan` writes that clear when the gate drops. It does not restart the conversation: the protest's remaining pages stay, and the normal dialogue is installed on the next click as before.
+
+Original observed: Duncan (condition 208, twice, then condition 151) and Leto (condition 28). Not observed: a multi-page protest, a protest that lets the move go on, CD, Amiga and Sega CD; those keep their behaviour. Checkers (opt-in, retained original captures needed): `scripts/check_floppy_duncan_leave_state.py`, `scripts/check_floppy_leto_leave_state.py`.

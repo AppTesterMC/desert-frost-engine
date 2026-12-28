@@ -223,13 +223,11 @@ byte before the next input. The original also retained Duncan's speaker mask,
 which the tested engine did not; that separate discrepancy is not checked by
 the test below.
 
-An isolated experimental engine started the normal conversation immediately
-after the blocked departure. It saved the flag as 0, and a separate next-click
-replay selected the same condition-151 response and saved 255 in both games.
-Engine-only new-game Leto departure checks passed for floppy and CD. The probe
-is **not integrated**: the room-leave code is being changed separately, and
-other speakers, multi-page lines, original CD behavior and full save parity
-remain unverified. Timing and random state were not synchronized.
+DES-309 integrated the correction: the floppy engine now clears `ds:19` when a
+departure protest stops the move. A separate next-click replay selects the same
+condition-151 response and saves 255 in both games. Multi-page protests, the CD
+and other editions, and full save parity remain unverified. Timing and random
+state were not synchronized.
 
 With the retained original observer capture, original starting save and game
 data supplied separately, reproduce the saved-flag check with a new output
@@ -242,9 +240,9 @@ python3 scripts/check_floppy_duncan_leave_state.py \
   --out /path/to/new-output
 ```
 
-The check is expected to **fail on `5e9c9ae`**. It compares the two observed
-condition-208 selections and the saved `ds:19` value; it is not part of the
-default suite while the production discrepancy remains open.
+The check fails on `5e9c9ae` and passes with the DES-309 correction. It compares
+the two observed condition-208 selections and the saved `ds:19` value; it is not
+part of the default suite because it needs the external original capture.
 
 For the separate continuation that advances to Duncan's next line, use
 `--scenario next` and supply that scenario's retained original observer run
@@ -253,9 +251,9 @@ the later saved flag as well as the initial protest.
 
 A second original-versus-engine check starts a new game and attempts to leave
 Leto. Both select condition 28, action 2; after stopping the talk and saving,
-the original retains `ds:19 = 0`, the earlier engine retains 255 and the
-private probe retains 0. The original clock was 3 and the engine clock was 2;
-this comparison does not establish timing or full-save parity. The original
+the original retains `ds:19 = 0`; the earlier engine retained 255. The original
+clock was 3 and the engine clock was 2; this comparison does not establish
+timing or full-save parity. The original
 observer capture and initial save-slot directory are local external fixtures:
 
 ```sh
@@ -267,5 +265,5 @@ python3 scripts/check_floppy_leto_leave_state.py \
 
 The saved slots establish the initial save-menu context; the scripted play
 starts a new game rather than loading them. This standalone check also fails
-on `5e9c9ae` and does not establish behavior for multi-page lines or other
+on `5e9c9ae`, passes with the correction, and does not establish behavior for multi-page lines or other
 editions.

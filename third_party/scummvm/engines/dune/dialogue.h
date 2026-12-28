@@ -235,7 +235,8 @@ public:
 		_active = true;
 		_paused = _pendingFinish = _endAfter = _answered = false;
 		_character = p.character;
-		_state.setW(GameState::kPersonsTalkingTo, _character < 16 ? (uint16)(1 << _character) : 0);
+		_state.setW(GameState::kPersonsTalkingTo,
+				_state.w(GameState::kPersonsTalkingTo) | (_character < 16 ? (uint16)(1 << _character) : 0));
 		_list = p.list;
 		_searchOffset = p.searchOffset;
 		_mask = p.mask;
