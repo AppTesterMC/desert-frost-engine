@@ -250,3 +250,22 @@ For the separate continuation that advances to Duncan's next line, use
 `--scenario next` and supply that scenario's retained original observer run
 and a different new output directory. That check compares condition 151 and
 the later saved flag as well as the initial protest.
+
+A second original-versus-engine check starts a new game and attempts to leave
+Leto. Both select condition 28, action 2; after stopping the talk and saving,
+the original retains `ds:19 = 0`, the earlier engine retains 255 and the
+private probe retains 0. The original clock was 3 and the engine clock was 2;
+this comparison does not establish timing or full-save parity. The original
+observer capture and initial save-slot directory are local external fixtures:
+
+```sh
+python3 scripts/check_floppy_leto_leave_state.py \
+  --native-run /path/to/retained-original-run --engine /path/to/scummvm \
+  --data /path/to/floppy-data --seed-dir /path/to/initial-save-slots \
+  --out /path/to/new-output
+```
+
+The saved slots establish the initial save-menu context; the scripted play
+starts a new game rather than loading them. This standalone check also fails
+on `5e9c9ae` and does not establish behavior for multi-page lines or other
+editions.

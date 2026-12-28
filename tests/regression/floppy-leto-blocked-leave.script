@@ -1,0 +1,17 @@
+wait 3000
+click left 274 186
+wait 3000
+checkpoint leto-leave
+click left 160 179
+wait 2500
+checkpoint leto-closed
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 179
+wait 2000
+click left 160 163
+wait 3000
+checkpoint saved
+quit
