@@ -20,7 +20,6 @@ import argparse
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import sys
 
@@ -52,7 +51,7 @@ def run(engine, data, out, config, script):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('engine', help='the engine binary')
-    parser.add_argument('output', help='folder for the runs and their pictures; replaced if it exists')
+    parser.add_argument('output', help='new folder for the runs and their pictures; must not exist')
     parser.add_argument('--data', required=True, help='the floppy folder, or the folder with the CD files')
     args = parser.parse_args()
     engine = Path(args.engine).resolve()
@@ -60,7 +59,10 @@ def main():
     data = Path(args.data).resolve()
     release = 'cd' if (data / 'DUNE.DAT').exists() else 'floppy'
     size, kept = SEGMENT[release]
-    shutil.rmtree(out, ignore_errors=True)
+    try:
+        out.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        parser.error('output already exists: %s' % out)
 
     run(engine, data, out / 'setup', 'dune_story_setup=endless-play\ndune_setup_save=1\n', 'wait 15000\nquit\n')
     saves = sorted((out / 'setup' / 'saves').glob('DUNE*.SAV'))

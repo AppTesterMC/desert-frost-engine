@@ -25,7 +25,6 @@ The game files are the user's own; the pictures stay in the output folder.
 import argparse
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 
@@ -46,7 +45,6 @@ PANEL = ['click left 275 189\n', 'click left 160 155\n', 'click left 275 167\n',
 
 def play(engine, data, out, clicks):
     """Run the love scene with one click a step; return the log."""
-    shutil.rmtree(out, ignore_errors=True)
     (out / 'saves').mkdir(parents=True)
     (out / 'frames').mkdir()
     (out / 'input.script').write_text('wait 3000\n' + ''.join(
@@ -90,12 +88,16 @@ def shown(picture, sheet, number, left, top):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('engine', help='the engine binary')
-    parser.add_argument('output', help='folder for the runs and their pictures; replaced if it exists')
+    parser.add_argument('output', help='new folder for the runs and their pictures; must not exist')
     parser.add_argument('--data', required=True, help='the floppy folder, or the folder with the CD files')
     args = parser.parse_args()
     engine = Path(args.engine).resolve()
     out = Path(args.output).resolve()
     data = Path(args.data).resolve()
+    try:
+        out.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        parser.error('output already exists: %s' % out)
     if (data / 'DUNE.DAT').exists():
         sheet = dune_dat.Dat(data / 'DUNE.DAT').load('CHANKISS.HSQ')
     else:

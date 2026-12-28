@@ -1086,6 +1086,18 @@ const RoomRecord *GameScreen::currentRoom() const {
 	return _room >= 1 && _room <= _rooms.size() ? &_rooms[_room - 1] : nullptr;
 }
 
+void GameScreen::settleRoom(RoomSettle kind) {
+	// The room screen's draw clears ds:14, the persons talked to since the last
+	// one (floppy 30bb, CD 2e05). The close of a talk does not.
+	if (kind != kSettleTravel)
+		_state.setW(GameState::kPersonsTalkingTo, 0);
+	// floppy 384f-388b, CD 35ad-35eb: ds:1a is cleared, then set to 1 unless a
+	// full redraw armed ds:47a6 (floppy 306e, CD 2dba) or this is a flight
+	// step. Amiga and Sega CD settle code is not mapped.
+	if (_world.dos())
+		_state.setB(World::kArguing, kind == kSettleMove ? 1 : 0);
+}
+
 void GameScreen::showRoom(uint number, bool shipmentEntry) {
 	stopVoice("room");
 	applyStory();
@@ -1126,8 +1138,11 @@ void GameScreen::showRoom(uint number, bool shipmentEntry) {
 	// The DOS entry scan is skipped on a redraw (floppy 384f, CD 35ad). Only normal movement
 	// supplies an entry here; direct-load and other entry paths remain unverified.
 	const bool shipment = (!_world.dos() || shipmentEntry) && _world.shipmentReady();
-	if (shipment)
+	if (shipment) {
 		_world.shipSpice(_state.w(World::kAgreed));
+		if (_world.dos())
+			settleRoom(kSettleRedraw); // the report returns by a full redraw (CD 2555 -> 2db1)
+	}
 	debugSetRoom((int)number);
 	const bool palace = _world.placeType() == Location::kPalace;
 	if (palace && number >= 1 && number <= kPalaceRoomCount)
@@ -1167,6 +1182,7 @@ void GameScreen::travelToward(uint16 longitude, int16 latitude) {
 		animateOrni(+1);
 		_world.setOrnithopters(from, -1);
 	}
+	settleRoom(kSettleTravel);
 	const uint arrived = flyToward(longitude, latitude, -1);
 	_headTravel = false; // the arrival clears ds:11C9
 	if (arrived == kDesertLanding) {
@@ -1197,6 +1213,7 @@ void GameScreen::travelToward(uint16 longitude, int16 latitude) {
 	}
 	_panel.setLeftPanel(Panel::kLeftBook);
 	_panel.setCompanions(_world.companion(0), _world.companion(1));
+	settleRoom(kSettleMove);
 	showRoom(1);
 	// A travel arrival reaches the room-entry scan too (seg000:35b4).
 	if (_mode == kRoom)
@@ -1225,6 +1242,7 @@ void GameScreen::travelTo(uint locationIndex, bool avoidUnsafe) {
 		animateOrni(+1);
 		_world.setOrnithopters(from, -1);
 	}
+	settleRoom(kSettleTravel);
 	const uint arrived = flyTo(locationIndex, avoidUnsafe);
 	_headTravel = false; // the arrival clears ds:11C9
 	if (arrived == kShotDown) {
@@ -1274,6 +1292,7 @@ void GameScreen::travelTo(uint locationIndex, bool avoidUnsafe) {
 	}
 	_panel.setLeftPanel(Panel::kLeftBook);
 	_panel.setCompanions(_world.companion(0), _world.companion(1));
+	settleRoom(kSettleMove);
 	showRoom(1);
 	// A travel arrival reaches the room-entry scan too (seg000:35b4).
 	if (_mode == kRoom)
@@ -1334,7 +1353,6 @@ void GameScreen::leaveCompanionsBehind() {
 			_talkSheet = nullptr;
 			_talkLines.clear();
 			_talkAnimating = false;
-			_state.setW(GameState::kPersonsTalkingTo, 0);
 			_mode = kRoom;
 		}
 		break;
@@ -2374,6 +2392,8 @@ void GameScreen::panelAction(Panel::Action action, int row, int arrow) {
 			if (_state.b(GameState::kPhase) == 0x14)
 				_idleStart = _system->getMillis() - 5000;
 			rebuildAfterPeriods(); // floppy CS:136d; the spiral draws
+			if (_world.dos())
+				settleRoom(kSettleRedraw); // WAIT: CD 0fac -> 189a -> 2db1
 			spiralPresent(actionTime);
 			// The frame tasks do not run during a transition: the blend's
 			// first due step runs as soon as the spiral returns. The DOS
@@ -2480,6 +2500,12 @@ bool GameScreen::roomLeaveScan(uint room) {
 		_state.setB(0x23, 0);
 		if (!_conversation->gateHeld()) {
 			_log.line("Room: the move is interrupted");
+			// Floppy A8B3 commits the protest (ds:19 = 0xff), then 9EEA-9EF5
+			// installs the speaker's normal talk and clears it again. Only that
+			// write: restarting the conversation here would drop the protest's
+			// unshown pages (advanceConversation installs it on the next click).
+			if (_world.dosFloppy())
+				_state.setB(0x19, 0);
 			return false;
 		}
 		waitForVoice(0, false); // CD 3fc5: the move waits for the voice (abd5)
@@ -2534,6 +2560,8 @@ void GameScreen::enterRoom(uint room, int row, int arrow) {
 	if (dissolve && _world.floppy())
 		_walkClick = clickTime;
 	_walkSietchExit = sietchExit;
+	if (room != _room)
+		settleRoom(kSettleMove);
 	showRoom(room, room != _room);
 	_walkClick = 0;
 	_walkSietchExit = false;
@@ -4000,7 +4028,11 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 		}
 		if (!skipping && step > 0) {
 			// The take-off already took the first step (floppy 4F63).
-			while (!stepDue() && !skipping && !_quitRequested && !isRecording()) {
+			// Recording can skip waits for a bounded flight. In free flight a
+			// person must have time to steer, and the game clock must not race.
+			bool recordPoll = isRecording();
+			while ((!stepDue() || recordPoll) && !skipping && !_quitRequested) {
+				recordPoll = false;
 				if (skipFlightAfter && !freeFlight && !hostileSteps &&
 						_system->getMillis() - flightStarted >= skipFlightAfter * 1000u) {
 					skipping = true;
@@ -4066,6 +4098,8 @@ uint GameScreen::flyToward(uint16 targetLongitude, int16 targetLatitude, int tar
 					_flightLandscape.pan(turning < 0 ? -1 : 1); // the floppy pans the view 4 px a turn
 					nextTurn = _system->getMillis() + kTurnRepeatMillis;
 				}
+				if (isRecording() && !freeFlight)
+					break;
 				if (dunes || cdView)
 					present();
 				_system->delayMillis(dunes ? 40 : 10); // the CD's clips keep their 80 ms frames
@@ -6869,7 +6903,6 @@ void GameScreen::runPhaseTriggers() {
 	bool newSentence;
 	if (triggers.next(page, newSentence))
 		triggers.finishPending(); // only the selected entry's event fires
-	_state.setW(GameState::kPersonsTalkingTo, 0);
 }
 
 void GameScreen::presentVerb(uint list) {
@@ -7012,7 +7045,6 @@ void GameScreen::endConversation() {
 	_visionDream = false;
 	if (_conversation)
 		_conversation->stop();
-	_state.setW(GameState::kPersonsTalkingTo, 0);
 	_mode = kRoom;
 	_log.line("Conversation: over");
 	// Floppy CS:a278, CD seg000:97cf, the talk menu's close callback. After a
@@ -8548,8 +8580,7 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 						// clears the speaker at 30bd, then clears the bargaining
 						// count at 3858 (CD 2db1, 2e07, 35b6). In particular this is after a globe load,
 						// not during the load while the globe remains open.
-						_state.setW(GameState::kPersonsTalkingTo, 0);
-						_state.setB(World::kArguing, 0);
+						settleRoom(kSettleRedraw);
 					}
 					leaveMap();
 					break;
@@ -9080,6 +9111,8 @@ bool GameScreen::handleEvent(const Common::Event &event) {
 				_quitRequested = true;
 				break;
 			case kRowMirrorAway:
+				if (_world.dos())
+					settleRoom(kSettleRedraw); // CD 0eca -> 189a -> 2db1
 				showRoom(_world.room());
 				break;
 			default:

@@ -26,8 +26,9 @@ for release in ${DUNE_ORDER_RELEASES:-floppy cd}; do
 	DUNE_SKIP_BUILD=1 DUNE_RUN_ROOT="$run" DUNE_DATA="$data" \
 		"$script_dir/test_dune_scummvm_sdl.sh" speedrun orders 1 >"$run/runner.log" 2>&1 || code=$?
 	log="$run/saves/dune-ios.log"
-	expected=6
-	[ "$release" != floppy ] || expected=8
+	expected=7
+	[ "$release" != floppy ] || expected=9
+	[ "$release" != amiga ] || expected=6
 	if [ "$code" -eq 0 ] && [ -f "$log" ] &&
 		[ "$(grep -c 'order-check PASS' "$log")" -eq "$expected" ] &&
 		grep -q 'Troops: troop 2 refuses the order' "$log" &&

@@ -1,0 +1,40 @@
+# The Fremen epidemic, the end (fidelity; queue item 6). A PATCHED save: the
+# chapter 20 save (tests/fidelity/saves/globe-ch20, day 6) left as the last
+# cure leaves it (CD seg000:1eda -> 1eb1 and 11cb, floppy 21f5 -> 21e8 and
+# 1594): phase 0x60 (ds:2a), troop 1 at Carthag-Tuek cured (speech word 0x12
+# 0x800: ds:8bd = 0x28), Chani at the Harkonnen palace, room 2 (her record
+# ds:1048 = 02 30 80 02), no longer with Paul (ds:10 = 0x20, the second HUD
+# companion ds:1153 = 0xff); the vision queue emptied (floppy ds:118e = 0).
+# Written with scripts/dune_save_patch.py; not a state the original produced
+# itself.
+# Over the map the cured chief says "Oh! Chani isn't with you... She
+# vanished! Nobody has seen her." (floppy condition 504, action 12: the next
+# chapter, phase 0x64; the CD's line has no action, its contact close does
+# it, seg000:7b79 -> 1ebe). The phase 0x64 callback (floppy 222e, CD 1f13)
+# moves Chani to room 3 of a Harkonnen fortress, stores its names in ds:f2
+# and adds Feyd-Rautha's COMM message (0x2b0a). Captured with --memdump.
+#
+# Comments after '#' on a command line say what a click hits and what a
+# wait lets finish; scripts/dune_script_trace.py prints what each line did.
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the patched save)
+wait 6000               # the save loads, back on the globe (SEE RESULTS)
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint cur-0-map
+click left 160 171      # row 2: CONTACT FREMEN TROOPS: troop 1's popup and its first line
+wait 4000               # the popup and "Oh! Chani isn't with you... She vanished!"
+checkpoint cur-1-contact
+click left 160 163      # row 1: ASK FOR MORE INFORMATION: the next line
+wait 3000               # "Chani has cured all of us, ..."
+checkpoint cur-2-ask
+click left 160 195      # row 5: the contact's last row (CUT CONTACT; the engine's NO MORE ORDERS): the popup closes
+wait 3000               # back on the flat map
+checkpoint cur-3-closed
+quit

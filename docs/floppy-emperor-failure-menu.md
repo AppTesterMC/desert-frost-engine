@@ -54,3 +54,40 @@ python3 .local/dfe-des298-20261222/scripts/check_floppy_ending_edition_scope.py 
 ```
 
 The engine controls bind the retained executable, actual prelaunch config, input script and staged seed to recorded hashes. The native boundary and idle checks bind the available original executable, seed, host and scripts. These are runner-recorded artifact checks; they do not prove an original file-write trace or source identity from the binary. Earlier staged runs and the overwritten-build provenance warning remain preserved separately.
+
+## Natural-save wait: ending palette regression
+
+An original campaign save with an unanswered demand also reaches the Emperor
+failure menu after Paul walks into the desert and uses the ordinary wait
+commands. The save is an original mid-campaign starting point, not a complete
+start-to-finish campaign comparison. No save bytes or time values were patched
+for this replay. The original shows the blue failure sky; the engine at
+`33e9ac7` reached the ending but rendered its sky red. The engine's log shows
+the previous desert sky blend completing after the ending was drawn. A private
+probe that cancels that blend on entry to the floppy menu matched the original
+in the measured sky region; it was not integrated into the engine.
+
+The original was still in its ending transition at checkpoint `wait-6` and
+showed the menu at `wait-7`. The faster engine had the menu at `wait-6`, so
+the next identical click opened EXIT; the tests do not establish equal
+transition timing or compare the full screen. Other ending codes and editions
+are not covered. The original save, game assets and retained original capture
+are external fixtures and are not included.
+
+To replay the inputs with an engine binary and compare the resulting sky with
+the retained native capture:
+
+```sh
+python3 scripts/replay_floppy_failure_natural.py \
+  --engine /path/to/scummvm --data /path/to/floppy-data \
+  --seed /path/to/original-campaign/DUNE21S1.SAV --out /path/to/new-run
+
+python3 scripts/check_floppy_failure_natural_palette.py \
+  --native-run /path/to/retained-original-run --engine-run /path/to/new-run \
+  --engine /path/to/scummvm
+```
+
+The second command is expected to **fail on `33e9ac7`**. It checks hashes,
+the recorded input, the original's ending clock, the engine ending event and
+the mean RGB differences in a 20-by-40-pixel sky region. It is not part of
+the default suite while the production discrepancy remains open.

@@ -23,7 +23,6 @@ import os
 from pathlib import Path
 import random
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -74,7 +73,6 @@ def shape(sheet):
 
 def walk(engine, data, out, timeout):
     """Run the engine's sheet walk; returns (exit code, log lines)."""
-    shutil.rmtree(out, ignore_errors=True)
     (out / 'saves').mkdir(parents=True)
     config = out / 'engine.ini'
     config.write_text('[scummvm]\nsavepath=%s\ndune_test_sheets=1\n' % (out / 'saves'))
@@ -89,7 +87,6 @@ def walk(engine, data, out, timeout):
 
 def idle(engine, data, out):
     """Failures of a real-time talk with the Duke: a silent face moves (floppy a4e2-a534), by set 4."""
-    shutil.rmtree(out, ignore_errors=True)
     (out / 'saves').mkdir(parents=True)
     # The intro is skipped, then row 2 of the new game's throne room is the Duke. The engine does not
     # end by itself after a script, so it is stopped.
@@ -146,7 +143,7 @@ def damage(sheet, rng):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('engine', help='the engine binary')
-    parser.add_argument('output', help='folder for the runs and their pictures')
+    parser.add_argument('output', help='new folder for the runs and their pictures; must not exist')
     parser.add_argument('--data', required=True, help='the floppy folder, or the folder with the CD files')
     parser.add_argument('--no-idle', action='store_true', help='leave out the real-time talk (floppy, 40 s)')
     parser.add_argument('--damaged', type=int, default=40, help='damaged copies to walk (floppy only)')
@@ -154,7 +151,10 @@ def main():
     engine = Path(args.engine).resolve()
     out = Path(args.output).resolve()
     data = Path(args.data).resolve()
-    out.mkdir(parents=True, exist_ok=True)
+    try:
+        out.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        parser.error('output already exists: %s' % out)
 
     cd = (data / 'DUNE.DAT').exists()
     if cd:
@@ -203,7 +203,7 @@ def main():
             for run in range(args.damaged):
                 for name in SHEETS:
                     (folder / (name + '.HSQ')).write_bytes(damage(sheets[name], rng))
-                code, log = walk(engine, folder, out / 'damaged', 120)
+                code, log = walk(engine, folder, out / 'damaged' / ('%03d' % run), 120)
                 if code or not any(line.startswith('Sheets: PAUL.HSQ') for line in log):
                     failures.append('damaged copy %d (seed 1): the engine ended with %d' % (run, code))
                     break

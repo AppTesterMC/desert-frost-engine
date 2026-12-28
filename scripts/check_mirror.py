@@ -20,7 +20,6 @@ import argparse
 import os
 from pathlib import Path
 import re
-import shutil
 import struct
 import subprocess
 import sys
@@ -132,7 +131,7 @@ def differing(picture, path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('engine', help='the engine binary')
-    parser.add_argument('output', help='folder for the runs and their pictures; replaced if it exists')
+    parser.add_argument('output', help='new folder for the runs and their pictures; must not exist')
     parser.add_argument('--data', required=True, help='the floppy folder, or the folder with the CD files')
     args = parser.parse_args()
     engine = Path(args.engine).resolve()
@@ -145,7 +144,10 @@ def main():
     else:
         def load(name):
             return dune_dat.load_file(data / name)
-    shutil.rmtree(out, ignore_errors=True)
+    try:
+        out.mkdir(parents=True, exist_ok=False)
+    except FileExistsError:
+        parser.error('output already exists: %s' % out)
 
     # The new game's throne room, up to Paul's room and the mirror.
     start = 'wait 15000\nclick left 275 164\nwait 2500\n'

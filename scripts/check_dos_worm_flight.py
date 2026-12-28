@@ -16,7 +16,9 @@ takes its colours from ORNYPAN.HSQ's 20..31 (439f), not from ONMAP.HSQ.
 --data takes the CD folder or a floppy folder.
 """
 import argparse
+import os
 from pathlib import Path
+import re
 import sys
 
 from PIL import Image
@@ -81,6 +83,8 @@ def main():
     parser.add_argument('--engine', type=Path, required=True, help='the engine binary')
     parser.add_argument('--data', type=Path, required=True, help='the CD or a floppy data folder')
     parser.add_argument('--out', type=Path, required=True, help='new directory for retained artifacts')
+    parser.add_argument('--recorded-input', action='store_true',
+                        help='also exercise the recording-mode input loop without creating a video')
     args = parser.parse_args()
     regression = Path(__file__).resolve().parents[1] / 'tests/regression'
     engine, data = args.engine.resolve(strict=True), args.data.resolve(strict=True)
@@ -108,7 +112,10 @@ def main():
         body = bytearray(dune_save_patch.unpack(packed))
         body[len(body) - (4705 if cd else 4718) + 0x2a] = 0x4f  # the worm phase
         (out / 'saves' / f'{prefix}1.SAV').write_bytes(dune_save_patch.pack(body, packed))
-        code = run(engine, data, ride_script, out, 'ride', True)
+        # /dev/null is not a directory: the optional frame recorder is enabled
+        # for the input-loop test but cannot create any frame or video files.
+        recording = f'dune_record={os.devnull}/dune-flight-test\n' if args.recorded_input else ''
+        code = run(engine, data, ride_script, out, 'ride', True, recording)
         path = out / 'saves' / 'dune-ios.log'
         log = path.read_text(errors='replace') if path.is_file() else ''
         if code:
@@ -120,6 +127,13 @@ def main():
                 wrong.append(f'missing or out of order: {part}')
                 break
             position = found + len(part)
+        if args.recorded_input:
+            departure = log.find('Travel: riding a worm to -2')
+            riding = log.find('checkpoint riding', departure)
+            if departure >= 0 and riding >= 0:
+                days = [int(day) for day in re.findall(r'Clock: day (\d+)', log[departure:riding])]
+                if days and max(days) > 2:
+                    wrong.append('game clock raced during recorded free flight')
         wrong += pictures(out, data, cd)
     if wrong:
         print('FAIL worm flight: ' + '; '.join(wrong) + f'; artifacts: {out}', file=sys.stderr)

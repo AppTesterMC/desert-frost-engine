@@ -1,0 +1,35 @@
+wait 500                # the new game's throne room settles
+click left 160 163      # row 1: SEE DUNE MAP: the flat map
+wait 3000               # the map draws
+click left 35 176       # the planet at the map's bottom left: the globe
+wait 3000               # the globe opens
+click left 160 187      # row 4: LOAD GAME: the list of logs
+wait 2000               # the list opens
+click left 160 163      # row 1: Log 1 (the previous chapter's save)
+wait 5000               # the save loads, back on the globe
+checkpoint ch22-00-loaded
+click left 160 163      # row 1: EXIT GLOBE: the flat map
+wait 3000               # the map draws
+checkpoint ch22-00-exit-globe
+click left 160 163      # row 1: EXIT MAPS: back to where the save was made
+wait 3000               # the room draws
+checkpoint restored-room
+click left 275 189
+wait 3000
+checkpoint leave-one
+click left 291 176
+wait 3000
+checkpoint leave-two
+click left 160 179
+wait 2500
+checkpoint after-talk
+click left 160 163
+wait 3000
+click left 35 176
+wait 3000
+click left 160 179
+wait 2000
+click left 160 163
+wait 3000
+checkpoint saved
+quit
