@@ -112,6 +112,14 @@ public:
 	void startNewGame();
 	/** Show a room of the current place (1-based in its room table; also used by dump runs). */
 	void showRoom(uint number, const uint32 *sietchExitClick = nullptr, bool shipmentEntry = false);
+	/** How the original settles the room screen (CD 35ad). */
+	enum RoomSettle {
+		kSettleMove,   ///< a room move or a travel arrival
+		kSettleRedraw, ///< a full redraw (CD 2db1)
+		kSettleTravel  ///< a flight step
+	};
+	/** Rewrite the saved bytes ds:14 and ds:1a as the settle does. */
+	void settleRoom(RoomSettle kind);
 	/** Kept for the palace dumps: the palace rooms are numbered as in palace.h. */
 	void showPalaceRoom(uint number) { showRoom(number); }
 	/** Fly to a place and land in its entrance. */

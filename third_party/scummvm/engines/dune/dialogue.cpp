@@ -262,7 +262,8 @@ void Conversation::start(uint character, uint list, byte mask, bool oneList, boo
 	// sub_193DF: the character now counts as met and as the one Paul talks to.
 	const uint16 bit = character < 16 ? (uint16)(1 << character) : 0;
 	_state.setW(GameState::kPersonsMet, _state.w(GameState::kPersonsMet) | bit);
-	_state.setW(GameState::kPersonsTalkingTo, bit);
+	// Floppy 9ed1 / CD 93f3 OR the bit in; the room screen clears the word.
+	_state.setW(GameState::kPersonsTalkingTo, _state.w(GameState::kPersonsTalkingTo) | bit);
 	_log.line(Common::String::format("Conversation: character %u, list %u, phase %u", character, list,
 			_state.b(GameState::kPhase)));
 }
@@ -294,7 +295,6 @@ bool Conversation::next(Common::String &page, bool &newSentence) {
 			break;
 	}
 	_active = false;
-	_state.setW(GameState::kPersonsTalkingTo, 0);
 	return false;
 }
 
