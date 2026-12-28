@@ -5440,3 +5440,9 @@ Ported for DOS: room move and travel arrival (ds:1a = 1); EXIT MAPS, the shipmen
 Paired replay of the DES-290 route (input SHA `d22c8797...`): ds:14 `00` to `08` and ds:1a `01` to `00`, both equal to the original; 14 of 14 selections still match; no other save byte changes.
 
 ds:0 (rand_bits), audited and left as is: the original stores a fresh `rand()` result there on every game-loop pass (floppy `d22e`, CD `d84b`) and keeps the generator state elsewhere (floppy ds:fc4a). The engine uses ds:0 itself as its generator state, so stepping it per frame would make seeded runs depend on frame count.
+
+## Blocked departure: ds:19 ends clear (DES-309)
+
+Floppy only. A person who stops Paul at a door commits the protest (`9688` zeroes ds:430d, `a8b3` sets ds:19 = 0xff); about 5 ms later the normal-talk initializer (`9eea`-`9ef5`) clears ds:19 again, before any input. STOP TALKING writes nothing, so a save keeps 0. In an ordinary talk the order is clear then set, and it ends 0xff. `GameScreen::roomLeaveScan` writes that clear when the gate drops. It does not restart the conversation: the protest's remaining pages stay, and the normal dialogue is installed on the next click as before.
+
+Original observed: Duncan (condition 208, twice, then condition 151) and Leto (condition 28). Not observed: a multi-page protest, a protest that lets the move go on, CD, Amiga and Sega CD; those keep their behaviour. Checkers (opt-in, retained original captures needed): `scripts/check_floppy_duncan_leave_state.py`, `scripts/check_floppy_leto_leave_state.py`.

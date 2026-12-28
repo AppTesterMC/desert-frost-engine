@@ -2350,6 +2350,12 @@ bool GameScreen::roomLeaveScan(uint room) {
 		_state.setB(0x23, 0);
 		if (!_conversation->gateHeld()) {
 			_log.line("Room: the move is interrupted");
+			// Floppy A8B3 commits the protest (ds:19 = 0xff), then 9EEA-9EF5
+			// installs the speaker's normal talk and clears it again. Only that
+			// write: restarting the conversation here would drop the protest's
+			// unshown pages (advanceConversation installs it on the next click).
+			if (_world.dosFloppy())
+				_state.setB(0x19, 0);
 			return false;
 		}
 		endConversation();
