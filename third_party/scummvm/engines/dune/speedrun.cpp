@@ -470,6 +470,10 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 	uint won = 0;
 	int target = -1, stage = -1;
 	Common::Array<uint> group;
+	// Rounds in a row with no attack under way and none possible, and whether
+	// that has ended the miners' priority (see the draft below).
+	uint stalled = 0;
+	bool drafted = false;
 	// A troop freed after its capture stands apologizing (occupation 0x22,
 	// 75af) until it gets a new job, and a ninth Fremen troop arriving at its
 	// place makes it leave the game (85cc). Where more than eight would be,
@@ -507,7 +511,7 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 			// the stock falls under 25 t with fewer than twelve miners, a free
 			// soldier becomes a miner, as a player would (the campaign's own
 			// army still takes the forts).
-			if (_world.spiceStock() < 25000) {
+			if (_world.spiceStock() < 25000 && !drafted) {
 				uint miners = 0, spare = 0;
 				for (uint id = 1; id <= World::kTroops; ++id) {
 					const Troop t = _world.troop(id);
@@ -635,6 +639,26 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 				if (!busy)
 					army.push_back(id);
 			}
+		}
+		// Raids and failed attacks can leave every soldier captured or too few
+		// to count, with the rest mining: no fort can then be taken and the
+		// campaign waits forever. After eight days of that, a player calls the
+		// miners back to army training, all but three of them.
+		stalled = target < 0 && army.empty() && !forts.empty() ? stalled + 1 : 0;
+		if (stalled >= 32) {
+			uint miners = 0;
+			for (uint id = 1; id <= World::kTroops && speedrunAlive() && !_battle; ++id) {
+				const Troop t = _world.troop(id);
+				const int at = _world.troopPlace(id);
+				if (!t.id || t.harkonnen() || !t.hired() || id == World::kProspectorTroop || (t.occupation & 0x60) ||
+						(t.occupation & 0x0f) != Troop::kSpiceMining || ++miners <= 3 || t.population < 500 ||
+						at < 0 || !_world.friendlyPlace((uint)at) || _world.placeInBattle((uint)at))
+					continue;
+				speedrunLog(Common::String::format("no army left: troop %u leaves spice mining for training", id));
+				speedrunOrders(id, kJobTraining, false, -2);
+				drafted = true;
+			}
+			stalled = 0;
 		}
 		// Espionage towards the hidden forts (route items 19, 21, 38).
 		for (uint i = 1; i < army.size(); ++i)
@@ -872,7 +896,7 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 					saveSlot(0); // before the troops go in: a failed attack comes back here
 				for (uint k = 0; k < group.size(); ++k)
 					_world.issueMoveOrder(group[k], (uint)target);
-				for (uint p = 0; p < 16 && speedrunAlive(); ++p) {
+				for (uint p = 0; p < 16 && !_ending && !_quitRequested; ++p) {
 					bool moving = false;
 					for (uint k = 0; k < group.size(); ++k)
 						moving |= (_world.troop(group[k]).occupation & 0x40) != 0;
@@ -880,6 +904,20 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 						break;
 					passTime(1);
 				}
+				if (_ending && !noRewinds && !_quitRequested) {
+					// A death pending from a raid lost on the way here ends the
+					// game in the march: the same rewind as a failed attack,
+					// without riding on in the finished game.
+					speedrunLog("Paul's game ended while the troops marched; back to the log before the attack");
+					_ending = false;
+					loadSlot(0);
+					_battle = false;
+					passTime(2);
+					target = -1;
+					continue;
+				}
+				if (!speedrunAlive())
+					break;
 				uint hs, fs;
 				const byte balance = _world.battleForces((uint)target, hs, fs);
 				speedrunLog(Common::String::format("Paul rides to the battle at fort %d (Harkonnen %u, Fremen %u, balance %u)",
