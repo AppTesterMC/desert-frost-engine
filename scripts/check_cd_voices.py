@@ -490,6 +490,31 @@ def part_starts(runner, data, floppy):
                   'first start, %s: voices %s, mode %d' % (name, on, mode), str(got))
 
 
+def part_cabin(runner, data):
+    """The cabin keeps its own rows while its line is spoken and after it.
+
+    CD d617 changes the first row of the talk menu (ds:1f7e) and draws it only
+    while that menu is the current one. The Harkonnen-zone warning has a menu
+    of its own (ds:1f9e): after the voice, row 1 is still IGNORE WARNING.
+    """
+    script = 'wait 8000\nkey ESC\nwait 150000\ncheckpoint after\nclick left 160 171\nwait 2000\nquit\n'
+    run = runner.run('cabin', script, ['dune_cd_voice_mode=2', 'dune_rng_seed=1', 'dune_real_time=true',
+                                       'dune_story_setup=hostile-zone-gurney'], timeout=300)
+    lines = runner.log(run)
+    check(any('companion 4: Watch out!' in l for l in lines) and 'Voice: over' in lines,
+          'the warning is spoken in the cabin')
+    check('Flight: IGNORE WARNING' in lines and 'Flight: CHANGE DESTINATION at the warning' not in lines,
+          'after the voice the second row is still IGNORE WARNING', str([l for l in lines if l.startswith('Flight:')]))
+    # flight-hostile is the engine's own dump of the menu as the warning opens it.
+    opened, after = run / 'frames' / 'flight-hostile.png', run / 'frames' / 'after.png'
+    if not opened.exists() or not after.exists():
+        check(False, 'the cabin is drawn')
+        return
+    from PIL import Image, ImageChops
+    rows = [Image.open(p).convert('RGB').crop((92, 160, 228, 200)) for p in (opened, after)]
+    check(ImageChops.difference(*rows).getbbox() is None, 'the rows after the voice are the warning\'s own')
+
+
 def part_sound(runner, data):
     try:
         import numpy as np
@@ -593,7 +618,7 @@ def part_sound(runner, data):
           'sound: about 9 dB down while the voice sounds, and back after it')
 
 
-PARTS = ['count', 'talk', 'takes', 'orders', 'message', 'water', 'stops', 'modes', 'balloon', 'tall', 'starts', 'sound']
+PARTS = ['count', 'talk', 'takes', 'orders', 'message', 'water', 'stops', 'modes', 'balloon', 'tall', 'starts', 'cabin', 'sound']
 
 
 def main():

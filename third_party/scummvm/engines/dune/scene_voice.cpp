@@ -353,8 +353,12 @@ void GameScreen::startPreparedVoice() {
 	if (!speak(_nextClip, _nextName, place ? &_nextPlaceClip : nullptr, _nextPlaceName))
 		return;
 	if (_mode == kTalk) {
-		_speechRow = true;
-		showSpeechRow();
+		// d617 changes the first row of the talk menu (ds:1f7e) only: the
+		// cabin's menus (ds:1f92, 1f9e) keep their rows while a voice sounds.
+		if (!_cabinView) {
+			_speechRow = true;
+			showSpeechRow();
+		}
 		if (_faceStart) { // no draw of the talk has set the face up
 			beginVoiceFace();
 			drawTalk();
