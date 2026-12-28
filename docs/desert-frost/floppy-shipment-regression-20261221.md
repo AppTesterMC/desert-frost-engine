@@ -211,3 +211,42 @@ The current local evidence includes the private probe manifests and outputs,
 paired re-entry captures, the completed chapter-22 candidate replay, and the
 bounded bot log. These retain executable and input hashes; they are not a
 claim of exhaustive condition or edition coverage.
+
+## Duncan's blocked departure and the spoken-line flag
+
+From a retained original save after a shipment, identical player inputs made
+Duncan's condition-208 protest interrupt two attempts to leave COMM in both
+the original floppy and the engine. The original saved `ds:19` as 0; engine
+`5e9c9ae` saved 255. An original-instruction observer separately recorded the
+protest committing the line and then a normal-talk initializer clearing that
+byte before the next input. The original also retained Duncan's speaker mask,
+which the tested engine did not; that separate discrepancy is not checked by
+the test below.
+
+An isolated experimental engine started the normal conversation immediately
+after the blocked departure. It saved the flag as 0, and a separate next-click
+replay selected the same condition-151 response and saved 255 in both games.
+Engine-only new-game Leto departure checks passed for floppy and CD. The probe
+is **not integrated**: the room-leave code is being changed separately, and
+other speakers, multi-page lines, original CD behavior and full save parity
+remain unverified. Timing and random state were not synchronized.
+
+With the retained original observer capture, original starting save and game
+data supplied separately, reproduce the saved-flag check with a new output
+directory:
+
+```sh
+python3 scripts/check_floppy_duncan_leave_state.py \
+  --native-run /path/to/retained-original-run --engine /path/to/scummvm \
+  --data /path/to/floppy-data --seed /path/to/original/DUNE21S1.SAV \
+  --out /path/to/new-output
+```
+
+The check is expected to **fail on `5e9c9ae`**. It compares the two observed
+condition-208 selections and the saved `ds:19` value; it is not part of the
+default suite while the production discrepancy remains open.
+
+For the separate continuation that advances to Duncan's next line, use
+`--scenario next` and supply that scenario's retained original observer run
+and a different new output directory. That check compares condition 151 and
+the later saved flag as well as the initial protest.
