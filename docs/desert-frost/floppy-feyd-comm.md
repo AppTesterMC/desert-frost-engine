@@ -74,7 +74,9 @@ python3 scripts/check_floppy_comm_variant.py \
 
 The script validates the fixture hash, replays the input through the game,
 and checks its saved state. It constructs the duplicate fixture from a copy
-and preserves both runs' logs and saves in the output directory.
+and preserves both runs' logs and saves in the output directory. Set
+`DUNE_POSTCURE_SAVE` to the fixture to include the check in `check_all.sh`;
+otherwise the suite reports it as skipped.
 
 ## Assisted campaign controls
 

@@ -10,7 +10,7 @@ WRAPPER = Path(__file__).resolve().parents[2] / 'scripts/check_dos_round4_fideli
 
 
 class Round4SuiteTest(unittest.TestCase):
-    def run_suite(self, include_cd, failing='', feyd='none'):
+    def run_suite(self, include_cd, failing='', feyd='none', postcure=False):
         temp = tempfile.TemporaryDirectory(prefix='dune-round4-suite-test-')
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
@@ -44,10 +44,13 @@ echo "PASS fake check"
         env.pop('SDL_RENDER_DRIVER', None)
         env.pop('DUNE_FEYD_START_SAVE', None)
         env.pop('DUNE_FEYD_FINAL_SAVE', None)
+        env.pop('DUNE_POSTCURE_SAVE', None)
         if feyd in ('start', 'both'):
             env['DUNE_FEYD_START_SAVE'] = str(root / 'start.sav')
         if feyd == 'both':
             env['DUNE_FEYD_FINAL_SAVE'] = str(root / 'final.sav')
+        if postcure:
+            env['DUNE_POSTCURE_SAVE'] = str(root / 'postcure.sav')
         run = subprocess.run(['sh', str(WRAPPER)], env=env, text=True,
                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
         return run, log.read_text().splitlines() if log.exists() else []
@@ -80,6 +83,17 @@ echo "PASS fake check"
         self.assertNotEqual(run.returncode, 0, run.stdout)
         self.assertIn('set both DUNE_FEYD_START_SAVE and DUNE_FEYD_FINAL_SAVE', run.stdout)
         self.assertFalse(any('check_floppy_feyd_comm.py' in call for call in calls))
+
+    def test_postcure_check_runs_when_fixture_is_supplied(self):
+        run, calls = self.run_suite(False, postcure=True)
+        self.assertEqual(run.returncode, 0, run.stdout)
+        self.assertTrue(any('check_floppy_comm_variant.py' in call and '--save' in call for call in calls), calls)
+        self.assertNotIn('SKIP round4 floppy post-cure COMM', run.stdout)
+
+    def test_postcure_failure_fails_suite(self):
+        run, calls = self.run_suite(False, 'check_floppy_comm_variant.py', postcure=True)
+        self.assertNotEqual(run.returncode, 0, run.stdout)
+        self.assertIn('FAIL round4 floppy post-cure COMM', run.stdout)
 
 
 if __name__ == '__main__':

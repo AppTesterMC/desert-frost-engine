@@ -59,6 +59,16 @@ else
     echo 'SKIP round4 floppy Feyd COMM: the retained original start and final saves are required'
 fi
 
+if [ -n "${DUNE_POSTCURE_SAVE:-}" ]; then
+    if ! python3 "$script_dir/check_floppy_comm_variant.py" --engine "$engine" --data "$floppy" \
+            --save "$DUNE_POSTCURE_SAVE" --out "$out/postcure-comm"; then
+        echo "FAIL round4 floppy post-cure COMM (evidence: $out/postcure-comm)"
+        status=1
+    fi
+else
+    echo 'SKIP round4 floppy post-cure COMM: set DUNE_POSTCURE_SAVE to the retained staged save'
+fi
+
 for release in floppy cd; do
     if [ "$release" = cd ]; then
         [ "$cd_available" = 1 ] || continue
