@@ -2061,6 +2061,12 @@ void GameScreen::findProspectors() {
 	openTroop(id, true);
 }
 
+void GameScreen::reachTroopsForTest() {
+	// The troop fixtures order from the palace; from there the original gives
+	// no order to a troop farther than ds:1176 (CD 780a), so Paul gets the reach.
+	_state.setW(_world.ds(0x1176), 0x7fff);
+}
+
 void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
@@ -2293,6 +2299,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		};
 		_world.firstVision(); // the events and their messages need ds:0a bit 0 (it sets phase 0x15)
 		setGamePhase(0x35);
+		reachTroopsForTest();
 		while (_world.visionCount())
 			_world.dequeueVision();
 		_state.setB(World::kShipmentFlags, 0);
@@ -2438,6 +2445,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		// palace; a day passes, then the chief of the place is contacted and
 		// the southern troop is sent home (scripts/check_hemispheres.sh).
 		setGamePhase(0x14);
+		reachTroopsForTest();
 		_world.firstVision(); // the quarrel's message needs the first vision (sub_4BB0, ds:0a bit 0)
 		while (_world.visionCount())
 			_world.dequeueVision();
@@ -2741,6 +2749,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		// The small-troop merge (6d19) and the skill decay (6d7b): two hired
 		// troops at one sietch, one of 150 men; then 64 periods.
 		setGamePhase(0x3c);
+		reachTroopsForTest();
 		uint id, place;
 		if (!_world.prepareSmallRulesTest(id, place)) {
 			_log.line("Story setup: no hired troop at a sietch");
@@ -2792,6 +2801,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		// report's duration phrase (32c7) and the harvester left behind by
 		// SPECIALIZE IN ARMY (6abf).
 		setGamePhase(0x14);
+		reachTroopsForTest();
 		_world.setPosition(0, 10);
 		uint id, place;
 		if (!_world.prepareSmallRulesTest(id, place)) {
