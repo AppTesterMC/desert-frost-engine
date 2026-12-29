@@ -187,6 +187,7 @@ class GameState:
     
     @classmethod
     def new_game(cls) -> 'GameState':
+        """Return a minimal synthetic state, not a captured post-intro game."""
         gs = cls()
         gs.vars[0xfc] = 1  # Byte 0xFC: always-true conditions
         gs.set_w(GameStateOffsets.kPersonsInRoom, 1)
@@ -225,10 +226,8 @@ class Condition:
         evaluation starts at position 0 -- NOT at ``self.offset``
         (the absolute table offset; indexing the slice by it reads
         past the end and returned False for every condition).
-        Native-oracle mapping: condit_verify index ``i`` corresponds
-        to oracle ``evaluate(i + 1)`` (cond 707 has no oracle idx;
-        706 comparable, all agree on the post-protest snapshot).
-        DES-309 probe ids are oracle ids, i.e. cond + 1.
+        A parsed condition's index is the original one-based directory ID,
+        so it corresponds directly to the native oracle's same index.
         """
         if self.index == 0:
             return True
@@ -307,19 +306,33 @@ class Condition:
 def parse_condit(condit_data: bytes) -> List[Condition]:
     """Parse CONDIT.HSQ data into a list of Condition objects."""
     if len(condit_data) < 2:
-        return []
+        raise ValueError('missing or truncated condition directory')
     
-    count = struct.unpack_from('<H', condit_data, 0)[0] // 2
+    directory_size = struct.unpack_from('<H', condit_data, 0)[0]
+    if not directory_size or directory_size % 2 or directory_size > len(condit_data):
+        raise ValueError('invalid condition directory size')
+    count = directory_size // 2
     conditions = []
     
     for i in range(count):
-        offset = struct.unpack_from('<H', condit_data, (i + 1) * 2)[0]
-        # Find the end of this condition (0xFF terminator)
+        # The first word is itself the first expression offset and the size
+        # of the directory; condition IDs are one-based, entries zero-based.
+        offset = struct.unpack_from('<H', condit_data, i * 2)[0]
+        if offset < directory_size or offset >= len(condit_data):
+            raise ValueError(f'invalid offset for condition {i + 1}')
         pos = offset
-        while pos < len(condit_data) and condit_data[pos] != 0xff:
+        while True:
+            if pos >= len(condit_data):
+                raise ValueError(f'truncated operand for condition {i + 1}')
+            # Only an operator byte is a terminator. Operand bytes may also
+            # contain 0xff, including a byte immediate or a word component.
+            pos += 2 if condit_data[pos] <= 0x80 else 3
+            if pos >= len(condit_data):
+                raise ValueError(f'missing terminator for condition {i + 1}')
+            op = condit_data[pos]
             pos += 1
-        if pos < len(condit_data):
-            pos += 1  # include the 0xFF
+            if op == 0xff:
+                break
         raw = condit_data[offset:pos]
         expr = condition_to_string(condit_data, offset)
         conditions.append(Condition(i + 1, offset, raw, expr))
@@ -473,6 +486,7 @@ class EditionLedger:
     
     def to_dict(self) -> Dict:
         return {
+            'conditionParserVersion': 2,
             'edition': self.edition,
             'total_conditions': self.total_conditions,
             'verified_count': self.verified_count,
@@ -512,11 +526,11 @@ def build_ledger_for_edition(edition_dir: Path, edition: str, save_files: List[P
         total_conditions=len(conditions),
     )
     
-    # Add initial game state
+    # This is a minimal constructed state, not a captured post-intro save.
     initial_state = GameState.new_game()
     ledger.game_states['initial'] = {
-        'source': 'new_game',
-        'description': 'Fresh game state after intro',
+        'source': 'synthetic',
+        'description': 'Minimal constructed state; not a captured playable game',
     }
     
     # Add save game states
@@ -572,6 +586,10 @@ def load_ledger(ledger_path: Path) -> Optional[EditionLedger]:
     if not ledger_path.exists():
         return None
     data = json.loads(ledger_path.read_text())
+    if data.get('conditionParserVersion') != 2:
+        raise ValueError(
+            'Legacy ledger may contain results from the incorrect condition parser; '
+            'retain it for inspection and regenerate a separate ledger')
     ledger = EditionLedger(
         edition=data['edition'],
         total_conditions=data['total_conditions'],
@@ -603,14 +621,18 @@ def main():
     parser.add_argument('edition_dir', type=Path, help='Path to edition data directory')
     parser.add_argument('--edition', default='floppy', choices=['floppy', 'cd', 'amiga', 'segacd', 'megacd', 'demo'],
                         help='Game edition')
-    parser.add_argument('--output', type=Path, help='Output ledger path')
-    parser.add_argument('--ledger', type=Path, help='Existing ledger to update')
+    parser.add_argument('--output', type=Path,
+                        help='New output path, or the explicitly loaded version-2 ledger')
+    parser.add_argument('--ledger', type=Path, help='Existing parser-version-2 ledger to display (not re-evaluated)')
     parser.add_argument('--saves', nargs='+', type=Path, help='Save files to include')
     parser.add_argument('--dump-conditions', action='store_true', 
                         help='Dump all conditions to stdout')
     parser.add_argument('--summary', action='store_true', help='Print ledger summary')
     
     args = parser.parse_args()
+
+    if args.output and args.output.exists() and args.output != args.ledger:
+        parser.error('Output already exists; choose a new path to preserve the existing ledger')
     
     # Find save files if not specified
     save_files = args.saves or []
@@ -623,8 +645,12 @@ def main():
     # Load existing ledger if provided
     ledger = None
     if args.ledger and args.ledger.exists():
-        ledger = load_ledger(args.ledger)
+        try:
+            ledger = load_ledger(args.ledger)
+        except ValueError as exc:
+            parser.error(str(exc))
         print(f"Loaded existing ledger from {args.ledger}")
+        print('Warning: loaded ledger results were not re-evaluated.', file=sys.stderr)
     
     # Build or update ledger
     if ledger is None:

@@ -1,0 +1,19 @@
+{
+ "schema": "des312-downstream-summary/v2",
+ "scope": "Aggregate diagnostic only; not gameplay-parity or reachability evidence.",
+ "conditionCount": 707,
+ "spokenFlagConditionCount": 35,
+ "randomWordConditionCount": 21,
+ "snapshotCount": 8,
+ "observerLogCount": 3,
+ "simulatedFlipCount": 1,
+ "nativeOracleAvailable": true,
+ "nativeCodeSha256": "bd5bdadace138a735cea8a2735d710d6f4cd17c516390af13f76a771e113cbba",
+ "nativeAgreement": "707/707",
+ "oracleIndexShift": 0,
+ "limitations": [
+  "Said-agnostic scan simulation can have false positives and false negatives.",
+  "Original and engine timing and random state were not synchronized.",
+  "No gameplay condition is marked verified by this summary."
+ ]
+}

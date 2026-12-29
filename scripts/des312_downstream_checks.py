@@ -17,10 +17,11 @@ Three layers, all on retained artifacts (no new original gameplay run):
      the unicorn oracle when that external inventory is present.
   C. Said-agnostic first-match scan simulation per snapshot: for each
      scan, the selected entry under the snapshot bytes vs the toggled
-     byte/word. This is an upper bound on reachability (said-flag skips
-     from the live DIALOGUE copy are not in the DS snapshots).
+     byte/word. This is a heuristic, not a reachability bound: the live
+     DIALOGUE said flags are not in the DS snapshots, and ignoring skips
+     can produce either false positives or false negatives.
 
-Usage: python3 scripts/des312_downstream_checks.py [--out PATH.json]
+Usage: python3 scripts/des312_downstream_checks.py --out PATH.json [--summary-only]
 Snapshots and the oracle are external retained fixtures; paths and the
 oracle-index mapping are recorded in the output JSON.
 """
@@ -82,6 +83,13 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def display_path(path: Path) -> str:
+    try:
+        return '~/' + str(path.relative_to(HOME))
+    except ValueError:
+        return str(path)
+
+
 def load_state(path: Path) -> bytearray:
     data = path.read_bytes()
     assert len(data) == 65536, (path, len(data))
@@ -100,8 +108,9 @@ def stage_speaker(vars_: bytearray, character: int) -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--out', type=Path, default=ROOT / 'docs/desert-frost/des-284/des312-downstream.json')
+    ap.add_argument('--out', type=Path, required=True, help='explicit output path; detailed output can contain game data')
     ap.add_argument('--no-native', action='store_true', help='skip unicorn oracle cross-check')
+    ap.add_argument('--summary-only', action='store_true', help='write aggregate counts and hashes without extracted expressions or dialogue records')
     args = ap.parse_args()
 
     floppy = ROOT / 'data/floppy'
@@ -154,17 +163,15 @@ def main() -> int:
         vars_ = load_state(path)
         states[name] = vars_
         state_info[name] = {
-            'path': str(path), 'sha256': sha256(raw),
+            'path': display_path(path), 'sha256': sha256(raw),
             'b19': vars_[0x19], 'randBitsWord': '0x%04x' % struct.unpack_from('<H', vars_, 0)[0],
             'phase': vars_[0x2a], 'clockWord': struct.unpack_from('<H', vars_, 2)[0],
             'personsInRoomWord': '0x%04x' % struct.unpack_from('<H', vars_, 0x12)[0],
         }
 
     def evaluate(cid: int, vars_: bytearray) -> bool:
-        # Local evaluator kept independent of condit_verify as a cross-check.
-        # (condit_verify.Condition.evaluate had the same absolute-offset bug
-        # DES-312 flagged; fixed in DES-314, position=0, oracle-agreeing
-        # 706/706 comparable at oracle idx = cond + 1. Same op semantics.)
+        # Local evaluator kept independent of Condition.evaluate. Its input
+        # slices come from parse_condit, whose IDs must match native IDs.
         data = by_index[cid].raw_bytes
         pos = 0
 
@@ -280,9 +287,13 @@ def main() -> int:
         table = dune_dat.unhsq(raw_table_bytes)
         snapshot_name = 'post-protest-saved'
         full = SNAPSHOTS[snapshot_name].read_bytes()
+        if (sha256(code) != 'bd5bdadace138a735cea8a2735d710d6f4cd17c516390af13f76a771e113cbba'
+                or sha256(table) != '787d671866fcf9d1b8711698b4323ac66142ff69bf31ece7c66fde1c3ca0c190'
+                or sha256(full) != '7c238381149c28a9a34fdcda0d98c753fce4e114ed45c136cc47a0df31c6f29c'):
+            raise ValueError('Native oracle code, table or snapshot hash changed')
         oracle = NativeDOS(code, full, table, 'floppy')
         count = len(raw_table(table))
-        # Empirically map oracle idx -> condit_verify index on this snapshot.
+        # Condition IDs are one-based in both the directory and native oracle.
         def python_answers(vars_: bytearray):
             return {c.index: evaluate(c.index, vars_) for c in conds}
         vars_ = states[snapshot_name]
@@ -290,31 +301,26 @@ def main() -> int:
         oracle_answers = {}
         for idx in range(1, count + 1):
             oracle_answers[idx] = oracle.evaluate(idx)
-        mapping = {}
-        for shift in (0, 1):
-            agree = sum(1 for c in conds
-                        if (c.index + shift) in oracle_answers and oracle_answers[c.index + shift] == py[c.index])
-            mapping[str(shift)] = agree
-        best_shift = max(mapping, key=lambda k: int(mapping[k]))  # type: ignore[arg-type]
-        shift = int(best_shift)
+        mismatches = [c.index for c in conds if oracle_answers[c.index] != py[c.index]]
+        if mismatches or count != len(conds):
+            raise ValueError(f'Native condition IDs disagree: {mismatches}')
         flipped = bytearray(vars_)
         flipped[0x19] = 0xff if vars_[0x19] == 0 else 0
         oracle.set_state(bytes(flipped[:257]))
         py_flip = python_answers(flipped)
         oracle_flip_changed = sorted(c.index for c in conds
-                                     if (c.index + shift) in oracle_answers
-                                     and oracle.evaluate(c.index + shift) != oracle_answers[c.index + shift])
+                                     if oracle.evaluate(c.index) != oracle_answers[c.index])
         py_flip_changed = sorted(c.index for c in conds if py_flip[c.index] != py[c.index])
+        if oracle_flip_changed != py_flip_changed:
+            raise ValueError('Native and Python spoken-line sensitivity differ')
         native = {
             'available': True,
             'codeSha256': sha256(code), 'snapshot': snapshot_name,
-            'oracleIndexShiftVsConditVerify': shift,
-            'agreementActual707': str(mapping[best_shift]) + '/' + str(len(conds)),
-            'agreementNote': 'cond707 maps to oracle idx 708 (out of range); comparable set is 706, all agree at shift 1.',
-            'agreementShift0': mapping.get('0'), 'agreementShift1': mapping.get('1'),
+            'oracleIndexShiftVsConditVerify': 0,
+            'agreementActual707': f'{len(conds) - len(mismatches)}/{len(conds)}',
+            'agreementNote': 'Directory IDs and native oracle IDs are both one-based; all 707 were compared.',
             'b19FlipChangedPython': py_flip_changed,
             'b19FlipChangedOracleMapped': oracle_flip_changed,
-            'des309ProbeIdsPlusOneNote': 'DES-309 probe reported ids = cond+1 (evaluate(i) with their loop); see des312 MD.',
         }
 
     # --- Layer D: retained native observer evaluations (DSEVAL) ----------------
@@ -344,17 +350,17 @@ def main() -> int:
             hits.append({'ms': int(m.group(1)), 'condition': cid,
                          'sentenceOneBased': int(m.group(3)), 'rngWord': m.group(4).upper(),
                          'resultDx': result})
-        observer[name] = {'path': str(path), 'sha256': sha256(path.read_bytes()),
+        observer[name] = {'path': display_path(path), 'sha256': sha256(path.read_bytes()),
                           'evaluatedIds': sorted(evaluated), 'targetHits': hits}
 
     report = {
-        'schema': 'des312-downstream/v1',
+        'schema': 'des312-downstream/v2',
         'issue': 'DES-312 (follow-up to DES-290; DES-306 accounting, DES-307 observer, DES-309 fix at 82ec203)',
         'base': 'origin/main 82ec203 (PR#1 merged DES-308 1199eed + DES-309 431fb1b)',
         'limits': ('Evidence only; no ledger upgrades, no engine patch. Retained snapshots and static code '
-                   'inventory; scan simulation is said-agnostic (live DIALOGUE said flags are not in DS '
-                   'snapshots) and therefore an upper bound on reachability. Gameplay paired replays are '
-                   'reported separately in the MD companion.'),
+                   'inventory; scan simulation is a said-agnostic heuristic, not a reachability bound: '
+                   'without live DIALOGUE said flags it can produce false positives and false negatives. '
+                   'Gameplay paired replays are reported separately in the MD companion.'),
         'structural': structural,
         'scans': [{'name': s[0], 'kind': s[1], 'lists': list(s[3]), 'mask': hex(s[4])} for s in SCANS],
         'states': state_info,
@@ -364,6 +370,26 @@ def main() -> int:
         'nativeOracleCrossCheck': native,
         'nativeObserverEvaluations': observer,
     }
+    if args.summary_only:
+        report = {
+            'schema': 'des312-downstream-summary/v2',
+            'scope': 'Aggregate diagnostic only; not gameplay-parity or reachability evidence.',
+            'conditionCount': len(conds),
+            'spokenFlagConditionCount': len(b19_ids),
+            'randomWordConditionCount': len(rng_ids),
+            'snapshotCount': len(states),
+            'observerLogCount': len(observer),
+            'simulatedFlipCount': len(sim_flips),
+            'nativeOracleAvailable': native.get('available', False),
+            'nativeCodeSha256': native.get('codeSha256'),
+            'nativeAgreement': native.get('agreementActual707'),
+            'oracleIndexShift': native.get('oracleIndexShiftVsConditVerify'),
+            'limitations': [
+                'Said-agnostic scan simulation can have false positives and false negatives.',
+                'Original and engine timing and random state were not synchronized.',
+                'No gameplay condition is marked verified by this summary.',
+            ],
+        }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(report, indent=1) + '\n')
     print(f'wrote {args.out} states={len(states)} simFlips={len(sim_flips)} '

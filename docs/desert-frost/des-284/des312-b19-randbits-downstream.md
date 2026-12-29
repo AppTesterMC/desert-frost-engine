@@ -1,5 +1,33 @@
 # DES-312 — Multi-state downstream check: b19 conditions and rand_bits word
 
+> **Correction, 2026-12-29:** The analysis below and the original
+> `des312-downstream.json` used a parser that skipped the first condition
+> directory entry, shifted subsequent IDs, produced an invalid final entry,
+> and truncated expressions containing `0xff` in an operand. Its condition
+> IDs, sensitivity results, scan classifications and claimed oracle mapping
+> must not be used as evidence. Retained raw observer logs and the independently
+> recorded gameplay captures are not changed by this correction.
+>
+> The corrected parser uses the same one-based ID as the original and compares
+> all 707 floppy IDs directly against the original evaluator on the retained
+> post-protest snapshot. A separate regression tests all IDs across six
+> constructed variants of that snapshot. The corrected downstream analysis
+> is summarized in `des312-downstream-corrected-summary.json`; its
+> said-agnostic simulation can miss reachable branches as well as overestimate
+> them, so it is not proof of gameplay reachability or parity. The detailed
+> corrected output includes data extracted from game files and must remain
+> local. With the owner's assets and retained fixtures, regenerate it with:
+>
+> ```sh
+> python3 scripts/des312_downstream_checks.py --out /tmp/des312-detailed.json
+> ```
+> The two untracked local tools named in the DES-314 addendum were not fixed
+> by this change; their generated claims remain unverified.
+> In particular, an inspected local `condition-outcome-ledger-full.json`
+> reported 707 verified floppy entries while its aggregate reported zero
+> verified. That separate legacy artifact is not a valid fidelity verdict;
+> retain it for inspection and regenerate evidence rather than reusing it.
+
 Evidence only. No ledger upgrades, no engine patch. DES-290 stays open;
 IDs 193/1/156/216/177 stay partial (board rule). Base: `origin/main`
 `82ec203` (PR#1 merged DES-308 `1199eed` + DES-309 `431fb1b`).
