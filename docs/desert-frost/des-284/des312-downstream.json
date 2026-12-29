@@ -1,0 +1,4266 @@
+{
+ "schema": "des312-downstream/v1",
+ "issue": "DES-312 (follow-up to DES-290; DES-306 accounting, DES-307 observer, DES-309 fix at 82ec203)",
+ "base": "origin/main 82ec203 (PR#1 merged DES-308 1199eed + DES-309 431fb1b)",
+ "limits": "Evidence only; no ledger upgrades, no engine patch. Retained snapshots and static code inventory; scan simulation is said-agnostic (live DIALOGUE said flags are not in DS snapshots) and therefore an upper bound on reachability. Gameplay paired replays are reported separately in the MD companion.",
+ "structural": {
+  "b19ConditionsInList4": 0,
+  "b19ConditionsInList7": 0,
+  "b19VerbListEntries": [
+   {
+    "character": 7,
+    "name": "Chani",
+    "list": 6,
+    "positionInList": 0,
+    "sentenceZeroBased": 59,
+    "action": 2,
+    "repeatable": false
+   }
+  ],
+  "phaseTriggerList16_7Conditions": [
+   1,
+   160,
+   316,
+   699,
+   700,
+   701,
+   702,
+   703,
+   704,
+   705,
+   706,
+   707
+  ],
+  "listsThatReadB19": [
+   2,
+   3,
+   6
+  ],
+  "listsThatReadRandBits": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "scans": [
+  {
+   "name": "normal-talk",
+   "kind": "clear",
+   "lists": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "mask": "0x80"
+  },
+  {
+   "name": "verb-come/work",
+   "kind": "skip",
+   "lists": [
+    5
+   ],
+   "mask": "0x20"
+  },
+  {
+   "name": "verb-stay",
+   "kind": "skip",
+   "lists": [
+    6
+   ],
+   "mask": "0x20"
+  },
+  {
+   "name": "contact-chief",
+   "kind": "skip",
+   "lists": [
+    2
+   ],
+   "mask": "0x80"
+  },
+  {
+   "name": "troop-reaction-chief",
+   "kind": "skip",
+   "lists": [
+    4
+   ],
+   "mask": "0x20"
+  },
+  {
+   "name": "room-entry",
+   "kind": "skip",
+   "lists": [
+    4
+   ],
+   "mask": "0x80"
+  },
+  {
+   "name": "room-leave",
+   "kind": "skip",
+   "lists": [
+    4
+   ],
+   "mask": "0x80"
+  },
+  {
+   "name": "phase-trigger",
+   "kind": "skip",
+   "lists": [
+    7
+   ],
+   "mask": "0x80"
+  },
+  {
+   "name": "scene-lines",
+   "kind": "skip",
+   "lists": [
+    7
+   ],
+   "mask": "0x80"
+  }
+ ],
+ "states": {
+  "newgame-throne": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-ds19-focused-baseline-20261228/native/frames/00-prelude-throne-room.ds.bin",
+   "sha256": "b3b4aae8e78f992b9e431c50aa59a01e4d5e079fa423aea7c565f7b6ab36d987",
+   "b19": 255,
+   "randBitsWord": "0x13c4",
+   "phase": 0,
+   "clockWord": 3,
+   "personsInRoomWord": "0x0001"
+  },
+  "post-protest-saved": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-ds19-focused-baseline-20261228/native/frames/saved.ds.bin",
+   "sha256": "7c238381149c28a9a34fdcda0d98c753fce4e114ed45c136cc47a0df31c6f29c",
+   "b19": 0,
+   "randBitsWord": "0x20ae",
+   "phase": 79,
+   "clockWord": 104,
+   "personsInRoomWord": "0x008c"
+  },
+  "protest-shown-leave-one": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-ds19-focused-baseline-20261228/native/frames/leave-one.ds.bin",
+   "sha256": "a26d1c95e69af7011c3305fe992ecd547f1a920d29415de3fd1297938df4ed0e",
+   "b19": 0,
+   "randBitsWord": "0xd592",
+   "phase": 79,
+   "clockWord": 104,
+   "personsInRoomWord": "0x008c"
+  },
+  "contact-restored-map": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-contact-after-roundtrip-20261228/native/frames/restored-map.ds.bin",
+   "sha256": "88e4e1b3d054b4a8181083ac3714642bfeb10193d7eb529fe3de0a750ca00046",
+   "b19": 0,
+   "randBitsWord": "0x9ab3",
+   "phase": 79,
+   "clockWord": 104,
+   "personsInRoomWord": "0x008c"
+  },
+  "contact-one": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-contact-after-roundtrip-20261228/native/frames/contact-one.ds.bin",
+   "sha256": "78d266a199aabeffe6809b6e76311cca2ff576db342c089f7d81979175563b9d",
+   "b19": 255,
+   "randBitsWord": "0x4a75",
+   "phase": 79,
+   "clockWord": 104,
+   "personsInRoomWord": "0x008c"
+  },
+  "ship-talk1": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des284-ship-double-arx716bt/native-save/capture/talk1.ds.bin",
+   "sha256": "a1b69c82c5b5e6bc838b751038c6db9bcd7883abcd59fded114d883dacde9a88",
+   "b19": 255,
+   "randBitsWord": "0x4c52",
+   "phase": 88,
+   "clockWord": 748,
+   "personsInRoomWord": "0x0008"
+  },
+  "chani-room": {
+   "path": "/Users/elenigkiouzepi/Dune-DOS-reference/captures/chani/rescue/ch-4-room.ds.bin",
+   "sha256": "b268b74d577d8341179be28668128502a33e12b8bc2e47100737782601f17253",
+   "b19": 255,
+   "randBitsWord": "0x4db1",
+   "phase": 104,
+   "clockWord": 88,
+   "personsInRoomWord": "0x0080"
+  },
+  "chani-follow": {
+   "path": "/Users/elenigkiouzepi/Dune-DOS-reference/captures/chani/rescue/ch-3-follow.ds.bin",
+   "sha256": "debd3ecdffe36a3675fd9f77140b6e921e73a4e760b80f01224229b0c8b47e24",
+   "b19": 255,
+   "randBitsWord": "0x163b",
+   "phase": 104,
+   "clockWord": 88,
+   "personsInRoomWord": "0x0080"
+  }
+ },
+ "inventory": {
+  "25": {
+   "expression": "b[0x19] == 0x0",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 0,
+     "name": "Leto",
+     "list": 3,
+     "positionInList": 1,
+     "sentenceZeroBased": 27,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "31": {
+   "expression": "b[0x1b] == 0x0 (| w[0x0] & 0x4",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 0,
+     "name": "Leto",
+     "list": 5,
+     "positionInList": 0,
+     "sentenceZeroBased": 33,
+     "action": 2,
+     "repeatable": false
+    }
+   ]
+  },
+  "36": {
+   "expression": "w[0x0] & 0x30 == 0x30 (& b[0x18] & 0x4",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 0,
+     "name": "Leto",
+     "list": 7,
+     "positionInList": 10,
+     "sentenceZeroBased": 47,
+     "action": 0,
+     "repeatable": false
+    },
+    {
+     "character": 0,
+     "name": "Leto",
+     "list": 7,
+     "positionInList": 11,
+     "sentenceZeroBased": 48,
+     "action": 11,
+     "repeatable": false
+    },
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 7,
+     "positionInList": 4,
+     "sentenceZeroBased": 127,
+     "action": 0,
+     "repeatable": false
+    },
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 7,
+     "positionInList": 5,
+     "sentenceZeroBased": 128,
+     "action": 0,
+     "repeatable": false
+    },
+    {
+     "character": 2,
+     "name": "Thufir",
+     "list": 1,
+     "positionInList": 12,
+     "sentenceZeroBased": 144,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 1,
+     "positionInList": 21,
+     "sentenceZeroBased": 366,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 7,
+     "positionInList": 0,
+     "sentenceZeroBased": 421,
+     "action": 0,
+     "repeatable": false
+    },
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 7,
+     "positionInList": 1,
+     "sentenceZeroBased": 422,
+     "action": 0,
+     "repeatable": false
+    },
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 7,
+     "positionInList": 2,
+     "sentenceZeroBased": 423,
+     "action": 0,
+     "repeatable": false
+    },
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 7,
+     "positionInList": 3,
+     "sentenceZeroBased": 424,
+     "action": 0,
+     "repeatable": false
+    }
+   ]
+  },
+  "37": {
+   "expression": "w[0x0] & 0x30 == 0x20 (& b[0x18] & 0x4",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 0,
+     "positionInList": 0,
+     "sentenceZeroBased": 49,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 3,
+     "name": "Duncan",
+     "list": 0,
+     "positionInList": 0,
+     "sentenceZeroBased": 49,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 0,
+     "positionInList": 2,
+     "sentenceZeroBased": 49,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "38": {
+   "expression": "w[0x0] & 0x30 == 0x10 (& b[0x18] & 0x4",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 0,
+     "positionInList": 1,
+     "sentenceZeroBased": 50,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 3,
+     "name": "Duncan",
+     "list": 0,
+     "positionInList": 1,
+     "sentenceZeroBased": 50,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 0,
+     "positionInList": 3,
+     "sentenceZeroBased": 50,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "39": {
+   "expression": "w[0x0] & 0x30 == 0x0 (& b[0x18] & 0x4",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 0,
+     "positionInList": 2,
+     "sentenceZeroBased": 51,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 3,
+     "name": "Duncan",
+     "list": 0,
+     "positionInList": 2,
+     "sentenceZeroBased": 51,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 0,
+     "positionInList": 4,
+     "sentenceZeroBased": 51,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "77": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] < 0xff",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 2,
+     "positionInList": 3,
+     "sentenceZeroBased": 94,
+     "action": 0,
+     "repeatable": false
+    }
+   ]
+  },
+  "78": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff (& w[0x2] & 0xf - 0x2 < 0x9",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 3,
+     "positionInList": 0,
+     "sentenceZeroBased": 95,
+     "action": 13,
+     "repeatable": true
+    }
+   ]
+  },
+  "79": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff (& w[0x0] & 0x80",
+   "readsB19": true,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 3,
+     "positionInList": 1,
+     "sentenceZeroBased": 96,
+     "action": 13,
+     "repeatable": true
+    }
+   ]
+  },
+  "80": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 1,
+     "name": "Jessica",
+     "list": 3,
+     "positionInList": 2,
+     "sentenceZeroBased": 97,
+     "action": 13,
+     "repeatable": true
+    }
+   ]
+  },
+  "142": {
+   "expression": "b[0x23] == 0x6 (& b[0xe9] == 0xb (& w[0x0] & 0x3 == 0x0 (& b[0xdb] == 0x0",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 2,
+     "name": "Thufir",
+     "list": 4,
+     "positionInList": 3,
+     "sentenceZeroBased": 179,
+     "action": 0,
+     "repeatable": false
+    }
+   ]
+  },
+  "206": {
+   "expression": "b[0x19]",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 3,
+     "name": "Duncan",
+     "list": 2,
+     "positionInList": 36,
+     "sentenceZeroBased": 255,
+     "action": 9,
+     "repeatable": true
+    }
+   ]
+  },
+  "266": {
+   "expression": "b[0x19] == 0x0 (& b[0xb] == 0x1",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 0,
+     "sentenceZeroBased": 323,
+     "action": 0,
+     "repeatable": false
+    }
+   ]
+  },
+  "267": {
+   "expression": "b[0x19] == 0x0 (& b[0xb] == 0x2 (& b[0x8] < 0x20 (& w[0x0] & 0x8",
+   "readsB19": true,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 1,
+     "sentenceZeroBased": 324,
+     "action": 13,
+     "repeatable": true
+    },
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 3,
+     "positionInList": 4,
+     "sentenceZeroBased": 407,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 3,
+     "sentenceZeroBased": 41,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 2,
+     "sentenceZeroBased": 91,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "268": {
+   "expression": "b[0x19] == 0x0 (& b[0xb] == 0x2 (& b[0x60] + b[0x90] > 0x0",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 2,
+     "sentenceZeroBased": 325,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "269": {
+   "expression": "b[0x19] == 0x0 (& b[0xb] > 0x1 (& b[0x8] < 0x20",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 3,
+     "sentenceZeroBased": 326,
+     "action": 13,
+     "repeatable": true
+    }
+   ]
+  },
+  "270": {
+   "expression": "b[0x19] == 0x0 (& w[0x4] == 0x2005",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 4,
+     "sentenceZeroBased": 327,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "271": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0x20 (& w[0x0] & 0x10",
+   "readsB19": true,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 5,
+     "sentenceZeroBased": 328,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 3,
+     "positionInList": 1,
+     "sentenceZeroBased": 404,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 9,
+     "sentenceZeroBased": 47,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 6,
+     "sentenceZeroBased": 94,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "272": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0x20",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 6,
+     "sentenceZeroBased": 329,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "273": {
+   "expression": "b[0x19] == 0x0 (& w[0x2] & 0xf == 0xc (& b[0x8] == 0xff",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 7,
+     "sentenceZeroBased": 330,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 13,
+     "sentenceZeroBased": 51,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 9,
+     "sentenceZeroBased": 97,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "274": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff (& w[0x2] & 0xf > 0xb",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 8,
+     "sentenceZeroBased": 320,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "275": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff (& w[0x6] > 0x500",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 9,
+     "sentenceZeroBased": 331,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "276": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff (& w[0x0] & 0x8",
+   "readsB19": true,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 10,
+     "sentenceZeroBased": 332,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "277": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff (& w[0x0] & 0x4",
+   "readsB19": true,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 11,
+     "sentenceZeroBased": 333,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "278": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0x21",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 12,
+     "sentenceZeroBased": 334,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "279": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] + 0x1 > 0x22",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 4,
+     "name": "Gurney",
+     "list": 3,
+     "positionInList": 14,
+     "sentenceZeroBased": 336,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 2,
+     "sentenceZeroBased": 40,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 1,
+     "sentenceZeroBased": 90,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "294": {
+   "expression": "b[0x2a] == 0x2c (& w[0x0] & 0x3 == 0x0",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 1,
+     "positionInList": 10,
+     "sentenceZeroBased": 355,
+     "action": 6,
+     "repeatable": true
+    }
+   ]
+  },
+  "335": {
+   "expression": "b[0x19] == 0x0 (& b[0xb] == 0x2 (& b[0x90] > 0x0",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 3,
+     "positionInList": 0,
+     "sentenceZeroBased": 403,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "336": {
+   "expression": "b[0x19] == 0x0 (& b[0xb] == 0x2 (& b[0x60] > 0x0",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 3,
+     "positionInList": 2,
+     "sentenceZeroBased": 405,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "337": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] < 0x20",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 3,
+     "positionInList": 3,
+     "sentenceZeroBased": 406,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "338": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0xff (& b[0x2a] - 0x45 > 0x3",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 3,
+     "positionInList": 5,
+     "sentenceZeroBased": 408,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 8,
+     "sentenceZeroBased": 46,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 5,
+     "sentenceZeroBased": 93,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "339": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] == 0x20 (& b[0x2a] < 0x40",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 5,
+     "name": "Stilgar",
+     "list": 3,
+     "positionInList": 6,
+     "sentenceZeroBased": 409,
+     "action": 13,
+     "repeatable": true
+    }
+   ]
+  },
+  "381": {
+   "expression": "b[0x19] (& b[0x29] > 0x0 (& w[0x0] & 0x8",
+   "readsB19": true,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 0,
+     "sentenceZeroBased": 38,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 6,
+     "positionInList": 0,
+     "sentenceZeroBased": 59,
+     "action": 2,
+     "repeatable": false
+    }
+   ]
+  },
+  "382": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] < 0x20 (& b[0x60] > 0x3",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 1,
+     "sentenceZeroBased": 39,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "383": {
+   "expression": "b[0x19] == 0x0 (& w[0x12] & 0x40",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 5,
+     "sentenceZeroBased": 43,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "384": {
+   "expression": "b[0x19] == 0x0 (& b[0x8] < 0x20 (& b[0xb] == 0x2",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 6,
+     "sentenceZeroBased": 44,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "385": {
+   "expression": "b[0x19] == 0x0 (& w[0x4] == 0x2008",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 7,
+     "sentenceZeroBased": 45,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 4,
+     "sentenceZeroBased": 92,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "386": {
+   "expression": "b[0x19] == 0x0 (& w[0x4] == 0x2009",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 10,
+     "sentenceZeroBased": 48,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 7,
+     "sentenceZeroBased": 95,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "387": {
+   "expression": "b[0x19] == 0x0 (& w[0x4] == 0x200a",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 7,
+     "name": "Chani",
+     "list": 3,
+     "positionInList": 11,
+     "sentenceZeroBased": 49,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 3,
+     "positionInList": 8,
+     "sentenceZeroBased": 96,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "405": {
+   "expression": "b[0x2a] - 0x3c < 0x4 (& b[0x23] == 0x5 (& w[0x0] & 0x8 == 0x0 (& w[0x4e] != 0x304 (& b[0xb] > 0x1",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 2,
+     "positionInList": 6,
+     "sentenceZeroBased": 88,
+     "action": 0,
+     "repeatable": true
+    },
+    {
+     "character": 8,
+     "name": "Harah",
+     "list": 6,
+     "positionInList": 2,
+     "sentenceZeroBased": 105,
+     "action": 2,
+     "repeatable": false
+    }
+   ]
+  },
+  "441": {
+   "expression": "b[0x19] == 0x0 (& b[0x1e] == 0x0",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 13,
+     "name": "smuggler",
+     "list": 2,
+     "positionInList": 6,
+     "sentenceZeroBased": 161,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "442": {
+   "expression": "b[0x19] == 0x0 (& b[0x1e] > 0x5",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 13,
+     "name": "smuggler",
+     "list": 2,
+     "positionInList": 7,
+     "sentenceZeroBased": 162,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "560": {
+   "expression": "b[0x2f] == 0x0 (& b[0x52] - 0x10 < 0x23 (& w[0x0] & 0x3",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 15,
+     "name": "chief",
+     "list": 2,
+     "positionInList": 73,
+     "sentenceZeroBased": 289,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "561": {
+   "expression": "b[0x2f] == 0x0 (& b[0x3b] < 0x80 (& w[0x0] & 0x3 == 0x1 (& b[0x52] > 0x0",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 15,
+     "name": "chief",
+     "list": 2,
+     "positionInList": 74,
+     "sentenceZeroBased": 290,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "578": {
+   "expression": "b[0x37] < 0x10 (& w[0x0] & 0x3 == 0x0",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 15,
+     "name": "chief",
+     "list": 2,
+     "positionInList": 91,
+     "sentenceZeroBased": 306,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "610": {
+   "expression": "b[0x2f] == 0x8 (& b[0x54] > 0x0 (& b[0x3b] & 0x2 (& w[0x0] & 0x7 == 0x0",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 15,
+     "name": "chief",
+     "list": 2,
+     "positionInList": 123,
+     "sentenceZeroBased": 338,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "611": {
+   "expression": "b[0x2f] < 0x8 & b[0xfa] (& w[0x0] & 0x7 == 0x0",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 15,
+     "name": "chief",
+     "list": 2,
+     "positionInList": 124,
+     "sentenceZeroBased": 339,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "622": {
+   "expression": "b[0x2a] == 0x64 (& w[0x0] & 0x7 == 0x4",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 15,
+     "name": "chief",
+     "list": 2,
+     "positionInList": 135,
+     "sentenceZeroBased": 346,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "623": {
+   "expression": "b[0x19] > 0x0 (& b[0xfb] > 0x7f",
+   "readsB19": true,
+   "readsRandBitsWord": false,
+   "entries": [
+    {
+     "character": 15,
+     "name": "chief",
+     "list": 2,
+     "positionInList": 136,
+     "sentenceZeroBased": 347,
+     "action": 0,
+     "repeatable": true
+    }
+   ]
+  },
+  "694": {
+   "expression": "b[0x23] == 0x3 (& w[0x0] & 0x8",
+   "readsB19": false,
+   "readsRandBitsWord": true,
+   "entries": [
+    {
+     "character": 16,
+     "name": "system",
+     "list": 4,
+     "positionInList": 13,
+     "sentenceZeroBased": 415,
+     "action": 0,
+     "repeatable": false
+    }
+   ]
+  }
+ },
+ "sensitivity": {
+  "newgame-throne": {
+   "25": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": true,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "272": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "578": {
+    "actual": true,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     0,
+     1
+    ]
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  },
+  "post-protest-saved": {
+   "25": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": true,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     2
+    ]
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     4
+    ]
+   },
+   "272": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "578": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  },
+  "protest-shown-leave-one": {
+   "25": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     2
+    ]
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": [
+     4
+    ]
+   },
+   "272": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "578": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  },
+  "contact-restored-map": {
+   "25": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     2
+    ]
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": [
+     4
+    ]
+   },
+   "272": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "578": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  },
+  "contact-one": {
+   "25": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": true,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     2
+    ]
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "272": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     3
+    ]
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": true,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     0,
+     1
+    ]
+   },
+   "578": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     0,
+     1
+    ]
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  },
+  "ship-talk1": {
+   "25": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": true,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "272": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     3
+    ]
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "578": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  },
+  "chani-room": {
+   "25": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     2
+    ]
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "272": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     3
+    ]
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": true,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     0,
+     1
+    ]
+   },
+   "578": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  },
+  "chani-follow": {
+   "25": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "31": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     2
+    ]
+   },
+   "36": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "37": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "38": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "39": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "77": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "78": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "79": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "80": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "142": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "206": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "266": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "267": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "268": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "269": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "270": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "271": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "272": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "273": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "274": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "275": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "276": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "277": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "278": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "279": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "294": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "335": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "336": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "337": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "338": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "339": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "381": {
+    "actual": true,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": [
+     3
+    ]
+   },
+   "382": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "383": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "384": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "385": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "386": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "387": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "405": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "441": {
+    "actual": false,
+    "flipsWhenB19Toggled": true,
+    "randBitsSensitiveBits": []
+   },
+   "442": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "560": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "561": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": [
+     0,
+     1
+    ]
+   },
+   "578": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "610": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "611": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "622": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "623": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   },
+   "694": {
+    "actual": false,
+    "flipsWhenB19Toggled": false,
+    "randBitsSensitiveBits": []
+   }
+  }
+ },
+ "scanSimulationFlips": [
+  {
+   "state": "post-protest-saved",
+   "scan": "verb-come/work",
+   "variant": "randbits-zero",
+   "actual": {
+    "0": {
+     "condition": 31,
+     "sentence": 33,
+     "list": 5
+    },
+    "1": {
+     "condition": 97,
+     "sentence": 113,
+     "list": 5
+    },
+    "7": {
+     "condition": 391,
+     "sentence": 57,
+     "list": 5
+    },
+    "8": {
+     "condition": 409,
+     "sentence": 100,
+     "list": 5
+    },
+    "14": {
+     "condition": 476,
+     "sentence": 204,
+     "list": 5
+    },
+    "16": {
+     "condition": 698,
+     "sentence": 419,
+     "list": 5
+    }
+   },
+   "variantSelection": {
+    "1": {
+     "condition": 97,
+     "sentence": 113,
+     "list": 5
+    },
+    "7": {
+     "condition": 391,
+     "sentence": 57,
+     "list": 5
+    },
+    "8": {
+     "condition": 409,
+     "sentence": 100,
+     "list": 5
+    },
+    "14": {
+     "condition": 476,
+     "sentence": 204,
+     "list": 5
+    },
+    "16": {
+     "condition": 698,
+     "sentence": 419,
+     "list": 5
+    }
+   }
+  },
+  {
+   "state": "post-protest-saved",
+   "scan": "verb-stay",
+   "variant": "b19-toggled",
+   "actual": {
+    "2": {
+     "condition": 150,
+     "sentence": 118,
+     "list": 6
+    },
+    "4": {
+     "condition": 288,
+     "sentence": 347,
+     "list": 6
+    },
+    "7": {
+     "condition": 392,
+     "sentence": 65,
+     "list": 6
+    },
+    "8": {
+     "condition": 411,
+     "sentence": 106,
+     "list": 6
+    }
+   },
+   "variantSelection": {
+    "2": {
+     "condition": 150,
+     "sentence": 118,
+     "list": 6
+    },
+    "4": {
+     "condition": 288,
+     "sentence": 347,
+     "list": 6
+    },
+    "7": {
+     "condition": 381,
+     "sentence": 59,
+     "list": 6
+    },
+    "8": {
+     "condition": 411,
+     "sentence": 106,
+     "list": 6
+    }
+   }
+  },
+  {
+   "state": "protest-shown-leave-one",
+   "scan": "normal-talk",
+   "variant": "randbits-zero",
+   "actual": {
+    "0": {
+     "condition": 25,
+     "sentence": 27,
+     "list": 3
+    },
+    "1": {
+     "condition": 57,
+     "sentence": 68,
+     "list": 1
+    },
+    "2": {
+     "condition": 119,
+     "sentence": 153,
+     "list": 1
+    },
+    "3": {
+     "condition": 155,
+     "sentence": 198,
+     "list": 1
+    },
+    "4": {
+     "condition": 236,
+     "sentence": 290,
+     "list": 1
+    },
+    "5": {
+     "condition": 271,
+     "sentence": 404,
+     "list": 3
+    },
+    "7": {
+     "condition": 371,
+     "sentence": 21,
+     "list": 1
+    },
+    "8": {
+     "condition": 385,
+     "sentence": 92,
+     "list": 3
+    },
+    "12": {
+     "condition": 392,
+     "sentence": 144,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 461,
+     "sentence": 188,
+     "list": 1
+    },
+    "15": {
+     "condition": 495,
+     "sentence": 224,
+     "list": 2
+    }
+   },
+   "variantSelection": {
+    "0": {
+     "condition": 25,
+     "sentence": 27,
+     "list": 3
+    },
+    "1": {
+     "condition": 57,
+     "sentence": 68,
+     "list": 1
+    },
+    "2": {
+     "condition": 119,
+     "sentence": 153,
+     "list": 1
+    },
+    "3": {
+     "condition": 155,
+     "sentence": 198,
+     "list": 1
+    },
+    "4": {
+     "condition": 236,
+     "sentence": 290,
+     "list": 1
+    },
+    "7": {
+     "condition": 371,
+     "sentence": 21,
+     "list": 1
+    },
+    "8": {
+     "condition": 385,
+     "sentence": 92,
+     "list": 3
+    },
+    "12": {
+     "condition": 392,
+     "sentence": 144,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 461,
+     "sentence": 188,
+     "list": 1
+    },
+    "15": {
+     "condition": 495,
+     "sentence": 224,
+     "list": 2
+    }
+   }
+  },
+  {
+   "state": "contact-restored-map",
+   "scan": "normal-talk",
+   "variant": "randbits-zero",
+   "actual": {
+    "0": {
+     "condition": 25,
+     "sentence": 27,
+     "list": 3
+    },
+    "1": {
+     "condition": 57,
+     "sentence": 68,
+     "list": 1
+    },
+    "2": {
+     "condition": 119,
+     "sentence": 153,
+     "list": 1
+    },
+    "3": {
+     "condition": 155,
+     "sentence": 198,
+     "list": 1
+    },
+    "4": {
+     "condition": 236,
+     "sentence": 290,
+     "list": 1
+    },
+    "5": {
+     "condition": 271,
+     "sentence": 404,
+     "list": 3
+    },
+    "7": {
+     "condition": 371,
+     "sentence": 21,
+     "list": 1
+    },
+    "8": {
+     "condition": 385,
+     "sentence": 92,
+     "list": 3
+    },
+    "12": {
+     "condition": 392,
+     "sentence": 144,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 461,
+     "sentence": 188,
+     "list": 1
+    },
+    "15": {
+     "condition": 495,
+     "sentence": 224,
+     "list": 2
+    }
+   },
+   "variantSelection": {
+    "0": {
+     "condition": 25,
+     "sentence": 27,
+     "list": 3
+    },
+    "1": {
+     "condition": 57,
+     "sentence": 68,
+     "list": 1
+    },
+    "2": {
+     "condition": 119,
+     "sentence": 153,
+     "list": 1
+    },
+    "3": {
+     "condition": 155,
+     "sentence": 198,
+     "list": 1
+    },
+    "4": {
+     "condition": 236,
+     "sentence": 290,
+     "list": 1
+    },
+    "7": {
+     "condition": 371,
+     "sentence": 21,
+     "list": 1
+    },
+    "8": {
+     "condition": 385,
+     "sentence": 92,
+     "list": 3
+    },
+    "12": {
+     "condition": 392,
+     "sentence": 144,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 461,
+     "sentence": 188,
+     "list": 1
+    },
+    "15": {
+     "condition": 495,
+     "sentence": 224,
+     "list": 2
+    }
+   }
+  },
+  {
+   "state": "contact-one",
+   "scan": "normal-talk",
+   "variant": "randbits-zero",
+   "actual": {
+    "0": {
+     "condition": 25,
+     "sentence": 27,
+     "list": 3
+    },
+    "1": {
+     "condition": 57,
+     "sentence": 68,
+     "list": 1
+    },
+    "2": {
+     "condition": 119,
+     "sentence": 153,
+     "list": 1
+    },
+    "3": {
+     "condition": 155,
+     "sentence": 198,
+     "list": 1
+    },
+    "4": {
+     "condition": 236,
+     "sentence": 290,
+     "list": 1
+    },
+    "5": {
+     "condition": 271,
+     "sentence": 404,
+     "list": 3
+    },
+    "7": {
+     "condition": 371,
+     "sentence": 21,
+     "list": 1
+    },
+    "8": {
+     "condition": 385,
+     "sentence": 92,
+     "list": 3
+    },
+    "12": {
+     "condition": 392,
+     "sentence": 144,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 461,
+     "sentence": 188,
+     "list": 1
+    },
+    "15": {
+     "condition": 491,
+     "sentence": 221,
+     "list": 2
+    }
+   },
+   "variantSelection": {
+    "0": {
+     "condition": 25,
+     "sentence": 27,
+     "list": 3
+    },
+    "1": {
+     "condition": 57,
+     "sentence": 68,
+     "list": 1
+    },
+    "2": {
+     "condition": 119,
+     "sentence": 153,
+     "list": 1
+    },
+    "3": {
+     "condition": 155,
+     "sentence": 198,
+     "list": 1
+    },
+    "4": {
+     "condition": 236,
+     "sentence": 290,
+     "list": 1
+    },
+    "7": {
+     "condition": 371,
+     "sentence": 21,
+     "list": 1
+    },
+    "8": {
+     "condition": 385,
+     "sentence": 92,
+     "list": 3
+    },
+    "12": {
+     "condition": 392,
+     "sentence": 144,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 461,
+     "sentence": 188,
+     "list": 1
+    },
+    "15": {
+     "condition": 491,
+     "sentence": 221,
+     "list": 2
+    }
+   }
+  },
+  {
+   "state": "contact-one",
+   "scan": "verb-come/work",
+   "variant": "randbits-zero",
+   "actual": {
+    "0": {
+     "condition": 31,
+     "sentence": 33,
+     "list": 5
+    },
+    "1": {
+     "condition": 97,
+     "sentence": 113,
+     "list": 5
+    },
+    "7": {
+     "condition": 391,
+     "sentence": 57,
+     "list": 5
+    },
+    "8": {
+     "condition": 409,
+     "sentence": 100,
+     "list": 5
+    },
+    "14": {
+     "condition": 476,
+     "sentence": 204,
+     "list": 5
+    },
+    "16": {
+     "condition": 698,
+     "sentence": 419,
+     "list": 5
+    }
+   },
+   "variantSelection": {
+    "1": {
+     "condition": 97,
+     "sentence": 113,
+     "list": 5
+    },
+    "7": {
+     "condition": 391,
+     "sentence": 57,
+     "list": 5
+    },
+    "8": {
+     "condition": 409,
+     "sentence": 100,
+     "list": 5
+    },
+    "14": {
+     "condition": 476,
+     "sentence": 204,
+     "list": 5
+    },
+    "16": {
+     "condition": 698,
+     "sentence": 419,
+     "list": 5
+    }
+   }
+  },
+  {
+   "state": "ship-talk1",
+   "scan": "normal-talk",
+   "variant": "randbits-zero",
+   "actual": {
+    "0": {
+     "condition": 23,
+     "sentence": 24,
+     "list": 2
+    },
+    "1": {
+     "condition": 72,
+     "sentence": 88,
+     "list": 1
+    },
+    "2": {
+     "condition": 137,
+     "sentence": 174,
+     "list": 2
+    },
+    "3": {
+     "condition": 160,
+     "sentence": 204,
+     "list": 1
+    },
+    "4": {
+     "condition": 271,
+     "sentence": 328,
+     "list": 3
+    },
+    "5": {
+     "condition": 325,
+     "sentence": 392,
+     "list": 2
+    },
+    "7": {
+     "condition": 271,
+     "sentence": 47,
+     "list": 3
+    },
+    "8": {
+     "condition": 137,
+     "sentence": 86,
+     "list": 2
+    },
+    "12": {
+     "condition": 435,
+     "sentence": 149,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 460,
+     "sentence": 186,
+     "list": 1
+    },
+    "15": {
+     "condition": 518,
+     "sentence": 247,
+     "list": 2
+    }
+   },
+   "variantSelection": {
+    "0": {
+     "condition": 23,
+     "sentence": 24,
+     "list": 2
+    },
+    "1": {
+     "condition": 72,
+     "sentence": 88,
+     "list": 1
+    },
+    "2": {
+     "condition": 137,
+     "sentence": 174,
+     "list": 2
+    },
+    "3": {
+     "condition": 160,
+     "sentence": 204,
+     "list": 1
+    },
+    "4": {
+     "condition": 272,
+     "sentence": 329,
+     "list": 3
+    },
+    "5": {
+     "condition": 325,
+     "sentence": 392,
+     "list": 2
+    },
+    "8": {
+     "condition": 137,
+     "sentence": 86,
+     "list": 2
+    },
+    "12": {
+     "condition": 435,
+     "sentence": 149,
+     "list": 1
+    },
+    "13": {
+     "condition": 441,
+     "sentence": 161,
+     "list": 2
+    },
+    "14": {
+     "condition": 460,
+     "sentence": 186,
+     "list": 1
+    },
+    "15": {
+     "condition": 518,
+     "sentence": 247,
+     "list": 2
+    }
+   }
+  },
+  {
+   "state": "chani-follow",
+   "scan": "verb-stay",
+   "variant": "b19-toggled",
+   "actual": {
+    "2": {
+     "condition": 149,
+     "sentence": 185,
+     "list": 6
+    },
+    "4": {
+     "condition": 288,
+     "sentence": 347,
+     "list": 6
+    },
+    "7": {
+     "condition": 381,
+     "sentence": 59,
+     "list": 6
+    },
+    "8": {
+     "condition": 411,
+     "sentence": 106,
+     "list": 6
+    }
+   },
+   "variantSelection": {
+    "2": {
+     "condition": 149,
+     "sentence": 185,
+     "list": 6
+    },
+    "4": {
+     "condition": 288,
+     "sentence": 347,
+     "list": 6
+    },
+    "8": {
+     "condition": 411,
+     "sentence": 106,
+     "list": 6
+    }
+   }
+  },
+  {
+   "state": "chani-follow",
+   "scan": "verb-stay",
+   "variant": "randbits-zero",
+   "actual": {
+    "2": {
+     "condition": 149,
+     "sentence": 185,
+     "list": 6
+    },
+    "4": {
+     "condition": 288,
+     "sentence": 347,
+     "list": 6
+    },
+    "7": {
+     "condition": 381,
+     "sentence": 59,
+     "list": 6
+    },
+    "8": {
+     "condition": 411,
+     "sentence": 106,
+     "list": 6
+    }
+   },
+   "variantSelection": {
+    "2": {
+     "condition": 149,
+     "sentence": 185,
+     "list": 6
+    },
+    "4": {
+     "condition": 288,
+     "sentence": 347,
+     "list": 6
+    },
+    "8": {
+     "condition": 411,
+     "sentence": 106,
+     "list": 6
+    }
+   }
+  }
+ ],
+ "nativeOracleCrossCheck": {
+  "available": true,
+  "codeSha256": "bd5bdadace138a735cea8a2735d710d6f4cd17c516390af13f76a771e113cbba",
+  "snapshot": "post-protest-saved",
+  "oracleIndexShiftVsConditVerify": 1,
+  "agreementActual707": "706/707",
+  "agreementNote": "cond707 maps to oracle idx 708 (out of range); comparable set is 706, all agree at shift 1.",
+  "agreementShift0": 632,
+  "agreementShift1": 706,
+  "b19FlipChangedPython": [
+   25,
+   77,
+   206,
+   272,
+   381,
+   385,
+   441,
+   623
+  ],
+  "b19FlipChangedOracleMapped": [
+   25,
+   77,
+   206,
+   272,
+   381,
+   385,
+   441,
+   623
+  ],
+  "des309ProbeIdsPlusOneNote": "DES-309 probe reported ids = cond+1 (evaluate(i) with their loop); see des312 MD."
+ },
+ "nativeObserverEvaluations": {
+  "duncan-stop-native": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-ds19-focused-baseline-20261228/native/frames/autoplay.log",
+   "sha256": "b18c838c851c3899e2d9192c7327745c21379bb331723b8241063cbaafc193cc",
+   "evaluatedIds": [
+    1,
+    27,
+    85,
+    141,
+    142,
+    143,
+    144,
+    208
+   ],
+   "targetHits": [
+    {
+     "ms": 25530,
+     "condition": 142,
+     "sentenceOneBased": 180,
+     "rngWord": "5F37",
+     "resultDx": "0000"
+    },
+    {
+     "ms": 28536,
+     "condition": 142,
+     "sentenceOneBased": 180,
+     "rngWord": "4D28",
+     "resultDx": "0000"
+    }
+   ]
+  },
+  "duncan-next-native": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-ds19-next-probe-20261228/native/frames/autoplay.log",
+   "sha256": "b448ef89d6d855844170c3a56cfe8b68277d727f1b956ba514023618b4830a16",
+   "evaluatedIds": [
+    1,
+    27,
+    37,
+    38,
+    39,
+    40,
+    85,
+    141,
+    142,
+    143,
+    144,
+    151,
+    208
+   ],
+   "targetHits": [
+    {
+     "ms": 25530,
+     "condition": 142,
+     "sentenceOneBased": 180,
+     "rngWord": "5F37",
+     "resultDx": "0000"
+    },
+    {
+     "ms": 28530,
+     "condition": 37,
+     "sentenceOneBased": 50,
+     "rngWord": "61E1",
+     "resultDx": "0000"
+    },
+    {
+     "ms": 28530,
+     "condition": 38,
+     "sentenceOneBased": 51,
+     "rngWord": "61E1",
+     "resultDx": "0000"
+    },
+    {
+     "ms": 28530,
+     "condition": 39,
+     "sentenceOneBased": 52,
+     "rngWord": "61E1",
+     "resultDx": "0000"
+    }
+   ]
+  },
+  "contact-native": {
+   "path": "/Users/elenigkiouzepi/Cryogenic-local/.local/des290-contact-after-roundtrip-20261228/native/frames/autoplay.log",
+   "sha256": "336d885e28af2680e617e3b4ed29c28da4bdd3e3f8c5988993b7b9e5663ba051",
+   "evaluatedIds": [
+    1,
+    134,
+    135,
+    489,
+    490,
+    491,
+    492,
+    493,
+    494,
+    495,
+    496,
+    497,
+    498,
+    499,
+    500,
+    501,
+    502,
+    503,
+    504,
+    505,
+    506,
+    507,
+    508,
+    509,
+    510,
+    511,
+    512,
+    513,
+    514,
+    515,
+    516,
+    517,
+    518,
+    519
+   ],
+   "targetHits": []
+  }
+ }
+}
