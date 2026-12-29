@@ -66,6 +66,18 @@ const char *portraitSheet(uint person, uint troop, byte phase) {
 	return group < Dialogue::kCharacters ? kCharacterSheets[group] : nullptr;
 }
 
+uint portraitIndex(uint person, uint troop, byte phase) {
+	if (troop && !troopFaceGone(person, phase))
+		return World::kFremen + World::fremenHead(troop);
+	return MIN<uint>(person, World::kFremenChief);
+}
+
+uint mouthFrame(uint portrait, uint variant, uint code) {
+	if (!variant)
+		return code;
+	return code + (portrait == World::kSmuggler ? 5 : 4) * (variant - 1);
+}
+
 PortraitSet portraitTalk(uint variant, uint pick, bool cuffed) {
 	PortraitSet talk = { variant ? variant - 1 : pick & 3, variant ? 32u : 0u };
 	if (cuffed)

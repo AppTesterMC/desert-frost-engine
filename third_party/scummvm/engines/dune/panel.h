@@ -129,13 +129,34 @@ public:
 	/** The period of the day (0-15) for the sun and moon in the book's window (seg000:1a34). */
 	void setTimeOfDay(uint period) { _period = period & 15; }
 
-	/** COMMAND1.HSQ records for rows 0..4 (0xffff = empty row). */
-	void setCommandRows(const uint16 *indices, uint count);
+	/** COMMAND1.HSQ records for rows 0..4 (0xffff = empty row). Returns true when they differ from the last set. */
+	bool setCommandRows(const uint16 *indices, uint count);
 	const char *commandText(uint row) const;
+	/** Read the command words and the font of the current text language. */
+	void loadText();
 	/** Show this text on a row instead of its COMMAND string (the save logs carry their time). */
 	void setRowText(uint row, const Common::String &text);
 	/** A greyed row: shown but not selectable (the verbs a troop cannot take yet). */
 	void setRowDisabled(uint row, bool disabled);
+	/**
+	 * The row the mouse pointer lights (inverted), -1 none. It follows the
+	 * pointer: the row left goes back to its own state, and a new set of rows
+	 * lights the row under the pointer again (GameScreen::setPanelRows). Not
+	 * used on a touch screen. See FINDINGS.md, "The command row under the pointer".
+	 */
+	int hoverRow() const { return _hoverRow; }
+	void setHoverRow(int row) { _hoverRow = row; }
+	/** The command row a point is in (-1 none), by the release's own hit test. */
+	int commandRowAt(int x, int y) const;
+	/** The enabled row with text under (x, y), in the taps' zones; -1 none. */
+	int enabledRowAt(int x, int y) const;
+	/**
+	 * Redraw one command row over the panel that draw() last made, with the
+	 * same pressed state draw() would give it, so a hover needs no full redraw.
+	 */
+	void drawCommandRow(Graphics::ManagedSurface &surface, uint row);
+	/** The top edge of a command row in screen rows (the band is 8 rows high). */
+	static int commandRowTop(uint row) { return kCommandTop + (int)row * kCommandHeight; }
 	bool rowDisabled(uint row) const { return row < kCommandRows && _rowDisabled[row]; }
 	/** A COMMAND string by id (0-based), empty when out of range. */
 	Common::String commandString(uint16 index) const {
@@ -202,6 +223,8 @@ public:
 	Action hitTest(int x, int y, int &row, int &arrow) const;
 	/** The command row under (x, y) that shows a greyed entry, -1 none. */
 	int greyedRowAt(int x, int y) const;
+	/** A command row under (x, y) that does nothing: a greyed one or an empty one. */
+	bool deadRowAt(int x, int y) const;
 
 	/**
 	 * Paul's head above the command box (ds:E8): ICONES 0x10 + index at
@@ -242,6 +265,7 @@ private:
 	static Common::Rect arrowRect(uint arrow);
 
 	OSystem *_system;
+	Resource &_resources;
 	LeftPanel _leftPanel;
 	bool _bareBook = false;
 	const byte _disabledInk; ///< DOS redraw_active_command_menu draws greyed verbs in palette entry 0xf5.
@@ -256,6 +280,9 @@ private:
 	uint16 _commandRows[kCommandRows];
 	Common::String _rowText[kCommandRows];
 	bool _rowDisabled[kCommandRows];
+	int _hoverRow = -1;      ///< the pointer's row (persistent, see hoverRow())
+	int _drawnPressedRow = -1; ///< draw()'s pressedRow, kept for drawCommandRow()
+	bool rowPressed(uint row, int pressedRow) const;
 	uint _period = 2;
 	uint _headIndex = kHeadFacing;
 	byte _headBackdrop[kHeadWidth * kHeadHeight];

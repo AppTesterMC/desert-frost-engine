@@ -33,9 +33,13 @@ namespace Dune {
 const char *originalLanguageName(uint language);
 
 /** Per-game equivalents of the original's text and audio arguments. */
+/** Whether the DOS CD of this game shows text before the player has chosen ScummVM's "subtitles". */
+bool textByDefault(const Common::String &domain);
+
 class OriginalOptionsWidget : public GUI::OptionsContainerWidget {
 public:
 	OriginalOptionsWidget(GUI::GuiObject *boss, const Common::String &name, const Common::String &domain, bool amiga = false);
+	~OriginalOptionsWidget() override;
 	void load() override;
 	bool save() override;
 
@@ -45,8 +49,11 @@ private:
 	GUI::PopUpWidget *_language;
 	GUI::CheckboxWidget *_music;
 	GUI::CheckboxWidget *_sound;
+	GUI::CheckboxWidget *_balloons; ///< the DOS CD only
 	GUI::CheckboxWidget *_leto;
 	GUI::CheckboxWidget *_celimyn;
+	GUI::CheckboxWidget *_chani; ///< DOS only; null on the Amiga
+	bool _setSubtitlesDefault;
 };
 
 } // namespace Dune

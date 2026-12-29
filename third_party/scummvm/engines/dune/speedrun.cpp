@@ -632,6 +632,7 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 		for (uint id = 1; id <= World::kTroops; ++id) {
 			const Troop t = _world.troop(id);
 			if (t.id && !t.harkonnen() && t.hired() && !(t.occupation & 0x60) &&
+					(!_world.dos() || !(t.occupation & Troop::kStopped)) &&
 					(t.occupation & 0x0f) == kJobTraining && t.population >= 500) {
 				bool busy = false;
 				for (uint k = 0; k < group.size(); ++k)
@@ -872,7 +873,10 @@ void GameScreen::speedrunCampaign(bool attackPalace) {
 			bool gathered = true;
 			for (uint k = 0; k < group.size(); ++k) {
 				const Troop t = _world.troop(group[k]);
-				if (t.occupation & 0x20)
+				// A stopped troop may still carry the moving bit. It cannot reach
+				// the gathering place until its grievance is addressed, so do not
+				// wait forever or silently clear the game's status bits.
+				if ((t.occupation & 0x20) || (_world.dos() && (t.occupation & Troop::kStopped)))
 					group.remove_at(k--);
 				else if ((t.occupation & 0x40) || _world.troopPlace(group[k]) != stage) {
 					gathered = false;
@@ -995,11 +999,20 @@ void GameScreen::speedrunKeepInTouch() {
 	// touch: every troop not contacted for a week gets a map contact
 	// (closing it writes the day into byte 0x14, 7b89).
 	const byte day = (byte)(_state.w(GameState::kGameTime) >> 4);
-	for (uint id = 1; id <= World::kTroops && !_ending; ++id) {
+	Common::Array<uint> ids;
+	for (uint id = 1; id <= World::kTroops; ++id)
+		ids.push_back(id);
+	speedrunByPlace(ids);
+	for (uint k = 0; k < ids.size() && !_ending; ++k) {
+		const uint id = ids[k];
 		const Troop t = _world.troop(id);
 		if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x20))
 			continue;
 		if ((byte)(day - _world.troopByteForTest(id, 0x14)) < 7)
+			continue;
+		// Out of reach it waits until Paul is near, unless the troop is
+		// about to sulk.
+		if (!speedrunInReach(id) && (t.motivation >= 8 || !speedrunCanReach(id)))
 			continue;
 		if (speedrunOpenOrders(id))
 			speedrunCloseOrders();
@@ -1015,7 +1028,12 @@ void GameScreen::speedrunGarrison(const Common::Array<uint> *busy) {
 	// miners prefer safe fields (speedrunSpiceFields).
 	if (_state.b(GameState::kPhase) < 0x2c)
 		return;
-	for (uint id = 1; id <= World::kTroops; ++id) {
+	Common::Array<uint> ids;
+	for (uint id = 1; id <= World::kTroops; ++id)
+		ids.push_back(id);
+	speedrunByPlace(ids);
+	for (uint n = 0; n < ids.size(); ++n) {
+		const uint id = ids[n];
 		const Troop t = _world.troop(id);
 		const byte job = t.occupation & 0x0f;
 		if (!t.id || t.harkonnen() || !t.hired() || id == World::kProspectorTroop || (t.occupation & 0x60) ||
@@ -1054,7 +1072,9 @@ void GameScreen::speedrunGarrison(const Common::Array<uint> *busy) {
 				best = (int)i;
 			}
 		}
-		if (best < 0)
+		// The flight into a fortress's reach would often end in the raid
+		// itself: this order waits until Paul is near.
+		if (best < 0 || !speedrunInReach(id))
 			continue;
 		speedrunLog(Common::String::format("troop %u leaves sietch %d, in reach of a Harkonnen fortress (place %d), for sietch %d",
 				id, at, source, best));
@@ -1062,7 +1082,7 @@ void GameScreen::speedrunGarrison(const Common::Array<uint> *busy) {
 	}
 }
 
-void GameScreen::speedrunTravel(uint place) {
+void GameScreen::speedrunTravel(uint place, bool avoidUnsafe) {
 	// A player does not land where Harkonnens hold the place and no Fremen
 	// fight for it: a sietch lost to a raid (CD 1f64) is a fortress now.
 	if (place < _world.locationCount()) {
@@ -1086,9 +1106,9 @@ void GameScreen::speedrunTravel(uint place) {
 	if (_quitRequested)
 		return;
 	if (_state.b(World::kPaulEvents) & 0x40)
-		rideWormTo((int)place);
+		rideWormTo((int)place, avoidUnsafe);
 	else
-		travelTo(place);
+		travelTo(place, avoidUnsafe);
 	speedrunActionPause(false);
 	if (_quitRequested)
 		return;
@@ -1733,6 +1753,10 @@ void GameScreen::speedrunStory() {
 				const Troop t = _world.troop(troops[k]);
 				if (!t.hired() || (t.occupation & 0x40))
 					continue;
+				// Out of reach its lines wait for Paul's visit, unless the
+				// story has stood still for some rounds.
+				if (!speedrunInReach(troops[k]) && (idle <= 3 || !speedrunReach(troops[k])))
+					continue;
 				if (!speedrunOnce(Common::String::format("contact %u %#x", troops[k], phase)))
 					continue;
 				openMap(MapScreen::kFlat, false);
@@ -1745,7 +1769,10 @@ void GameScreen::speedrunStory() {
 		// Jobs (items 11, 19-21): spice for the Emperor's demands until Stilgar
 		// joins (phase 0x2c); then the new troops train, three miners stay on
 		// spice (the user's route, 2026-09-28).
-		for (uint k = 0; k < troops.size(); ++k) {
+		Common::Array<uint> idleTroops = troops;
+		speedrunByPlace(idleTroops);
+		for (uint m = 0; m < idleTroops.size(); ++m) {
+			const uint k = (uint)(Common::find(troops.begin(), troops.end(), idleTroops[m]) - troops.begin());
 			const Troop t = _world.troop(troops[k]);
 			if ((t.occupation & 0x0f) == Troop::kWaitingForOrders && !(t.occupation & 0x40))
 				speedrunOrders(troops[k], (phase < 0x2c || k < 3) ? Troop::kSpiceMining : kJobTraining, true, -2);
@@ -1797,6 +1824,83 @@ bool GameScreen::speedrunClickRow(RowAction action, int argument, const char *wh
 	return false;
 }
 
+bool GameScreen::speedrunInReach(uint id) const {
+	// The DOS releases' rule, as a contact from the map applies it (the
+	// menu, CD 780a: the troop's distance from Paul against ds:1176; the
+	// icon, floppy 9426: below a range of 2 only a troop of Paul's place).
+	// The Amiga's and the Sega CD's bot orders from anywhere, as before.
+	if (!_world.dos())
+		return true;
+	const bool here = !_desert && _world.troopPlace(id) == (int)_world.currentLocation();
+	if (_world.contactRange() < 2 && !here)
+		return false;
+	// No map has been opened yet: Paul has not left his place.
+	if (!_map)
+		return here;
+	_map->setPaulInDesert(_desert, _walkLng, _walkLat); // as the map's opening sets it
+	return !troopOutOfReach(id);
+}
+
+bool GameScreen::speedrunCanReach(uint id) const {
+	// In reach, or Paul may fly to its place now.
+	if (speedrunInReach(id))
+		return true;
+	const Troop t = _world.troop(id);
+	const int at = _world.troopPlace(id);
+	// A marching troop is ordered once it has arrived; a captured one
+	// takes no orders.
+	if ((t.occupation & 0x40) || ((t.occupation & 0x20) && t.occupation != 0x22) || at < 0 ||
+			_world.location((uint)at).hidden() || (!_desert && (uint)at == _world.currentLocation()))
+		return false;
+	// Paul stays while his own place is raided.
+	const uint current = _world.currentLocation();
+	if (_battle || (!_desert && _world.friendlyPlace(current) && (_world.location(current).status & 0x02)))
+		return false;
+	// Nor does he fly into a fight or to a place that is not ours.
+	return _world.friendlyPlace((uint)at) && !(_world.location((uint)at).status & 0x02);
+}
+
+bool GameScreen::speedrunReach(uint id) {
+	if (speedrunInReach(id))
+		return true;
+	if (_quitRequested || _ending || !speedrunCanReach(id))
+		return false;
+	// The Emperor's demand comes first when it is due.
+	speedrunShipment();
+	if (speedrunInReach(id))
+		return true;
+	if (_ending || !speedrunCanReach(id))
+		return false;
+	if (inConversation())
+		endConversation();
+	const int at = _world.troopPlace(id);
+	speedrunLog(Common::String::format("orders: troop %u is out of reach (range %u): Paul goes to place %d", id,
+			_world.contactRange(), at));
+	// This contact trip expects a friendly landing. A raid can change the
+	// destination during flight, so divert using the existing safety guard.
+	speedrunTravel((uint)at, true);
+	return speedrunInReach(id);
+}
+
+void GameScreen::speedrunByPlace(Common::Array<uint> &ids) const {
+	// One visit for all the troops of a place: those in reach first, then
+	// the others place by place, otherwise in the order given.
+	if (!_world.dos())
+		return;
+	Common::Array<uint> sorted, rest;
+	for (uint k = 0; k < ids.size(); ++k)
+		(speedrunInReach(ids[k]) ? sorted : rest).push_back(ids[k]);
+	while (!rest.empty()) {
+		const int place = _world.troopPlace(rest[0]);
+		for (uint k = 0; k < rest.size(); ++k)
+			if (_world.troopPlace(rest[k]) == place) {
+				sorted.push_back(rest[k]);
+				rest.remove_at(k--);
+			}
+	}
+	ids = sorted;
+}
+
 bool GameScreen::speedrunOpenOrders(uint id) {
 	if (_quitRequested)
 		return false;
@@ -1846,9 +1950,12 @@ bool GameScreen::speedrunOpenOrders(uint id) {
 				endConversation();
 		}
 	}
-	// Elsewhere: the map, and the troop's popup through its contact.
+	// Elsewhere: the map, and the troop's popup through its contact, once
+	// the troop is in reach.
 	if (inConversation())
 		endConversation();
+	if (!speedrunReach(id))
+		return false;
 	speedrunActionPause(true);
 	if (_quitRequested)
 		return false;
@@ -1886,7 +1993,39 @@ void GameScreen::speedrunCloseOrders() {
 	_troopFromRoom = false;
 }
 
-void GameScreen::speedrunOrders(uint id, int job, bool harvester, int moveTo, const uint *queue, uint count) {
+bool GameScreen::speedrunSafeUpgradeDestination(uint place) const {
+	if (place < 2 || place > 4 || !_world.friendlyPlace(place) || _world.placeInBattle(place))
+		return false;
+	Common::Array<uint> local;
+	_world.troopsAt(place, local);
+	uint incoming = 0;
+	byte occupied = 0;
+	bool wouldEvict = false;
+	for (uint n = 0; n < local.size(); ++n) {
+		const Troop t = _world.troop(local[n]);
+		const byte slot = _state.b(World::kTroopTable + (local[n] - 1) * World::kTroopSize + 2);
+		if (slot >= 1 && slot <= 8)
+			occupied |= (byte)(1u << (slot - 1));
+		wouldEvict |= !t.harkonnen() && (t.occupation & 0x20);
+	}
+	for (uint id = 1; id <= World::kTroops; ++id)
+		if ((_world.troop(id).occupation & 0x40) && _world.troopPlace(id) == (int)place) {
+			const Troop t = _world.troop(id);
+			if (!t.harkonnen())
+				++incoming;
+			wouldEvict |= !t.harkonnen() && (t.occupation & 0x20);
+		}
+	// DOS evicts a captured or freed Fremen when an arrival takes a slot
+	// beyond eight. A full place with no such victim remains a valid choice.
+	uint free = 0;
+	for (uint slot = 0; slot < 8; ++slot)
+		if (!(occupied & (1u << slot)))
+			++free;
+	return incoming < free || !wouldEvict;
+}
+
+void GameScreen::speedrunOrders(uint id, int job, bool harvester, int moveTo, const uint *queue, uint count,
+		bool requireFreeArrival) {
 	if (_ending || !_world.troop(id).hired())
 		return;
 	auto current = [&]() { return (int)(_world.troop(id).occupation & 0x0f); };
@@ -1913,6 +2052,12 @@ void GameScreen::speedrunOrders(uint id, int job, bool harvester, int moveTo, co
 	}
 	if (!change && !takeHarvester && moveTo < -1)
 		return;
+	if (!speedrunInReach(id)) {
+		// Paul goes there; what lies at the place may have changed by then.
+		if (speedrunReach(id))
+			speedrunOrders(id, job, harvester, moveTo, queue, count, requireFreeArrival);
+		return;
+	}
 	const bool open = speedrunOpenOrders(id);
 	static const char *const kJobs[16] = { "SPECIALIZE IN SPICE", "Spice Prospecting", "waiting", "", "SPECIALIZE IN ARMY",
 		"ESPIONAGE", "", "", "SPECIALIZE IN ECOLOGY", "", "", "", "", "", "", "" };
@@ -1976,6 +2121,12 @@ void GameScreen::speedrunOrders(uint id, int job, bool harvester, int moveTo, co
 				speedrunActionPause(true);
 				if (_quitRequested)
 					return;
+				if (requireFreeArrival && moveTo >= 0 && !speedrunSafeUpgradeDestination((uint)moveTo)) {
+					speedrunLog(Common::String::format("orders: troop %u cancels its atomic upgrade: place %d is full or unsafe", id, moveTo));
+					endTroopPick(-1);
+					speedrunCloseOrders();
+					return;
+				}
 				endTroopPick(moveTo);
 				speedrunActionPause(false);
 				if (_quitRequested)
@@ -2037,6 +2188,7 @@ void GameScreen::speedrunSpice() {
 			speedrunLog("spice troops:" + line);
 		}
 	}
+	speedrunByPlace(ids);
 	// The harvesters lying free (MODIFY EQUIPMENT takes one where the troop
 	// stands, seg000:7cbb), and those already claimed by a troop on its way.
 	Common::HashMap<uint, int> spare;
@@ -2061,6 +2213,8 @@ void GameScreen::speedrunSpice() {
 		const int at = _world.troopPlace(id);
 		if (at < 0 || (t.occupation & 0x60) || id == World::kProspectorTroop)
 			continue; // marching, not ours to order, or not a miner
+		if (!speedrunCanReach(id))
+			continue;
 		// A harvester multiplies the harvest by four (seg000:708a): take one
 		// here, or march to the nearest one lying free, however far.
 		// A watching ornithopter saves both men and harvester from a worm.
@@ -2146,7 +2300,7 @@ void GameScreen::speedrunSpiceFields(const Common::Array<uint> &troops) {
 	// sietches not yet prospected, once their queue is done.
 	const Troop p = _world.troop(World::kProspectorTroop);
 	if (p.hired() && (p.occupation & 0x0f) == Troop::kProspecting && !(p.occupation & 0x40) &&
-			!_world.prospectorDestination(0) && p.motivation >= 12) {
+			!_world.prospectorDestination(0) && p.motivation >= 12 && speedrunCanReach(World::kProspectorTroop)) {
 		Common::Array<uint> fields;
 		for (uint i = 0; i < _world.locationCount(); ++i)
 			if (usable(i) && !(_world.location(i).status & 0x40) && (_world.location(i).spiceDensity & 0xf0))
@@ -2218,7 +2372,7 @@ void GameScreen::speedrunSpiceFields(const Common::Array<uint> &troops) {
 		// (seg000:6f93, the 0x20 refusal skipped at 6c92), so only a troop
 		// with motivation to spare moves.
 		const bool stuck = (spent.status & 0x01) || spent.spiceDensity < 0x10 || (t.occupation & Troop::kStopped);
-		if (stuck && t.motivation < 8)
+		if (stuck && (t.motivation < 8 || !speedrunReach(id)))
 			continue;
 		if (stuck) {
 			bool moved = false;
@@ -2237,7 +2391,8 @@ void GameScreen::speedrunSpiceFields(const Common::Array<uint> &troops) {
 
 			continue;
 		}
-		if (t.motivation < 12)
+		// A better field can wait until Paul is near.
+		if (t.motivation < 12 || !speedrunInReach(id))
 			continue;
 		// Only a prospected, unexhausted field can supply the miner (6b96).
 		const Location here = _world.location((uint)at);
@@ -2433,6 +2588,7 @@ void GameScreen::speedrunFinalAttack() {
 	uint returnStalled[World::kTroops + 1] = {};
 	uint16 returnLongitude[World::kTroops + 1] = {}, returnLatitude[World::kTroops + 1] = {};
 	bool returnTracked[World::kTroops + 1] = {};
+	uint upgradeTroop = 0;
 	// An inactive route may recover; retry later without denying other places.
 	auto retryAt = [&](uint id, uint place) -> uint & { return retryAfter[id * placeCount + place]; };
 	auto sendCarrier = [&](uint id, int avoid) {
@@ -2465,7 +2621,8 @@ void GameScreen::speedrunFinalAttack() {
 				queued = -1;
 			}
 			if (queued >= 2 && queued <= 4 && queued != avoid && _world.friendlyPlace(queued) &&
-					!_world.placeInBattle(queued) && _world.issueMoveOrder(id, queued)) {
+					!_world.placeInBattle(queued) && (!_world.dos() || speedrunSafeUpgradeDestination((uint)queued)) &&
+					_world.issueMoveOrder(id, queued)) {
 				accepted((uint)queued);
 				return;
 			}
@@ -2476,7 +2633,8 @@ void GameScreen::speedrunFinalAttack() {
 		const uint preferred = id % 3;
 		for (uint n = 0; n < 3; ++n) {
 			const uint dest = 2 + (preferred + n) % 3;
-			if ((int)dest == avoid || !_world.friendlyPlace(dest) || _world.placeInBattle(dest))
+			if ((int)dest == avoid || !_world.friendlyPlace(dest) || _world.placeInBattle(dest) ||
+					(_world.dos() && !speedrunSafeUpgradeDestination(dest)))
 				continue;
 			if (_world.issueMoveOrder(id, dest)) {
 				accepted(dest);
@@ -2519,6 +2677,9 @@ void GameScreen::speedrunFinalAttack() {
 					if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x60) || (t.equipment & 0x04) ||
 							_world.troopPlace(id) < 0 || fetch[id] >= 0 || retryAt(id, i) > planningPeriod || id == World::kProspectorTroop)
 						continue;
+					if (_world.dos() && i >= 2 && i <= 4 && _world.troopPlace(id) != (int)i &&
+							!speedrunSafeUpgradeDestination(i))
+						continue;
 					if (!best || t.population > _world.troop(best).population)
 						best = id;
 				}
@@ -2541,6 +2702,9 @@ void GameScreen::speedrunFinalAttack() {
 		}
 	};
 	planFetchers();
+	uint upgradeStalled = 0;
+	uint upgradeRetryAfter[World::kTroops + 1] = {};
+	uint16 upgradeLongitude = 0, upgradeLatitude = 0;
 	for (uint p = 0; p < 96 && !_world.finalAttackReady() && speedrunAlive(); ++p) {
 		passTime(1);
 		planningPeriod = p + 1;
@@ -2649,6 +2813,92 @@ void GameScreen::speedrunFinalAttack() {
 				sendCarrier(id, -1);
 		}
 		planFetchers();
+		// If all atomics are held, bring a larger unarmed troop to a smaller
+		// carrier near the palace. The existing local equipment exchange can
+		// then improve the count without creating men or equipment.
+		if (upgradeTroop) {
+			const Troop t = _world.troop(upgradeTroop);
+			const byte *record = _state.vars + World::kTroopTable + (upgradeTroop - 1) * World::kTroopSize;
+			const uint16 longitude = READ_LE_UINT16(record + 6), latitude = READ_LE_UINT16(record + 8);
+			if (longitude == upgradeLongitude && latitude == upgradeLatitude)
+				++upgradeStalled;
+			else
+				upgradeStalled = 0;
+			upgradeLongitude = longitude;
+			upgradeLatitude = latitude;
+			const int destination = _world.troopPlace(upgradeTroop);
+			if (!t.id || !t.hired() || t.harkonnen() || (t.occupation & 0x30) || !(t.occupation & 0x40) ||
+					destination < 2 || destination > 4 || !_world.friendlyPlace((uint)destination) ||
+					_world.placeInBattle((uint)destination) || upgradeStalled >= 16)
+				upgradeTroop = 0;
+		}
+		if (_world.dos() && !upgradeTroop) {
+			uint bestTroop = 0, bestPlace = 0, bestGain = 0;
+			for (uint place = 2; place <= 4; ++place) {
+				if (!speedrunSafeUpgradeDestination(place))
+					continue;
+				Common::Array<uint> local;
+				_world.troopsAt(place, local);
+				uint smallest = 0;
+				for (uint k = 0; k < local.size(); ++k) {
+					const Troop t = _world.troop(local[k]);
+					if (t.id && t.hired() && !t.harkonnen() && !(t.occupation & 0x70) &&
+							(t.occupation & 0x0f) == kJobTraining && (t.equipment & 0x04) &&
+							(!smallest || t.population < _world.troop(smallest).population))
+						smallest = local[k];
+				}
+				if (!smallest)
+					continue;
+				for (uint id = 1; id <= World::kTroops; ++id) {
+					const Troop t = _world.troop(id);
+					const int at = _world.troopPlace(id);
+					if (!t.id || !t.hired() || t.harkonnen() || (t.occupation & 0x70) ||
+							(t.equipment & 0x04) || id == World::kProspectorTroop || fetch[id] >= 0 ||
+							upgradeRetryAfter[id] > planningPeriod ||
+							at < 0 || at == (int)place || !_world.friendlyPlace((uint)at) ||
+							_world.placeInBattle((uint)at) || t.population <= _world.troop(smallest).population)
+						continue;
+					// An arrival that can exchange here must not be sent onward
+					// before the local exchange below has had a chance to run.
+					bool localExchange = false;
+					if (at >= 2 && at <= 4) {
+						Common::Array<uint> here;
+						_world.troopsAt((uint)at, here);
+						for (uint n = 0; n < here.size(); ++n) {
+							const Troop donor = _world.troop(here[n]);
+							if (donor.id && donor.hired() && !donor.harkonnen() &&
+									donor.occupation == kJobTraining && (donor.equipment & 0x04) &&
+									donor.population < t.population && fetch[here[n]] < 0)
+								localExchange = true;
+						}
+					}
+					if (localExchange)
+						continue;
+					const uint gain = t.population - _world.troop(smallest).population;
+					if (gain > bestGain) {
+						bestGain = gain;
+						bestTroop = id;
+						bestPlace = place;
+					}
+				}
+			}
+			if (bestTroop) {
+				// Contact the troop and give the normal MOVE TROOP order. The
+				// helper also travels into range and handles a refused order.
+				speedrunOrders(bestTroop, -1, false, (int)bestPlace, nullptr, 0, true);
+				const Troop ordered = _world.troop(bestTroop);
+				if ((ordered.occupation & 0x40) && _world.troopPlace(bestTroop) == (int)bestPlace) {
+					upgradeTroop = bestTroop;
+					upgradeStalled = 0;
+					const byte *record = _state.vars + World::kTroopTable + (bestTroop - 1) * World::kTroopSize;
+					upgradeLongitude = READ_LE_UINT16(record + 6);
+					upgradeLatitude = READ_LE_UINT16(record + 8);
+					speedrunLog(Common::String::format("troop %u travels to place %u to improve the atomics group", bestTroop, bestPlace));
+				} else if (_world.troopPlace(bestTroop) != (int)bestPlace) {
+					upgradeRetryAfter[bestTroop] = planningPeriod + 16;
+				}
+			}
+		}
 		for (uint index = 2; index <= 4; ++index) {
 			// If all atomics are already held, free-stock planning cannot
 			// improve the final-attack count. At a safe palace sietch, give
@@ -2664,6 +2914,7 @@ void GameScreen::speedrunFinalAttack() {
 						const uint id = local[i];
 						const Troop t = _world.troop(id);
 						if (!t.id || t.harkonnen() || !t.hired() || (t.occupation & 0x60) ||
+								(_world.dos() && t.occupation != kJobTraining) ||
 								(t.occupation & 0x0f) != kJobTraining || fetch[id] >= 0)
 							continue;
 						if (t.equipment & 0x04) {
@@ -2935,7 +3186,7 @@ void GameScreen::speedrunEcologyCampaign(bool conquerForts) {
 			if ((_world.day() % 7) == 0) {
 				for (uint id = 1; id <= World::kTroops && !_ending && !_quitRequested; ++id) {
 					const Troop t = _world.troop(id);
-					if (t.hired() && !t.harkonnen()) {
+					if (t.hired() && !t.harkonnen() && speedrunInReach(id)) {
 						if (speedrunOpenOrders(id))
 							speedrunCloseOrders();
 					}
@@ -3389,6 +3640,46 @@ void GameScreen::speedrun(const Common::String &part) {
 		return;
 	speedrunLog(Common::String::format("start (%s, %s)", part.c_str(), _world.floppy() ? "floppy" : "CD"));
 	speedrunLog("coverage engine-assisted-v1: direct campaign actions; player-UI completion unverified");
+	if (part == "atomic-arrival-check") {
+		// Constructed safety regression, not an original-game replay.
+		if (!_world.dos()) {
+			speedrunLog("atomic-arrival-check FAIL requires a DOS release");
+			return;
+		}
+		const uint place = 2, source = 69;
+		_state.setB(GameState::kPhase, 0x50);
+		_state.vars[World::placeOffset(place) + 8] = 3;
+		_world.setLocationStatus(place, (byte)(_world.location(place).status & ~0x82));
+		Common::Array<uint> old;
+		_world.troopsAt(place, old);
+		for (uint n = 0; n < old.size(); ++n)
+			_world.placeTroopForTest(old[n], 0, Troop::kMilitaryTraining, 0);
+		for (uint id = 20; id <= 28; ++id) {
+			_world.setTroopByteForTest(id, 0, (byte)id);
+			_world.setTroopByteForTest(id, 16, _world.troop(id).kind & 0x7f);
+			_world.placeTroopForTest(id, id <= 26 ? place : source, Troop::kMilitaryTraining, 0);
+		}
+		_world.setTroopByteForTest(20, 3, Troop::kMilitaryTraining | 0x20);
+		_world.setTroopByteForTest(27, 16, _world.troop(27).kind | 0x80);
+		_world.placeTroopForTest(27, place, Troop::kMilitaryTraining, 0);
+		const bool freeFremenSlot = _state.b(World::kTroopTable + (27 - 1) * World::kTroopSize + 2) >= 9 &&
+				speedrunSafeUpgradeDestination(place);
+		const bool moved = _world.issueMoveOrder(28, place);
+		const bool capturedProtected = (_world.troop(28).occupation & 0x40) &&
+				_world.troopPlace(28) == (int)place && !speedrunSafeUpgradeDestination(place);
+		// With the guard rejecting a competing arrival, let the reserved troop
+		// reach makeRoomForArrival and check that the captive remains.
+		for (uint n = 0; n < 128 && (_world.troop(28).occupation & 0x40); ++n)
+			_world.advanceTime(1);
+		const bool survivedArrival = !(_world.troop(28).occupation & 0x40) &&
+				_world.troopPlace(28) == (int)place && _world.troop(20).id == 20 &&
+				(_world.troop(20).occupation & 0x20) && _world.troopPlace(20) == (int)place;
+		_world.setTroopByteForTest(20, 3, Troop::kMilitaryTraining);
+		const bool noVictimAllowed = speedrunSafeUpgradeDestination(place);
+		speedrunLog(Common::String::format("atomic-arrival-check %s: free Fremen slot, incoming reservation, no-victim full place",
+				freeFremenSlot && moved && capturedProtected && survivedArrival && noVictimAllowed ? "PASS" : "FAIL"));
+		return;
+	}
 	if (part == "raid-safety-check" || part == "raid-safety-no-refuge" || part == "raid-safety-distant-refuge") {
 		// Construct a CD raid that starts during a gathering trip. This is an
 		// engine fixture, not a natural campaign or an original-game replay.
@@ -3536,6 +3827,13 @@ void GameScreen::speedrun(const Common::String &part) {
 			_world.placeTroopForTest(World::kProspectorTroop, (uint)exposed, Troop::kProspecting | Troop::kStopped, 0);
 			_world.setTroopByteForTest(id, 0x15, 50);
 			_world.setTroopByteForTest(World::kProspectorTroop, 0x15, 50);
+			// The prospectors stand where they were put (record bytes 6-9, the
+			// position the contact range is measured to).
+			const Location spot = _world.location((uint)exposed);
+			_world.setTroopByteForTest(World::kProspectorTroop, 6, (byte)spot.longitude);
+			_world.setTroopByteForTest(World::kProspectorTroop, 7, (byte)(spot.longitude >> 8));
+			_world.setTroopByteForTest(World::kProspectorTroop, 8, (byte)spot.latitude);
+			_world.setTroopByteForTest(World::kProspectorTroop, 9, (byte)((uint16)spot.latitude >> 8));
 			for (uint k = 0; k < 3; ++k)
 				_world.setProspectorDestination(k, 0);
 			speedrunLog(Common::String::format("order-check setup: held fort %d, safe field %d; not a playthrough", exposed, safe));

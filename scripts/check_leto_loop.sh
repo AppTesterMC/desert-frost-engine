@@ -1,12 +1,14 @@
 #!/bin/sh
 
-# The Leto loop check (floppy and CD): after the Duke's death (phase 0x4c) the
-# original never clears his character record (CD sub_11166 moves Jessica and
-# queues vision 0x105 only), so he keeps standing in the throne room, listed
-# and talking ("Keep on going Paul!" in the speedrun video, 2105 s). The engine
-# plays it that way by default; the option dune_fix_leto_loop (Options >
-# Engine, or scummvm.ini) removes him. This runs the throne room right after
-# his death (dune_story_setup=letodead) with the option off and on, selecting
+# The Leto loop check (floppy and CD): the Duke leaves at phase 0x38; his
+# death (phase 0x4c) never touches his character record (CD sub_11166 moves
+# Jessica and queues vision 0x105 only). A story that passes over 0x38 keeps
+# him in the throne room, listed and talking ("Keep on going Paul!" in the
+# speedrun video, 2105 s; scripts/check_known_glitches.py plays both orders).
+# The engine plays it that way by default; the option dune_fix_leto_loop
+# (Options > Engine, or scummvm.ini) removes him. This goes straight to the
+# throne room after his death (dune_story_setup=letodead, which jumps over
+# 0x38) with the option off and on, selecting
 # Leto's release-specific command row, and checks: off = listed and talking,
 # on = gone.
 # Silent and headless, about a minute per run.

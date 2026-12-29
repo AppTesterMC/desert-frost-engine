@@ -57,17 +57,6 @@ bool isFastIntroCapture() {
 
 } // namespace
 
-namespace {
-
-// play_IRULx_HSQ (seg000:cf1b): the subtitles of Irulan's narration are the
-// frames of IRULn.HSQ (n the language, 1 English), each shown from the first
-// to the second video frame of its pair in the table at ds:35a8 and drawn at
-// row 190 (seg000:cf4b); the strip is cleared between them.
-struct IrulanSubtitles {
-	Sprite *sheet = nullptr;
-	Common::Array<uint16> frames; ///< start, end, start, end...
-};
-
 void drawIrulanSubtitle(void *context, uint frame, byte *screen) {
 	IrulanSubtitles *s = (IrulanSubtitles *)context;
 	if (!s->sheet)
@@ -131,15 +120,10 @@ bool findIrulanTable(Resource &resources, Common::Array<uint16> &frames) {
 	return false;
 }
 
-} // namespace
-
 bool playCdIntro(OSystem *system, Resource &resources, StartupLog &log) {
-	// intro_script (seg000:0337), the CD's order: VIRGIN; CRYO; CRYO2, held
-	// on the logo until the music reaches its cue (wait 0x6f, then 0xa8);
-	// PRESENT; Irulan's narration (IRULAN.HNM with the IRULn.HSQ subtitles,
-	// seg000:cefc); TITLE; the desert flyover to the palace (MTG1.HNM,
-	// seg000:06ce). The rest of the script, the story scenes and MTG2/MTG3,
-	// is not played yet (see FINDINGS.md).
+	// The videos alone, for runs that skip the opening (intro_cd.cpp plays
+	// the whole of intro_script, seg000:0337): VIRGIN; CRYO; CRYO2;
+	// PRESENT; IRULAN (not in harness runs); TITLE.
 	struct Step {
 		const char *video;
 		uint32 holdMillis; ///< the last picture stays this long (the music cues)
@@ -206,12 +190,6 @@ bool playCdIntro(OSystem *system, Resource &resources, StartupLog &log) {
 				system->delayMillis(10);
 			}
 		}
-	}
-	// The story after TITLE (the regression harness keeps its short intro).
-	if (!isDuneHarnessRun() && !ConfMan.hasKey("dune_skip_cd_story")) {
-		FloppyIntro story(system, resources, log, nullptr);
-		if (!story.playCdStory())
-			return false;
 	}
 	return true;
 }
@@ -317,6 +295,12 @@ void FloppyIntro::drawSubtitleLine(const Common::Array<Common::String> &words, u
 			--extra;
 		}
 	}
+}
+
+void FloppyIntro::drawNarration(uint step, Graphics::Surface &screen) {
+	drawSubtitle(prologueSentence(step));
+	for (int y = 152; y < 200; ++y)
+		memcpy(screen.getBasePtr(0, y), _surface.getBasePtr(0, y), 320);
 }
 
 void FloppyIntro::drawSubtitle(uint16 sentenceNumber) {
@@ -507,74 +491,6 @@ void FloppyIntro::playMovie(int startScene) {
 		flightScene("intro-flight", 22000);
 	if (due())
 		creditsScene("intro-credits");
-}
-
-bool FloppyIntro::playVideo(const char *name, uint top) {
-	if (_aborted || _quit)
-		return false;
-	Common::Array<byte> video;
-	if (!_resources.load(name, video)) {
-		_log.line(Common::String::format("Intro: %s missing", name));
-		return true;
-	}
-	HnmPlayer player(_system);
-	player.setTop(top);
-	const HnmPlayer::Result r = player.play(video, name, isFastIntroCapture() ? 40 : -1);
-	_log.line(Common::String::format("Intro: %s result %d", name, (int)r));
-	if (r == HnmPlayer::kQuit)
-		_quit = true;
-	else if (r == HnmPlayer::kSkipped)
-		_aborted = true;
-	return !_aborted && !_quit;
-}
-
-bool FloppyIntro::playCdStory() {
-	// intro_script entries 11-47 (seg000:0337): 11 the desert sky, 12 MTG1,
-	// 13-18 the palace (equipment room, Jessica, Leto, Jessica, Paul, the
-	// outside), 19 MTG2, 20-23 the sietch (inside, Chani, Kynes, somebody),
-	// 24 midnight, 25-28 the Harkonnens and the night attack, 29 MTG3, 30-47
-	// the INT stills of the prologue with 38 the water ripples, 39 PLANT and
-	// 41 VER.HNM. The scenes are the floppy port's closest ones.
-	debugSetRoom(-1);
-	debugSetScene("cd/story");
-	_sceneNumber = 100;
-	_introStart = _lastTimedDump = _system->getMillis();
-	static const MarkerCharacter sietchFamily[] = { { 6, 16 }, { 9, 10 } };
-	static const MarkerCharacter balconyFamily[] = { { 4, 8 }, { 5, 6 }, { 6, 4 }, { 7, 2 }, { 8, 0 } };
-	// Left out on the CD until their CD rooms are drawn: the palace stairs,
-	// Jessica's and Leto's talks, Chani, Stilgar and the water cave (the
-	// floppy's sheets for them garble on the CD data).
-	auto go = [&]() { return !_aborted && !_quit; };
-	if (go())
-		sunriseScene("cd-desert-sky", 6000);
-	if (go())
-		playVideo("MTG1.HNM", 24);
-	if (go())
-		palaceScene("cd-balcony", 10, balconyFamily, ARRAYSIZE(balconyFamily), nullptr, nullptr, 2000, kNoTransition, 0);
-	if (go())
-		backdropCharacterScene("cd-paul", "red", "PAUL.HSQ", nullptr, 0, false, 4000, kDissolve, 300, kDissolve, 300);
-	if (go())
-		playVideo("MTG2.HNM", 24);
-	if (go())
-		sietchScene("cd-sietch", 8, sietchFamily, ARRAYSIZE(sietchFamily), nullptr, 4000, kFade, 1000, kNoTransition, 0);
-	if (go())
-		sunriseCharacterScene("cd-kynes", "KYNE.HSQ", true, 3500);
-	if (go())
-		desertWalkScene("cd-midnight", kSkyNight, 2000, kDissolve, 300, kNoTransition, 0);
-	if (go())
-		sunsetFortScene("cd-sunset-fort", 4000);
-	if (go())
-		backdropCharacterScene("cd-baron", "baron", "BARO.HSQ", nullptr, 0, false, 3000, kDissolve, 300, kNoTransition, 0);
-	if (go())
-		backdropCharacterScene("cd-baron-guards", "baron", "BARO.HSQ", nullptr, 0, true, 3000, kNoTransition, 0, kDissolve, 300);
-	if (go())
-		attackScene("cd-attack");
-	if (go())
-		playVideo("MTG3.HNM", 24);
-	if (go())
-		playVideo("PLANT.HNM", 24);
-	_log.line(_quit ? "Intro: CD story quit" : _aborted ? "Intro: CD story skipped" : "Intro: CD story finished");
-	return !_quit;
 }
 
 bool FloppyIntro::loadSheet(const char *name, Common::Array<byte> &data) {

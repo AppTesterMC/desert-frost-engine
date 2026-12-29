@@ -29,6 +29,12 @@
 #include "common/scummsys.h"
 #include "common/str.h"
 
+#include "dune/voices.h"
+
+namespace Common {
+class RandomSource;
+}
+
 namespace Dune {
 
 class Resource;
@@ -185,7 +191,9 @@ public:
 	 */
 	void start(uint character, uint list = 0, byte mask = 0x80, bool oneList = false, bool single = false);
 	bool active() const { return _active; }
-	bool endedRoomGreeting() const { return _single && _list == 4 && _mask == 0x80 && _answered && !_endAfter; }
+	bool endedRoomGreeting() const { return _roomGreeting && _single && _list == 4 && _answered && !_endAfter; }
+	/** The line comes from a room scan: the speaker's own talk follows it (CD 35a6 -> 93df). */
+	void markRoomGreeting() { _roomGreeting = true; }
 	uint character() const { return _character; }
 	/** The next page of text; false when the conversation is over. */
 	bool next(Common::String &page, bool &newSentence);
@@ -207,7 +215,7 @@ public:
 	struct Position {
 		uint character = 0, list = 0, searchOffset = 0;
 		byte mask = 0x80;
-		bool oneList = false, single = false, valid = false;
+		bool oneList = false, single = false, roomGreeting = false, valid = false;
 	};
 	Position position() const {
 		Position p;
@@ -217,6 +225,7 @@ public:
 		p.mask = _mask;
 		p.oneList = _oneList;
 		p.single = _single;
+		p.roomGreeting = _roomGreeting;
 		p.valid = true;
 		return p;
 	}
@@ -242,6 +251,7 @@ public:
 		_mask = p.mask;
 		_oneList = p.oneList;
 		_single = p.single;
+		_roomGreeting = p.roomGreeting;
 		_pages.clear();
 		_pageIndex = 0;
 	}
@@ -270,6 +280,21 @@ public:
 	/** Apply the line on screen's action now (a verb's answer, seg000:95e2-95f7). */
 	void finishPending();
 
+	/**
+	 * The CD's voice of the page next() last returned (voices.h): the entry's
+	 * sentence number, 1-based, whether it is a line of group 16, and the
+	 * take (page number | ds:47e0).
+	 */
+	uint16 voiceNumber() const { return (uint16)(_current.sentence + 1); }
+	bool voiceGeneric() const { return _character == kVoiceGenericGroup; }
+	byte voiceTake() const { return (byte)((_pageIndex ? _pageIndex - 1 : 0) | _take.value); }
+	byte voiceTakeValue() const { return _take.value; } ///< ds:47e0 alone
+	byte lineAction() const { return _current.action(); }
+	/** Byte 2 bit 0x10: with no text chosen, this line still shows its balloon (a0f1). */
+	bool lineForcesBalloon() const { return (_current.flags2 & 0x10) != 0; }
+	/** Draws the random takes (89d3); the host's own source, so the story's chances stay as they are. */
+	void setVoiceRandom(Common::RandomSource *random) { _voiceRandom = random; }
+
 private:
 	void stageSpeakerForConditions(uint character);
 	bool findEntry();
@@ -286,7 +311,7 @@ private:
 	uint _character, _list, _searchOffset;
 	Dialogue::Entry _current;
 	bool _pendingFinish, _endAfter, _oneList;
-	bool _single = false, _paused = false, _answered = false;
+	bool _single = false, _paused = false, _answered = false, _roomGreeting = false;
 	byte _bargainParty = 0;
 	byte _gate = 0;
 	EventHandler _eventHandler = nullptr;
@@ -294,6 +319,8 @@ private:
 	byte _mask;
 	Common::Array<Common::String> _pages;
 	uint _pageIndex;
+	VoiceTake _take;
+	Common::RandomSource *_voiceRandom = nullptr;
 };
 
 } // namespace Dune

@@ -45,7 +45,7 @@ const ADExtraGuiOptionsMap optionsList[] = {
 		GAMEOPTION_FIX_LETO_LOOP,
 		{
 			_s("Fix the Leto loop"),
-			_s("The original leaves Duke Leto standing and talking in the palace after his death. When enabled he is gone from phase 0x4c on."),
+			_s("If the story passes over the Duke's departure (floppy: trading with smugglers early), the original leaves him in the palace after his death. When enabled he is gone from then on."),
 			"dune_fix_leto_loop",
 			false,
 			0,
@@ -58,6 +58,17 @@ const ADExtraGuiOptionsMap optionsList[] = {
 			_s("Fix Celimyn-Tuek"),
 			_s("The original's data never lets the sietch Celimyn-Tuek be found. When enabled it can be found from story phase 0x58 on."),
 			"dune_fix_celimyn_tuek",
+			false,
+			0,
+			0
+		}
+	},
+	{
+		GAMEOPTION_FIX_LOST_CHANI,
+		{
+			_s("Fix the lost Chani"),
+			_s("A rare turn of the story makes a companion of Paul's vanish for good in the original, and nothing says so. When enabled she stays with him."),
+			"dune_fix_lost_chani",
 			false,
 			0,
 			0

@@ -38,8 +38,11 @@ const char magic[8] = {'D','U','N','E','R','E','C','1'};
 const char *const settings[] = {
 	"dune_language", "dune_rng_seed", "dune_floppy_start", "dune_intro_start",
 	"dune_skip_cd_story", "dune_fix_leto_loop", "dune_fix_celimyn_tuek",
-	"dune_no_music", "dune_no_sound", "music_driver", "dune_real_time"
+	"dune_no_music", "dune_no_sound", "music_driver", "dune_real_time",
+	// Later keys go last: a recording without them still plays.
+	"dune_fix_lost_chani"
 };
+const uint kFirstSettings = 11; ///< the keys of the first recordings
 bool mouseEvent(Common::EventType type) {
 	return type == Common::EVENT_MOUSEMOVE || type == Common::EVENT_LBUTTONDOWN ||
 		type == Common::EVENT_LBUTTONUP || type == Common::EVENT_RBUTTONDOWN ||
@@ -98,13 +101,19 @@ Common::Error DemoSession::begin(uint release) {
 		char signature[8];
 		if (file.size() > 64 * 1024 * 1024 || file.read(signature, 8) != 8 || memcmp(signature, magic, 8))
 			return Common::Error(Common::kReadingFailed, "Not a DUNEREC1 engine recording. Original DOS demo files must be played by DUNEPRG DEM.");
-		if (file.readUint32LE() != release || file.readUint32LE() != ARRAYSIZE(settings))
+		const uint32 recordedRelease = file.readUint32LE(), count = file.readUint32LE();
+		if (recordedRelease != release || count < kFirstSettings || count > ARRAYSIZE(settings))
 			return Common::Error(Common::kReadingFailed, "Recording release or format does not match this game.");
 		Common::String build;
 		if (!readString(file, build)) return Common::Error(Common::kReadingFailed, "Invalid recording header.");
 		if (build != DUNE_BUILD_ID) _log.line("DEM: recorded with another build: " + build);
 		for (uint i = 0; i < ARRAYSIZE(settings); ++i) {
 			Setting setting;
+			if (i >= count) { // newer than the recording: absent, as then
+				setting.present = false;
+				recorded.push_back(setting);
+				continue;
+			}
 			uint present = file.readByte();
 			setting.present = present == 1;
 			if (present > 1 || !readString(file, setting.value)) return Common::Error(Common::kReadingFailed, "Invalid recording options.");

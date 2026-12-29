@@ -98,6 +98,16 @@ public:
 	uint16 animationCount();
 	/** Number of authored frames in one animation definition. */
 	uint16 animationFrameCount(uint16 animationIndex);
+	/** One sprite of an authored animation frame, and where it goes from the sheet's own origin. */
+	struct Part {
+		uint16 frame;
+		int x, y;
+		bool operator==(const Part &o) const { return frame == o.frame && x == o.x && y == o.y; }
+	};
+	/** Where the animation block's frames are drawn from (ds:1bf0/1bf2); false without one. */
+	bool animationOrigin(Common::Point &origin);
+	/** The sprites of one animation frame in draw order; false when the sheet has no such frame. */
+	bool animationParts(uint16 animationIndex, uint16 frameIndex, Common::Array<Part> &parts);
 	/**
 	 * The rectangle in a character sheet's animation header: the bust's area
 	 * on the view (floppy CS:9ce4 copies it to ds:2290, where it is also the

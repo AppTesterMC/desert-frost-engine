@@ -40,6 +40,25 @@ it does not mix another language into the session. These options apply to the
 DOS releases. Amiga options and their limits are described below; Sega CD
 retains its existing handling.
 
+On the CD the rooms also offer **Mixer Panel**, as the original does. It
+changes the language and the way the text is shown while the game runs, and
+keeps both for this game (`dune_language`, `subtitles`,
+`dune_speech_balloons`). The mode it marks is the one the talks and dreams
+use. Its sliders are kept in `dune_voice_level`, `dune_music_level` and
+`dune_music_voice_level`: the first scales ScummVM's speech and sound volumes,
+the second the music, the third the music while a voice sounds. **VOICE TEST**
+plays one recording on the speech channel. The CD's Game Options also have a
+**Speech balloons** box. Until a text mode is chosen, the CD starts without
+text in English and American, as the original does, and with subtitles in the
+other languages; a ticked balloons box gives balloons. With speech or all sound
+muted, or ScummVM's speech volume at zero, the text is always shown. While the
+CD's **Edit Game** dialog is open, ScummVM's text and speech choice in its
+Audio tab shows that start (or what was chosen), so that a different choice
+there is stored. The running CD game's ScummVM options have the same choice in
+their Audio tab; the **Speech balloons** box stays in Edit Game, and in the
+game the Mixer Panel chooses balloons. The floppy has no voices, so ScummVM's switch
+between text and speech is not offered for it.
+
 ## Binary evidence
 
 The offsets below refer to the unpacked executable code segment unless marked
@@ -83,8 +102,8 @@ only installed languages appear; choose French or German, start the game and
 check the command rows and Leto's dialogue. On CD also try Italian and Spanish.
 Return to the launcher, restore English, and confirm that the setting persists.
 Turn music off and on across starts, then sampled sound off and on while the CD
-intro plays. Check that video timing remains normal. Confirm that both existing
-Leto/Celimyn-Tuek fix checkboxes remain available. With a paired controller,
+intro plays. Check that video timing remains normal. Confirm that the
+Leto, Celimyn-Tuek and lost Chani fix checkboxes are available. With a paired controller,
 check pointer motion, selection, cancellation and direction-pad navigation;
 inspect their per-game Keymaps bindings. Use an alternate writable Save path and
 save/load an **engine** log there; do not enter the original Amiga save menu.
@@ -102,7 +121,8 @@ provides the implemented AdLib emulator and No music choices.
 
 Amiga **Game Options > Game** exposes **Amiga music**, enabled by default,
 and **Fix the Leto loop** and **Fix Celimyn-Tuek**, both off by default. These options already work in the shared
-world implementation; they are now reachable through the launcher. Existing
+world implementation; they are now reachable through the launcher. **Fix the
+lost Chani** is not offered: the engine does not lose her on the Amiga. Existing
 Amiga targets with a stored platform are recognized even before re-detection.
 Controller bindings remain in **Keymaps**, and the engine's working save/load
 uses **Paths > Save path**. This does not use the original Amiga game's broken
@@ -130,7 +150,11 @@ The original Amiga executable provides independent evidence for the two
 optional fixes. The phase dispatcher at hunk 0 `0x20C6–0x20F0` indexes the table
 at `0x205A`; phase `0x4C` selects the pointer at `0x20A2` to `0x1FA6`. That
 callback increments a counter, moves Jessica and queues vision `0x105`,
-without clearing Leto, matching CD `0x1166`. Celimyn-Tuek is location 68 at
+without clearing Leto, matching CD `0x1166`.
+The DOS releases remove him earlier, at phase `0x38`; the option only matters
+when the story has passed over that step (on the DOS floppy a smugglers' offer
+can do it, and in the Amiga data the first village can be found from `0x38`
+on, as on the CD). Celimyn-Tuek is location 68 at
 Amiga state `0x870`, hunk 0 `0x1B170`: its original bytes include names
 `0C 05`, hidden status `80` and discovery phase `FF` at record offset `0x0B`.
 The English text banks and static palace references independently identify

@@ -13,6 +13,21 @@ local_root="${DUNE_LOCAL_BUILD_ROOT:-$HOME/Library/Caches/Cryogenic-local/dune-s
 run_base="${DUNE_RUN_ROOT:-$local_root/sdl-run}/raid-safety"
 status=0
 mkdir -p "$run_base"
+for release in floppy cd; do
+	run=$(mktemp -d "$run_base/atomic-arrival-$release.XXXXXX") || exit 1
+	case "$release" in
+		floppy) data="${DUNE_DATA_FLOPPY:-$repo_root/data/floppy}" ;;
+		cd) data="${DUNE_DATA_CD:-$repo_root/data}" ;;
+	esac
+	if DUNE_RUN_ROOT="$run" DUNE_DATA="$data" \
+			"$script_dir/test_dune_scummvm_sdl.sh" speedrun atomic-arrival-check 1 >"$run/runner.log" 2>&1 &&
+			grep -q 'atomic-arrival-check PASS' "$run/saves/dune-ios.log"; then
+		echo "PASS constructed $release atomics arrival capacity (evidence: $run)"
+	else
+		echo "FAIL constructed $release atomics arrival capacity (evidence: $run)"
+		status=1
+	fi
+done
 run=$(mktemp -d "$run_base/cd.XXXXXX") || exit 1
 if DUNE_RUN_ROOT="$run" DUNE_DATA="${DUNE_DATA_CD:-$repo_root/data}" \
 		"$script_dir/test_dune_scummvm_sdl.sh" speedrun raid-safety-check 32768 >"$run/runner.log" 2>&1 &&
@@ -47,8 +62,10 @@ else
 fi
 DUNE_SPEEDRUN_RELEASES=floppy "$script_dir/check_speedrun.sh" campaign 5 || status=1
 DUNE_SPEEDRUN_RELEASES=cd "$script_dir/check_speedrun.sh" campaign 12 || status=1
+DUNE_SPEEDRUN_RELEASES='floppy cd' "$script_dir/check_speedrun.sh" campaign 4 || status=1
+DUNE_SPEEDRUN_RELEASES=floppy "$script_dir/check_speedrun.sh" campaign 10 12 || status=1
 if [ "$status" = 0 ]; then
-	echo "PASS campaign bot regression seeds: floppy 5 and CD 12"
+	echo "PASS campaign bot regression seeds: floppy 4, 5, 10, 12 and CD 4, 12"
 else
 	echo "FAIL campaign bot regression seeds: see the per-run evidence above"
 fi

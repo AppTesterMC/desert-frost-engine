@@ -64,10 +64,12 @@ In a staged floppy comparison, the original's `CS:2836` subtracts the agreed
 16-bit quantity from stock and adds the same quantity to today's expenditure,
 even when the quantity exceeds stock. Commit `5653e56` reproduced that
 arithmetic in the engine. A later staged replay found an engine path that could
-invoke it a second time and wrap stock. The current engine deliberately clamps
-the shipped amount to available stock and logs the mismatch, including for
-old or externally modified saves. This is a protective divergence for
-short-stock calls; native behavior in that state remains as measured below.
+invoke it a second time and wrap stock, and the engine then limited the shipped
+amount to the stock. Since 2026-12-25 the DOS releases (floppy `CS:2836`, CD
+`seg000:2524`) wrap again, as the original does: a player can reach this state
+on the floppy by viewing a COMM message after a shipment whose business with
+Duncan was not closed (see "Known glitches of the originals" in the engine's
+FINDINGS.md). The Amiga and Sega CD keep the limit until their code is read.
 
 With an agreed amount of 54, demand of 435 and prior expenditure of 7, the
 original and the `5653e56` floppy engine gave the following values. Quantities in
@@ -88,11 +90,10 @@ equivalent unsaved runtime context. A synthetic CD engine control produced the
 same outputs before and after the change; it used the floppy memory snapshot
 and is not a comparison with the original CD.
 
-The original can retain a nonzero agreement after a completed shipment, but
-the retained re-entry attempt was blocked by dialogue. Whether an original
-player can naturally reduce stock between agreeing and entering COMM remains
-unverified. Do not treat the engine's protective clamp as native parity.
-The comparison covers only stock, expenditure and fulfilment; it does not prove
+The original can retain a nonzero agreement after a completed shipment. The
+retained re-entry attempt on foot was blocked by dialogue; the route through a
+viewed message was read in both programs' code and played in the engine, not in
+the original program. The comparison covers only stock, expenditure and fulfilment; it does not prove
 the rest of the shipment, RNG, dialogue or an uninterrupted campaign. Probe
 build manifests bind the available fixture and binary hashes, but the output
 files were not independently attested at launch. No condition ledger row is
@@ -119,10 +120,9 @@ worm flag and two indoor states in both releases; the unrelated parked
 ornithopter query was stubbed. This is not an original end-to-end route test.
 The DOS engine's normal destination popup now requires that desert state;
 ongoing worm-ride destination selection is separate. Amiga and Sega CD retain
-their earlier popup behavior pending native checks. The independent stock
-guard applies when a shipment exceeds available stock, including imported
-saves; it does not by itself prove every route that could repeat a shipment
-has been blocked.
+their earlier popup behavior pending native checks. The stock limit of that
+build applied when a shipment exceeded the stock; the DOS releases no longer
+have it (see above), the popup fix stays.
 
 The regression runner takes the privately retained staged save and copies it
 into a new directory; it checks the first shipment, the blocked COMM exit and
@@ -158,9 +158,9 @@ The `scripts/check_floppy_shipment_guard.py` verifier checks probe output for
 four staged stock levels and a synthetic CD control. Build the probe using
 `scripts/build_shipment_world_probe.py` with fixture
 `tests/regression/floppy-shipment-shortage-probe.inc`; its original checkpoint
-and game data are local-only. The floppy cases produced ending stock 0, 0, 0,
-and 71 for starting stocks 0, 20, 54, and 125 respectively, with agreement 54;
-the guard logged both short cases. The synthetic CD output matched the earlier
+and game data are local-only. The floppy cases now end with stock 65482,
+65502, 0 and 71 for starting stocks 0, 20, 54, and 125, with agreement 54, and
+log both short cases. The synthetic CD output matched the earlier
 engine output. The private evidence is retained under
 `.local/shipment-guard-probe-20261223/`. The older
 `check_floppy_shipment_shortage.py` documents the historical `5653e56`

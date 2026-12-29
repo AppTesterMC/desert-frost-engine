@@ -53,9 +53,11 @@ if ! (cd "$local_root/build-sdl-dune" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=d
 fi
 log="$run/saves/dune-ios.log"
 if awk -v marker="$marker" -v newheld="$new_held" -v held="$held" '
- /Panel: floppy fold begins/ {fold=1}
+ # The talk folds its menu in when it opens, too: this is about its close.
+ /Conversation: over/ {over=1}
+ over && /Panel: floppy fold begins/ {fold=1}
  index($0, marker) && !queued {if (!fold || end) bad=1; queued=1}
- /Panel: floppy fold ends/ {end=1}
+ over && /Panel: floppy fold ends/ {end=1}
  /button-up left 160 163/ && (held || newheld) {if (!end) bad=1; released=1}
  /Command selected: SEE DUNE MAP/ {if (!end || !queued || (!ignored && !newheld)) bad=1; maps++}
  /checkpoint panel-fold-ignored-click/ {if (maps) bad=1; ignored=1}

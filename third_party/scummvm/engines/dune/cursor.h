@@ -25,7 +25,11 @@
 #ifndef ENGINES_DUNE_CURSOR_H
 #define ENGINES_DUNE_CURSOR_H
 
+class Engine;
+
 namespace Dune {
+
+class StartupLog;
 
 /**
  * The game's mouse pointer, shown through ScummVM's cursor manager so that
@@ -50,10 +54,26 @@ void hideGameCursor();
  * Make a tap act where the finger is. ScummVM's phone backends default 2D
  * games to "touchpad" mode, in which dragging moves the pointer and a tap
  * clicks wherever the pointer happens to be - unusable for a game driven by
- * small buttons. A touch mode the user chose in ScummVM's options wins.
- * Call before initGraphics(), which is when the backend reads the setting.
+ * small buttons. A touch mode the user chose in ScummVM's options wins:
+ * any mode stored for this game, or a mode other than "touchpad" stored for
+ * all games. "touchpad" in the general options is ScummVM's default, which
+ * its options dialog writes back on every OK, so it is no choice.
+ *
+ * This sets the key only. A backend that has already read it keeps its mode
+ * until it reads it again (FINDINGS.md, "Mouse pointer and touch").
+ * Call before initGraphics(), and again when the options change.
+ *
+ * @return whether the value of the key in effect changed
  */
-void preferDirectTouch();
+bool preferDirectTouch();
+
+/**
+ * Developer key dune_test_touch_options (scripts/check_touch_mode.py): for
+ * each word of the comma-separated list, store it as this game's 2D touch
+ * mode ("default" removes it) as ScummVM's options dialog does, tell the
+ * engine that the settings changed, and log the mode then in effect.
+ */
+void checkTouchOptions(Engine &engine, StartupLog &log);
 
 } // namespace Dune
 

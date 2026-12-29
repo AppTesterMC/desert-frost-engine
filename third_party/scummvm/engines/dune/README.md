@@ -27,7 +27,7 @@ or learn something.
 | Control panel: original layout, small game font, day counter, compass | done; which commands a room offers is decoded only for the throne room (`panel.cpp`) |
 | Mouse pointer (original arrow), direct touch on phones | done (`cursor.cpp`); the original's other pointer shapes are not used yet |
 | Places: palace, sietches, villages, fortresses with their real room tables, exits and characters | done from the executable's data (`world.cpp`); which marker each character takes is a guess |
-| CD intro | VIRGIN, CRYO, CRYO2 (held), PRESENT, Irulan's narration with its subtitles, TITLE and the MTG1 flyover, in the executable's intro_script order; the later story scenes (MTG2, MTG3, VER) and the fades are not ported yet |
+| DOS CD opening | complete: the 48 scenes of the executable's script cut to the music, the credits, the eight narrated cards and the arrival at the palace (`intro_cd.cpp`); it repeats until a key or a tap, as the original |
 | Floppy intro, credits, prologue | complete from the logo to the throne room: 33 scenes, credits, 9 narrated cards (`intro.cpp`, `intro_scenes.cpp`, `attack.cpp`) |
 | Landing screen | throne room with Duke Leto and the first two commands, as the original (`scene.cpp`) |
 | Dialogue | the original's engine: DIALOGUE/CONDIT/PHRASE data, conditions, actions, portrait with talking animation, lines in the command box, a tap per page (`dialogue.cpp`, `text.cpp`); only Duke Leto is selectable so far |
@@ -70,14 +70,20 @@ IPA. See `scripts/check_speedrun.sh` and its per-run `evidence.json`.
 | `dialogue.cpp/.h` | `GameState` (the data segment), CONDIT expressions, the DIALOGUE table and the conversation driver |
 | `book.cpp/.h` | Paul's journal: BOOK.HSQ, topics, encyclopedia and recorded lines |
 | `sky.cpp/.h` | Sky tiles and time-of-day palettes from `SKY.HSQ` |
-| `intro.cpp/.h` | CD intro (videos); floppy intro sequencing, narration text, skip to the prologue |
+| `intro.cpp/.h` | The CD's videos alone, for a run that skips the opening; floppy intro sequencing, narration text, skip to the prologue |
+| `intro_cd.cpp/.h` | The DOS CD's opening: the script of 48 scenes, the credits, the narrated cards and the arrival at the palace |
 | `intro_first.cpp` | Floppy intro first half: logos, presents, stars, title, worm, Paul, sunrise, Chani and Liet |
 | `intro_scenes.cpp` | Floppy intro second half, credits and prologue: sietch, palace, backdrops, kiss, ornithopter, flight |
 | `attack.cpp/.h` | The night-attack particle simulation (intro and later battles) |
 | `hnm.cpp/.h` | Blocking HNM video player |
 | `music.cpp/.h` | HERAD song player on OPL; Amiga music routing |
 | `amiga_music.cpp/.h` | Original Amiga tracker replay through Paula |
-| `sound.cpp/.h` | One-shot VOC sample playback (unused at the moment) |
+| `sound.cpp/.h` | `Sound`: sampled effects; `Speech` and `VoiceClip`: the DOS CD's recordings and their lip codes |
+| `scene_voice.cpp` | GameScreen: the voices in the talks and the troop popup, the three ways the words are shown, the moving mouths |
+| `voices.cpp/.h` | The names of the CD's recordings: speaker, sentence number and take |
+| `mouth.cpp/.h` | `VoiceFace`: the face that is drawn while a line is spoken |
+| `mixer.cpp/.h` | The DOS CD's Mixer Panel and the voice, music and text settings it holds |
+| `voice_test.cpp` | Developer key `dune_test_voices`: loads the recording of every dialogue page and logs the count |
 | `cursor.cpp/.h` | The original arrow pointer via ScummVM's cursor manager; direct-touch default |
 | `debug.cpp/.h` | Log file, OSD messages, screenshot dumps, developer config keys |
 | `segacd_resources.cpp/.h` | Sega CD storage: `DUNE.DAT` or the track image, the index inside the game program, the PC names that have a counterpart on the disc |
@@ -169,6 +175,16 @@ The Python tools in `scripts/` (`dune_sprite_sheet.py`,
 the quickest way to look inside a resource, and new format work usually starts
 there before it is ported to C++.
 
+## Controls in the DOS CD's opening
+
+| Input | What it does |
+|---|---|
+| Tap, click or any key | In the opening: to the credits. In the credits: to the cards. On a card or at the arrival: on to the next. |
+| Escape | Straight to the throne room, where a new game begins. A key only: a touch screen has no Escape. |
+
+The right button is a click like the left one, on a touch screen too: a phone moves on one step at a time (a long press on Android is the right button as well as two fingers).
+ScummVM's own menu, the back button and quitting work at every moment.
+
 ## Game options
 
 Select a DOS game in the launcher and open **Game Options > Game** (desktop
@@ -195,18 +211,23 @@ Optional fixes:
 
 | Option (GUI) | `scummvm.ini` key | What it does |
 |---|---|---|
-| Fix the Leto loop | `dune_fix_leto_loop=true` | The original never clears Duke Leto's record when he dies (phase 0x4c), so he keeps standing in the throne room, listed and talking. With the option he is gone from every room from then on. Checked by `scripts/check_leto_loop.sh`. |
+| Fix the Leto loop | `dune_fix_leto_loop=true` | The Duke leaves the palace at phase 0x38, not at his death (phase 0x4c). When the story passes over 0x38 (floppy: a smugglers' offer before Duncan speaks of them), the original keeps him in the throne room, listed and talking. With the option he is gone from every room from his death on. Checked by `scripts/check_leto_loop.sh` and `scripts/check_known_glitches.py`. |
 | Fix Celimyn-Tuek | `dune_fix_celimyn_tuek=true` | The original's data gives the sietch Celimyn-Tuek a discovery stage the story never reaches (0xff), so it can never be found. With the option it becomes 0x58 at new game and after loading a save, so it can be found from that stage like the other late sietches. Checked by `scripts/check_celimyn_tuek.sh`. |
+| Fix the lost Chani | `dune_fix_lost_chani=true` | DOS only. When Gurney's STAY HERE where Fremen train moves the story from 0x5c-0x5f to 0x60 while Chani travels with Paul, the original writes her into the Harkonnen palace: she is in no room, and nothing says so. With the option she stays with Paul; if she is still with him when phase 0x64 takes her to a fortress, she leaves him then and can be freed. It also mends a save in which this has happened, unless she was told STAY HERE afterwards. Checked by `scripts/check_known_glitches.py` (group `chani`). |
 
 ScummVM's command line has no switch for engine-specific keys; set the key in
 `scummvm.ini` (or with the GUI) instead.
 
 ### The Leto loop
 
-**The cause.** When Leto dies, the original game never updates his own
-record: it still places him in the throne room. So the game keeps finding him
-there, drawing him, listing him and letting him talk. By default the engine
-keeps that behaviour, to stay faithful to the original.
+**When it happens.** The Duke leaves the palace at one step of the story
+(phase 0x38), which comes when Duncan speaks of the smugglers. His death later
+only tells of it. If the story passes over that step, he stays in the throne
+room, and the game keeps drawing him, listing him and letting him talk. On the
+floppy release this happens when Paul finds a smugglers' village and hears an
+offer there before Duncan has spoken. The CD shows no village that early. In
+the usual order the Duke leaves on both releases. By default the engine keeps
+the original behaviour.
 
 **How to turn the fix on** (off by default):
 
@@ -216,8 +237,8 @@ keeps that behaviour, to stay faithful to the original.
   There is no command-line switch, because ScummVM's command line cannot pass
   engine-specific settings.
 
-With the fix on, Leto is no longer drawn, listed or talking anywhere after his
-death. The rest of the story is unchanged, including the handover to Duncan and
+With the fix on, a Duke who was left behind is no longer drawn, listed or
+talking anywhere after his death. The rest of the story is unchanged, including the handover to Duncan and
 the final scene with the Emperor.
 
 ### Celimyn-Tuek
@@ -236,6 +257,55 @@ that behaviour.
 The fix is the community's save patch (0xff to 0x58), done in memory at new
 game and whenever a save is loaded, so old saves benefit too. A save file
 changes only when the game saves.
+
+### The lost Chani
+
+**What goes wrong.** On the DOS releases, a rare order of events late in the
+story makes Chani vanish while she travels with Paul. She is then in no room,
+the story cannot go on as it should, and nothing tells the player. It takes
+telling Gurney to stay and train Fremen for the first time at that late point.
+By default the engine keeps the original behaviour.
+
+**How to turn the fix on** (off by default):
+
+- In ScummVM: the Dune game's **Game Options > Game**, tick **Fix the lost Chani**.
+- Or add `dune_fix_lost_chani=true` under the game's section in `scummvm.ini`.
+
+With the fix on she stays with Paul, and the story that follows can still take
+her from him in the usual way. A save in which she has already vanished is
+mended too, unless she was told to stay after that. In the usual order of the
+story nothing changes. See "Known glitches of the originals" in
+[FINDINGS.md](FINDINGS.md).
+
+## Playing on a phone
+
+The game is the mouse game: what a click does, a tap does. ScummVM adds the
+rest (seen on the iOS 16.4 simulator).
+
+| To | Do |
+|---|---|
+| Choose a row, a door, an arrow of the compass, a page | Tap it |
+| Skip one stage of an opening film or the prologue | Tap |
+| Skip the whole opening (the original's Escape) | Tap twice with two fingers; do it again for the next part |
+| Read a troop's data on the map (the right button) | Tap the troop with two fingers |
+| Read a place's name on the flight map | Drag over the map and lift: a drag does not click |
+| Open ScummVM's menu | Swipe down with two fingers, or the menu button |
+
+- **A tap does not act where the finger is?** The app is in "touchpad" mode,
+  in which the finger moves the pointer. Tap the mode button at the top right
+  to switch to "direct mouse". The button's choice is not stored. An iOS app
+  built with this project's scripts starts the game in "direct mouse" mode;
+  another ScummVM app, or an Android one, may start it as a touchpad.
+- A two-finger swipe to the right switches the same mode. If taps go astray in
+  the middle of a game, tap the mode button.
+- On the flight map a tap on a place flies there at once, as a click does. The
+  panel has rows to change the destination or cancel.
+- The rows of the panel are low in portrait. Turn the phone to landscape for
+  larger ones.
+- Turning to portrait can bring up the keyboard; the keyboard button at the
+  top right hides it.
+- When the system ends the app, what was not saved is lost. The game's own two
+  "last entering" logs (LOAD GAME) are written as Paul walks into a place.
 
 ## References
 

@@ -39,6 +39,7 @@
 #include "dune/dune.h"
 #include "dune/demo.h"
 #include "dune/intro.h"
+#include "dune/intro_cd.h"
 #include "dune/harness.h"
 #include "dune/music.h"
 #include "dune/options.h"
@@ -52,9 +53,22 @@ namespace Dune {
 
 DuneEngine::DuneEngine(OSystem *syst, const ADGameDescription *gameDescription) :
 		Engine(syst), _gameDescription(gameDescription) {
+	// The DOS CD's text choice and its Mixer Panel's three sliders.
+	ConfMan.registerDefault("dune_speech_balloons", false);
+	ConfMan.registerDefault("dune_voice_level", 255);
+	ConfMan.registerDefault("dune_music_level", 230);
+	ConfMan.registerDefault("dune_music_voice_level", 140);
 }
 
 DuneEngine::~DuneEngine() {
+}
+
+void DuneEngine::applyGameSettings() {
+	// The touch mode may have been chosen, or given back to <default>, in the
+	// options of the running game. ScummVM applies the backend's settings
+	// before it calls this, so ask once more when the answer is new.
+	if (preferDirectTouch())
+		_system->applyBackendSettings();
 }
 
 // Start a song and note the outcome in the log. The two songs used here are
@@ -104,6 +118,14 @@ Common::Error DuneEngine::run() {
 		}
 		log.line(Common::String::format("Option: text language %u (%s)", language, originalLanguageName(language)));
 	}
+	// The CD starts without text in English and with it elsewhere (cfa0), or
+	// with balloons where their box is ticked: what ScummVM's options show
+	// before anyone chose.
+	if (isCD)
+		ConfMan.registerDefault("subtitles", textByDefault(Common::String()));
+	struct SubtitlesDefaultGuard {
+		~SubtitlesDefaultGuard() { ConfMan.registerDefault("subtitles", false); } // ScummVM's own
+	} subtitlesDefaultGuard;
 	syncSoundSettings();
 
 	// Fail early, with a clear message, when the data is not where we look.
@@ -120,6 +142,10 @@ Common::Error DuneEngine::run() {
 		checkPortraitSheets(_system, resources, log);
 		return Common::kNoError;
 	}
+	if (ConfMan.hasKey("dune_test_voices")) { // developer / regression key
+		checkVoiceFiles(resources, ConfMan.hasKey("dune_language") ? ConfMan.getInt("dune_language") : 1, log);
+		return Common::kNoError;
+	}
 
 	preferDirectTouch(); // Must precede initGraphics(), where the backend reads it.
 	initGraphics(320, 200);
@@ -129,6 +155,9 @@ Common::Error DuneEngine::run() {
 	debugSetRoom(-1);
 	debugSetScene("startup");
 	log.line("Graphics initialized: 320x200");
+	log.line(Common::String::format("Touch: 2D games mode '%s'", ConfMan.get("touch_mode_2d_games").c_str()));
+	if (ConfMan.hasKey("dune_test_touch_options")) // developer / regression key
+		checkTouchOptions(*this, log);
 
 	// A silent run must explain itself in the log: on iOS the backend can fail
 	// to start its audio queue (mixer not ready), and ScummVM's own volume and
@@ -144,13 +173,21 @@ Common::Error DuneEngine::run() {
 	const bool musicEnabled = !isDumpRun() && ConfMan.get("music_driver") != "null" &&
 		!(ConfMan.hasKey("dune_no_music") && ConfMan.getBool("dune_no_music"));
 
-	if (!isAmiga)
+	// The CD's opening brings its own songs; runs that skip it keep the
+	// intro's song under the videos.
+	const bool cdOpening = isCD && resources.dosCd() && playsCdOpening();
+	if (!isAmiga && !cdOpening)
 		startSong(music, resources, log, "WORMINTR.HSQ", musicEnabled);
 	bool keepRunning;
 	if (isAmiga) {
 		// The Amiga intro is not ported yet: the game starts in the throne room.
 		log.line("Intro: Amiga intro not ported, starting the game");
 		keepRunning = true;
+	} else if (cdOpening) {
+		_music = &music; // a pause stops its measures, only while it runs
+		keepRunning = playCdOpening(_system, resources, log, music, musicEnabled);
+		_music = nullptr;
+		syncSoundSettings(); // the Mixer Panel's levels again
 	} else if (isCD) {
 		keepRunning = playCdIntro(_system, resources, log);
 	} else {
@@ -168,19 +205,29 @@ Common::Error DuneEngine::run() {
 	startSong(music, resources, log, isAmiga ? "M2.HSQ" : "ARRAKIS.HSQ", musicEnabled);
 	showGameCursor(); // The intro runs without a pointer, as in the original.
 	GameScreen screen(_system, resources, log);
+	_screen = &screen;
+	struct ScreenGuard {
+		GameScreen *&screen;
+		~ScreenGuard() { screen = nullptr; }
+	} screenGuard{ _screen };
 	// As in the original, the game lands in the throne room; there is no
 	// start menu. Saving, loading and options belong to the book.
 	screen.setMusic(&music, musicEnabled);
 	// Options (Game Options > Game, or scummvm.ini); off = as the original.
 	if (ConfMan.hasKey("dune_fix_leto_loop") && ConfMan.getBool("dune_fix_leto_loop")) {
 		screen.world().setFixLetoLoop(true);
-		log.line("Option: dune_fix_leto_loop on (Leto leaves the palace at his death, phase 0x4c)");
+		log.line("Option: dune_fix_leto_loop on (a Duke left in the palace is gone from his death, phase 0x4c)");
 	}
 	if (ConfMan.hasKey("dune_fix_celimyn_tuek") && ConfMan.getBool("dune_fix_celimyn_tuek")) {
 		screen.world().setFixCelimynTuek(true);
 		log.line("Option: dune_fix_celimyn_tuek on (Celimyn-Tuek can be found from phase 0x58)");
 	}
+	if (ConfMan.hasKey("dune_fix_lost_chani") && ConfMan.getBool("dune_fix_lost_chani")) {
+		screen.world().setFixLostChani(true);
+		log.line("Option: dune_fix_lost_chani on (a Chani travelling with Paul is not lost at phase 0x60)");
+	}
 	screen.startNewGame();
+	screen.logVoiceSettings();
 	duneDemoGameplay();
 	log.line("Startup complete: throne room displayed");
 	if (ConfMan.hasKey("dune_test_flight")) {
@@ -289,11 +336,41 @@ void DuneEngine::syncSoundSettings() {
 	// volume here as well, so ScummVM's Music volume actually controls it.
 	_mixer->muteSoundType(Audio::Mixer::kPlainSoundType, musicMute);
 	_mixer->setVolumeForSoundType(Audio::Mixer::kPlainSoundType, ConfMan.getInt("music_volume"));
-	_mixer->muteSoundType(Audio::Mixer::kSFXSoundType,
-		mute || (ConfMan.hasKey("dune_no_sound") && ConfMan.getBool("dune_no_sound")));
+	const bool noSound = ConfMan.hasKey("dune_no_sound") && ConfMan.getBool("dune_no_sound");
+	_mixer->muteSoundType(Audio::Mixer::kSFXSoundType, mute || noSound);
+	// The DOS CD: its Mixer Panel's levels scale ScummVM's volumes, the voices
+	// and the effects share the first, and the music goes down under a voice.
+	const bool cd = (_gameDescription->flags & ADGF_CD) != 0 && _gameDescription->platform == Common::kPlatformDOS;
+	auto level = [](const char *key) { return (byte)CLIP<int>(ConfMan.getInt(key), 0, 255); };
+	if (cd) {
+		const int voices = level("dune_voice_level");
+		_mixer->muteSoundType(Audio::Mixer::kSpeechSoundType,
+				mute || noSound || (ConfMan.hasKey("speech_mute") && ConfMan.getBool("speech_mute")));
+		_mixer->setVolumeForSoundType(Audio::Mixer::kSpeechSoundType, ConfMan.getInt("speech_volume") * voices / 255);
+		_mixer->setVolumeForSoundType(Audio::Mixer::kSFXSoundType, ConfMan.getInt("sfx_volume") * voices / 255);
+		// The driver never goes below 4 (ade0).
+		Music::setLevels(MAX<byte>(4, level("dune_music_level")), MAX<byte>(4, level("dune_music_voice_level")));
+	} else {
+		Music::setLevels(255, 255);
+	}
+	if (_screen)
+		_screen->settingsChanged();
+}
+
+void DuneEngine::pauseEngineIntern(bool pause) {
+	// The mixer's pause stops the emulated OPL with its stream; a driver
+	// with its own timer would play on, and the opening counts the measures.
+	// _music is set while the CD's opening runs, and only then.
+	Engine::pauseEngineIntern(pause);
+	if (_music)
+		_music->setPaused(pause);
 }
 
 bool DuneEngine::hasFeature(EngineFeature feature) const {
+	// ScummVM's text-and-speech choice in the running game's options too, for
+	// the DOS CD, the one release here with voices.
+	if (feature == kSupportsSubtitleOptions)
+		return _gameDescription->platform == Common::kPlatformDOS && (_gameDescription->flags & ADGF_CD) != 0;
 	return feature == kSupportsReturnToLauncher;
 }
 

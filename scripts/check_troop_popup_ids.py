@@ -26,8 +26,7 @@ ORIGINAL = {
     'cd': {'settledCmd': 0x3a, 'movingCmd': 0x3b, 'repairingCmd': 0x3f, 'inactiveCmd': 0x40},
     'floppy': {'settledCmd': 0x30, 'movingCmd': 0x31, 'repairingCmd': 0x35, 'inactiveCmd': 0x36},
 }
-LINE = re.compile(r'const uint16 (\w+) = dosCd \? (0x[0-9a-fA-F]+) : _world\.dosFloppy\(\) \? '
-                  r'(0x[0-9a-fA-F]+) : (0x[0-9a-fA-F]+);')
+LINE = re.compile(r'const uint16 (\w+) = floppy \? (0x[0-9a-fA-F]+) : (0x[0-9a-fA-F]+);')
 
 
 def strings_of(data):
@@ -50,7 +49,7 @@ def main():
     args = parser.parse_args()
     source = args.source.read_text()
     found = {'cd': {}, 'floppy': {}}
-    for name, cd, floppy, _ in LINE.findall(source):
+    for name, floppy, cd in LINE.findall(source):
         found['cd'][name] = int(cd, 16)
         found['floppy'][name] = int(floppy, 16)
     wrong = []

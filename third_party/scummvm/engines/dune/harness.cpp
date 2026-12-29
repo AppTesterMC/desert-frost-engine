@@ -86,6 +86,7 @@ struct HarnessState {
 HarnessState g_harness;
 byte g_heldMouseButtons = 0;
 byte g_physicalMouseButtons = 0;
+Common::Point g_mousePosition;
 
 bool checkpointing() {
 	if (g_harness.output.empty() && ConfMan.hasKey("dune_checkpoint_dir"))
@@ -325,6 +326,10 @@ byte duneMouseButtonBits() {
 	return g_physicalMouseButtons;
 }
 
+Common::Point duneMousePosition() {
+	return g_mousePosition;
+}
+
 uint takeDuneHarnessPeriods() {
 	const uint n = g_harness.periods;
 	g_harness.periods = 0;
@@ -379,10 +384,28 @@ bool pollDuneEvent(OSystem *system, Common::Event &event, bool recordMouse) {
 				return true;
 			}
 		}
-		return pollDuneDemo(event);
+		if (!pollDuneDemo(event))
+			return false;
+		// The pointer as the recording had it: the rows light under it.
+		if (event.type == Common::EVENT_MOUSEMOVE || event.type == Common::EVENT_LBUTTONDOWN ||
+				event.type == Common::EVENT_LBUTTONUP || event.type == Common::EVENT_RBUTTONDOWN ||
+				event.type == Common::EVENT_RBUTTONUP)
+			g_mousePosition = event.mouse;
+		return true;
 	}
 	recordDuneDemo(Common::Event());
 	if (!pollInput(system, event)) return false;
+	switch (event.type) {
+	case Common::EVENT_MOUSEMOVE:
+	case Common::EVENT_LBUTTONDOWN:
+	case Common::EVENT_LBUTTONUP:
+	case Common::EVENT_RBUTTONDOWN:
+	case Common::EVENT_RBUTTONUP:
+		g_mousePosition = event.mouse;
+		break;
+	default:
+		break;
+	}
 	if (!g_harness.legacyClick) {
 		switch (event.type) {
 		case Common::EVENT_LBUTTONDOWN: g_physicalMouseButtons |= 1; break;

@@ -27,6 +27,7 @@
 
 #include "common/array.h"
 #include "common/endian.h"
+#include "common/rect.h"
 #include "common/scummsys.h"
 #include "common/str.h"
 
@@ -278,6 +279,15 @@ public:
 	bool captainOverpowered() const { return _state.vars[kCharacterTable + kCaptain * kCharacterSize + 0x0f] & 0x10; }
 	/** Put a character's record where Paul is (a companion told to STAY HERE). */
 	void settleCharacter(uint index);
+	/**
+	 * DOS: phase 0x60 (CD 11cb) has written Chani into room 2 of the
+	 * Harkonnen palace although she travels with Paul (Gurney's skip, see
+	 * "Known glitches of the originals" in FINDINGS.md). The original moves a
+	 * companion's record only while it says where Paul is (40c9), so she is
+	 * listed nowhere else, and STAY HERE leaves her there. Never with
+	 * dune_fix_lost_chani while she is travelling.
+	 */
+	bool chaniTaken() const;
 
 	/**
 	 * A CD data-segment offset in this release: the floppy's block is two
@@ -348,8 +358,16 @@ public:
 	bool rallyTroop(uint id);
 	/** A new occupation (seg000:6acb): the job clocks restart; ecology without bulbs becomes bulb growing. */
 	void setTroopOccupation(uint id, byte occupation);
-	/** Immutable floppy DS:169b-195e icon scripts, outside the saved state. */
+	/**
+	 * The DOS programs' scripts of the flat map's figures (floppy ds:169b-195e,
+	 * CD ds:1672-1935), outside the saved state; empty on the other releases.
+	 * mapTroopIconBase() is the release's address of the first byte.
+	 */
 	const Common::Array<byte> &mapTroopIconData() const { return _mapTroopIconData; }
+	/** DOS: the troop whose orders or contact popup is up while a period passes, 0 none. */
+	void setTroopOnScreen(uint id) { _troopOnScreen = id; }
+	uint16 mapTroopIconBase() const { return _mapTroopIconBase; }
+	enum { kMapTroopIconBytes = 0x2c4 };
 	/**
 	 * The two characters after the day number on the DOS results page, from the
 	 * program's table of eight bytes a language (floppy ds:2a36, CD ds:251a):
@@ -360,6 +378,12 @@ public:
 		return at + 2 <= _daySuffixes.size() ? _daySuffixes.begin() + at : nullptr;
 	}
 	const Common::Array<byte> &shipmentFlight() const { return _shipmentFlight; }
+	/**
+	 * The DOS CD's rectangle of the mouth of portrait @p portrait (0-16), from
+	 * the sheet's origin: the 17 records at DS:27fa (a72e-a73c). False on
+	 * the other releases.
+	 */
+	bool mouthRect(uint portrait, Common::Rect &rect) const;
 	/** A troop's whole record (27 bytes), to take an order back (troop_apply_occupation_choice's refusal). */
 	void saveTroopRecord(uint id, byte *record) const {
 		if (id >= 1 && id <= kTroops)
@@ -408,6 +432,12 @@ public:
 	bool discoverable(uint locationIndex) const;
 	/** Map cells between two places (seg000:7c8f: Chebyshev, longitude scaled by the row). */
 	uint cellDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const;
+	/** How far a troop or a sietch is from Paul for his contact (DOS: CD 7c63/7c8f). */
+	uint contactDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const;
+	/** TOWARDS NEAREST PLACE's measure (DOS: CD 5344). */
+	uint nearestPlaceDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const;
+	/** Where the flight's scan finds place @p index (DOS: CD 4108), -1 outside its block. */
+	int sightKey(uint16 longitude, int16 latitude, uint index) const;
 	/** The row length in cells at a latitude (TABLAT), 0 before prepareNewGame. */
 	uint rowCells(int latitude) const;
 	/** The longitude units of one map cell at a latitude (ds:43C7): round(65536 / cells in the row). */
@@ -646,6 +676,13 @@ public:
 	void setFixLetoLoop(bool on) { _fixLetoLoop = on; }
 	bool fixLetoLoop() const { return _fixLetoLoop; }
 	/**
+	 * dune_fix_lost_chani (DOS): a Chani who travels with Paul when phase
+	 * 0x60 writes her into the Harkonnen palace stays with him, and leaves
+	 * him when phase 0x64 takes her to a fortress; off = as the original.
+	 */
+	void setFixLostChani(bool on) { _fixLostChani = on; }
+	bool fixLostChani() const { return _fixLostChani; }
+	/**
 	 * dune_fix_celimyn_tuek: the initial data gives Celimyn-Tuek (names 0x0c,
 	 * 0x05) the discovery phase 0xff, which the phase compares (floppy
 	 * seg000:6257, 6340, 7f56) never reach. On: the byte becomes 0x58 at new
@@ -869,6 +906,7 @@ private:
 	uint _builtFremen = 0, _builtCaptain = 0, _builtProspectorSlot = 0;
 	int _builtRoom = -1; ///< roomKey() of that build
 	bool _fixLetoLoop = false;
+	bool _fixLostChani = false;
 	bool _fixCelimynTuek = false;
 	Common::Array<byte> _tablat;
 	uint _harvestRemainder;
@@ -884,8 +922,11 @@ private:
 	void findSceneScripts(const Common::Array<byte> &image);
 	Common::Array<byte> _code;  ///< the executable's image, for the scripted scenes
 	Common::Array<byte> _mapTroopIconData;
+	uint16 _mapTroopIconBase = 0x169b;
+	uint _troopOnScreen = 0;
 	Common::Array<byte> _daySuffixes; ///< see daySuffix()
 	Common::Array<byte> _shipmentFlight;
+	Common::Array<byte> _mouthRects; ///< the CD's DS:27fa, 17 x (x0, y0, x1, y1)
 	int _scriptBase = -1;
 	int _scriptDelta = 0;
 	bool _emperorEnding = false;

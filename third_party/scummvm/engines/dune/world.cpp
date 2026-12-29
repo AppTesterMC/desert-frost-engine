@@ -207,6 +207,7 @@ bool World::loadInitialData() {
 	_mapTroopIconData.clear();
 	_daySuffixes.clear();
 	_shipmentFlight.clear();
+	_mouthRects.clear();
 	if (_resources.amiga())
 		return loadAmigaInitialData();
 	if (_segaCdProgram)
@@ -233,12 +234,15 @@ bool World::loadInitialData() {
 	}
 	const uint available = MIN<uint>(GameState::kSize, image.size() - found);
 	memcpy(_state.vars, image.data() + found, available);
-	// Floppy CS:750a/75c1 read these native DS pointers. They are beyond
-	// GameState::kSize (0x1500): keep the executable data, not save bytes.
-	// Other releases require their own verified layout and are left empty.
-	if (_floppy && found + 0x195f <= image.size()) {
-		_mapTroopIconData.resize(0x195f - 0x169b);
-		memcpy(_mapTroopIconData.data(), image.data() + found + 0x169b, _mapTroopIconData.size());
+	// The flat map's figure scripts (floppy ds:169b-195e, read by CS:750a and
+	// 75c1; CD ds:1672-1935, read by 6770 and 6827) lie beyond
+	// GameState::kSize (0x1500): keep the executable's bytes, not the save's.
+	// The two blocks differ in the pointers of their three word tables (the CD's
+	// are 0x29 lower) and in one byte of an unused record.
+	_mapTroopIconBase = _floppy ? 0x169b : 0x1672;
+	if (found + _mapTroopIconBase + kMapTroopIconBytes <= image.size()) {
+		_mapTroopIconData.resize(kMapTroopIconBytes);
+		memcpy(_mapTroopIconData.data(), image.data() + found + _mapTroopIconBase, kMapTroopIconBytes);
 	}
 	// The results page's endings of the day number (read by floppy CS:bea6, CD
 	// bfa7), seven languages' worth; the floppy uses the first three.
@@ -249,9 +253,27 @@ bool World::loadInitialData() {
 	// words at DS:15db; the word after the thirtieth position is -1.
 	if (_floppy && found + 0x1691 <= image.size() && READ_LE_UINT16(image.data() + found + 0x168f) == 0xffff)
 		_shipmentFlight.assign(image.data() + found + 0x15db, image.data() + found + 0x168f);
+	// The CD has the same thirty records at DS:15b2 (seg000:263f).
+	if (!_floppy && found + 0x1668 <= image.size() && READ_LE_UINT16(image.data() + found + 0x1666) == 0xffff)
+		_shipmentFlight.assign(image.data() + found + 0x15b2, image.data() + found + 0x1666);
+	// Beyond GameState::kSize: the CD's mouth rectangles (DS:27fa).
+	if (!_floppy && found + 0x27fa + 17 * 8 <= image.size())
+		_mouthRects.assign(image.data() + found + 0x27fa, image.data() + found + 0x27fa + 17 * 8);
 	findSceneScripts(image);
 	_log.line(Common::String::format("World: initial data from %s at %u (%u bytes)", used, found, available));
 	return findTables();
+}
+
+bool World::mouthRect(uint portrait, Common::Rect &rect) const {
+	if (portrait * 8 + 8 > _mouthRects.size())
+		return false;
+	const byte *r = _mouthRects.data() + portrait * 8;
+	const uint16 x0 = READ_LE_UINT16(r), y0 = READ_LE_UINT16(r + 2);
+	const uint16 x1 = READ_LE_UINT16(r + 4), y1 = READ_LE_UINT16(r + 6);
+	if (x0 >= x1 || y0 >= y1 || x1 > 320 || y1 > 200)
+		return false; // not the table this program has there
+	rect = Common::Rect(x0, y0, x1, y1);
+	return true;
 }
 
 void World::findSceneScripts(const Common::Array<byte> &image) {
@@ -555,11 +577,11 @@ bool World::characterInRoom(uint index) const {
 	// loc_136EE compares the record's two first words with ds:4 and ds:6:
 	// (room, place type) and (0x80, location + 1). A record with 0xFF as
 	// its location is somewhere else (Thufir and Duncan at the start).
-	// The Leto loop (dune_fix_leto_loop, off by default): the Duke's death
-	// (phase 0x4c, CD sub_11166, floppy phase callback) moves Jessica and
-	// queues vision 0x105 but never clears Leto's record, so the original
+	// The Leto loop (dune_fix_leto_loop, off by default): the Duke leaves in
+	// the phase 0x38 callback (CD 1127, floppy CS:14ef); his death (phase
+	// 0x4c) leaves his record alone. After a jump over 0x38 the original
 	// keeps him in the throne room, listed and talking. With the fix he is
-	// in no room from then on.
+	// in no room from his death on.
 	if (index == 0 && _fixLetoLoop && _state.b(GameState::kPhase) >= 0x4c)
 		return false;
 	return _state.vars[o] == _state.b(GameState::kLocationAndRoom) &&
@@ -579,7 +601,8 @@ void World::peopleInRoom(Common::Array<byte> &people) const {
 	const bool rebuilt = dos();
 	for (uint c = 0; c < kCharacters; ++c)
 		if (c != kFremen && c != kFremenChief &&
-				((!(rebuilt && (c == kCaptain || c == kSmuggler)) && characterInRoom(c)) || ((with >> c) & 1)))
+				((!(rebuilt && (c == kCaptain || c == kSmuggler)) && characterInRoom(c)) ||
+						(((with >> c) & 1) && !(c == 7 && chaniTaken())))) // 7: Chani
 			people.push_back((byte)c);
 	if (dos()) {
 		// The classifier (floppy CS:3412, CD seg000:316e), as the floppy was
@@ -1039,9 +1062,19 @@ void World::phaseCallback(byte phase, uint16 &cutscene, uint16 &vision) {
 	_log.line(Common::String::format("Story: phase %#x callback (cutscene %#x, vision %#x)", phase, cutscene, vision));
 }
 
+bool World::chaniTaken() const {
+	const byte *chani = _state.vars + kCharacterTable + 7 * kCharacterSize;
+	// The fix: she is where her travelling bit says, with Paul.
+	if (_fixLostChani && (_state.w(GameState::kPersonsWith) & (1 << 7)))
+		return false;
+	return dos() && _state.b(GameState::kPhase) >= 0x60 && chani[2] == 0x80 && chani[3] == 2 && currentLocation() != 1;
+}
+
 void World::settleCharacter(uint index) {
 	const uint o = kCharacterTable + index * kCharacterSize;
-	if (index >= kCharacters || o + 4 > GameState::kSize)
+	// With dune_fix_lost_chani a companion who is told to stay has her bit
+	// cleared by now, and her record still says the palace: it has to move.
+	if (index >= kCharacters || o + 4 > GameState::kSize || (index == 7 && !_fixLostChani && chaniTaken()))
 		return;
 	_state.vars[o] = _state.b(GameState::kLocationAndRoom);
 	_state.vars[o + 1] = _state.b(GameState::kLocationAndRoom + 1);
@@ -1514,7 +1547,11 @@ void World::mineSpice(uint id, uint index) {
 	// The stock counts 10 kg batches; the remainder carries over (ds:46e1,
 	// outside the saved block).
 	const uint carried = kg + _harvestRemainder;
-	_state.setW(kSpiceStock, (uint16)MIN<uint>(0xffff, _state.w(kSpiceStock) + carried / 10));
+	// "add [a0], ax" (floppy CS:7d93, CD seg000:702a): 16 bits, so a stock the
+	// shipment glitch has sent past zero comes round again. The other releases
+	// stop at 65535.
+	const uint32 newStock = _state.w(kSpiceStock) + carried / 10;
+	_state.setW(kSpiceStock, (uint16)(dos() ? newStock : MIN<uint32>(newStock, 0xffff)));
 	_harvestRemainder = carried % 10;
 	// The place's density drops by (kg + remainder) / field size.
 	if (l.spiceAmount) {
@@ -1550,6 +1587,10 @@ void World::prospect(uint id, uint index) {
 		_log.line(Common::String::format("Troops: troop %u prospected place %u", id, index));
 	}
 	WRITE_LE_UINT16(&troopByte(id, 0x0e), 100);
+	// CD 7133 (floppy 7e9c): the troop whose popup is up neither marches on
+	// nor stops; a period after the popup closes does it.
+	if (id == _troopOnScreen)
+		return;
 	// seg000:9d5f: with destinations left the prospectors march to the next
 	// (sub_B072); otherwise the job is done and they wait for new orders.
 	if (id == kProspectorTroop && prospectorDestination(0) && issueMoveOrder(id, 0))
@@ -1586,6 +1627,23 @@ void World::runPeriod() {
 	// the fortress the Harkonnen captain tells of. The original keeps name
 	// word 6 with it; none of the events here writes that word.
 	const uint16 stagedBefore = word(0x11ce);
+	// CD seg000:6c6f -> 6c46, before the troops' jobs: at phases 0x2d to
+	// 0x2f, with Gurney staying in a place (record byte 2 0x80, byte 3 the
+	// place) where a troop trains for war (ds:66), the story goes on to 0x30.
+	// The floppy works out the same place (CS:79e0) but has no such test:
+	// there only Gurney's STAY HERE answer does it.
+	if (troopEvents && _resources.dosCd() && (byte)(_state.b(GameState::kPhase) - 0x2d) < 3 &&
+			!(_state.w(GameState::kPersonsWith) & (1 << 4))) { // ds:10, Gurney
+		const byte *gurney = _state.vars + kCharacterTable + 4 * kCharacterSize; // Gurney
+		if (gurney[2] == 0x80 && gurney[3] && gurney[3] <= locationCount()) {
+			stageLocationForConditions(gurney[3] - 1);
+			if (_state.b(0x66)) {
+				_log.line(Common::String::format("Story: Gurney is where a troop trains (place %u): phase 0x30 (CD 6c46)",
+						gurney[3] - 1));
+				_requestedPhase = 0x30;
+			}
+		}
+	}
 	for (uint id = 1; troopEvents && id < kTroops; ++id) {
 		const Troop t = troop(id);
 		if (!t.id)
@@ -1712,7 +1770,9 @@ void World::runPeriod() {
 		const uint16 stock = _state.w(kSpiceStock);
 		const uint16 spent = word(0x1172);
 		setWord(0x1172, 0);
-		const uint32 gained = (uint32)spent + stock;
+		// The DOS programs add in 16 bits (seg000:1c6e-1c84) before they take
+		// yesterday's stock away.
+		const uint32 gained = dos() ? (uint16)(spent + stock) : (uint32)spent + stock;
 		_state.setW(0xa6, (uint16)(gained >= word(0x1170) ? gained - word(0x1170) : 0));
 		setWord(0x1170, stock);
 		if (dos()) {
@@ -1924,10 +1984,54 @@ void World::travelStep(uint16 &longitude, int16 &latitude, byte &fraction, byte 
 }
 
 uint World::cellDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
-	// seg000:7c8f: max(|dlng| / units per cell at the first latitude, |dlat|).
+	// The engine's own measure, in cells of the first latitude's row: a
+	// flight's length, the bot's estimates. The original's rules for the
+	// contact, the flight's nearest place and its sightings are below.
 	const uint cells = MAX<uint>(1, rowCells(lat0));
 	const uint dLng = (uint)ABS((int)(int16)(lng1 - lng0)) * cells / 65536;
 	return MAX<uint>(dLng, (uint)ABS(lat1 - lat0));
+}
+
+uint World::contactDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
+	// seg000:7c63 and 7c8f (floppy 8974 and 89a0): max(|dlng| / units per cell
+	// at the first latitude, |dlat|), the DOS programs dividing by their
+	// table (ds:4880, floppy ds:43c7). The other releases keep the exact row.
+	if (!dos())
+		return cellDistance(lng0, lat0, lng1, lat1);
+	return MAX<uint>((uint)ABS((int)(int16)(lng1 - lng0)) / unitsPerCell(lat0), (uint)ABS(lat1 - lat0));
+}
+
+uint World::nearestPlaceDistance(uint16 lng0, int16 lat0, uint16 lng1, int16 lat1) const {
+	// TOWARDS NEAREST PLACE (CD 50c7 -> 5344, floppy 60f5): the longitude's
+	// high byte against the rows, whatever the latitude.
+	if (!dos())
+		return cellDistance(lng0, lat0, lng1, lat1);
+	return MAX<uint>((uint)ABS((int)(int16)(lng1 - lng0)) >> 8, (uint)ABS(lat1 - lat0));
+}
+
+int World::sightKey(uint16 longitude, int16 latitude, uint index) const {
+	// The flight's scan (CD 4108-4117 with b56c and b53b, floppy 4361-4370):
+	// nine rows of nine map cells round the position, each row round its own
+	// cell under the longitude; a place is found by its cell. A later cell of
+	// the scan wins.
+	const Location l = location(index);
+	if (!dos())
+		return cellDistance(longitude, latitude, l.longitude, l.latitude) <= 4 ? (int)index : -1;
+	const int first = MAX<int>(latitude - 4, -98);
+	for (int k = 0; k < 9; ++k) {
+		const int row = first + k;
+		const int cells = (int)rowCells(row), centre = mapCell(longitude, (int16)row);
+		if (!cells || centre < 0)
+			continue;
+		// The row's first cell: longitude 0 is its start.
+		const int start = mapCell(0, (int16)row), column = (int)l.mapOffset - start;
+		if (column < 0 || column >= cells)
+			continue;
+		const int east = (column - (centre - start) + 4 + cells) % cells;
+		if (east < 9)
+			return 9 * k + east;
+	}
+	return -1;
 }
 
 bool World::prepareNewGame() {

@@ -25,7 +25,7 @@ wait 150               # the room draws
 checkpoint fo-00-room
 click left 160 171      # row 2: TAKE AN ORNITHOPTER: the cockpit
 wait 150
-click left 130 120      # the sietch Carthag-Timin (place 11)
+click left 122 127      # the sietch Carthag-Timin (place 11), its marker
 wait 450               # fast-capture flight completes
 checkpoint bl-01-away
 click left 160 171      # row 2: TAKE AN ORNITHOPTER

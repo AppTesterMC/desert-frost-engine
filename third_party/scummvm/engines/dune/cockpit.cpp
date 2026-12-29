@@ -81,6 +81,8 @@ void GameScreen::openCockpit(bool changing) {
 	_mode = kMap;
 	debugSetScene("map/cockpit");
 	_log.line(changing ? "Cockpit: CHANGE DESTINATION" : _wormMap ? "Worm map: select destination" : "Cockpit: select destination");
+	if (!changing)
+		requestPanelFold(); // the cockpit's menu (floppy 4b43, the CD's d323)
 	drawMapScreen();
 	dumpScreen(_system, changing ? "orni-cockpit-change" : _wormMap ? "worm-map" : "orni-cockpit");
 }
@@ -332,7 +334,7 @@ void GameScreen::drawCockpit() {
 	_panel.drawIcon(_surface, 53, 266, 171);
 	debugOverlay(*_surface.surfacePtr());
 	_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 200);
-	_system->updateScreen();
+	presentPanel();
 	_cockpitDrawn = now;
 }
 
@@ -353,6 +355,13 @@ void GameScreen::cockpitTap(int x, int y) {
 		if (!_map->windowUnproject(kWindow, centreLng, centreLat, x, y, lng, lat))
 			return;
 		_map->selectPosition(lng, lat);
+	}
+	if (_wormMap && hit >= 0) {
+		// 450e-4564: a valid place's name (PZ, its number), the mark flashes nine
+		// times (not built), then the wait (aba9) before the departure.
+		const Location l = _world.location((uint)hit);
+		narrate(voicePlaceNumber(l.firstName, l.lastName));
+		waitForNarrator();
 	}
 	_cockpit = false;
 	if (_wormMap) {
@@ -408,6 +417,7 @@ void GameScreen::cockpitCancel() {
 		_changeTarget = -1;
 		return;
 	}
+	requestPanelFold(); // its menu is popped (cd2b)
 	if (_desert) {
 		_mode = kRoom;
 		_panel.setLeftPanel(Panel::kLeftBook);
@@ -474,6 +484,9 @@ bool GameScreen::flyoverLine(byte action, Common::String &line) {
 	Common::String page;
 	if (_conversation->next(page, newSentence))
 		line = page; // the fly-over lines are single pages
+	// 96d8 draws and says it through the talk's own routine (9f8b -> a0aa ->
+	// 9efd): a line of group 16 in the speaker's folder.
+	_cabinVoice = conversationVoice(0);
 	_conversation->finishPending(); // marked said (bit 7), action 0
 	_conversation->stop();
 	_state.setB(0x23, 0); // the next dispatch pass clears it (CD 35f1, floppy 3891)
@@ -517,9 +530,11 @@ void GameScreen::showSighting(uint place, byte relativeBearing) {
 	_cabinView = true;
 	_cabinWarning = false;
 	_talkLastPage = line;
+	prepareCabinVoice((uint)speaker);
 	layoutTalkPage();
 	startTalkAnimation();
 	drawTalk();
+	startPreparedVoice();
 	dumpScreen(_system, "flight-sighting");
 	// GO TOWARDS THIS PLACE closes the talk; the flight goes on toward the
 	// place. The CD's menu (ds:1f92) has " WHAT ? " too.
@@ -527,6 +542,7 @@ void GameScreen::showSighting(uint place, byte relativeBearing) {
 		Common::Event event;
 		bool done = false;
 		while (pollDuneEvent(_system, event)) {
+			hoverInLoop(event);
 			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
 				_quitRequested = true;
 			int row, arrow;
@@ -534,8 +550,11 @@ void GameScreen::showSighting(uint place, byte relativeBearing) {
 					_panel.hitTest(event.mouse.x, event.mouse.y, row, arrow) == Panel::kActionCommand) {
 				if (row == 0)
 					done = true;
-				else if (row == 1 && !_world.floppy())
-					drawTalk(); // " WHAT ? ": the line again
+				else if (row == 1 && !_world.floppy()) {
+					repeatLineVoice(); // " WHAT ? " (9ed5): the line again
+					drawTalk();
+					startPreparedVoice();
+				}
 			}
 		}
 		if (done)

@@ -59,12 +59,24 @@ HnmPlayer::HnmPlayer(OSystem *system) :
 		_system(system), _paletteDirty(false), _screen(kScreenWidth * kScreenHeight), _scale(0) {
 	memset(_palette, 0, sizeof(_palette));
 	memset(_paletteSet, 0, sizeof(_paletteSet));
+	memset(_paletteFresh, 0, sizeof(_paletteFresh));
 }
 
 void HnmPlayer::mergePalette(byte *target) const {
 	for (uint i = 0; i < 256; ++i)
 		if (_paletteSet[i])
 			memcpy(target + 3 * i, _palette + 3 * i, 3);
+}
+
+void HnmPlayer::takePalette(byte *target, byte *also) {
+	for (uint i = 0; i < 256; ++i) {
+		if (!_paletteFresh[i])
+			continue;
+		memcpy(target + 3 * i, _palette + 3 * i, 3);
+		if (also)
+			memcpy(also + 3 * i, _palette + 3 * i, 3);
+	}
+	memset(_paletteFresh, 0, sizeof(_paletteFresh));
 }
 
 bool HnmPlayer::readPalette(const byte *data, uint32 size, uint32 &position) {
@@ -89,6 +101,7 @@ bool HnmPlayer::readPalette(const byte *data, uint32 size, uint32 &position) {
 			_palette[start * 3 + i] = value << 2;
 		}
 		memset(_paletteSet + start, 1, count);
+		memset(_paletteFresh + start, 1, count);
 		_paletteDirty = true;
 	}
 	return false;
@@ -173,6 +186,13 @@ bool HnmPlayer::decodeFrame(const byte *block, uint32 size) {
 			source = body + row * width;
 		}
 
+		if (_dotted && _scale == 2) {
+			const uint targetY = y + row * 2;
+			for (uint column = 0; targetY < kScreenHeight && column < width; ++column)
+				if (x + column * 2 < kScreenWidth)
+					_screen[targetY * kScreenWidth + x + column * 2] = source[column];
+			continue;
+		}
 		for (uint repeatY = 0; repeatY < _scale; ++repeatY) {
 			const uint targetY = (y + row) * _scale + repeatY;
 			if (targetY >= kScreenHeight)
@@ -343,7 +363,10 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 
 	Result result = kFinished;
 	_escape = false;
+	// Without setPausesCountNothing() the picture catches up with the clock,
+	// as it always did; with it, a pause (ScummVM's menu) adds no time.
 	const uint32 startTime = _system->getMillis();
+	uint32 seen = startTime, ran = 0;
 	uint32 frame = 0;
 
 	while (offset + 2 <= fileSize) {
@@ -381,6 +404,8 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 							sampleCount -= headerSize + 6;
 							audio = Audio::makeQueuingAudioStream(audioRate, false);
 							mixer->playStream(Audio::Mixer::kSFXSoundType, &audioHandle, audio);
+							if (_silent)
+								mixer->setChannelVolume(audioHandle, 0);
 						}
 					}
 					if (audio && sampleCount) {
@@ -408,6 +433,12 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 			Common::Event event;
 			do {
 				while (pollDuneEvent(_system, event)) {
+					if (_eventHook) {
+						const Result answer = _eventHook(_eventContext, event);
+						if (answer != kFinished)
+							result = answer;
+						continue;
+					}
 					switch (event.type) {
 					case Common::EVENT_QUIT:
 					case Common::EVENT_RETURN_TO_LAUNCHER:
@@ -430,10 +461,17 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 				}
 				if (result != kFinished)
 					break;
-				const uint32 elapsed = _system->getMillis() - startTime;
-				if (elapsed >= frameTime)
+				const uint32 now = _system->getMillis();
+				if (_pausesCountNothing) {
+					if (now - seen < 500)
+						ran += (now - seen) * _speedUp;
+					seen = now;
+				} else {
+					ran = now - startTime;
+				}
+				if (ran >= frameTime)
 					break;
-				_system->delayMillis(MIN<uint32>(10, frameTime - elapsed));
+				_system->delayMillis(MIN<uint32>(10, frameTime - ran));
 			} while (true);
 			if (result != kFinished)
 				break;
@@ -452,7 +490,7 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 	}
 
 	if (audio) {
-		if (result == kFinished) {
+		if (result == kFinished && _speedUp == 1) {
 			// Let the queued tail of the soundtrack play out.
 			audio->finish();
 			while (mixer->isSoundHandleActive(audioHandle) && !audio->endOfData()) {
@@ -460,7 +498,11 @@ HnmPlayer::Result HnmPlayer::play(const Common::Array<byte> &data, const char *n
 				// Sleeping alone leaves the queued narration undrained forever.
 				Common::Event event;
 				while (pollDuneEvent(_system, event)) {
-					if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+					if (_eventHook) {
+						const Result answer = _eventHook(_eventContext, event);
+						if (answer != kFinished)
+							result = answer;
+					} else if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
 						result = kQuit;
 					else if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_RBUTTONDOWN ||
 							(event.type == Common::EVENT_KEYDOWN && (event.kbd.keycode == Common::KEYCODE_ESCAPE ||

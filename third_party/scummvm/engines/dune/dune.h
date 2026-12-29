@@ -32,6 +32,9 @@ struct ADGameDescription;
 
 namespace Dune {
 
+class GameScreen;
+class Music;
+
 /**
  * Engine entry point. run() is the whole life of a game session: data check,
  * graphics, music, intro, then the GameScreen event loop. See README.md in
@@ -44,10 +47,16 @@ public:
 
 	Common::Error run() override;
 	bool hasFeature(EngineFeature feature) const override;
+	void applyGameSettings() override;
 	void syncSoundSettings() override;
+
+protected:
+	void pauseEngineIntern(bool pause) override;
 
 private:
 	const ADGameDescription *_gameDescription;
+	GameScreen *_screen = nullptr; ///< while the game runs, for changed settings
+	Music *_music = nullptr; ///< set while the CD's opening runs
 };
 
 } // namespace Dune

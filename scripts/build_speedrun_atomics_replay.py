@@ -37,14 +37,14 @@ def main():
     s = speedrun.read_text()
     begin = '\t// A sietch by the palace (locations 2-4, taken and converted).'
     boundary = '\t// The 10 000 men with atomics (item 52).'
-    planned = '\tplanFetchers();\n\tfor (uint p = 0;'
+    planned = '\tuint16 upgradeLongitude = 0, upgradeLatitude = 0;\n'
     stepped = '\t\tpassTime(1);\n\t\tplanningPeriod = p + 1;'
     after = '\n\t}\n\tif (!_world.finalAttackReady()) {'
     if any(s.count(x) != 1 for x in (begin, boundary, after, planned, stepped)):
         raise SystemExit('allocation boundaries absent or ambiguous')
     s = s.replace(begin, '\tif (!getenv("DUNE_ATOMICS_REPLAY")) {\n' + begin)
     s = s.replace(boundary, '\t}\n' + boundary)
-    s = s.replace(planned, '\tplanFetchers();\n' + fault.read_text() + '\n\tfor (uint p = 0;')
+    s = s.replace(planned, planned + fault.read_text() + '\n')
     s = s.replace(stepped, stepped + '\n' + after_pass.read_text())
     s = s.replace(after, '\n' + first.read_text() + after)
     (out / 'speedrun.cpp').write_text('#define FORBIDDEN_SYMBOL_ALLOW_ALL\n#include <cstdio>\n#include <cstdlib>\n' + s)

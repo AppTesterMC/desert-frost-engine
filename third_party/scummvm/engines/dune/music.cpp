@@ -57,8 +57,42 @@ const uint kMaxTracks = 21;
 
 Music::Music(bool amiga) :
 		_amiga(amiga), _opl(nullptr), _playing(false), _instrumentOffset(0), _instrumentCount(0), _loopStart(0), _loopEnd(0),
-		_speed(0), _time(0), _tickPosition(0), _totalTicks(0), _loopPosition(0), _songEnd(false) {
+		_speed(0), _time(0), _tickPosition(0), _totalTicks(0), _loopPosition(0), _songEnd(false),
+		_once(false), _ended(false), _paused(false), _loopCount(0), _loopTimes(0), _beats(0), _speedUp(1),
+		_attenuation(0), _rampTicks(0) {
 	memset(_channels, 0, sizeof(_channels));
+	memset(_levels, 0x3f, sizeof(_levels));
+}
+
+int Music::s_restAttenuation = 0;
+int Music::s_voiceAttenuation = 0;
+
+void Music::setLevels(byte rest, byte voice) {
+	s_restAttenuation = attenuation(rest);
+	s_voiceAttenuation = attenuation(voice);
+}
+
+void Music::writeLevel(byte reg, byte value) {
+	_levels[reg - 0x40] = value;
+	_opl->writeReg(reg, (value & 0xc0) | MIN<int>((value & 0x3f) + _attenuation, 0x3f));
+}
+
+void Music::rampLevel() {
+	const bool speaking = g_system->getMixer()->hasActiveChannelOfType(Audio::Mixer::kSpeechSoundType);
+	const int target = speaking ? s_voiceAttenuation : s_restAttenuation;
+	if (_attenuation == target) {
+		_rampTicks = 0;
+		return;
+	}
+	if (++_rampTicks < (target > _attenuation ? 2u : 8u))
+		return;
+	_rampTicks = 0;
+	_attenuation += target > _attenuation ? 1 : -1;
+	for (uint c = 0; c < kVoices; ++c) {
+		const byte slot = kSlotOffset[c];
+		writeLevel(0x40 + slot, _levels[slot]);
+		writeLevel(0x43 + slot, _levels[slot + 3]);
+	}
 }
 
 Music::~Music() {
@@ -66,7 +100,38 @@ Music::~Music() {
 	delete _opl;
 }
 
-bool Music::play(const Common::Array<byte> &data) {
+const char *Music::cdSongName(uint number) {
+	static const char *const kSongs[] = {
+		"SEKENCE.HSQ", "WATER.HSQ", "WORMSUIT.HSQ", "WORMINTR.HSQ", "WARSONG.HSQ",
+		"MORNING.HSQ", "SIETCHM.HSQ", "BAGDAD.HSQ", "ARRAKIS.HSQ", "CRYOMUS.HSQ"
+	};
+	return number >= 1 && number <= ARRAYSIZE(kSongs) ? kSongs[number - 1] : nullptr;
+}
+
+uint Music::cuePosition() {
+	Common::StackLock lock(_mutex);
+	if (!isPlaying() || _amiga)
+		return 0;
+	const uint32 ticks = _tickPosition == ~0u ? 0 : _tickPosition;
+	return (ticks / kMeasureTicks + 1) * 16 + (ticks % kMeasureTicks) / (kMeasureTicks / 16);
+}
+
+uint32 Music::heartbeat() {
+	Common::StackLock lock(_mutex);
+	return _beats;
+}
+
+void Music::setPaused(bool paused) {
+	Common::StackLock lock(_mutex);
+	_paused = paused;
+}
+
+void Music::setSpeedUp(uint times) {
+	Common::StackLock lock(_mutex);
+	_speedUp = MAX<uint>(times, 1);
+}
+
+bool Music::play(const Common::Array<byte> &data, bool once) {
 	stop();
 	if (_amiga) {
 		Audio::AudioStream *stream = makeAmigaMusicStream(data, g_system->getMixer()->getOutputRate());
@@ -124,8 +189,12 @@ bool Music::play(const Common::Array<byte> &data) {
 		_instrumentCount = (data.size() - instrumentOffset) / kInstrumentSize;
 		_loopStart = READ_LE_UINT16(data.data() + 0x2c);
 		_loopEnd = READ_LE_UINT16(data.data() + 0x2e);
+		_loopCount = READ_LE_UINT16(data.data() + 0x30);
 		_speed = speed;
 		_tracks = tracks;
+		_once = once;
+		_ended = false;
+		_beats = 0;
 		rewind();
 		_playing = true;
 	}
@@ -155,6 +224,7 @@ void Music::rewind() {
 	_tickPosition = ~0u; // There is always one excess tick at the start.
 	_totalTicks = 0;
 	_loopPosition = ~0u;
+	_loopTimes = 1;
 
 	for (uint i = 0; i < _tracks.size(); ++i) {
 		Track &track = _tracks[i];
@@ -197,13 +267,21 @@ void Music::rewind() {
 	_opl->writeReg(0x01, 0x20); // Enable waveform select
 	_opl->writeReg(0xbd, 0x00); // No percussion mode
 	_opl->writeReg(0x08, 0x40); // Note-Sel
+	memset(_levels, 0x3f, sizeof(_levels)); // silent until a program is set
 }
 
 void Music::onTimer() {
 	Common::StackLock lock(_mutex);
-	if (!_playing)
+	if (!_playing || _ended || _paused)
 		return;
 
+	++_beats;
+	for (uint n = 0; n < _speedUp && !_ended; ++n)
+		tick();
+}
+
+void Music::tick() {
+	rampLevel();
 	_time -= 256;
 	if (_time >= 0)
 		return;
@@ -211,8 +289,15 @@ void Music::onTimer() {
 	processEvents();
 
 	if (_songEnd) {
-		// Songs without a usable loop range simply start over.
-		rewind();
+		if (_once) {
+			// The song is over: let go of what still sounds.
+			_ended = true;
+			for (uint c = 0; c < kVoices; ++c)
+				noteOff(c, _channels[c].note);
+		} else {
+			// Songs without a usable loop range simply start over.
+			rewind();
+		}
 	}
 }
 
@@ -271,9 +356,10 @@ void Music::processEvents() {
 	if (!_songEnd)
 		++_tickPosition;
 
-	if (_loopStart && _loopEnd && !_loopTracks.empty() &&
+	if (_loopStart && _loopEnd && !_loopTracks.empty() && (!_once || !_loopCount || _loopTimes < _loopCount) &&
 			(_tickPosition == _totalTicks ||
 			 (_tickPosition % kMeasureTicks == 0 && _tickPosition / kMeasureTicks + 1 == _loopEnd))) {
+		++_loopTimes;
 		_tickPosition = _loopPosition;
 		_tracks = _loopTracks;
 		_songEnd = false;
@@ -437,8 +523,8 @@ void Music::changeProgram(uint c, uint index) {
 			((data[kModVib] & 1) << 6) | ((data[kModAM] & 1) << 7));
 	_opl->writeReg(0x23 + slot, (data[kCarMul] & 15) | ((data[kCarKSR] & 1) << 4) | ((data[kCarEG] ? 1 : 0) << 5) |
 			((data[kCarVib] & 1) << 6) | ((data[kCarAM] & 1) << 7));
-	_opl->writeReg(0x40 + slot, (data[kModOut] & 63) | ((data[kModKSL] & 3) << 6));
-	_opl->writeReg(0x43 + slot, (data[kCarOut] & 63) | ((data[kCarKSL] & 3) << 6));
+	writeLevel(0x40 + slot, (data[kModOut] & 63) | ((data[kModKSL] & 3) << 6));
+	writeLevel(0x43 + slot, (data[kCarOut] & 63) | ((data[kCarKSL] & 3) << 6));
 	_opl->writeReg(0x60 + slot, (data[kModD] & 15) | ((data[kModA] & 15) << 4));
 	_opl->writeReg(0x63 + slot, (data[kCarD] & 15) | ((data[kCarA] & 15) << 4));
 	_opl->writeReg(0x80 + slot, (data[kModR] & 15) | ((data[kModS] & 15) << 4));
@@ -456,7 +542,7 @@ void Music::macroOutput(uint c, bool carrier, int8 sensitivity, byte level) {
 	uint output = (sensitivity < 0) ? (level >> (sensitivity + 4)) : ((0x80 - level) >> (4 - sensitivity));
 	output = MIN<uint>(output, 63) + data[carrier ? kCarOut : kModOut];
 	output = MIN<uint>(output, 63);
-	_opl->writeReg((carrier ? 0x43 : 0x40) + kSlotOffset[c], output | ((data[carrier ? kCarKSL : kModKSL] & 3) << 6));
+	writeLevel((carrier ? 0x43 : 0x40) + kSlotOffset[c], output | ((data[carrier ? kCarKSL : kModKSL] & 3) << 6));
 }
 
 void Music::macroFeedback(uint c, int8 sensitivity, byte level) {

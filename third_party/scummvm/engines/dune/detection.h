@@ -27,21 +27,28 @@
 
 /**
  * Engine options shown in Game Options > Game (and read from scummvm.ini).
- * The two original-bug fixes are off by default.
+ * The three original-bug fixes are off by default.
  *
- * dune_fix_leto_loop: the original never clears Duke Leto's character record
- * when he dies (phase 0x4c, CD sub_11166 / floppy phase callback), so he keeps
- * standing in the throne room, is listed and talks. On: he is gone from every
- * room, command row and presence test from phase 0x4c on.
+ * dune_fix_leto_loop: Duke Leto leaves the palace in the phase 0x38 callback
+ * (CD 1127, floppy CS:14ef), not at his death (phase 0x4c). A story that
+ * passes over 0x38 (floppy: a smugglers' offer brings 0x3c first) keeps him
+ * in the throne room, listed and talking. On: he is gone from every room,
+ * command row and presence test from phase 0x4c on.
  *
  * dune_fix_celimyn_tuek: the initial data gives the sietch Celimyn-Tuek the
  * discovery phase 0xff (location byte 0x0b), which the phase compares
  * (floppy seg000:6257, 6340, 7f56) never reach, so it can never be found.
  * On: the byte is 0x58 (the wiki's save patch) at new game and after a load.
+ *
+ * dune_fix_lost_chani (DOS): phase 0x60 writes Chani into the Harkonnen
+ * palace even while she travels with Paul (Gurney's STAY HERE at 0x5c-0x5f),
+ * and she is then in no room. On: she stays with him until phase 0x64 takes
+ * her to a fortress. The engine does not lose her on the Amiga.
  */
 #define GAMEOPTION_FIX_LETO_LOOP GUIO_GAMEOPTIONS1
 #define GAMEOPTION_FIX_CELIMYN_TUEK GUIO_GAMEOPTIONS2
 #define GAMEOPTION_ORIGINAL_OPTIONS GUIO_GAMEOPTIONS3
 #define GAMEOPTION_AMIGA_OPTIONS GUIO_GAMEOPTIONS4
+#define GAMEOPTION_FIX_LOST_CHANI GUIO_GAMEOPTIONS5
 
 #endif

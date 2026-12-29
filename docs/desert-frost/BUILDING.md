@@ -90,7 +90,8 @@ Notes:
 ### Game options and saves
 
 Open **Game Options > Game** for DOS language/music/sampled-sound controls or
-the two optional story fixes available on DOS and Amiga. Amiga uses fixed
+the two optional story fixes available on DOS and Amiga (a third, for the lost
+Chani, on DOS). Amiga uses fixed
 English resources and its native Paula music, with an Amiga music toggle and
 Music volume. Independent sound effects and speech are not implemented.
 **Keymaps** configures controller bindings and **Paths > Save path** selects
@@ -205,7 +206,17 @@ memory (`tests/regression/flight-seeds-floppy.txt`).
 `scripts/check_leto_loop.sh`, `scripts/check_celimyn_tuek.sh` and
 `scripts/check_hemispheres.sh` check the game options (each with the option
 off and on, on both releases) and the north/south quarrel. They read
-`DUNE_DATA_FLOPPY` and `DUNE_DATA_CD`.
+`DUNE_DATA_FLOPPY` and `DUNE_DATA_CD`. The third option, `dune_fix_lost_chani`,
+is checked by `scripts/check_known_glitches.py ENGINE OUTPUT_DIR chani`.
+
+The Leto loop option only shows in a game where the Duke was left behind: the
+story must have passed over the step at which he leaves, which on the floppy a
+smugglers' offer heard before Duncan speaks of the villages does.
+
+`scripts/check_known_glitches.py ENGINE OUTPUT_DIR` plays the glitches of the
+originals on both releases, each in the normal order and in the order that
+triggers it (the repeated shipment, the Duke who stays, Gurney moving the
+story). It needs a built engine and builds nothing.
 
 `scripts/check_other_releases.sh` runs the Amiga and Sega CD scenarios
 (`tests/regression/other-releases.json`) against their references. It reads
@@ -290,6 +301,51 @@ ad-hoc signs
   into the app's documents folder (e.g. with the Files app) and add the game in
   ScummVM.
 
+### Playing on the iOS simulator with real touches
+
+```sh
+# The app for the simulator (arm64; no IPA, no signing, no regression gate).
+DUNE_LOCAL_BUILD_ROOT=/path/to/build DUNE_IOS_FRAMEWORKS=/path/to/frameworks \
+  ./scripts/build_dune_scummvm_ios_simulator.sh
+
+# Install it, copy the game in, play the steps, collect pictures and logs.
+python3 scripts/ios_touch.py \
+  /path/to/build/ios-sim/sym/Release-iphonesimulator/scummvm.app \
+  steps.txt out --data dune-floppy=/path/to/floppy-data
+```
+
+Choose a new, empty simulator build directory. The script marks it as its own
+and refuses an existing unmarked directory so it cannot replace unrelated files.
+Choose a new, empty output directory for each touch run. Existing simulator
+containers are kept unless `--reset-container` is explicitly supplied.
+
+`steps.txt`, with positions in pixels of the game's picture:
+
+```text
+launch --path=/dune-floppy dune
+wait-log 60 Intro
+two-finger-double-tap 160 60
+wait 1500
+two-finger-double-tap 160 60
+wait-log 20 Startup complete
+wait 1500
+tap 140 171
+wait-log 15 Talk: zoom on person
+picture talk
+```
+
+It uses its own simulator device, "Claude Dune" (iPhone 14 Pro, iOS 16.4),
+without opening a window, and keeps the sound off. `ios_touch.py --help` lists
+all steps and explains the touch mode. The build for the simulator tells
+ScummVM that no hardware keyboard is attached, as on a phone.
+
+`scripts/ios_touch/first-start.steps` is a check for the phone: a fresh install,
+the game started from ScummVM's launcher, and a tap that must act where the
+finger is. Run it after a change to the touch mode or to `scripts/patches/`.
+It requires a fresh container: the example uses `--reset-container`, which
+deletes that simulator app's existing container and saves. Other touch runs
+preserve the container by default.
+
 ## 4. Developer options
 
 These keys go in `scummvm.ini`, under `[scummvm]` or the game's section. They
@@ -311,13 +367,16 @@ are documented in `engines/dune/debug.h`:
 | `dune_test_cockpit=<n>` | open the ornithopter cockpit for a scripted real-time test |
 | `dune_no_raids=1` | suppress Harkonnen raids in deterministic test setups |
 | `dune_room_scans=1` | keep room-entry and room-leave dialogue scans enabled during scripted runs |
-| `dune_cd_voice_mode=<0\|1\|2>` | CD: the voice mode the original keeps in ds:28E8 (0 text, 2 digital voices); in text mode Paul's head turns away during a character's line |
+| `dune_cd_voice_mode=<0\|1\|2\|player>` | CD: how a line's words are shown, as the original keeps it in ds:28E8: 0 subtitles at the foot, 1 balloons, 2 no text. The voices sound in all three. A run with `dune_input`, `dune_speedrun` or a `dune_test_` key has no voices unless this is set; `player` gives such a run the voices and the mode that a player with its settings gets |
+| `dune_test_voices=1` | CD: load every recording DIALOGUE can ask for, write to the log how many pages have one and whether every mouth code has a frame on its speaker's sheet, and quit |
+| `dune_test_mouth_step=<n>` | CD: show a voiced face as after step *n* of the line's mouth codes, without the clock. Fast-capture runs show it as after the last step |
+| `dune_test_face_idle=<n>` | CD: draw one idle picture, frame *n* of the rest set, on a voiced talk's face (with `dune_story_setup=voice-talk`, `scripts/check_cd_mouths.py`) |
 | `dune_room_rotations=<n,n,...>` | replay given room-rotation bytes, one per landing, instead of random ones (for comparing with a run of the original) |
 | `dune_setup_save=1` | with a story setup, save that state as Log 1 (DOS files can be loaded in the matching original; engine Amiga files cannot) |
 | `dune_globe_dump=<dir>` | write every globe frame's palette indices, live map and tilt to `<dir>` (read by `scripts/globe_ref.py`) |
 | `dune_real_time=true` | keep a scripted (harness) run at the original's speed instead of as fast as possible |
 | `dune_hnm_dump_frame=<n>` | on a dump run, the video frame at which each intro video is screenshotted (default 40) |
-| `dune_story_setup=<name>` | start from a prepared story state (`comm`, `gathering`, `ecology`, `stillsuit`; used by the story scenarios) |
+| `dune_story_setup=<name>` | start from a prepared story state (`comm`, `gathering`, `ecology`, `stillsuit`; used by the story scenarios. `voice-talk` with `dune_test_person=<0-11>`, and `voice-contact` or `voice-captive` with `dune_test_troop=<id>`, open a CD talk or troop popup with a voice; `voice-dream` and `voice-worm` a spoken dream and the worm call) |
 | `dune_input=<file>`, `dune_checkpoint_dir=<dir>` | scripted input and checkpoints (used by the harness) |
 
 To check audio without listening, run the SDL build with

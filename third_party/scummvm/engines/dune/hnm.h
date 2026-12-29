@@ -30,6 +30,10 @@
 
 class OSystem;
 
+namespace Common {
+struct Event;
+}
+
 namespace Dune {
 
 /**
@@ -80,12 +84,43 @@ public:
 	 * frame number and the 320x200 picture (the Irulan subtitles are drawn
 	 * this way, play_IRULx_HSQ seg000:cf1b).
 	 */
+	/**
+	 * Draw 160-wide pictures as the original draws the videos from number
+	 * 0x19 on (CD ccd7, DNVGA 1aca): every pixel once, at (x + 2 column,
+	 * y + 2 row), the pixels between left as they were.
+	 */
+	void setDotted(bool dotted) { _dotted = dotted; }
+	/** Play the video's sound at volume 0, its timing kept (a narration the player muted). */
+	void setSilent(bool silent) { _silent = silent; }
+
+	/**
+	 * play()'s clock for the CD's opening: a pause (ScummVM's menu) or a stall of
+	 * 500 ms or more adds no time, so the picture does not race past the sound it
+	 * was stopped with. Off (the default: the floppy and the game), the picture
+	 * catches up with the clock.
+	 */
+	void setPausesCountNothing(bool holds) { _pausesCountNothing = holds; }
+
+	/** Developer key (dune_opening_speed): play() runs @p times as fast and does not wait for its sound. */
+	void setSpeedUp(uint times) { _speedUp = times ? times : 1; }
+
 	/** Show the picture @p rows lower (the intro's flyovers sit 24 rows down, seg000:06f3). */
 	void setTop(uint rows) { _top = rows; }
 	typedef void (*FrameHook)(void *context, uint frame, byte *screen);
 	void setFrameHook(FrameHook hook, void *context) {
 		_hook = hook;
 		_hookContext = context;
+	}
+
+	/**
+	 * play()'s input, for a caller with its own rules: called for every event
+	 * instead of the skip keys; an answer other than kFinished ends the video
+	 * with that result.
+	 */
+	typedef Result (*EventHook)(void *context, const Common::Event &event);
+	void setEventHook(EventHook hook, void *context) {
+		_eventHook = hook;
+		_eventContext = context;
 	}
 
 	/**
@@ -99,6 +134,8 @@ public:
 	const byte *palette() const { return _palette; }
 	/** Copy the entries the video's palette chunks set so far into @p target (256 x 3). */
 	void mergePalette(byte *target) const;
+	/** As mergePalette(), but only the entries written since the last call; @p also gets the same. */
+	void takePalette(byte *target, byte *also = nullptr);
 	uint frameNumber() const { return _streamFrame; }
 
 private:
@@ -110,13 +147,20 @@ private:
 	OSystem *_system;
 	byte _palette[256 * 3];
 	bool _paletteSet[256];
+	bool _paletteFresh[256];
 	bool _paletteDirty;
 	Common::Array<byte> _screen;
 	Common::Array<byte> _unpacked;
 	uint _scale;
 	uint _top = 0;
+	bool _dotted = false;
+	bool _silent = false;
+	uint _speedUp = 1;
+	bool _pausesCountNothing = false;
 	FrameHook _hook = nullptr;
 	void *_hookContext = nullptr;
+	EventHook _eventHook = nullptr;
+	void *_eventContext = nullptr;
 	const Common::Array<byte> *_stream = nullptr;
 	uint32 _streamOffset = 0;
 	uint _streamFrame = 0;

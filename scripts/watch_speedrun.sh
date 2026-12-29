@@ -147,6 +147,9 @@ mkdir -p "$run_root/saves"
 	[ "$part" != ecology ] || printf 'dune_speedrun_no_rewinds=1\n'
 	printf 'dune_speedrun_room_wait=%s\ndune_speedrun_skip_flight_after=%s\n' "$room_wait" "$skip_flight_after"
 	printf 'dune_speedrun_pause_before=%s\ndune_speedrun_pause_after=%s\n' "$pause_before" "$pause_after"
+	# Watched runs use the player's CD voice settings; unattended input tests
+	# remain silent unless they explicitly opt in.
+	[ "$music" != 1 ] || printf 'dune_cd_voice_mode=player\n'
 	[ "$music" = 1 ] || printf 'dune_no_music=1\n'
 	[ "$intro" = 1 ] || printf 'dune_floppy_start=99\ndune_intro_start=99\ndune_skip_cd_story=1\n'
 } > "$config"

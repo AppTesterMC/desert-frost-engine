@@ -138,13 +138,15 @@ enum {
 
 } // namespace
 
-void GameScreen::presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind) {
+void GameScreen::presentLine(uint speaker, uint character, uint list, byte mask, TalkKind kind, bool roomGreeting) {
 	if (!loadDialogue())
 		return;
 	openTalk(speaker, stagesScannedFigures(speaker));
 	_talkKind = kind;
 	stageIllnessNames(speaker);
 	_conversation->start(character, list, mask, true, true);
+	if (roomGreeting)
+		_conversation->markRoomGreeting();
 	advanceConversation();
 }
 
@@ -228,6 +230,7 @@ void GameScreen::startSceneOverTalk() {
 void GameScreen::sceneStep() {
 	// menu_callback_choice_continue (seg000:171a): the next action byte, a
 	// byte offset into the table at cs:1475; 0xff ends the scene.
+	stopVoice("scene goes on");
 	auto arg = [&]() -> byte { return _sceneCursor < _scene.size() ? _scene[_sceneCursor++] : 0xff; };
 	if (_finalPicture == 1) {
 		// seg000:14f7: the second FINAL picture follows the first.
@@ -255,6 +258,8 @@ void GameScreen::sceneStep() {
 			updateRoomVars();
 			_sceneKiss = 0;
 			_sceneCompassDrawn = true;
+			if (op == 0x12)
+				dissolveSceneShot();
 			break; // falls into action 02: redraw and step on
 		}
 		case 0x04: // action 02: redraw, step on
@@ -314,6 +319,7 @@ void GameScreen::sceneStep() {
 
 void GameScreen::endScene() {
 	// seg000:11736: back to the room the scene started in.
+	stopVoice("scene over");
 	_sceneActive = false;
 	_cast.clear();
 	_sceneKiss = 0;
@@ -323,7 +329,12 @@ void GameScreen::endScene() {
 	delete _talkSheet;
 	_talkSheet = nullptr;
 	_log.line("Scene: over");
+	// The scripted scenes save and restore the value the view dissolve
+	// compares with (floppy CS:1b06 / 1ad7, CD 1771 / 1742) and bring the
+	// room back through the spiral (CS:1370, CD 0faa): no dissolve here.
+	_outerTransition = true;
 	showRoom(_sceneReturnRoom ? _sceneReturnRoom : _room);
+	_outerTransition = false;
 }
 
 void GameScreen::showFinal(uint picture) {
@@ -377,11 +388,16 @@ void GameScreen::drawKiss() {
 // ---- The COMM room ---------------------------------------------------------------
 
 void GameScreen::openComm(bool seen) {
-	// VIEW NEW MESSAGES (seg000:283a) / Messages already seen (283e).
+	// VIEW NEW MESSAGES (seg000:283a) / Messages already seen (283e). The CD's
+	// narrator starts (2848: PZ02A, PZ02B), speaks while the signal frames run
+	// (2806: 281c) and is waited for (2814: aba9) before the list is built.
+	_mode = kRoom;
+	narrate(seen ? 0x2b : 0x2a);
 	animateCommReceiver(true);
+	waitForNarrator();
+	requestPanelFold(); // the list of senders is pushed (CD 289e -> d323)
 	_commList = seen ? 1 : 0;
 	_world.purgeArrivalVisions();
-	_mode = kRoom;
 	drawRoom();
 	dumpScreen(_system, "comm-list");
 }
@@ -407,7 +423,8 @@ void GameScreen::peopleAtCurrentPosition(Common::Array<byte> &people) const {
 	people.clear();
 	for (uint c = 0; c < World::kCharacters; ++c) {
 		const uint record = World::kCharacterTable + c * World::kCharacterSize;
-		if ((with & (1 << c)) || (_state.w(record) == _walkLng && _state.w(record + 2) == latitude))
+		if (((with & (1 << c)) && !(c == 7 && _world.chaniTaken())) || // 7: Chani
+				(_state.w(record) == _walkLng && _state.w(record + 2) == latitude))
 			people.push_back((byte)c);
 	}
 }
@@ -430,12 +447,12 @@ void GameScreen::updateRoomVars() {
 		_world.stageLocationForConditions(_world.currentLocation());
 }
 
-bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
+bool GameScreen::roomEntryScan(bool always, bool preserveContext) {
 	// The room-entry scan (seg000:35b4 via 36ee): the first person here
 	// with an eligible topic-4 line says it and the talk opens (93df).
-	// Movement uses pending_room_action 5; a floppy COMM redraw uses 6
-	// and the observed native selector mask 0x20. The native scan may also
-	// deliver a queued vision; that part is not implemented here.
+	// Movement uses pending_room_action 5, a COMM redraw 6. On DOS a said
+	// line comes again unless it has bit 0x20 (roomScanMask). The native
+	// scan may also deliver a queued vision; that part is not implemented.
 	// Capture runs skip it (@p always: a story step that needs it, the
 	// Water of Life's wake-up).
 	if ((fastCapture() && !always && !ConfMan.hasKey("dune_room_scans")) || _sceneActive || !loadDialogue())
@@ -449,9 +466,10 @@ bool GameScreen::roomEntryScan(bool always, byte mask, bool preserveContext) {
 		if (const uint troop = _world.troopForPerson(who))
 			if (stagesScannedFigures(who))
 				stageTroopForConditions(troop); // the Fremen's lines read their troop
-		if (_conversation->hasLine(group, 4, mask)) {
+		if (_conversation->hasLine(group, 4, roomScanMask())) {
 			_log.line(Common::String::format("Room: character %u speaks on entry", who));
-			presentLine(who, group, 4, mask, kTalkNormal);
+			// From ds:23 = 0x64 (somebody was sent home) no talk follows (CD 359c).
+			presentLine(who, group, 4, roomScanMask(), kTalkNormal, _state.b(0x23) < 0x64);
 			// advanceConversation commits the chapter on the final segment.
 			// The resulting scene (CD 11196/1771) keeps the greeting visible
 			// until Continue instead of requesting another TALK command.
@@ -817,7 +835,7 @@ void GameScreen::waitForFirstDream() {
 	// 2e8c-2eb9 (CD 2ba1-2bce): the first vision adds 0x3b6 ticks to the last
 	// input's time, so the idle count stands at 0x32, and the desert waits,
 	// taking no input, until the dream at 0x1c2 (400 ticks, 2 s), with the
-	// floppy's fine and medium glance on the way (2e62-2e73).
+	// fine and medium glance on the way (floppy 2e62-2e73, CD 2b77-2b8d).
 	_log.line("Vision: the first dream comes in 400 ticks");
 	const uint32 start = _system->getMillis();
 	beginBlockingInput();
@@ -825,10 +843,10 @@ void GameScreen::waitForFirstDream() {
 		const uint32 ticks = 0x32 + (_system->getMillis() - start) * 1000u / 4993u;
 		if (ticks >= 0x1c2)
 			break;
-		if (_world.floppy() && ticks < 0x96)
-			playFloppyVisionGlance(false);
-		else if (_world.floppy() && ticks >= 0xfa && ticks < 0x15e)
-			playFloppyVisionGlance(true);
+		if (!_world.amiga() && ticks < 0x96)
+			playVisionGlance(false);
+		else if (!_world.amiga() && ticks >= 0xfa && ticks < 0x15e)
+			playVisionGlance(true);
 		else
 			waitPanelTransition(5);
 	}
@@ -880,21 +898,26 @@ void GameScreen::checkIdle(uint32 now, bool pendingFoldCallback) {
 	// (sender 0x0f) only at the place the message is about (ds:114e).
 	const bool present = sender < 16 && ((_state.w(GameState::kPersonsInRoom) >> sender) & 1) &&
 						 (sender != 0x0f || (!_desert && location == _world.placeOffset(_world.currentLocation())));
-	if (pendingFoldCallback && (present || idle < (0x32u * 4993u + 999u) / 1000u ||
+	// In a battle (ds:2b) an absent sender's dream comes at once, after the
+	// same 0x32 ticks as a speaker's words (CD 2b70-2b75, floppy 2e5b-2e60),
+	// without a glance.
+	const bool battle = _world.dos() && !_world.amiga() && !_world.segaCd() && _state.b(0x2b);
+	if (pendingFoldCallback && (present || battle || idle < (0x32u * 4993u + 999u) / 1000u ||
 			idle >= (0x96u * 4993u + 999u) / 1000u))
 		return;
 	if (present && idle >= kIdleSpeakerMillis)
 		presentVision(false);
-	else if (idle >= kIdleDreamMillis)
+	else if (idle >= kIdleDreamMillis || (!present && battle && idle >= kIdleSpeakerMillis))
 		presentVision(true);
-	else if (_world.floppy() && !_world.amiga() && !_world.segaCd() && !duneDemoActive() && !_state.b(0x2b)) {
-		// Floppy 2e15-2eba: the absent speaker's first and second idle
-		// windows repeatedly call VGA effects 0x28 and 0x26. Legacy REC/DEM
-		// timing has different mouse semantics; leave it unchanged for now.
+	else if (_world.dos() && !_world.amiga() && !_world.segaCd() && !duneDemoActive() && !battle) {
+		// Floppy 2e15-2eba, CD 2b77-2b9e: the absent speaker's first and
+		// second idle windows repeatedly call VGA effects 0x28 and 0x26.
+		// Legacy REC/DEM timing has different mouse semantics; leave it
+		// unchanged for now.
 		if (idle >= (0x32u * 4993u + 999u) / 1000u && idle < (0x96u * 4993u + 999u) / 1000u)
-			playFloppyVisionGlance(false);
+			playVisionGlance(false);
 		else if (idle >= (0xfau * 4993u + 999u) / 1000u && idle < (0x15eu * 4993u + 999u) / 1000u)
-			playFloppyVisionGlance(true);
+			playVisionGlance(true);
 	}
 }
 
@@ -908,14 +931,11 @@ void GameScreen::presentVision(bool dream) {
 	uint16 id, location;
 	_world.vision(0, id, location);
 	_world.dequeueVision();
-	const bool floppyEntry = dream && _world.floppy() && !_world.amiga() && !_world.segaCd() &&
-			!duneDemoActive() && !isDuneFastHarness() && !(isDumpRun() && !dumpEveryMillis());
+	const bool mosaicEntry = dream && dreamMosaic();
 	Common::Array<byte> oldFrame;
 	byte oldPalette[256 * 3], newPalette[256 * 3];
-	if (floppyEntry) {
-		oldFrame.resize(320 * 200);
-		for (uint y = 0; y < 200; ++y)
-			memcpy(oldFrame.data() + y * 320, _surface.getBasePtr(0, y), 320);
+	if (mosaicEntry) {
+		grabScreen(oldFrame);
 		_system->getPaletteManager()->grabPalette(oldPalette, 0, 256);
 		_deferDreamPresentation = true;
 	}
@@ -958,7 +978,7 @@ void GameScreen::presentVision(bool dream) {
 			_state.setB(GameState::kHeadIndex, 0);
 			_panel.setHeadIndex(0);
 		}
-		_dreamStart = _system->getMillis();
+		_dreamStart = _dreamSeen = _system->getMillis();
 		// wait_interruptable (CD 2c60: 0xbb8 ticks; floppy 2f25: 0x7d0), 200.3 Hz.
 		_dreamUntil = _dreamStart + (_world.floppy() ? 0x7d0u : 0xbb8u) * 4993u / 1000u;
 		_dreamPaletteValid = false;
@@ -967,14 +987,14 @@ void GameScreen::presentVision(bool dream) {
 				_dreamUntil - _dreamStart));
 	}
 	presentLine(MIN<uint>(sender, World::kFremenChief), 16, 4, 0, kTalkVision);
-	if (floppyEntry) {
+	if (mosaicEntry) {
 		_deferDreamPresentation = false;
 		if (_mode == kTalk && _visionDream && !_quitRequested) {
 			_system->getPaletteManager()->grabPalette(newPalette, 0, 256);
-			playFloppyDreamEntry(oldFrame, oldPalette, newPalette);
+			playDreamMosaic(oldFrame, oldPalette, newPalette, true);
 			// The original begins its interruptible dream hold after effect 6.
-			_dreamStart = _system->getMillis();
-			_dreamUntil = _dreamStart + 0x7d0u * 4993u / 1000u;
+			_dreamStart = _dreamSeen = _system->getMillis();
+			_dreamUntil = _dreamStart + (_world.floppy() ? 0x7d0u : 0xbb8u) * 4993u / 1000u;
 			dumpScreen(_system, Common::String::format("talk-%u", _talkPage).c_str());
 		} else if (_mode == kTalk && !_quitRequested) {
 			// An unmatched vision can synchronously start a scene whose first
@@ -983,6 +1003,10 @@ void GameScreen::presentVision(bool dream) {
 			drawTalk();
 		}
 	}
+	// 2c4a: the dream's line is said once its picture is up (presentLine
+	// prepared it, and startPreparedVoice held it back for the mosaic).
+	if (_mode == kTalk && !_quitRequested)
+		startPreparedVoice();
 	if (where >= 0 && !dream)
 		_world.stageLocationForConditions(_world.currentLocation());
 	_state.setB(World::kVisionType, 0xff);
@@ -991,12 +1015,13 @@ void GameScreen::presentVision(bool dream) {
 
 // ---- The Emperor's ending -------------------------------------------------------------
 
-bool GameScreen::floppyEndingMenu() const {
-	// The floppy game-over routine (seg000:10e7) serves every pending death
+bool GameScreen::endingMenu() const {
+	// The game-over routine (floppy 10e7, CD 0d8e) serves every pending death
 	// (2 shot down, 3 the Water of Life, 4 shot on arrival, 6 killed in
-	// battle, 7 the Emperor's patience) with COMMAND code + 0xae, the head
-	// at DS:28b5[code] and the RESTART/LOAD/EXIT menu at DS:270c.
-	if (!_ending || !_world.floppy() || _world.amiga() || _world.segaCd())
+	// battle, 7 the Emperor's patience): the caption is COMMAND code + 0xae
+	// (CD 0xba, one-based), the head DS:28b5[code] (CD ds:225d), the menu
+	// DS:270c (CD ds:20a2, with a fourth row, " WHAT ? ").
+	if (!_ending || !_world.dos())
 		return false;
 	switch (_endingCode) {
 	case 2:
@@ -1010,7 +1035,7 @@ bool GameScreen::floppyEndingMenu() const {
 	}
 }
 
-int GameScreen::floppyEndingRowAt(int x, int y) const {
+int GameScreen::endingRowAt(int x, int y) const {
 	// Native accepted (228,162) while the normal panel's right edge is
 	// exclusive. Extend only the game-over menu; other edge coordinates
 	// and other rows at x=228 have not been independently measured.
@@ -1020,27 +1045,188 @@ int GameScreen::floppyEndingRowAt(int x, int y) const {
 	return _panel.hitTest(x, y, row, arrow) == Panel::kActionCommand ? row : -1;
 }
 
+void GameScreen::playEndingVideo(const char *name) {
+	Common::Array<byte> video;
+	HnmPlayer player(_system);
+	if (!_resources.load(name, video) || !player.begin(video)) {
+		headDown("game over");
+		return;
+	}
+	_log.line(Common::String::format("Ending: %s", name));
+	// The video's palette chunks set only their own ranges; the panel keeps
+	// its colours.
+	byte keep[256 * 3], colours[256 * 3];
+	_system->getPaletteManager()->grabPalette(keep, 0, 256);
+	bool fast = fastCapture() || isDuneFastHarness() || isRecording() ||
+			(ConfMan.hasKey("dune_speedrun") && !ConfMan.hasKey("dune_speedrun_watch"));
+	uint frames = 0;
+	while (!_quitRequested && player.step()) {
+		memcpy(colours, keep, sizeof(colours));
+		player.mergePalette(colours);
+		for (int y = 0; y < 152; ++y)
+			memcpy(_surface.getBasePtr(0, y), player.screen() + 320 * y, 320);
+		_system->getPaletteManager()->setPalette(colours, 0, 256);
+		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+		if (++frames == 1)
+			headDown("game over"); // bp = 181e
+		if (fast)
+			continue;
+		_system->delayMillis(83);
+		Common::Event event;
+		while (pollDuneEvent(_system, event)) {
+			if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+				_quitRequested = true;
+			else if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN)
+				fast = true; // a tap goes to the last picture
+		}
+	}
+	if (!frames)
+		return;
+	_endingPicture.resize(320 * 152);
+	for (int y = 0; y < 152; ++y)
+		memcpy(_endingPicture.data() + 320 * y, _surface.getBasePtr(0, y), 320);
+	_endingColours = Common::Array<byte>(colours, sizeof(colours));
+	_log.line(Common::String::format("Ending: %s shown, %u frames", name, frames));
+}
+
+void GameScreen::playDeathAnimation(bool reverse) {
+	Common::Array<byte> sheets[3];
+	static const char *const kSheets[3] = { "DEATH1.HSQ", "DEATH2.HSQ", "DEATH3.HSQ" };
+	for (uint i = 0; i < 3; ++i)
+		if (!_resources.load(kSheets[i], sheets[i]))
+			return;
+	// The frames' table is DEATH1's last sheet entry (CS:11e2-11f7): a record
+	// of 32 bytes a frame, up to five (sprite, x, y) triples ended by 0xffff.
+	const Common::Array<byte> &first = sheets[0];
+	const uint sheetTable = first.size() >= 2 ? READ_LE_UINT16(first.data()) : 0;
+	if (sheetTable + 2 > first.size())
+		return;
+	const uint tableSize = READ_LE_UINT16(first.data() + sheetTable);
+	if (tableSize < 2 || sheetTable + tableSize > first.size())
+		return;
+	const uint entry = sheetTable + READ_LE_UINT16(first.data() + sheetTable + tableSize - 2);
+	if (entry + 4 > first.size())
+		return;
+	const uint length = MIN<uint>(READ_LE_UINT16(first.data() + entry + 2), first.size() - entry - 4);
+	const byte *records = first.data() + entry + 4;
+
+	// The hour's sky (3b13, its panel colours too) and DEATH1's frame 0 at
+	// (0, 44) stay behind every frame.
+	Graphics::Surface view = _surface.surfacePtr()->getSubArea(Common::Rect(0, 0, 320, 152));
+	drawSky(_system, _resources, view, kSkyNarrow, 320, skyPalette(), true);
+	{
+		Sprite death(_system, first);
+		death.setPalette();
+		death.drawFrame(0, &view, 0, 44);
+	}
+	Common::Array<byte> backdrop(320 * 152);
+	for (int y = 0; y < 152; ++y)
+		memcpy(backdrop.data() + 320 * y, view.getBasePtr(0, y), 320);
+
+	bool fast = fastCapture() || isDuneFastHarness() || isRecording() ||
+			(ConfMan.hasKey("dune_speedrun") && !ConfMan.hasKey("dune_speedrun_watch"));
+	// 25 frames of 0x42 ticks of the 200 Hz timer; back from the 24th of them,
+	// 0x0a ticks each (CS:120a-1236).
+	const uint count = reverse ? 24 : 25;
+	_log.line(Common::String::format("Ending: the death animation, %u frames%s", count, reverse ? " backwards" : ""));
+	for (uint step = 0; step < count && !_quitRequested; ++step) {
+		const uint frame = reverse ? count - 1 - step : step;
+		const uint32 start = _system->getMillis();
+		for (int y = 0; y < 152; ++y)
+			memcpy(view.getBasePtr(0, y), backdrop.data() + 320 * y, 320);
+		Sprite sheet(_system, sheets[frame < 5 ? 0 : frame < 11 ? 1 : 2]);
+		sheet.setPalette();
+		for (uint at = 32 * frame; at + 6 <= length && at < 32 * frame + 30; at += 6) {
+			const uint sprite = READ_LE_UINT16(records + at);
+			if (sprite == 0xffff)
+				break;
+			sheet.drawFrame((uint16)sprite, &view, (int16)READ_LE_UINT16(records + at + 2),
+					(int16)READ_LE_UINT16(records + at + 4));
+		}
+		_system->copyRectToScreen(_surface.getPixels(), _surface.pitch, 0, 0, 320, 152);
+		_system->updateScreen();
+		if (step == 12)
+			dumpScreen(_system, reverse ? "death-back" : "death");
+		if (fast)
+			continue;
+		const uint32 hold = (reverse ? 0x0a : 0x42) * 4993 / 1000;
+		Common::Event event;
+		while (!fast && !_quitRequested && _system->getMillis() - start < hold) {
+			while (pollDuneEvent(_system, event)) {
+				if (event.type == Common::EVENT_QUIT || event.type == Common::EVENT_RETURN_TO_LAUNCHER)
+					_quitRequested = true;
+				else if (event.type == Common::EVENT_LBUTTONDOWN || event.type == Common::EVENT_KEYDOWN)
+					fast = true; // a tap goes to the last picture
+			}
+			_system->delayMillis(5);
+		}
+	}
+	if (reverse)
+		return;
+	_endingPicture.resize(320 * 152);
+	for (int y = 0; y < 152; ++y)
+		memcpy(_endingPicture.data() + 320 * y, view.getBasePtr(0, y), 320);
+	_endingColours.resize(256 * 3);
+	_system->getPaletteManager()->grabPalette(_endingColours.data(), 0, 256);
+}
+
+void GameScreen::leaveGameOver() {
+	// CS:b28d -> 1199 (also RESTART, 1197) and CD b3b0 -> 0e49: a game left
+	// by a new one or a saved one runs its picture first; the game's own song
+	// comes back with the game.
+	stopVoice("game over left");
+	if (_world.floppy())
+		playDeathAnimation(true);
+	else
+		playEndingVideo("DEAD2.HNM");
+	_endingPicture.clear();
+}
+
 void GameScreen::emperorEnding() {
 	// pending_room_screen_request 7 (seg000:215f): COMMAND "As Paul Atreides
 	// failed to respond to my spice demands..." and the game is over.
+	// CD 0d8e: while a sender is on the receiver the ending waits.
+	if (_world.dos() && !_world.floppy() && _mode == kTalk && _talkKind == kTalkComm) {
+		if (!_endingWaits)
+			_log.line("Story: the ending waits for the receiver to close");
+		_endingWaits = true;
+		return;
+	}
+	_endingWaits = false;
 	_ending = true;
-	if (floppyEndingMenu()) {
+	if (endingMenu()) {
 		_menu = kMenuNone;
 		_endingHoverRow = -2;
 	}
 	_log.line(Common::String::format("Story: the ending \"%s...\"", _endingText.c_str()));
-	// The CD's game over plays DEAD.HNM with the head going down as its
-	// first frame shows (0dc2 -> 0e66 -> 0e6c, bp = 181e); the floppy's has
-	// no such call.
-	if (!_world.floppy())
-		headDown("game over");
-	else if (floppyEndingMenu())
-		// seg000:110e: the game time becomes 0x16c5 (day 365 on the panel,
-		// sky record 17) before the plate is drawn.
+	// The game time becomes 0x16c5 (day 365 on the panel, sky record 17)
+	// before the plate is drawn (floppy 110e, CD 0dbc). The CD then plays
+	// DEAD.HNM with the head going down as its first frame shows (0dc2 ->
+	// 0e66 -> 0e6c, bp = 181e); the floppy's has no such call.
+	if (endingMenu())
 		_state.setW(GameState::kGameTime, 0x16c5);
+	if (endingMenu()) {
+		stopVoice("game over"); // nothing sounds on into the death
+		// The music turns to the death's song (CS:11c7 -> ad2d, CD 0e66 ->
+		// ad5e: table entry 0x0d is song 3), if music plays at all. The
+		// original fades the old one out first; the engine does not.
+		Common::Array<byte> song;
+		if (_musicOn && _music && _resources.load("WORMSUIT.HSQ", song) && _music->play(song))
+			_log.line("Music: WORMSUIT.HSQ started");
+		_endingPicture.clear();
+		if (_world.floppy())
+			playDeathAnimation(false);
+		else
+			playEndingVideo("DEAD.HNM");
+	} else if (!_world.floppy()) {
+		headDown("game over");
+	}
 	drawEnding();
+	if (endingMenu())
+		startEndingVoice(); // 0e1f: the caption is said once the plate is drawn
 	dumpScreen(_system, "emperor-ending");
-	if (_endingText.empty() && !floppyEndingMenu() && ConfMan.hasKey("dune_exit_after_ending")) {
+	if (_endingText.empty() && !endingMenu() && ConfMan.hasKey("dune_exit_after_ending")) {
 		const uint seconds = (uint)MAX(0, ConfMan.getInt("dune_exit_after_ending"));
 		const uint32 until = _system->getMillis() + seconds * 1000;
 		while (_system->getMillis() < until && !_quitRequested) {
@@ -1059,7 +1245,7 @@ void GameScreen::emperorEnding() {
 void GameScreen::drawEnding() {
 	_surface.fillRect(Common::Rect(0, 0, 320, 200), 0);
 	_panel.applyPalette();
-	if (_endingText.empty() && !floppyEndingMenu()) {
+	if (_endingText.empty() && !endingMenu()) {
 		// The final credits (seg000:167c): the cast, COMMAND "Paul Atreides"
 		// on. (The original shows each over its own scene.)
 		// The cast runs from "Paul Atreides" to "Liet Kynes" (COMMAND
@@ -1077,27 +1263,28 @@ void GameScreen::drawEnding() {
 		_system->updateScreen();
 		return;
 	}
-	if (floppyEndingMenu()) {
-		// The floppy plate (seg000:10e7): the sky record of the ending clock
-		// under the dunes, the speaker's window (20,3)-(81,64) with
-		// its head frame, the COMMAND caption beside it in ink 240, and
-		// the panel menu (DS:270c, with DS:26f4/271c pushed over it).
-		drawSky(_system, _resources, *_surface.surfacePtr(), kSkyNarrow, 320, skyPalette(), true);
-		// DEATH1 frame 0 visually matches the original's dune landmarks at
-		// (0,44). The native asset open is not yet traced, and palette/pose
-		// details remain to be compared independently.
-		Common::Array<byte> deathData;
-		if (_resources.load("DEATH1.HSQ", deathData)) {
-			Sprite death(_system, deathData);
-			death.setPalette();
-			death.drawFrame(0, _surface.surfacePtr(), 0, 44);
+	if (endingMenu()) {
+		// The plate: the speaker's window (20,3)-(81,64) with two head
+		// frames, the COMMAND caption beside it in ink 240, and the panel
+		// menu. Behind it the floppy has the sky record of the ending clock
+		// and the dunes, the CD DEAD.HNM's last picture.
+		if (_endingPicture.size() == 320 * 152) {
+			for (int y = 0; y < 152; ++y)
+				memcpy(_surface.getBasePtr(0, y), _endingPicture.data() + 320 * y, 320);
+			_system->getPaletteManager()->setPalette(_endingColours.data(), 0, 256);
+		} else if (_world.floppy()) {
+			// The death animation's files were missing: its still backdrop.
+			drawSky(_system, _resources, *_surface.surfacePtr(), kSkyNarrow, 320, skyPalette(), true);
+			Common::Array<byte> deathData;
+			if (_resources.load("DEATH1.HSQ", deathData)) {
+				Sprite death(_system, deathData);
+				death.setPalette();
+				death.drawFrame(0, _surface.surfacePtr(), 0, 44);
+			}
 		}
+		// Fill 242 and frame 253 for every ending (floppy 113d, CD 0deb).
+		_surface.fillRect(Common::Rect(21, 4, 80, 63), 242);
 		_surface.frameRect(Common::Rect(20, 3, 81, 64), 253);
-		// In the observed Emperor failure frame, the window behind the
-		// portrait is flat sky-palette colour 242, not transparent to the
-		// sky and dunes. Other ending portraits are not yet compared.
-		if (_endingCode == 7)
-			_surface.fillRect(Common::Rect(21, 4, 80, 63), 242);
 		static const char *const kEndingSheets[] = {
 			nullptr, nullptr, "HARK.HSQ", "STIL.HSQ", "FEYD.HSQ", nullptr, "BARO.HSQ", "EMPR.HSQ"
 		};
@@ -1108,16 +1295,23 @@ void GameScreen::drawEnding() {
 			head.setPalette();
 			const byte black[3] = { 0, 0, 0 };
 			_system->getPaletteManager()->setPalette(black, 0, 1);
+			// The third frame from the end and the one after it (floppy
+			// 1162/1167, CD 0e13/0e18).
 			const uint frames = head.frameCount();
-			if (frames > 3)
+			if (frames > 3) {
 				head.drawFrame((uint16)(frames - 3), _surface.surfacePtr(), 21, 4);
+				head.drawFrame((uint16)(frames - 2), _surface.surfacePtr(), 21, 4);
+			}
 		}
 		// The sheets above wrote their own colours at 240-254; the plate's
 		// panel tail is the sky record's (240 is the caption ink), restored
 		// as set_sky_palette leaves it.
 		{
 			byte rgb6[256 * 3];
-			if (loadSkyRecord(skyPalette(), false, rgb6)) {
+			if (!_world.floppy()) {
+				if (_endingColours.size() == 256 * 3)
+					_system->getPaletteManager()->setPalette(_endingColours.data() + 240 * 3, 240, 15);
+			} else if (loadSkyRecord(skyPalette(), false, rgb6)) {
 				byte tail[15 * 3];
 				for (uint i = 0; i < 15 * 3; ++i) {
 					const byte v = rgb6[240 * 3 + i];
@@ -1129,7 +1323,8 @@ void GameScreen::drawEnding() {
 		// 112e passes code + 0xae to the native one-based COMMAND getter;
 		// Panel::commandString uses zero-based indexes. Selecting by code
 		// also works when the visible text is not English.
-		const uint16 captionId = (uint16)(_endingCode + 0xad);
+		// The CD's table is 0xba + code (0ddc).
+		const uint16 captionId = (uint16)(_endingCode + (_world.floppy() ? 0xad : 0xb9));
 		if (!_panel.commandString(captionId).empty()) {
 			// The caption setter (seg000:9583/caf9) breaks at '\r', wraps at
 			// 200 px from x=88 (right edge 288), advances a space by the
@@ -1209,9 +1404,11 @@ void GameScreen::drawEnding() {
 			add(kRowRestart, "RESTART GAME");
 			add(kRowLoadMenu, "LOAD GAME");
 			add(kRowExitGame, "EXIT GAME");
+			if (!_world.floppy())
+				add(kRowWhat, "\" WHAT ? \"");
 			setRows(actions, arguments, commands, count);
 		}
-		const int hoverRow = floppyEndingRowAt(_talkPointer.x, _talkPointer.y);
+		const int hoverRow = touchScreen() ? -1 : endingRowAt(_talkPointer.x, _talkPointer.y);
 		_endingHoverRow = hoverRow;
 		_panel.setLeftPanel(Panel::kLeftBook);
 		_panel.setCompanions(_world.companion(0), _world.companion(1));
@@ -1833,7 +2030,14 @@ void GameScreen::findProspectors() {
 	const Troop t = _world.troop(id);
 	if (!t.id || !_map)
 		return;
-	if (t.location >= Location::kTableOffset)
+	// The DOS programs centre on the troop's own position, record words 6 and
+	// 8 (CD 5b23-5b2d), which a marching troop carries with it.
+	if (_world.dos()) {
+		const byte *r = _state.vars + World::kTroopTable + (id - 1) * World::kTroopSize;
+		_map->centreOnPoint(READ_LE_UINT16(r + 6), (int16)READ_LE_UINT16(r + 8));
+		_log.line(Common::String::format("Map: the prospectors are at %u/%d", READ_LE_UINT16(r + 6),
+				(int16)READ_LE_UINT16(r + 8)));
+	} else if (t.location >= Location::kTableOffset)
 		_map->centreOn((t.location - Location::kTableOffset) / Location::kRecordSize);
 	drawMapScreen();
 	const uint here = Location::kTableOffset + _world.currentLocation() * Location::kRecordSize;
@@ -1841,16 +2045,33 @@ void GameScreen::findProspectors() {
 		return;
 	if (_map->density())
 		return;
+	if (_world.dos()) {
+		// 5b52 -> 86cc: nothing without a rallied troop (ds:28); below a range
+		// of 2 it is the first troop of Paul's place, else troop 3 (86ea).
+		if (!_state.b(0x28))
+			return;
+		if (_world.contactRange() < 2)
+			contactPaulsTroop();
+		else
+			contactTroop(id); // 8685
+		return;
+	}
 	_lastContacted = id;
 	_recruiting = false;
 	openTroop(id, true);
+}
+
+void GameScreen::reachTroopsForTest() {
+	// The troop fixtures order from the palace; from there the original gives
+	// no order to a troop farther than ds:1176 (CD 780a), so Paul gets the reach.
+	_state.setW(_world.ds(0x1176), 0x7fff);
 }
 
 void GameScreen::storySetup(const Common::String &what) {
 	if (!loadDialogue())
 		return;
 	_log.line(Common::String::format("Story setup: %s", what.c_str()));
-	if (what == "vision-idle-input-edges" || what == "vision-idle-no-queue" || what == "vision-idle-present" || what == "vision-idle-no-line" || what == "vision-idle-no-line-pending-scene" || what == "vision-idle-no-line-immediate-scene" || what == "vision-idle-no-line-immediate-scene-fold") {
+	if (what == "vision-idle-input-edges" || what == "vision-idle-battle" || what == "vision-idle-no-queue" || what == "vision-idle-present" || what == "vision-idle-no-line" || what == "vision-idle-no-line-pending-scene" || what == "vision-idle-no-line-immediate-scene" || what == "vision-idle-no-line-immediate-scene-fold") {
 		// Regression fixture: a queued dream from a speaker outside this room.
 		_world.firstVision();
 		_state.setB(GameState::kPhase, 0x58);
@@ -1870,6 +2091,8 @@ void GameScreen::storySetup(const Common::String &what) {
 		}
 		if (what == "vision-idle-present")
 			_state.setW(GameState::kPersonsInRoom, _state.w(GameState::kPersonsInRoom) | (1 << 2));
+		if (what == "vision-idle-battle")
+			_state.setB(0x2b, 1); // constructed: an absent sender's message while Paul is in a battle
 		_idleStart = _system->getMillis();
 		return;
 	}
@@ -1895,6 +2118,51 @@ void GameScreen::storySetup(const Common::String &what) {
 		walkOut(0xfd);
 		_world.queueVision(0x0f06, World::placeOffset(25));
 		presentVision(true);
+		return;
+	}
+	if (what == "voice-load") {
+		// scripts/check_cd_voices.py: the Duke's line, a save loaded while it
+		// is spoken, the line again and a new game while it is spoken.
+		saveSlot(2);
+		startConversation(0);
+		loadSlot(2);
+		startConversation(0);
+		startNewGame();
+		return;
+	}
+	if (what == "voice-dream") {
+		// scripts/check_dos_narrator_voices.py: the harvester-loss dream of
+		// the desert (a Fremen's message, group 16), spoken by its sender.
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(1);
+		walkOut(0xfd);
+		_world.queueVision(0x0f06, World::placeOffset(25));
+		presentVision(true);
+		return;
+	}
+	if (what == "voice-worm") {
+		// scripts/check_dos_narrator_voices.py: out in the desert, the worm call
+		// open (phase 0x4f: CALL A WORM is not greyed).
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x4f);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(1);
+		walkOut(0xfd);
+		return;
+	}
+	if (what == "voice-message") {
+		// scripts/check_cd_voices.py: a Fremen's report about Carthag-Tuek
+		// (place 12) delivered in person, whose place name is said after it.
+		_world.firstVision();
+		_state.setB(GameState::kPhase, 0x58);
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_world.queueVision(0x0f06, World::placeOffset(12));
+		presentVision(false);
 		return;
 	}
 	if (what == "harvester-vision-rng" || what == "arrival-vision-rng" || what == "reminder-vision-rng") {
@@ -1975,6 +2243,22 @@ void GameScreen::storySetup(const Common::String &what) {
 		}
 		return;
 	}
+	if (what == "voice-stillsuit") {
+		// scripts/check_cd_voices.py: the Fremen of Tuono-Tabr (place 15) at
+		// phase 3, whose stillsuit page is longer than any of the balloons.
+		_state.setB(GameState::kPhase, 3);
+		travelTo(15);
+		for (uint room = 1; room <= 6; ++room) {
+			showRoom(room);
+			Common::Array<byte> people;
+			_world.peopleInRoom(people);
+			if (Common::find(people.begin(), people.end(), (byte)World::kFremen) != people.end()) {
+				startConversation(World::kFremen);
+				return;
+			}
+		}
+		return;
+	}
 	if (what == "ecology") {
 		prepareEcologyTest(true);
 		return;
@@ -2015,6 +2299,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		};
 		_world.firstVision(); // the events and their messages need ds:0a bit 0 (it sets phase 0x15)
 		setGamePhase(0x35);
+		reachTroopsForTest();
 		while (_world.visionCount())
 			_world.dequeueVision();
 		_state.setB(World::kShipmentFlags, 0);
@@ -2145,6 +2430,11 @@ void GameScreen::storySetup(const Common::String &what) {
 		chaniSetup(what == "chani-gurney");
 		return;
 	}
+	if (what == "glitch-duke" || what == "glitch-gurney" || what == "glitch-training" || what == "glitch-stock" ||
+			what == "glitch-chani" || what == "glitch-chani-load") {
+		glitchSetup(what);
+		return;
+	}
 	if (what == "epidemic") {
 		epidemicSetup();
 		return;
@@ -2155,6 +2445,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		// palace; a day passes, then the chief of the place is contacted and
 		// the southern troop is sent home (scripts/check_hemispheres.sh).
 		setGamePhase(0x14);
+		reachTroopsForTest();
 		_world.firstVision(); // the quarrel's message needs the first vision (sub_4BB0, ds:0a bit 0)
 		while (_world.visionCount())
 			_world.dequeueVision();
@@ -2458,6 +2749,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		// The small-troop merge (6d19) and the skill decay (6d7b): two hired
 		// troops at one sietch, one of 150 men; then 64 periods.
 		setGamePhase(0x3c);
+		reachTroopsForTest();
 		uint id, place;
 		if (!_world.prepareSmallRulesTest(id, place)) {
 			_log.line("Story setup: no hired troop at a sietch");
@@ -2509,6 +2801,7 @@ void GameScreen::storySetup(const Common::String &what) {
 		// report's duration phrase (32c7) and the harvester left behind by
 		// SPECIALIZE IN ARMY (6abf).
 		setGamePhase(0x14);
+		reachTroopsForTest();
 		_world.setPosition(0, 10);
 		uint id, place;
 		if (!_world.prepareSmallRulesTest(id, place)) {
@@ -2646,7 +2939,42 @@ void GameScreen::storySetup(const Common::String &what) {
 		travelTo((uint)best);
 		return;
 	}
-	if (what == "search-equipment") {
+	if (what == "voice-talk") {
+		// scripts/check_cd_mouths.py: a talk with character dune_test_person
+		// (0 Leto .. 11 the Emperor) in the palace.
+		_world.setPosition(0, 10);
+		showRoom(10);
+		startConversation(ConfMan.hasKey("dune_test_person") ? CLIP(ConfMan.getInt("dune_test_person"), 0, 11) : 0);
+		return;
+	}
+	if (what == "voice-contact" || what == "voice-captive") {
+		// scripts/check_cd_mouths.py: contact with troop dune_test_troop (1
+		// without the key) over the map. voice-captive: taken prisoner
+		// (occupation byte 0x25), so its captor answers, in the Fremen's
+		// folder and with his own face (a71f).
+		const uint id = ConfMan.hasKey("dune_test_troop") ? CLIP(ConfMan.getInt("dune_test_troop"), 1, 32) : 1;
+		setGamePhase(0x14);
+		_world.setPosition(0, 10);
+		_world.rallyTroop(id);
+		if (what == "voice-captive")
+			_world.troopByteForTest(id, 3) = 0x25;
+		// The prisoner is held at a Harkonnen fortress, where the popup shows
+		// the captain (CD 7a6a). dune_test_fortress: the fortress has status
+		// bit 8; dune_test_sietch: the place is left a sietch. Both keep the
+		// Fremen's head (CD 5d36).
+		if (what == "voice-captive" && !ConfMan.hasKey("dune_test_sietch")) {
+			byte *place = _state.vars + _world.troop(id).location;
+			place[8] = Location::kFortressMin;
+			place[10] &= ~(8 | 2);
+			if (ConfMan.hasKey("dune_test_fortress"))
+				place[10] |= 8;
+		}
+		openMap(MapScreen::kFlat, false);
+		_map->setCaption(false); // no DUNE MAP popup over the head
+		openTroop(id, true);
+		return;
+	}
+	if (what == "search-equipment" || what == "voice-orders") {
 		// GO & SEARCH FOR EQUIPMENT (scripts/check_search_equipment.sh):
 		// every step through the troop popup's rows over the map, as a
 		// player's taps. Troop 1 (Carthag-Tuek) in ecology looks for bulbs;
@@ -2730,6 +3058,9 @@ void GameScreen::storySetup(const Common::String &what) {
 		};
 		setGamePhase(0x14);
 		_world.setPosition(0, 10);
+		// Both troops within contact range (ds:1174, CD 1176), whatever the
+		// marches take them to: a troop too far has no order rows.
+		WRITE_LE_UINT16(&_state.vars[_world.ds(0x1176)], 0xff);
 		for (uint id = 1; id <= 2; ++id)
 			if (!_world.troop(id).hired())
 				_world.rallyTroop(id);
@@ -2741,6 +3072,11 @@ void GameScreen::storySetup(const Common::String &what) {
 		_log.line(Common::String::format("Story setup: troop 1 at place %u (occupation %#x), troop 2 at place %u (occupation %#x)",
 				home1, _world.troop(1).occupation, home2, _world.troop(2).occupation));
 		openMap(MapScreen::kFlat, false);
+		if (what == "voice-orders") {
+			// scripts/check_cd_voices.py: troop 1's popup stays open for the taps of the script.
+			openTroop(1, true);
+			return;
+		}
 		// 1. Below phase 0x10 the row is greyed (seg000:69f6).
 		_state.setB(GameState::kPhase, 0x0f);
 		openTroop(1, true);
@@ -2805,9 +3141,10 @@ void GameScreen::storySetup(const Common::String &what) {
 		return;
 	}
 	if (what == "letodead") {
-		// Right after the Duke's death (phase 0x4c, CD sub_11166): the throne
-		// room. As in the original Leto still stands there and is listed;
-		// with dune_fix_leto_loop he is gone (scripts/check_leto_loop.sh).
+		// Right after the Duke's death (phase 0x4c, CD sub_11166), reached
+		// here in one step, past the 0x38 at which he leaves: the throne room.
+		// As in the original Leto still stands there and is listed; with
+		// dune_fix_leto_loop he is gone (scripts/check_leto_loop.sh).
 		setGamePhase(0x4c);
 		_pendingScene = 0;
 		while (_world.visionCount())
@@ -2840,11 +3177,11 @@ void GameScreen::storySetup(const Common::String &what) {
 		showRoom(2);
 		return;
 	}
-	if (what == "water-of-life") {
+	if (what == "water-of-life" || what == "voice-water") {
 		waterOfLifeSetup();
 		return;
 	}
-	if (what == "comm") {
+	if (what == "comm" || what == "comm-final" || what == "comm-thufir" || what == "shipment" || what == "glitch-spice") {
 		_state.setB(GameState::kPhase, 0x14);
 		_world.firstVision();
 		runPhaseTriggers();
@@ -2856,7 +3193,40 @@ void GameScreen::storySetup(const Common::String &what) {
 		duncan[3] = 1;
 		_state.setW(World::kSpiceStock, 200);
 		_world.setPosition(0, 8);
+		if (what == "comm-final") {
+			// Only the Emperor's last answer (variant 0x0c, 24a3) waits.
+			_state.setB(0xc8, 0);
+			_state.setB(0xc9, 0);
+			_world.addSighting(0x0c0b);
+		}
+		if (what == "comm-thufir") {
+			// Thufir Hawat listens too: he has something to say after a
+			// message (DIALOGUE list 4, conditions 141-143, ds:23 == 6).
+			byte *thufir = _state.vars + World::kCharacterTable + 2 * World::kCharacterSize;
+			thufir[0] = 8;
+			thufir[1] = Location::kPalace;
+			thufir[3] = 1;
+		}
+		if (what == "glitch-spice") {
+			// The Emperor's first demand, already seen: the message the
+			// floppy's shipment can be repeated with.
+			_world.addSighting(0x020b);
+			byte variant = 0;
+			_world.viewSighting(_world.sightingCount() - 1, variant);
+		}
 		showRoom(8);
+		if (what == "glitch-spice") {
+			_state.setW(World::kSpiceStock, 150);
+			_state.setW(World::kDemand, 100);
+			_state.setB(World::kShipmentFlags, _state.b(World::kShipmentFlags) | 0x30);
+		}
+		if (what == "shipment" || what == "glitch-spice") {
+			// 100 (x 10 kg) agreed with Duncan and armed (ds:c0, ds:1158):
+			// it leaves as Paul next walks into this room.
+			_state.setW(World::kAgreed, 100);
+			if (!_world.floppy())
+				_state.setW(0x1158, 0xffff); // the CD's latch; the floppy has no such word
+		}
 	}
 }
 
@@ -2930,6 +3300,12 @@ void GameScreen::waterOfLifeSetup() {
 	_state.setB(0x29, 120);
 	_log.line(Common::String::format("Story setup: Stilgar at place %d room 4 (type %#x)", sietch, _world.placeType()));
 	report("start");
+	if (ConfMan.hasKey("dune_story_setup") && ConfMan.get("dune_story_setup") == "voice-water") {
+		// scripts/check_cd_voices.py: the script's taps talk to him and accept.
+		_world.setPosition((uint)sietch, 4);
+		showRoom(4);
+		return;
+	}
 	_log.line("Story setup: case 1, REFUSE");
 	offer(2);
 	report("after REFUSE");
@@ -3199,6 +3575,9 @@ void GameScreen::epidemicSetup() {
 	setGamePhase(0x5c);
 	while (_world.visionCount())
 		_world.dequeueVision();
+	// The contacts below are made from the palace: Paul's powers reach far
+	// enough by this chapter (ds:1176).
+	_state.setW(_world.ds(0x1176), 0x200);
 	// The jump passes chapter 0x48 (floppy 1502-1514), which makes Chani a
 	// companion who travels: her record's byte 0x0f gets 0x10 and loses 0x02,
 	// and without that she stays behind as Paul flies off.
@@ -3316,6 +3695,426 @@ void GameScreen::epidemicSetup() {
 			_state.b(GameState::kPhase), _world.motivationModifier(c), _world.troop(c).motivation));
 	talkTo(Stilgar); // "We all like Chani a lot..."
 	endConversation();
+}
+
+void GameScreen::glitchSetup(const Common::String &what) {
+	// The glitches a player's guide lists for the floppy release (FINDINGS.md
+	// "Known glitches of the originals"; scripts/check_known_glitches.py).
+	// glitch-duke: the story from Stilgar's chapter (0x2c) on, in the order
+	// of dune_glitch_order: "talk" (Gurney, the Baron's message, the Duke,
+	// Thufir, the Duke, Duncan) or "smugglers" (a smugglers' village before
+	// the Duke has left, where the release lets Paul find one).
+	// glitch-gurney: Gurney's STAY HERE at a sietch with a troop training for
+	// war, from the phase dune_glitch_phase (hex) on; from 0x5c with Chani
+	// travelling with Paul.
+	// glitch-training: Gurney already stays there when the troop starts to
+	// train, and a period passes (CD 6c46).
+	// glitch-chani: the epidemic up to a first cure, Chani with Paul again,
+	// Gurney's STAY HERE (phase 0x60); the state there is saved in slot 2 and,
+	// with dune_fix_lost_chani, the story is played on to 0x68.
+	// glitch-chani-load: slot 2 loaded, and the same from there.
+	enum { Leto = 0, Thufir = 2, Duncan = 3, Gurney = 4, Stilgar = 5, Chani = 7, kThrone = 10, kSmugglers = 13 };
+	const byte *records = _state.vars + World::kCharacterTable;
+	auto state = [&](const char *when) {
+		const byte *leto = records, *chani = records + Chani * World::kCharacterSize;
+		Common::Array<byte> in;
+		peopleAtCurrentPosition(in);
+		Common::String list;
+		for (uint i = 0; i < in.size(); ++i)
+			list += Common::String::format(" %u", in[i]);
+		_log.line(Common::String::format("Story setup: %s: phase %#x, Leto's record %02x %02x %02x %02x, Chani's %02x %02x %02x %02x, with Paul %#x, place %u room %u, people:%s, ds:12 %#x",
+				when, _state.b(GameState::kPhase), leto[0], leto[1], leto[2], leto[3], chani[0], chani[1], chani[2],
+				chani[3], _state.w(GameState::kPersonsWith), _world.currentLocation(), _world.room(), list.c_str(),
+				_state.w(GameState::kPersonsInRoom)));
+	};
+	auto finishTalk = [&](uint who) {
+		for (uint guard = 0; talking() && guard < 40; ++guard) {
+			if (_talkBargain)
+				break;
+			Common::String text;
+			for (uint i = 0; i < _talkLines.size(); ++i)
+				text += _talkLines[i] + " ";
+			_log.line(Common::String::format("Story setup: %u says: %s", who, text.c_str()));
+			advanceConversation();
+		}
+		if (inConversation())
+			endConversation();
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_pendingScene = 0;
+	};
+	auto talkTo = [&](uint who) {
+		startConversation(who);
+		finishTalk(who);
+	};
+	// Talk to a person of the palace in his own room.
+	auto visit = [&](uint who) {
+		if (_world.currentLocation() != 0)
+			travelTo(0);
+		const byte room = records[who * World::kCharacterSize];
+		showRoom(room);
+		talkTo(who);
+		state(characterName(who));
+	};
+	auto verb = [&](uint who) {
+		startConversation(who);
+		companionVerb();
+		finishTalk(who);
+	};
+	auto join = [&](uint who) {
+		_world.settleCharacter(who);
+		_world.setTravelling(who, true);
+		_world.addCompanion(who);
+	};
+
+	// Chani after phase 0x60: at the palace, STAY HERE and COME WITH ME
+	// there, the cured troop's contact (0x64), her prison, her line (0x68).
+	auto restOfStory = [&](uint cured) {
+		const byte *chani = records + Chani * World::kCharacterSize;
+		travelTo(0);
+		showRoom(kThrone);
+		state("back at the palace");
+		talkTo(Stilgar);
+		verb(Chani);
+		state("after Chani's STAY HERE");
+		verb(Chani);
+		state("after Chani's COME WITH ME");
+		openMap(MapScreen::kFlat, false);
+		openTroop(cured, true);
+		for (uint g = 0; g < 8; ++g) {
+			_log.line(Common::String::format("Story setup: troop %u says: %s", cured, _troopLine.c_str()));
+			if (!nextTroopLine())
+				break;
+		}
+		Common::Event event;
+		event.type = Common::EVENT_KEYDOWN;
+		event.kbd.keycode = Common::KEYCODE_ESCAPE;
+		handleEvent(event);
+		_mode = kRoom;
+		leaveMap();
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_pendingScene = 0;
+		showRoom(kThrone);
+		state("after the cured troop's contact");
+		const int fort = (int)chani[3] - 1;
+		if (chani[0] != 3 || fort < 2) {
+			_log.line("Story setup: Chani is not in a fortress");
+			return;
+		}
+		_world.winFortForTest((uint)fort);
+		forceRules(true);
+		travelTo((uint)fort);
+		forceRules(false);
+		showRoom(3);
+		state("Chani's prison");
+		talkTo(Chani);
+		state("after her line");
+		verb(Chani);
+		state("after her COME WITH ME");
+	};
+
+	if (what == "glitch-chani-load") {
+		if (!loadSlot(2)) {
+			_log.line("Story setup: no save in slot 2");
+			return;
+		}
+		state("loaded");
+		uint cured = 0;
+		for (uint id = 1; id <= World::kTroops && !cured; ++id)
+			if (READ_LE_UINT16(_state.vars + World::kTroopTable + (id - 1) * World::kTroopSize + 0x12) & 0x800)
+				cured = id;
+		if (cured)
+			restOfStory(cured);
+		return;
+	}
+
+	firstVisionForSetup();
+	_state.setB(World::kShipmentFlags, 0);
+	_world.setPosition(0, kThrone);
+	// A hired troop at a sietch away from the palace, for Gurney to train.
+	uint troop = 0;
+	for (uint id = 1; id <= World::kTroops && !troop; ++id) {
+		const Troop t = _world.troop(id);
+		const int at = _world.troopPlace(id);
+		if (t.id && !t.harkonnen() && id != World::kProspectorTroop && at > 1 && _world.location((uint)at).isSietch())
+			troop = id;
+	}
+	if (!troop) {
+		_log.line("Story setup: no troop for Gurney");
+		return;
+	}
+	const uint sietch = (uint)_world.troopPlace(troop);
+	if (!_world.troop(troop).hired())
+		_world.rallyTroop(troop);
+	_world.markDiscovered(sietch);
+	// Stilgar's place (0x2c) is where the Duke speaks of him.
+	const Common::String phaseKey = ConfMan.hasKey("dune_glitch_phase") ? ConfMan.get("dune_glitch_phase") : "0x2c";
+	const byte start = (byte)strtoul(phaseKey.c_str(), nullptr, 16);
+	if (what == "glitch-gurney" && start >= 0x5c && start < 0x60) {
+		setGamePhase(0x48); // Chani met: from here on she travels with Paul
+		_pendingScene = 0;
+	}
+	setGamePhase(what == "glitch-gurney" ? start : 0x2c);
+	_pendingScene = 0;
+	while (_world.visionCount())
+		_world.dequeueVision();
+	showRoom(kThrone);
+	auto gurneyStays = [&](bool trained) {
+		join(Gurney);
+		_world.placeTroopForTest(troop, sietch, trained ? Troop::kMilitaryTraining : Troop::kSpiceMining, 0);
+		travelTo(sietch);
+		showRoom(1);
+		state("at the sietch");
+		verb(Gurney);
+		state("after Gurney's STAY HERE");
+	};
+
+	if (what == "glitch-training") {
+		setGamePhase(0x2e);
+		gurneyStays(false);
+		_world.placeTroopForTest(troop, sietch, Troop::kMilitaryTraining, 0);
+		travelTo(0);
+		showRoom(kThrone);
+		passTime(1);
+		applyStory();
+		state("a period after the troop started to train");
+		return;
+	}
+
+	if (what == "glitch-gurney") {
+		if (start >= 0x5c && start < 0x60)
+			join(Chani);
+		state("before");
+		gurneyStays(true);
+		if (start < 0x5c || start >= 0x60)
+			return;
+		travelTo(0);
+		showRoom(kThrone);
+		state("back at the palace");
+		for (uint day = 0; day < 4; ++day)
+			passTime(World::kSlotsPerDay);
+		applyStory();
+		showRoom(kThrone);
+		state("four days later");
+		verb(Chani); // STAY HERE: the record stays where 11cb put it
+		state("after Chani's STAY HERE");
+		talkTo(Stilgar);
+		return;
+	}
+
+	if (what == "glitch-chani") {
+		// Two more hired troops at sietches of their own; the one above is
+		// Gurney's pupil, out of the epidemic's way until Chani has cured.
+		uint ids[2] = { 0, 0 };
+		uint places[2] = { 0, 0 };
+		uint found = 0;
+		for (uint id = 1; id <= World::kTroops && found < 2; ++id) {
+			const Troop t = _world.troop(id);
+			const int at = _world.troopPlace(id);
+			if (!t.id || t.harkonnen() || id == troop || id == World::kProspectorTroop || at <= 1 || at == 16 ||
+					(uint)at == sietch || (found && (uint)at == places[0]) || !_world.location((uint)at).isSietch())
+				continue;
+			ids[found] = id;
+			places[found++] = (uint)at;
+		}
+		if (found < 2) {
+			_log.line("Story setup: no troops for the epidemic");
+			return;
+		}
+		_world.placeTroopForTest(troop, sietch, Troop::kSpiceMining, 0);
+		for (uint k = 0; k < 2; ++k) {
+			if (!_world.troop(ids[k]).hired())
+				_world.rallyTroop(ids[k]);
+			_world.placeTroopForTest(ids[k], places[k], Troop::kSpiceMining, 0);
+			_world.markDiscovered(places[k]);
+			_world.setLocationStatus(places[k], _world.location(places[k]).status & 0x7f);
+		}
+		// Chapter 0x48 makes her a companion who travels (floppy 1502-1514).
+		byte &flags = _state.vars[World::kCharacterTable + Chani * World::kCharacterSize + 15];
+		flags = (byte)((flags | 0x10) & ~2);
+		setGamePhase(0x5c);
+		_pendingScene = 0;
+		_state.setW(_world.ds(0x1176), 0x200); // the contact below is from the palace
+		for (uint period = 0; period < 8 * World::kSlotsPerDay && _state.b(0xf8) < 2; ++period)
+			_world.advanceTime(1);
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		_log.line(Common::String::format("Story setup: %u place(s) ill, phase %#x", _state.b(0xf8), _state.b(GameState::kPhase)));
+		// Chani to the first ill sietch, until she has cured it.
+		uint cured = 0, at = 0;
+		for (uint k = 0; k < 2 && !cured; ++k)
+			if (READ_LE_UINT16(_state.vars + World::kTroopTable + (ids[k] - 1) * World::kTroopSize + 0x12) & 0x400) {
+				cured = ids[k];
+				at = places[k];
+			}
+		if (!cured) {
+			_log.line("Story setup: neither sietch fell ill");
+			return;
+		}
+		join(Chani);
+		travelTo(at);
+		showRoom(2);
+		talkTo(Chani);
+		verb(Chani);
+		showRoom(1);
+		updateRoomVars();
+		for (uint period = 0; period < 3 * World::kSlotsPerDay &&
+				!(READ_LE_UINT16(_state.vars + World::kTroopTable + (cured - 1) * World::kTroopSize + 0x12) & 0x800); ++period)
+			_world.advanceTime(1);
+		applyStory();
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(2);
+		verb(Chani);
+		state("Chani with Paul after her cure");
+		gurneyStays(true);
+		travelTo(0);
+		showRoom(kThrone);
+		state("the palace at 0x60");
+		saveSlot(2);
+		if (_world.fixLostChani())
+			restOfStory(cured);
+		else {
+			talkTo(Stilgar);
+			verb(Chani);
+			state("after Chani's STAY HERE");
+		}
+		return;
+	}
+
+	if (what == "glitch-stock") {
+		// What the game does with a stock as large as the shipment glitch
+		// leaves: a harvest over 65535, a new day's sums, the Emperor's next
+		// demand, Duncan's report and offers and the results page.
+		_state.setB(GameState::kPhase, 0x2c);
+		byte *duncan = _state.vars + World::kCharacterTable + Duncan * World::kCharacterSize;
+		auto totals = [&](const char *when) {
+			_log.line(Common::String::format("Story setup: %s: stock %u, today's production %u, demand %u, agreed %u, days %u",
+					when, _state.w(World::kSpiceStock), _state.w(0xa6), _state.w(World::kDemand),
+					_state.w(World::kAgreed), _world.day()));
+		};
+		_world.placeTroopForTest(troop, sietch, Troop::kSpiceMining, 0);
+		_state.setW(World::kSpiceStock, 0xffff);
+		totals("a full stock");
+		const uint16 full = _state.w(World::kSpiceStock);
+		for (uint period = 0; period < 64 && _state.w(World::kSpiceStock) == full; ++period)
+			passTime(1);
+		totals("the first harvest");
+		_state.setW(World::kSpiceStock, 65486);
+		for (uint day = 0; day < 6; ++day)
+			passTime(World::kSlotsPerDay);
+		applyStory();
+		_pendingScene = 0;
+		while (_world.visionCount())
+			_world.dequeueVision();
+		totals("six days later");
+		// The sums of the day the shipment went past zero: 1000 kg counted as
+		// spent, 1500 kg in stock the day before.
+		_state.setW(World::kSpiceStock, 65486);
+		_state.setW(0x1172, 100);
+		_state.setW(0x1170, 150);
+		_world.advanceTime(World::kSlotsPerDay - _world.timeSlot());
+		applyStory();
+		totals("the day after the stock went past zero");
+		travelTo(0);
+		duncan[0] = 8;
+		duncan[1] = Location::kPalace;
+		duncan[2] = 0x80;
+		duncan[3] = 1;
+		_state.setB(World::kShipmentFlags, _state.b(World::kShipmentFlags) | 0x30);
+		if (!_state.w(World::kDemand))
+			_state.setW(World::kDemand, 500);
+		showRoom(8);
+		startConversation(Duncan);
+		for (uint guard = 0; talking() && !_talkBargain && guard < 40; ++guard) {
+			Common::String text;
+			for (uint i = 0; i < _talkLines.size(); ++i)
+				text += _talkLines[i] + " ";
+			_log.line(Common::String::format("Story setup: %u says: %s", Duncan, text.c_str()));
+			advanceConversation();
+		}
+		if (_talkBargain) {
+			Common::String text;
+			for (uint i = 0; i < _talkLines.size(); ++i)
+				text += _talkLines[i] + " ";
+			_log.line(Common::String::format("Story setup: Duncan offers: %s", text.c_str()));
+			dumpScreen(_system, "glitch-offer");
+			answerQuestion(1);
+			finishTalk(Duncan);
+		}
+		if (inConversation())
+			endConversation();
+		totals("after Duncan");
+		showRoom(10);
+		showRoom(8, true);
+		totals("after the shipment");
+		if (inConversation())
+			endConversation();
+		showRoom(8);
+		return;
+	}
+
+	const bool smugglers = ConfMan.hasKey("dune_glitch_order") && ConfMan.get("dune_glitch_order") == "smugglers";
+	state("Stilgar's chapter");
+	visit(Leto);   // "I trust Stilgar": 0x2d
+	visit(Thufir); // "use Gurney": 0x2e
+	gurneyStays(true); // 0x30: the palace, the Baron's message
+	const uint village = 20; // Tuono-Pyons
+	const Location v = _world.location(village);
+	_log.line(Common::String::format("Story setup: the smugglers' village %u: status %#x, findable from phase %#x, at phase %#x %s",
+			village, v.status, v.discoverPhase, _state.b(GameState::kPhase),
+			_state.b(GameState::kPhase) >= v.discoverPhase ? "findable" : "not findable"));
+	if (smugglers) {
+		if (_state.b(GameState::kPhase) < v.discoverPhase)
+			return;
+		travelTo(village);
+		startConversation(kSmugglers);
+		for (uint guard = 0; talking() && !_talkBargain && guard < 40; ++guard)
+			advanceConversation();
+		endConversation();
+		applyStory();
+		state("after the smuggler's offer");
+		travelTo(0);
+		showRoom(kThrone);
+		state("the throne room");
+		talkTo(Leto);
+		setGamePhase(0x4c); // the Duke's death
+		_pendingScene = 0;
+		while (_world.visionCount())
+			_world.dequeueVision();
+		showRoom(kThrone);
+		state("the throne room after the Duke's death");
+		talkTo(Leto);
+		return;
+	}
+	travelTo(0);
+	showRoom(8);
+	for (uint i = 0; i < _world.sightingCount(); ++i)
+		if ((_world.sighting(i) & 0xff3f) == 0x1409) {
+			byte variant = 0;
+			const byte person = _world.viewSighting(i, variant);
+			_state.setB(0x24, variant);
+			_state.setB(0xe9, person);
+			presentLine(person, person, 4, 0, kTalkComm);
+			finishTalk(person);
+		}
+	state("the Baron's message");
+	visit(Leto);   // "So you've seen the message": 0x32
+	visit(Thufir); // "The Duke is losing his temper": 0x34
+	visit(Leto);   // "Thufir Hawat is over-prudent": 0x35
+	visit(Duncan); // "find ornis ... smugglers": 0x38
+	showRoom(kThrone);
+	state("the throne room");
+	setGamePhase(0x4c);
+	_pendingScene = 0;
+	while (_world.visionCount())
+		_world.dequeueVision();
+	showRoom(kThrone);
+	state("the throne room after the Duke's death");
 }
 
 void GameScreen::chaniSetup(bool gurney) {
@@ -3510,6 +4309,7 @@ void GameScreen::chaniSetup(bool gurney) {
 		_world.dequeueVision();
 	_log.line(Common::String::format("Story setup: after %u period(s) troop %u is at place %d, occupation %#x, speech %#x", periods, c,
 			_world.troopPlace(c), _world.troop(c).occupation, troopWord(c, 0x12)));
+	_state.setW(_world.ds(0x1176), 0x200); // the spy is far: Paul's powers by this chapter
 	openMap(MapScreen::kFlat, false);
 	openTroop(c, true);
 	_log.line(Common::String::format("Story setup: the spy says \"%s\"", _troopLine.c_str()));
@@ -3784,6 +4584,7 @@ void GameScreen::drawEquipmentBoxes(const Common::Rect &popup) {
 	if (top >= 0x70)
 		top -= 0x6d;
 	const Common::Rect place(popup.left + 0x30, top, popup.right, top + 0x28);
+	_equipPlaceRect = place;
 	_surface.fillRect(place, 0x1e);
 	_surface.frameRect(place, 0x19);
 	byte free[7];
