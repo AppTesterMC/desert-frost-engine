@@ -1,7 +1,7 @@
 # The story systems (dune_story_setup=comm): after Paul's first vision the
 # Emperor's demand waits in the COMM room (palace room 8) and Duncan is there
 # with 2000 kg in stock. VIEW NEW MESSAGES (second row) lists the sender;
-# the Emperor's line; " Viewed"; then Duncan (fourth row) talks up to his
+# the Emperor's line; a view click (" Viewed"); then Duncan (fourth row) talks up to his
 # offer and the bargaining menu (ds:1ffe); ACCEPT (second row) agrees and
 # leaving the talk ships the spice (seg000:135ad, in the engine log).
 #
@@ -17,10 +17,7 @@ move 160 163
 click left 160 163      # row 1: EMPEROR SHADDAM IV: “I want a shipment of 1060kgs of spice today!”
 wait 1500               # the Emperor's message shows
 checkpoint story-emperor
-click left 160 80       # view: after his line, the row “ Viewed” comes up
-wait 1000               # the row shows
-move 160 163
-click left 160 163      # row 1: “ Viewed”: the message closes
+click left 160 80       # view: under a message the view is the “ Viewed” row and closes it (floppy CS:9efb -> 2c89)
 wait 1500               # back to the COMM room
 move 160 187
 click left 160 187      # row 4: Duncan IDAHO: “I must congratulate you on finding…”

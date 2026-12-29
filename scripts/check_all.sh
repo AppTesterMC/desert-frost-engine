@@ -50,6 +50,28 @@ out=$(mktemp -d "$local_root/check-all.XXXXXX") || exit 1
 # other_releases read them); the user's copies are the defaults.
 export DUNE_DATA_AMIGA="${DUNE_DATA_AMIGA:-$HOME/dune-amiga-data/game}"
 export DUNE_DATA_SEGACD="${DUNE_DATA_SEGACD:-$HOME/dune-segacd-data}"
+# Retained original saves and frames some checks start from (not tracked).
+# A default is set only when every file matches its retained SHA-256;
+# otherwise the variable stays unset and the check says what it needs.
+fixtures="${DUNE_FIXTURE_ROOT:-$HOME/Cryogenic-local/fixtures/desert-frost}"
+fixture_ok() { # sha256 file
+	[ -f "$2" ] && [ "$(shasum -a 256 "$2" | cut -d ' ' -f 1)" = "$1" ]
+}
+if [ -z "${DUNE_COMM_REPLY_SAVE:-}" ] &&
+		fixture_ok b3d79d4120fe4c3f88e21d1f75706ddb5dafcd1dcb0e06215e794757ca259585 "$fixtures/comm-reply/DUNE21S1.SAV"; then
+	export DUNE_COMM_REPLY_SAVE="$fixtures/comm-reply/DUNE21S1.SAV"
+fi
+if [ -z "${DUNE_NINTH_DEMAND_SAVES:-}" ] &&
+		fixture_ok 3cb774752ceb8e530d520edb63ceaa4518b79cf389c5b5347521c5fc7d24e126 "$fixtures/ninth-demand/DUNE21S1.SAV"; then
+	export DUNE_NINTH_DEMAND_SAVES="$fixtures/ninth-demand"
+fi
+# The chapter-16 saves and the original's panel frames go together.
+if [ -z "${DUNE_CHAPTER16_SAVES:-}${DUNE_ORIGINAL_PANEL_FRAMES:-}" ] && [ -f "$fixtures/SHA256SUMS" ] &&
+		fixture_ok 79a5a27d5630b54acc961c68f9179cc6790eb1c220fe99f52e0ecb9eae13d030 "$fixtures/chapter16-saves/DUNE21S1.SAV" &&
+		(cd "$fixtures" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1); then
+	export DUNE_CHAPTER16_SAVES="$fixtures/chapter16-saves"
+	export DUNE_ORIGINAL_PANEL_FRAMES="$fixtures/chapter16-panel-frames"
+fi
 start=$(date +%s)
 
 echo "building the engine (logs in $out) ..."
