@@ -950,7 +950,7 @@ private:
 	/** Paul's distance to the troop's position is greater than the contact range (CD 7c63). */
 	bool troopOutOfReach(uint troopId) const;
 	void reachTroopsForTest(); ///< story setups: every troop in contact range
-	void drawTroop();
+	void drawTroop(bool stageForConditions = true);
 	void drawInfoBox(const Common::Array<Common::String> &lines);
 	/** The sky record for a time (sky_palette_id_for_time: CD 395f, floppy 3bed), minus the table's 8. */
 	static uint skyPaletteFor(uint16 gameTime);

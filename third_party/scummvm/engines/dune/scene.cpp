@@ -4957,8 +4957,13 @@ void GameScreen::endTroopPick(int dest) {
 	}
 	if (_world.issueMoveOrder(_troopId, (uint)dest))
 		_log.line(Common::String::format("Troops: troop %u answers \"%s\"", _troopId, _troopLine.c_str()));
-	drawTroop();
+	drawTroop(!(_world.dosFloppy() && _troopFromMap));
 	dumpScreen(_system, "troop-moving");
+	// On the floppy a successful map pick pops the contact after the march
+	// begins (8f36-8f39 -> 887f). This clears its news and records the day
+	// of contact; a refused move remains in the popup above.
+	if (_world.dosFloppy() && _troopFromMap)
+		closeContact();
 	if (_map) _map->setFocusedTroop(0);
 	_mode = kMap;
 	keepVoiceOnMap();
@@ -5466,10 +5471,10 @@ void GameScreen::stepTroopPopupMap() {
 	_system->updateScreen();
 }
 
-void GameScreen::drawTroop() {
-	// Every draw of the DOS popup stages its troop's figures (floppy
-	// 8918-891b), so they are the ones staged last when it closes.
-	if (_world.dos())
+void GameScreen::drawTroop(bool stageForConditions) {
+	// An ordinary DOS popup draw stages its troop's figures (floppy
+	// 8918-891b). A successful floppy move closes it without staging again.
+	if (_world.dos() && stageForConditions)
 		stageTroopForConditions(_troopId);
 	const Troop t = _world.troop(_troopId);
 	RowAction actions[Panel::kCommandRows];

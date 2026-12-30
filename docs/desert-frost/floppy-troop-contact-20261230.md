@@ -41,6 +41,38 @@ every staging caller, all RNG-dependent lines, every input state, or CD
 contact parity. Native save-file writes were observed in the replay but not
 traced instruction by instruction.
 
+## Accepted move and contact close
+
+One further constructed floppy map contact orders troop 1 from place 12 to
+place 16. Both the original and the engine select condition 662 and the same
+"OK!" line. An instruction trace of the original shows the move beginning at
+`CS:8f36`, followed by the contact-close path at `CS:887f`; `CS:88a7` writes
+the contact day after clearing the news bits. The engine now closes the map
+contact after an accepted move, and does not restage the moving troop merely
+to draw the departing popup. A refused same-place move still leaves the popup
+open.
+
+For this one matched-input case, the original and engine agree on the saved
+contact bits and day and on the checked staged occupation, flags, elapsed-day
+and harvest fields. Before the fix the engine retained day 1 while the
+original wrote day 6, and it restaged three fields after starting the march.
+The saved RNG word and two troop-position bytes still differ; the runs did not
+synchronize RNG or timing, so their cause is not established. The comparison
+does not prove parity for other moves, troops, editions or naturally reached
+states. The separate same-place refusal replay still agrees apart from its
+unsynchronized RNG word.
+
+To check retained paired runs and their hashes using locally supplied game
+artifacts, substitute the actual paths:
+
+```sh
+python3 scripts/check_floppy_march_contact.py \
+  --native /path/to/native-run --engine /path/to/engine-run \
+  --native-seed /path/to/native-start.sav --engine-seed /path/to/engine-start.sav \
+  --native-host /path/to/DuneAutoplay.dll --native-prelude /path/to/prelude.script \
+  --engine-binary /path/to/scummvm
+```
+
 Retained replay bundles, saved states and logs are local test artifacts. Given
 the prelaunch-based contact artifacts, the contact parity script's `--help`
 describes the inputs for independently checking the first two selected records
