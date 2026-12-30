@@ -4688,7 +4688,15 @@ void GameScreen::openTroop(uint troopId, bool fromMap) {
 		// character 15, list 2) over the troop's staged figures.
 		loadDialogue();
 		stageTroopForConditions(troopId);
+		const uint16 priorTalking = _state.w(GameState::kPersonsTalkingTo);
+		const uint16 priorMet = _state.w(GameState::kPersonsMet);
 		_conversation->start(World::kFremenChief, 2, 0x80, true);
+		// Floppy map contact scans the chief's list without setting the
+		// normal in-room speaker or met bits (CS:891b -> a1cd).
+		if (_world.dosFloppy()) {
+			_state.setW(GameState::kPersonsTalkingTo, priorTalking);
+			_state.setW(GameState::kPersonsMet, priorMet);
+		}
 		nextTroopLine();
 	}
 	drawTroop();
@@ -4701,6 +4709,33 @@ void GameScreen::stageTroopForConditions(uint troopId) {
 	// (0x81/0x82 the place, 0x84 the job, 0x85 how long, 0x86-0x88 the skills).
 	const Troop t = _world.troop(troopId);
 	const byte *r = _state.vars + World::kTroopTable + (troopId - 1) * World::kTroopSize;
+	uint16 harvest = (uint16)_world.harvestRate(troopId);
+	if (_world.dosFloppy()) {
+		// CS:3541/7df3: staging is not read-only. Mining updates the
+		// accumulated average, the current rate and its change flags; other
+		// occupations return zero and clear the two rate-change flags.
+		const uint offset = World::kTroopTable + (troopId - 1) * World::kTroopSize;
+		uint16 flags = READ_LE_UINT16(r + 0x10);
+		if (t.occupation == Troop::kSpiceMining) {
+			const uint16 elapsed = (uint16)(_state.w(GameState::kGameTime) - READ_LE_UINT16(r + 0x0a));
+			const uint16 total = READ_LE_UINT16(r + 0x0e);
+			uint16 average = 0;
+			if (elapsed) {
+				average = total / elapsed;
+				if ((uint16)((total % elapsed) << 1) > elapsed)
+					++average;
+			}
+			_state.setW(0x4a, average);
+			const uint16 previous = READ_LE_UINT16(r + 0x0c);
+			_state.setW(offset + 0x0c, harvest);
+			if (previous != harvest)
+				flags = (uint16)((flags & ~0x0c) | (previous < harvest ? 0x08 : 0x04));
+		} else {
+			harvest = 0;
+			flags &= ~0x0c;
+		}
+		_state.setW(offset + 0x10, flags);
+	}
 	_state.setW(0x2c, t.location);
 	_state.setB(0x2e, (byte)t.id);
 	_state.setB(0x30, t.occupation);
@@ -4718,7 +4753,7 @@ void GameScreen::stageTroopForConditions(uint troopId) {
 	_state.setB(0x40, (byte)((_state.w(GameState::kGameTime) >> 4) - r[0x14]));
 	_state.setW(0x44, READ_LE_UINT16(r + 0x0c));
 	_state.setW(0x46, READ_LE_UINT16(r + 0x0e));
-	_state.setW(0x48, (uint16)_world.harvestRate(troopId));
+	_state.setW(0x48, harvest);
 	const uint16 names = _state.nameTable;
 	const int index = (int)(t.location - Location::kTableOffset) / Location::kRecordSize;
 	if (index >= 0 && (uint)index < _world.locationCount())
@@ -4739,7 +4774,9 @@ void GameScreen::stageTroopForConditions(uint troopId) {
 	// 0xe8 + troop +0e's low byte on the CD ("a spice-harvester" .. "some
 	// bulbs"; 0xdc on the floppy).
 	const uint16 items = (uint16)(_panel.findCommand("a spice-harvester") + 1);
-	_state.setW(names + 6, (uint16)(items + MIN<uint>(6, r[0x0e])));
+	_state.setW(names + 6, (uint16)(items + (_world.dosFloppy() ? r[0x0e] : MIN<uint>(6, r[0x0e]))));
+	if (_world.dosFloppy())
+		_state.setW(names + 20, READ_LE_UINT16(r + 0x12) & 0x0f);
 	// The duration phrase (CD 32c7, floppy 356b; the same code): the
 	// periods since the job began (word 0x0a) at ds:42, the days at ds:41;
 	// a stopped troop "but our job is finished", else below 3 periods "for a
@@ -4934,12 +4971,23 @@ bool GameScreen::troopMoveReaction(uint dest) {
 	byte *r = _state.vars + World::kTroopTable + (_troopId - 1) * World::kTroopSize;
 	const uint16 before = READ_LE_UINT16(r + 4);
 	const bool same = _world.troopPlace(_troopId) == (int)dest;
+	const bool stage = !_world.dosFloppy() || !same || _troopId == World::kProspectorTroop;
 	if (!same)
 		WRITE_LE_UINT16(r + 4, World::placeOffset(dest));
-	stageTroopForConditions(_troopId);
+	// Floppy 8fd6-8ff6 skips staging for a non-prospector already at the
+	// destination. Prospectors still take the normal destination path.
+	if (stage)
+		stageTroopForConditions(_troopId);
 	WRITE_LE_UINT16(r + 4, before);
-	_state.setB(0x23, same ? 0x10 : 0x0b);
+	const byte context = same && !(_world.dosFloppy() && _troopId == World::kProspectorTroop) ? 0x10 : 0x0b;
+	_state.setB(0x23, context);
+	const uint16 priorTalking = _state.w(GameState::kPersonsTalkingTo);
+	const uint16 priorMet = _state.w(GameState::kPersonsMet);
 	_conversation->start(World::kFremenChief, 4, 0x20, true, true); // 7bbe -> 96f1 -> 9f8b: sentence mask 0x20
+	if (_world.dosFloppy() && _troopFromMap) {
+		_state.setW(GameState::kPersonsTalkingTo, priorTalking);
+		_state.setW(GameState::kPersonsMet, priorMet);
+	}
 	_conversation->armGate();
 	Common::String page;
 	bool newSentence;
@@ -4948,7 +4996,7 @@ bool GameScreen::troopMoveReaction(uint dest) {
 		prepareTroopVoice(); // 7bd6
 	}
 	const bool held = _conversation->gateHeld();
-	_log.line(Common::String::format("Troops: troop %u answers (ds:23 = %#x) \"%s\"%s", _troopId, same ? 0x10 : 0x0b,
+	_log.line(Common::String::format("Troops: troop %u answers (ds:23 = %#x) \"%s\"%s", _troopId, context,
 			_troopLine.c_str(), held ? "" : " (refuses)"));
 	return held;
 }
@@ -5011,7 +5059,13 @@ bool GameScreen::troopReaction(byte action) {
 		return true;
 	stageTroopForConditions(_troopId);
 	_state.setB(0x23, action);
+	const uint16 priorTalking = _state.w(GameState::kPersonsTalkingTo);
+	const uint16 priorMet = _state.w(GameState::kPersonsMet);
 	_conversation->start(World::kFremenChief, 4, 0x20, true, true); // 7bbe -> 96f1 -> 9f8b: sentence mask 0x20
+	if (_world.dosFloppy() && _troopFromMap) {
+		_state.setW(GameState::kPersonsTalkingTo, priorTalking);
+		_state.setW(GameState::kPersonsMet, priorMet);
+	}
 	_conversation->armGate();
 	Common::String page;
 	bool newSentence;
@@ -5286,7 +5340,13 @@ bool GameScreen::nextTroopLine() {
 	if (!_conversation->next(page, newSentence)) {
 		// ASK FOR MORE INFORMATION starts the list over.
 		stageTroopForConditions(_troopId);
+		const uint16 priorTalking = _state.w(GameState::kPersonsTalkingTo);
+		const uint16 priorMet = _state.w(GameState::kPersonsMet);
 		_conversation->start(World::kFremenChief, 2, 0x80, true);
+		if (_world.dosFloppy() && _troopFromMap) {
+			_state.setW(GameState::kPersonsTalkingTo, priorTalking);
+			_state.setW(GameState::kPersonsMet, priorMet);
+		}
 		if (!_conversation->next(page, newSentence))
 			return false;
 	}
