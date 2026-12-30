@@ -26,13 +26,41 @@ done
 cp "$repo_root/tests/regression/floppy-panel-fold-c17.script" "$run/input.script"
 printf '[scummvm]\nsavepath=%s\ndune_input=%s\ndune_checkpoint_dir=%s\ndune_floppy_start=99\ndune_intro_start=99\ndune_no_music=1\ndune_language=1\ndune_rng_seed=1\ndune_room_scans=1\ndune_scene_scripts=1\ndune_real_time=true\n' \
 	"$run/saves" "$run/input.script" "$run/frames" > "$run/game.ini"
+# The replay compares frames tens of milliseconds apart. On macOS, compile
+# the preload for every architecture in the executable and require its
+# main-thread policy and startup timing handshake before accepting a result.
+timers=
+if [ "$(uname)" = Darwin ]; then
+	timers="$run/precise_timers.dylib"
+	architectures=$(/usr/bin/lipo -archs "$local_root/build-sdl-dune/scummvm") || {
+		echo 'FAIL panel fold: cannot determine the engine architectures' >&2
+		exit 1
+	}
+	set --
+	for architecture in $architectures; do
+		case "$architecture" in
+			arm64|arm64e|x86_64) set -- "$@" -arch "$architecture" ;;
+			*) echo "FAIL panel fold: unsupported engine architecture $architecture" >&2; exit 1 ;;
+		esac
+	done
+	[ "$#" -gt 0 ] || { echo 'FAIL panel fold: no engine architecture found' >&2; exit 1; }
+	cc "$@" -dynamiclib -O2 -Wall -Werror -o "$timers" "$script_dir/dune_precise_timers.c"
+fi
 attempt=0
 while :; do
 	attempt=$((attempt + 1))
 	if (cd "$local_root/build-sdl-dune" && SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy SDL_RENDER_DRIVER=software \
-		perl -e 'alarm 330; exec @ARGV' -- ./scummvm -c "$run/game.ini" --gfx-mode=surfacesdl \
+		perl -e 'alarm 330; $t = shift; $ENV{DYLD_INSERT_LIBRARIES} = $t if $t; exec @ARGV' -- "$timers" ./scummvm -c "$run/game.ini" --gfx-mode=surfacesdl \
 		--no-fullscreen --path="$data" dune:dune >"$run/stdout-$attempt.log" 2>&1); then
+		if [ -n "$timers" ] && ! grep -q '^DUNE_PRECISE_TIMERS_OK main-thread max-us=' "$run/stdout-$attempt.log"; then
+			echo "FAIL panel fold: precise timer preload did not confirm success (see $run/stdout-$attempt.log)" >&2
+			exit 1
+		fi
 		break
+	fi
+	if [ -n "$timers" ] && grep -q '^DUNE_PRECISE_TIMERS_FAIL ' "$run/stdout-$attempt.log"; then
+		grep '^DUNE_PRECISE_TIMERS_FAIL ' "$run/stdout-$attempt.log" >&2
+		exit 1
 	fi
 	# This SDL backend sometimes fails before it has produced any frame.
 	# Never repeat a run after gameplay has begun.

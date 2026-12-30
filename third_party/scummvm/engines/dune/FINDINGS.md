@@ -2229,6 +2229,13 @@ compatibility gap remains open.
 given the retained original frames and the matching chapter-16 saves through
 `DUNE_ORIGINAL_PANEL_FRAMES` and `DUNE_CHAPTER16_SAVES`.
 
+On macOS this real-time replay uses a test-only timer preload to reduce sleep
+coalescing. The check requires a main-thread policy handshake and five startup
+samples of a 5 ms sleep, rejecting a missing helper or a sample over 20 ms.
+Those startup samples do not establish timing throughout the replay. The
+comparison still accepts bounded progressing fold steps, rather than proving
+that each frame appears at the original's exact time.
+
 At the time of this trace the engine presented the dream too early at this
 checkpoint and had no idle glances; both glances are built now (see "Floppy
 idle vision glances"). Their interaction with the pending panel transition
