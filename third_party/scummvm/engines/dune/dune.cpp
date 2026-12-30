@@ -48,6 +48,7 @@
 #include "dune/resource.h"
 #include "dune/scene.h"
 #include "dune/segacd_game.h"
+#include "dune/world.h"
 
 namespace Dune {
 
@@ -137,6 +138,14 @@ Common::Error DuneEngine::run() {
 		return Common::kNoGameDataFoundError;
 	}
 	probe.clear();
+	// ScummVM recognises the game by its data alone. A copy without the program
+	// would play the whole opening and then have no places, people or story.
+	if (!isAmiga && !World::hasProgram(!isCD, log)) {
+		const char *program = World::programName(!isCD);
+		log.line(Common::String::format("ERROR: %s is missing or not a known version", program));
+		return Common::Error(Common::kNoGameDataFoundError, Common::String::format(
+			"%s is missing or is another version. Copy it from your original game into the same folder as the other files, then start again.", program));
+	}
 
 	if (ConfMan.hasKey("dune_test_sheets")) { // developer / regression key
 		checkPortraitSheets(_system, resources, log);

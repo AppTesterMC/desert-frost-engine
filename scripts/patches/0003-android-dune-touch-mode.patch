@@ -1,0 +1,128 @@
+diff -urN a/backends/graphics/android/android-graphics.cpp b/backends/graphics/android/android-graphics.cpp
+--- a/backends/graphics/android/android-graphics.cpp
++++ b/backends/graphics/android/android-graphics.cpp
+@@ -36,6 +36,7 @@
+ // for the Android port
+ #define FORBIDDEN_SYMBOL_EXCEPTION_printf
+ 
++#include "common/config-manager.h"
+ #include "backends/platform/android/android.h"
+ #include "backends/platform/android/jni-android.h"
+ #include "backends/graphics/android/android-graphics.h"
+@@ -233,6 +234,9 @@
+ 		// 3D status changed: refresh the touch mode
+ 		applyTouchSettings();
+ 	}
++	// Dune patch: the engine may have set touch_mode_2d_games for this game
++	// after the launcher read it, so read it now.
++	applyGameTouchMode(false);
+ 
+ 	// We get this whenever a new resolution is requested. Since Android is
+ 	// using a fixed output size we do nothing like that here.
+@@ -251,6 +255,21 @@
+ void AndroidGraphicsManager::applyTouchSettings() const {
+ 	// maybe in 3D, maybe in GUI
+ 	dynamic_cast<OSystem_Android *>(g_system)->applyTouchSettings(_renderer3d != nullptr, _overlayVisible && _overlayInGUI);
++}
++
++void AndroidGraphicsManager::applyGameTouchMode(bool onlyIfChanged) {
++	const bool is3d = (_renderer3d != nullptr);
++	// Only a new value: the on-screen button's choice is not stored and stays.
++	const Common::String mode = ConfMan.get(is3d ? "touch_mode_3d_games" : "touch_mode_2d_games");
++	if (onlyIfChanged && mode == _appliedTouchMode)
++		return;
++	_appliedTouchMode = mode;
++
++	OSystem_Android *system = dynamic_cast<OSystem_Android *>(g_system);
++	if (_overlayVisible && _overlayInGUI)
++		_old_touch_mode = system->preferredTouchMode(is3d, false); // for when the menus close
++	else
++		system->applyTouchSettings(is3d, false);
+ }
+ 
+ void AndroidGraphicsManager::syncVirtkeyboardState(bool virtkeybd_on) {
+diff -urN a/backends/graphics/android/android-graphics.h b/backends/graphics/android/android-graphics.h
+--- a/backends/graphics/android/android-graphics.h
++++ b/backends/graphics/android/android-graphics.h
+@@ -23,6 +23,7 @@
+ #define BACKENDS_GRAPHICS_ANDROID_ANDROID_GRAPHICS_H
+ 
+ #include "common/scummsys.h"
++#include "common/str.h"
+ #include "backends/graphics/opengl/opengl-graphics.h"
+ 
+ #include "backends/platform/android/touchcontrols.h"
+@@ -54,6 +55,8 @@
+ 
+ 	void syncVirtkeyboardState(bool virtkeybd_on);
+ 	void applyTouchSettings() const;
++	/** Dune patch: read the running game's touch mode again. */
++	void applyGameTouchMode(bool onlyIfChanged);
+ 
+ protected:
+ 	void recalculateDisplayAreas() override;
+@@ -70,6 +73,7 @@
+ private:
+ 	OpenGL::Surface *_touchcontrols;
+ 	int _old_touch_mode;
++	Common::String _appliedTouchMode;
+ 	bool _rendering3d;
+ };
+ 
+diff -urN a/backends/platform/android/android.h b/backends/platform/android/android.h
+--- a/backends/platform/android/android.h	2026-12-30 02:32:44
++++ b/backends/platform/android/android.h	2026-12-30 02:32:44
+@@ -224,6 +224,7 @@
+ 
+ 	TouchControls &getTouchControls() { return _touchControls; }
+ 	void applyTouchSettings(bool _3dMode, bool overlayShown);
++	int preferredTouchMode(bool _3dMode, bool overlayShown) const;
+ 	void setupTouchMode(int oldValue, int newValue);
+ 
+ 	void applyOrientationSettings();
+diff -urN a/backends/platform/android/options.cpp b/backends/platform/android/options.cpp
+--- a/backends/platform/android/options.cpp	2026-12-30 02:32:44
++++ b/backends/platform/android/options.cpp	2026-12-30 02:32:44
+@@ -500,7 +500,7 @@
+ 	ConfMan.registerDefault("orientation_games", "auto");
+ }
+ 
+-void OSystem_Android::applyTouchSettings(bool _3dMode, bool overlayShown) {
++int OSystem_Android::preferredTouchMode(bool _3dMode, bool overlayShown) const {
+ 	Common::String setting;
+ 	int defaultMode;
+ 
+@@ -517,16 +517,20 @@
+ 
+ 	Common::String preferredTouchMode = ConfMan.get(setting);
+ 	if (preferredTouchMode == "mouse") {
+-		JNI::setTouchMode(TOUCH_MODE_MOUSE);
++		return TOUCH_MODE_MOUSE;
+ 	} else if (preferredTouchMode == "gamepad") {
+-		JNI::setTouchMode(TOUCH_MODE_GAMEPAD);
++		return TOUCH_MODE_GAMEPAD;
+ 	} else if (preferredTouchMode == "touchpad") {
+-		JNI::setTouchMode(TOUCH_MODE_TOUCHPAD);
++		return TOUCH_MODE_TOUCHPAD;
+ 	} else {
+-		JNI::setTouchMode(defaultMode);
++		return defaultMode;
+ 	}
+ }
+ 
++void OSystem_Android::applyTouchSettings(bool _3dMode, bool overlayShown) {
++	JNI::setTouchMode(preferredTouchMode(_3dMode, overlayShown));
++}
++
+ void OSystem_Android::applyOrientationSettings() {
+ 	const Common::String activeDomain = ConfMan.getActiveDomainName();
+ 	const bool inAppDomain = activeDomain.empty() ||
+@@ -555,6 +559,8 @@
+ 	updateOnScreenControls();
+ 	if (_graphicsManager) {
+ 		dynamic_cast<AndroidGraphicsManager *>(_graphicsManager)->setIgnoreGameSafeArea(ConfMan.getBool("ignore_game_safe_area"));
++		// Dune patch: also when the value changes while a game runs.
++		dynamic_cast<AndroidGraphicsManager *>(_graphicsManager)->applyGameTouchMode(true);
+ 	}
+ }
+ 

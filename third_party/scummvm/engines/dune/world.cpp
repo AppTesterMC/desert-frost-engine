@@ -157,7 +157,7 @@ bool unpackLzexe(const Common::Array<byte> &packed, Common::Array<byte> &unpacke
 
 // ---- initial data -------------------------------------------------------------
 
-bool World::readExecutable(const char *name, Common::Array<byte> &image) const {
+bool World::readExecutable(const char *name, Common::Array<byte> &image, StartupLog &log) {
 	Common::File file;
 	if (!file.open(Common::Path(name)))
 		return false;
@@ -167,13 +167,48 @@ bool World::readExecutable(const char *name, Common::Array<byte> &image) const {
 		return false;
 	if (raw.size() >= 32 && memcmp(raw.data() + 28, "LZ91", 4) == 0) {
 		if (!unpackLzexe(raw, image)) {
-			_log.line(Common::String::format("World: %s could not be unpacked (LZEXE)", name));
+			log.line(Common::String::format("World: %s could not be unpacked (LZEXE)", name));
 			return false;
 		}
 		return true;
 	}
 	image = raw;
 	return true;
+}
+
+// Use the same structural checks for the startup warning and for loading.
+// A data-segment header by itself also occurs in truncated executables.
+bool World::readDosProgram(bool floppy, Common::Array<byte> &image, uint &found, StartupLog &log) {
+	if (!readExecutable(programName(floppy), image, log))
+		return false;
+	for (uint p = 0; p + GameState::kSize <= image.size(); ++p) {
+		if (memcmp(image.data() + p, kDataSegmentHead, sizeof(kDataSegmentHead)) != 0)
+			continue;
+		for (uint palace = 0x1000; palace + sizeof(kPalaceTableHead) <= GameState::kSize; ++palace) {
+			if (memcmp(image.data() + p + palace, kPalaceTableHead, sizeof(kPalaceTableHead)) != 0)
+				continue;
+			for (uint q = palace + 60; q + 2 <= GameState::kSize; ++q) {
+				if (READ_LE_UINT16(image.data() + p + q) != palace || q < 0x40)
+					continue;
+				const uint pointers = q - 2 * Location::kPalace;
+				// These two recognized layouts belong to different DOS releases.
+				if ((floppy && palace == 0x1225 && pointers == 0x13c4) ||
+						(!floppy && palace == 0x1232 && pointers == 0x13d1))
+					break;
+				found = p;
+				return true;
+			}
+			break; // findTables uses the first palace table too.
+		}
+	}
+	log.line(Common::String::format("World: %s has no recognized initial data for this edition", programName(floppy)));
+	return false;
+}
+
+bool World::hasProgram(bool floppy, StartupLog &log) {
+	Common::Array<byte> image;
+	uint found = 0;
+	return readDosProgram(floppy, image, found, log);
 }
 
 bool World::loadAmigaInitialData() {
@@ -212,25 +247,13 @@ bool World::loadInitialData() {
 		return loadAmigaInitialData();
 	if (_segaCdProgram)
 		return loadSegaCdData();
-	static const char *const executables[] = { "DUNEPRG.EXE", "DNCDPRG.EXE" };
+	_floppy = _resources.dosFloppy();
+	const char *used = programName(_floppy);
 	Common::Array<byte> image;
 	uint found = 0;
-	const char *used = nullptr;
-	for (uint i = 0; i < ARRAYSIZE(executables) && !used; ++i) {
-		if (!readExecutable(executables[i], image))
-			continue;
-		for (uint p = 0; p + sizeof(kDataSegmentHead) <= image.size(); ++p) {
-			if (memcmp(image.data() + p, kDataSegmentHead, sizeof(kDataSegmentHead)) == 0) {
-				found = p;
-				used = executables[i];
-				_floppy = i == 0;
-				break;
-			}
-		}
-	}
-	if (!used) {
-		_log.line("World: no executable with the initial data found; starting from an empty state");
-		return findTables();
+	if (!readDosProgram(_floppy, image, found, _log)) {
+		_log.line("World: no valid executable for this DOS edition");
+		return false;
 	}
 	const uint available = MIN<uint>(GameState::kSize, image.size() - found);
 	memcpy(_state.vars, image.data() + found, available);

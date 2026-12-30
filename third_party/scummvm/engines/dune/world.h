@@ -179,6 +179,13 @@ public:
 
 	World(GameState &state, Resource &resources, StartupLog &log);
 
+	/**
+	 * DOS: whether the release's program is there with the data segment we
+	 * know. Without it no place, person or story exists.
+	 */
+	static bool hasProgram(bool floppy, StartupLog &log);
+	static const char *programName(bool floppy) { return floppy ? "DUNEPRG.EXE" : "DNCDPRG.EXE"; }
+
 	/** Load the executable's initial data segment into the state (a new game). */
 	bool loadInitialData();
 	bool ready() const { return _tablesFound; }
@@ -875,7 +882,8 @@ public:
 
 private:
 	bool findTables();
-	bool readExecutable(const char *name, Common::Array<byte> &image) const;
+	static bool readExecutable(const char *name, Common::Array<byte> &image, StartupLog &log);
+	static bool readDosProgram(bool floppy, Common::Array<byte> &image, uint &found, StartupLog &log);
 
 	GameState &_state;
 	Resource &_resources;

@@ -8,7 +8,7 @@ repo_source_root="$repo_root/third_party/scummvm"
 local_root="${DUNE_LOCAL_BUILD_ROOT:-${TMPDIR:-/tmp}/dune-scummvm-ios-build}"
 . "$script_dir/scummvm_source.sh"
 source_root="$local_root/scummvm"
-ios_lib_root="$repo_root/third_party/scummvm-ios-libs"
+ios_lib_root="${DUNE_IOS_LIB_ROOT:-$repo_root/third_party/scummvm-ios-libs}"
 framework_root="$ios_lib_root/frameworks"
 artifact_root="$repo_root/notes/temp/dune_scummvm_engine_20260916"
 project_root="$source_root/build-dune"
@@ -20,6 +20,26 @@ module_cache="$local_root/module-cache"
 module_session="$module_cache/Session.modulevalidation"
 ipa_path="$artifact_root/packages/ScummVM-ios-dune-prototype.ipa"
 source_marker="$repo_source_root/.dune-source-ready"
+
+case "${DUNE_SKIP_VERIFY:-0}" in
+	0|1) ;;
+	*) echo "DUNE_SKIP_VERIFY must be 0 or 1" >&2; exit 2 ;;
+esac
+# Keep unchecked artifacts and build intermediates apart from the canonical IPA.
+if [ "${DUNE_SKIP_VERIFY:-0}" = 1 ]; then
+	mkdir -p "$artifact_root/packages/unchecked"
+	artifact_root=$(mktemp -d "$artifact_root/packages/unchecked/test.XXXXXXXX")
+	test_id=$(basename -- "$artifact_root")
+	project_root="$source_root/build-dune-$test_id"
+	generator_derived="$source_root/build-tools/create-project-$test_id"
+	ios_objroot="$source_root/build-tools/ios-obj-$test_id"
+	ios_symroot="$source_root/build-tools/ios-sym-$test_id"
+	staging_root="$source_root/build-tools/ios-staging-$test_id"
+	ipa_path="$artifact_root/packages/ScummVM-ios-dune-UNCHECKED.ipa"
+	printf '%s\n' 'Regression gate: SKIPPED. Test artifact only; do not publish.' > "$artifact_root/UNCHECKED.txt"
+fi
+case "$ios_lib_root" in /*) ;; *) ios_lib_root="$PWD/$ios_lib_root" ;; esac
+framework_root="$ios_lib_root/frameworks"
 
 case "${DUNE_DEBUG:-0}" in
 	0|1) ;;
@@ -33,8 +53,13 @@ else
 	debug_label="disabled"
 fi
 
-echo "Running desktop regression gate before IPA packaging..."
-python3 "$repo_root/scripts/dune_regress.py" verify
+# DUNE_SKIP_VERIFY=1 is for a test build whose checks were run apart.
+if [ "${DUNE_SKIP_VERIFY:-0}" = 1 ]; then
+	echo "Regression gate SKIPPED (DUNE_SKIP_VERIFY=1): do not publish this build unchecked."
+else
+	echo "Running desktop regression gate before IPA packaging..."
+	python3 "$repo_root/scripts/dune_regress.py" verify
+fi
 
 mkdir -p "$artifact_root/commands" "$artifact_root/logs" "$artifact_root/results" "$artifact_root/packages"
 mkdir -p "$module_cache"
@@ -135,11 +160,14 @@ cp "$repo_root/scripts/ScummVM-iOS.xcscheme" \
 fallback_pbx="$fallback_project/project.pbxproj"
 perl -pi -e 's/^.*LaunchScreen_ios\.storyboard in Resources.*\n//; s/^.*LaunchScreen_ios\.storyboard in Sources.*\n//; s/^.*Image Asset Catalog.*\n//' "$fallback_pbx"
 
+# Without a launch screen iOS runs the app in the frame of an old, small
+# phone; an empty UILaunchScreen (iOS 14 and later) gives it the whole screen.
+# The two icon files stand in for the asset catalog.
 info_plist="$artifact_root/commands/Info-no-launch-storyboard.plist"
-if [ ! -f "$info_plist" ]; then
-	cp "$source_root/dists/ios7/Info.plist" "$info_plist"
-	perl -0pi -e 's/\n\t<key>UILaunchStoryboardName<\/key>\n\t<string>[^<]*<\/string>//' "$info_plist"
-fi
+cp "$source_root/dists/ios7/Info.plist" "$info_plist"
+plutil -remove UILaunchStoryboardName "$info_plist"
+plutil -replace UILaunchScreen -json '{}' "$info_plist"
+plutil -replace CFBundleIcons -json '{"CFBundlePrimaryIcon":{"CFBundleIconFiles":["AppIcon60x60"]}}' "$info_plist"
 
 rm -rf "$ios_objroot" "$ios_symroot"
 xcodebuild \
@@ -172,6 +200,10 @@ app="$ios_symroot/Release-iphoneos/scummvm.app"
 rm -rf "$staging_root"
 mkdir -p "$staging_root/Payload"
 cp -R "$app" "$staging_root/Payload/ScummVM.app"
+icons="$source_root/dists/ios7/Images.xcassets/AppIcon.appiconset"
+for scale in 2 3; do
+	cp "$icons/icon4-60@${scale}x.png" "$staging_root/Payload/ScummVM.app/AppIcon60x60@${scale}x.png"
+done
 codesign --force --deep --sign - --timestamp=none "$staging_root/Payload/ScummVM.app"
 codesign --verify --deep --strict "$staging_root/Payload/ScummVM.app"
 ditto -c -k --sequesterRsrc --keepParent "$staging_root/Payload" "$ipa_path"

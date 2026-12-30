@@ -33,7 +33,7 @@ python3 .local/dfe-des298-20261222/scripts/check_floppy_ending_controls.py \
   --probe-binary .local/dfe-des298-build/ending-code6-probe-v5/scummvm \
   --native .local/des298-native-ending-followup-5gl985jv/boundaries \
   --native-idle .local/des298-native-idle-20261222 \
-  --native-host "$HOME/Dune-DOS-reference/autoplay/bin/DuneAutoplay.dll"
+  --native-host "/path/to/DuneAutoplay.dll"
 
 python3 .local/dfe-des298-20261222/scripts/check_floppy_ending_portrait.py \
   --run .local/des298-suite-hover-final/boundary \

@@ -105,7 +105,7 @@ scripts/replay_floppy_route.sh endless \
   --data "$HOME/Games/DuneFloppy" --seed 1
 ```
 
-This wrapper keeps logs and saves under `~/Movies/Dune/engine-runs` by default;
+This wrapper keeps logs and saves under `$HOME/Movies/Dune/engine-runs` by default;
 it creates no MP4, RTMP stream, or dashboard feed. The corresponding visible
 launcher is `scripts/watch_speedrun.sh`.
 

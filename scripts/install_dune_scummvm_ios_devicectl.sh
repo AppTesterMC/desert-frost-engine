@@ -5,7 +5,7 @@ set -eu
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repo_root=$(CDPATH= cd -- "$script_dir/.." && pwd)
 artifact_root="$repo_root/notes/temp/dune_scummvm_engine_20260916"
-ipa_path="$artifact_root/packages/ScummVM-ios-dune-prototype.ipa"
+ipa_path="${DUNE_IPA_PATH:-$artifact_root/packages/ScummVM-ios-dune-prototype.ipa}"
 staging_root="$artifact_root/device-staging"
 app_path="$staging_root/Payload/ScummVM.app"
 device_id=${1:-}

@@ -296,6 +296,14 @@ ad-hoc signs
 - The SDK defaults to `iphoneos26.5`. Set `IOS_SDK=iphoneos<version>` to match
   your Xcode (`xcodebuild -showsdks`).
 - `DUNE_DEBUG=1` builds with the engine's debug overlay.
+- `DUNE_IOS_LIB_ROOT` names another folder for ScummVM's iOS libraries.
+- `DUNE_SKIP_VERIFY=1` skips the regression gate, for a test build whose checks
+  were run apart. It writes a uniquely named `UNCHECKED` IPA under
+  `notes/temp/dune_scummvm_engine_20260916/packages/unchecked/`, leaving the
+  standard IPA untouched. Do not publish such a build unchecked. Set
+  `DUNE_IPA_PATH` to its full path when using the device-install script.
+- First run on a real phone: iPhone 14 Pro, iOS 16.4.1, 2026-12-30 (DOS CD: full
+  height, touches, voices with mouths, the two-finger skip).
 - The IPA is ad-hoc signed. Sideload it, or re-sign it with
   your own development certificate. It contains no game data: copy the data
   into the app's documents folder (e.g. with the Files app) and add the game in

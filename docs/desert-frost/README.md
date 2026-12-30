@@ -32,6 +32,11 @@ executables, archives, music files, or disc images are redistributed here.
 
 </div>
 
+## Playing your own copy
+
+Own the game and just want to play? **[PLAYING.md](PLAYING.md)** says which files
+to take from your copy and how to add them on an iPhone, an iPad or a Mac.
+
 ## Building
 
 Short version (details, the macOS scripts, the regression harness and the iOS
