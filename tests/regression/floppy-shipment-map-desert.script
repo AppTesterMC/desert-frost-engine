@@ -20,7 +20,7 @@ wait 3000
 click left 236 79
 wait 1500
 checkpoint selected
-click left 160 171
+click left 160 163
 wait 3000
 checkpoint worm-attempt
 quit
