@@ -71,7 +71,7 @@ for f in \
 	dune_regress.py dune_accept_golden.py dune_audio_level.py \
 	dune_sprite_sheet.py dune_hnm_frames.py dune_room.py dune_dat.py dune_unlzexe.py chani_grep.py dune_disasm.py asm_range.py dune_dialogue_dump.py dune_script_trace.py dune_save_patch.py globe_ref.py dune_amiga_extract.py segacd_iso.py segacd_img.py segacd_bitmaps.py segacd_sprites.py segacd_ds_align.py segacd_ds_convert.py segacd_portrait_match.py segacd_portrait_pose.py \
 	prepare_engine_package.sh package_dune_scummvm_macos.py \
-	engine_demo.py; do
+	engine_demo.py make_story_map.py; do
 	put "scripts/$f"
 done
 tree scripts/patches
@@ -85,7 +85,7 @@ put tests/test_cd_mouth_runner.py
 put notes/research/gameplay-rules.md
 put notes/speedrun/route.md
 put notes/speedrun/battle-worm-spec.md
-tree doc --include dune-intro.gif --include "screen-*.png" --exclude "*"
+tree doc --include dune-intro.gif --include dune-story-map.svg --include dune-story-map.md --include "screen-*.png" --exclude "*"
 tree docs --exclude 'desert-frost/'
 # ---- Checks: fail rather than publish something that must not be public.
 fail=0

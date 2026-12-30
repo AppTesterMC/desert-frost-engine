@@ -186,7 +186,7 @@ panel(20, 720, "GURNEY'S JOKER: jump one chapter ahead, once per game", '#d97700
     ('Careful:', 'used during the epidemic while Chani travels with you, she vanishes, usually for good.',
      'Without her there is no war council, so no final attack. By the rules, only the',
      'green route of the floppy edition can still reach the ending. (The engine has an', 'option that repairs this: "Fix the lost Chani".)'),
-    ('It does not work', "once the last fortress has fallen.")])
+    ('Not yet verified:', "whether it works after the last fortress falls.")])
 panel(770, 720, 'FIVE WAYS TO LOSE', '#7a2230', [
     ("1. The Emperor loses patience.", 'From the first vision to the last fortress: a shipment four days late, or none.'),
     ('2. Shot down.', 'Flying an ornithopter too long over Harkonnen land.'),

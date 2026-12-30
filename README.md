@@ -57,6 +57,8 @@ Click the map to enlarge it. After the opening you can go to war early, leave ou
 the last part of the story, turn the planet green, or win the palace in a way
 that lets the game go on without an ending.
 
+[Read the story map as text](doc/dune-story-map.md).
+
 The map covers the PC floppy and CD editions and was drawn from the conditions in
 their dialogue and program code; not every route has been played through in the
 original game. `scripts/make_story_map.py` draws it.

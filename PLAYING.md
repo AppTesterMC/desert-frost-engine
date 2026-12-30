@@ -78,6 +78,7 @@ device. The ordinary ScummVM app from a store does not include this engine.
 
 [Map of the routes through the game (⚠️ full spoilers)](doc/dune-story-map.svg):
 the steps, the shortcuts, the endings and the ways to lose on the PC editions.
+[Read the story map as text](doc/dune-story-map.md).
 
 ## If something goes wrong
 
