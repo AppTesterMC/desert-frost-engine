@@ -4955,6 +4955,13 @@ void GameScreen::endTroopPick(int dest) {
 		drawTroop();
 		return;
 	}
+	// A paired original-game harness can align the saved random word at the
+	// movement boundary without pretending the preceding RNG histories match.
+	if (isDuneHarnessRun() && ConfMan.hasKey("dune_test_move_rng")) {
+		const uint16 rng = (uint16)ConfMan.getInt("dune_test_move_rng");
+		_state.setW(GameState::kRandomBits, rng);
+		_log.line(Common::String::format("Harness: troop movement random word %#x", rng));
+	}
 	if (_world.issueMoveOrder(_troopId, (uint)dest))
 		_log.line(Common::String::format("Troops: troop %u answers \"%s\"", _troopId, _troopLine.c_str()));
 	drawTroop(!(_world.dosFloppy() && _troopFromMap));

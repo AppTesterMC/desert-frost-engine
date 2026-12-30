@@ -821,20 +821,35 @@ bool World::travelSubstep(uint id) {
 	uint16 lng = READ_LE_UINT16(&troopByte(id, kTroopLongitude));
 	int16 lat = (int16)READ_LE_UINT16(&troopByte(id, kTroopLatitude));
 	const uint cells = MAX<uint>(1, rowCells(lat));
-	const uint unit = MAX<uint>(1, 65536 / cells);
+	const uint unit = dos() ? MAX<uint>(1, unitsPerCell(lat)) : MAX<uint>(1, 65536 / cells);
 	const int dLng = (int16)(d.longitude - lng);
 	const int dLat = d.latitude - lat;
 	const uint gapLng = (uint)ABS(dLng) / unit, gapLat = (uint)ABS(dLat);
 	if (MAX(gapLng, gapLat) < 7)
 		return true;
-	const bool minor = (lcgRand() & 1) != 0;
+	bool minor = false;
+	if (dos()) {
+		// Floppy 9352/9377, CD 8656/867b: the saved word is rotated,
+		// with its outgoing high bit deciding the secondary-axis step.
+		// In the latitude-dominant branch an under-cell longitude remainder
+		// is applied directly, without rotating the word (floppy 9367).
+		if (gapLng >= gapLat || gapLng != 0) {
+			const uint16 rng = _state.w(GameState::kRandomBits);
+			minor = (rng & 0x8000) != 0;
+			_state.setW(GameState::kRandomBits, (uint16)((rng << 1) | (rng >> 15)));
+		}
+	} else {
+		minor = (lcgRand() & 1) != 0;
+	}
 	if (gapLng >= gapLat) {
 		lng = (uint16)(lng + (dLng > 0 ? (int)unit : -(int)unit));
 		if (minor && dLat)
 			lat = (int16)(lat + (dLat > 0 ? 1 : -1));
 	} else {
 		lat = (int16)(lat + (dLat > 0 ? 1 : -1));
-		if (minor && gapLng)
+		if (dos() && !gapLng)
+			lng = d.longitude;
+		else if (minor && gapLng)
 			lng = (uint16)(lng + (dLng > 0 ? (int)unit : -(int)unit));
 	}
 	WRITE_LE_UINT16(&troopByte(id, kTroopLongitude), lng);

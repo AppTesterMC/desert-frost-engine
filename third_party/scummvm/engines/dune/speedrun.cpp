@@ -1133,7 +1133,8 @@ void GameScreen::speedrunConverse() {
 			// ACCEPT Duncan's spice deals and Stilgar's launch of the final
 			// attack; REFUSE the rest (the Water of Life: the route never drinks).
 			const bool yes = _talkWho == 3 || _state.b(kFinalStage) == 5;
-			if (_talkWho == 3 && _world.floppy() && ConfMan.get("dune_speedrun") == "ecology" &&
+			if (_talkWho == 3 && _world.floppy() &&
+					(ConfMan.get("dune_speedrun") == "ecology" || ConfMan.get("dune_speedrun") == "full") &&
 					(_state.b(World::kShipmentFlags) & 0x10)) {
 				const uint demand = _state.w(World::kDemand);
 				uint target = 0;

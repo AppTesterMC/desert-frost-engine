@@ -56,11 +56,23 @@ For this one matched-input case, the original and engine agree on the saved
 contact bits and day and on the checked staged occupation, flags, elapsed-day
 and harvest fields. Before the fix the engine retained day 1 while the
 original wrote day 6, and it restaged three fields after starting the march.
-The saved RNG word and two troop-position bytes still differ; the runs did not
-synchronize RNG or timing, so their cause is not established. The comparison
-does not prove parity for other moves, troops, editions or naturally reached
-states. The separate same-place refusal replay still agrees apart from its
-unsynchronized RNG word.
+That first comparison left differences in the RNG word and two troop-position
+bytes. The original's movement routine rotates the saved word at `DS:0`
+(floppy `CS:9352`/`9377`, CD `CS:8656`/`867b`) and uses the rounded width of
+the current latitude's map cells. The engine now follows those DOS rules; a
+latitude-dominant step with a longitude remainder smaller than a cell applies
+that remainder without rotating the word (floppy `CS:9367`).
+
+Three further constructed floppy replays align the saved RNG word immediately
+before movement: one destination is longitude-dominant, one is
+latitude-dominant, and one tests a sub-cell longitude remainder. The first
+takes the word from the original's trace and sets it in the engine harness;
+the others set it in both programs. In each,
+the complete unpacked saves agree except for the RNG word after later
+rendering. The comparisons do not prove parity for other moves, troops,
+editions, later RNG histories or naturally reached states. In particular,
+the CD routine was read but not replayed for these cases. The separate
+same-place refusal replay still agrees apart from its unsynchronized RNG word.
 
 To check retained paired runs and their hashes using locally supplied game
 artifacts, substitute the actual paths:
@@ -72,6 +84,19 @@ python3 scripts/check_floppy_march_contact.py \
   --native-host /path/to/DuneAutoplay.dll --native-prelude /path/to/prelude.script \
   --engine-binary /path/to/scummvm
 ```
+
+`scripts/check_floppy_march_rng.py` checks the aligned movement case using the
+same local artifacts and a native instruction trace; pass `--scenario latitude`
+or `--scenario remainder` for the other cases. Its `dune_test_move_rng` setting
+is applied only during a checkpointing harness run and is not used in ordinary
+gameplay.
+
+Changing the movement RNG altered the full-story bot's route: floppy seed 1
+then sent two short shipments and lost. The bot now considers Duncan's larger
+legal offers in the full floppy route, as it already did in ecology, to gain
+time between demands when the extra spice is worth it. Assisted full-story
+checks for floppy seeds 1 and 2 reached their endings after this adjustment;
+they used reloads and do not establish uninterrupted player-controlled play.
 
 Retained replay bundles, saved states and logs are local test artifacts. Given
 the prelaunch-based contact artifacts, the contact parity script's `--help`
