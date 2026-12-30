@@ -102,6 +102,10 @@ bool VoiceFace::redraw(Sprite &sheet, uint set, uint frame, int bottom, Common::
 	if (!any)
 		return false;
 	changed.bottom = MIN<int>(changed.bottom, MIN<int>(bottom, 0x98)); // 9bda, 9c94
+	// All of it lies from the mouth's row down (most of Duncan's movements):
+	// nothing is drawn, and Rect::clip() stops on an upside-down rectangle.
+	if (changed.bottom <= changed.top)
+		return false;
 	changed.clip(Common::Rect(kWidth, kHeight));
 	if (changed.isEmpty())
 		return false;

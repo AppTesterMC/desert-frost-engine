@@ -15,6 +15,8 @@ rectangle at ds:27fa, the popup's head anchors at ds:22b9). Parts:
             troop is a prisoner
   idle      an idle movement during a voice stops above the mouth, but for the
             Baron
+  below     a movement that lies wholly below the mouth's row draws nothing (Duncan)
+  duncan    Duncan's voiced talk in a staged COMM room, without a forced frame
   end       the game's own clock: each code at its step, and the last one stays
   off       with voices off no mouth is drawn
 
@@ -279,11 +281,14 @@ class Runner:
                  'dune_skip_cd_story=1', 'dune_no_music=1', 'dune_rng_seed=1'] + list(extra)
         (run / 'engine.ini').write_text('\n'.join(lines) + '\n')
         env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
+        env.setdefault('SDL_RENDER_DRIVER', 'software')
         command = [str(self.engine), '-c', str(run / 'engine.ini'), '--gfx-mode=surface', '--no-fullscreen',
                    '--path=%s' % self.folder, 'dune']
         with open(run / 'stdout.log', 'w') as stream:
             try:
-                subprocess.run(command, cwd=run, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+                result = subprocess.run(command, cwd=run, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+                check(result.returncode == 0, '%s: engine exits successfully' % name,
+                      'exit code %d' % result.returncode)
             except subprocess.TimeoutExpired:
                 check(False, '%s: the run ends' % name)
         return run
@@ -513,6 +518,59 @@ def part_idle(runner, data):
         shows(run, 'talk', face, 'idle movement during a voice, %s (rows %d-%d redrawn)' % (who, box[1], box[3]), area)
 
 
+def part_below(runner, data):
+    """Movements that change nothing above the mouth's row: nothing is drawn, and the talk goes on."""
+    for person, animation, who in ((3, 4, 'Duncan'),):
+        sheet, top = data.sheet(person), data.mouth_rect(person)[0][1]
+        rest = sheet.parts(animation, 0)
+        frame = 0
+        for frame in range(1, len(sheet.sets[animation])):
+            now = sheet.parts(animation, frame)
+            differ = [a for a in rest if a not in now] + [a for a in now if a not in rest]
+            if differ and min(y for _, _, y in differ) > top:
+                break
+        else:
+            check(False, 'below, %s: a movement wholly below the mouth is found' % who)
+            continue
+        run = runner.run('below-%d' % person, 'wait 3000\ncheckpoint talk\nquit\n',
+                         [VOICES, 'dune_story_setup=voice-talk', 'dune_test_person=%d' % person,
+                          'dune_test_face_idle=%d' % frame])
+        lines = log(run)
+        text = lines if isinstance(lines, str) else '\n'.join(lines)
+        found = 'idle frame %d of set %d draws nothing above row %d' % (frame, animation, top) in text
+        check(found and 'checkpoint talk' in text,
+              'below, %s: movement %d draws nothing and the talk goes on' % (who, frame),
+              'no such line' if not found else 'the talk stopped')
+
+
+def duncan_talk_complete(lines):
+    markers = ('Conversation: character 3, list 0', 'Dialogue: entry 1230, condition 161',
+               r'Voice: PD\PD010I.VOC', 'checkpoint duncan-voice',
+               'click left 160 80', 'Dialogue: entry 1250, condition 163', r'Voice: PD\PD015I.VOC',
+               'checkpoint duncan-next')
+    positions = []
+    for marker in markers:
+        after = positions[-1] + 1 if positions else 0
+        match = next((i for i in range(after, len(lines)) if marker in lines[i]), None)
+        if match is None:
+            return False
+        positions.append(match)
+    return not any('Conversation: over' in line or line.startswith('Conversation: character ')
+                   for line in lines[positions[0] + 1:positions[-1]])
+
+
+def part_duncan(runner, data):
+    # A staged COMM room, but ordinary clicks and the normal voice/idle clock:
+    # no test key selects the face frame. This is not a new-game campaign.
+    script = ('wait 15000\nclick left 160 195\nwait 10000\ncheckpoint duncan-voice\n'
+              'click left 160 80\nwait 3000\ncheckpoint duncan-next\nquit\n')
+    run = runner.run('duncan-comm', script, [VOICES, 'dune_rng_seed=1', 'dune_real_time=true',
+                                              'dune_story_setup=comm'])
+    lines = log(run)
+    check(duncan_talk_complete(lines),
+          'Duncan: normal voice and dialogue continue in the staged COMM room')
+
+
 def part_end(runner, data):
     script = 'wait 1500\nclick left 160 180\nwait 700\ncheckpoint speaking\nwait 5000\ncheckpoint over\nquit\n'
     run = runner.run('end', script, [VOICES, 'dune_real_time=true'])
@@ -553,7 +611,7 @@ def part_off(runner, data):
           'with voices off the lines are read and no mouth is drawn')
 
 
-PARTS = ['count', 'named', 'fremen', 'smuggler', 'popup', 'idle', 'end', 'off']
+PARTS = ['count', 'named', 'fremen', 'smuggler', 'popup', 'idle', 'below', 'duncan', 'end', 'off']
 
 
 def main():
