@@ -1,0 +1,297 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2290 1726" width="2290" height="1726" role="img" aria-labelledby="t d" font-family="Helvetica Neue, Helvetica, Arial, sans-serif"><title id="t">Dune (Cryo, 1992): the routes through the game</title><desc id="d">Story, war, ecology and endless play as branching routes, with shortcuts and ways to lose.</desc><defs><marker id="story" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#2f6c9c"/></marker><marker id="side" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#7654a8"/></marker><marker id="war" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#b5482a"/></marker><marker id="green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#4c8a2b"/></marker><marker id="short" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#d97700"/></marker><marker id="free" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#13806b"/></marker><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#a87400"/></marker></defs><rect width="100%" height="100%" fill="#fbfaf6"/>
+<rect x="20" y="1100" width="2250" height="220" rx="20" fill="#e9f6f2"/>
+<rect x="20" y="862" width="2250" height="214" rx="20" fill="#fbf0ec"/>
+<rect x="20" y="594" width="2250" height="214" rx="20" fill="#f4f0fa"/>
+<rect x="20" y="330" width="2250" height="226" rx="20" fill="#eef4f9"/>
+<rect x="20" y="116" width="2250" height="184" rx="20" fill="#eef4f9"/>
+<rect x="50" y="168" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="296" y="168" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="542" y="168" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="788" y="168" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1034" y="168" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1280" y="168" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1526" y="168" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="50" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="296" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="542" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="788" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1034" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1280" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1526" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1772" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="2018" y="420" width="206" height="112" rx="14" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1772" y="676" width="206" height="112" rx="14" fill="#e9e2f5" stroke="#7654a8" stroke-width="2"/>
+<rect x="1526" y="676" width="206" height="112" rx="14" fill="#e9e2f5" stroke="#7654a8" stroke-width="2"/>
+<rect x="1280" y="676" width="206" height="112" rx="14" fill="#e9e2f5" stroke="#7654a8" stroke-width="2"/>
+<rect x="1034" y="676" width="206" height="112" rx="14" fill="#e9e2f5" stroke="#7654a8" stroke-width="2"/>
+<rect x="788" y="676" width="206" height="112" rx="14" fill="#e9e2f5" stroke="#7654a8" stroke-width="2"/>
+<rect x="542" y="676" width="206" height="112" rx="14" fill="#e9e2f5" stroke="#7654a8" stroke-width="2"/>
+<rect x="2018" y="676" width="206" height="112" rx="14" fill="#dcefcf" stroke="#4c8a2b" stroke-width="2"/>
+<rect x="296" y="944" width="206" height="112" rx="14" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="542" y="944" width="206" height="112" rx="14" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="788" y="944" width="206" height="112" rx="14" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="1034" y="944" width="206" height="112" rx="14" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="1280" y="944" width="206" height="112" rx="14" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="1526" y="944" width="206" height="112" rx="14" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="1772" y="944" width="206" height="112" rx="14" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="2018" y="944" width="206" height="112" rx="14" fill="#ffe08a" stroke="#a87400" stroke-width="4"/>
+<rect x="1526" y="1180" width="206" height="112" rx="14" fill="#c9efe6" stroke="#13806b" stroke-width="4"/>
+<rect x="1772" y="1180" width="206" height="112" rx="14" fill="#c9efe6" stroke="#13806b" stroke-width="4"/>
+<rect x="2018" y="1180" width="206" height="112" rx="14" fill="#c9efe6" stroke="#13806b" stroke-width="4"/>
+<rect x="20" y="1346" width="720" height="354" rx="16" fill="#fff" stroke="#d97700" stroke-width="2"/>
+<rect x="770" y="1346" width="720" height="354" rx="16" fill="#fff" stroke="#7a2230" stroke-width="2"/>
+<rect x="1520" y="1346" width="750" height="354" rx="16" fill="#fff" stroke="#445" stroke-width="2"/>
+<rect x="1540" y="1420" width="34" height="22" rx="6" fill="#dcebf7" stroke="#2f6c9c" stroke-width="2"/>
+<rect x="1775" y="1420" width="34" height="22" rx="6" fill="#e9e2f5" stroke="#7654a8" stroke-width="2"/>
+<rect x="2010" y="1420" width="34" height="22" rx="6" fill="#f9ddd3" stroke="#b5482a" stroke-width="2"/>
+<rect x="1540" y="1454" width="34" height="22" rx="6" fill="#dcefcf" stroke="#4c8a2b" stroke-width="2"/>
+<rect x="1775" y="1454" width="34" height="22" rx="6" fill="#ffe08a" stroke="#a87400" stroke-width="2"/>
+<rect x="2010" y="1454" width="34" height="22" rx="6" fill="#c9efe6" stroke="#13806b" stroke-width="2"/>
+<path d="M256 224 L296 224" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M502 224 L542 224" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M748 224 L788 224" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M994 224 L1034 224" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M1240 224 L1280 224" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M1486 224 L1526 224" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M256 476 L296 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M502 476 L542 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M748 476 L788 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M994 476 L1034 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M1240 476 L1280 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M1486 476 L1526 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M1732 476 L1772 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M1978 476 L2018 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M1629 280 L1629 300 Q1629 314 1615 314 L48 314 Q34 314 34 328 L34 468 Q34 476 42 476 L50 476" fill="none" stroke="#2f6c9c" stroke-width="2.6" marker-end="url(#story)"/>
+<path d="M203 420 L203 406 Q203 392 217 392 L1123 392 Q1137 392 1137 406 L1137 420" fill="none" stroke="#d97700" stroke-width="2.6" stroke-dasharray="9 6" marker-end="url(#short)"/>
+<path d="M1772 732 L1732 732" fill="none" stroke="#7654a8" stroke-width="2.6" marker-end="url(#side)"/>
+<path d="M1526 732 L1486 732" fill="none" stroke="#7654a8" stroke-width="2.6" marker-end="url(#side)"/>
+<path d="M1280 732 L1240 732" fill="none" stroke="#7654a8" stroke-width="2.6" marker-end="url(#side)"/>
+<path d="M1034 732 L994 732" fill="none" stroke="#7654a8" stroke-width="2.6" marker-end="url(#side)"/>
+<path d="M788 732 L748 732" fill="none" stroke="#7654a8" stroke-width="2.6" marker-end="url(#side)"/>
+<path d="M2121 532 L2121 628 Q2121 642 2107 642 L1889 642 Q1875 642 1875 656 L1875 676" fill="none" stroke="#7654a8" stroke-width="2.6" marker-end="url(#side)"/>
+<path d="M1669 788 L1669 808 Q1669 822 1683 822 L1984 822 Q1998 822 1998 808 L1998 742 Q1998 732 2008 732 L2018 732" fill="none" stroke="#4c8a2b" stroke-width="2.6" marker-end="url(#green)"/>
+<path d="M502 1000 L542 1000" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M748 1000 L788 1000" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M994 1000 L1034 1000" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M1240 1000 L1280 1000" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M1486 1000 L1526 1000" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M1732 1000 L1772 1000" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M1978 1000 L2018 1000" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M399 532 L399 944" fill="none" stroke="#b5482a" stroke-width="2.6" marker-end="url(#war)"/>
+<path d="M2081 788 L2081 836 Q2081 850 2067 850 L875 850 Q861 850 861 864 L861 944" fill="none" stroke="#4c8a2b" stroke-width="2.6" marker-end="url(#green)"/>
+<path d="M2161 788 L2161 944" fill="none" stroke="#4c8a2b" stroke-width="2.6" marker-end="url(#green)"/>
+<path d="M645 788 L645 812 Q645 826 659 826 L1123 826 Q1137 826 1137 840 L1137 944" fill="none" stroke="#7654a8" stroke-width="2.6" marker-end="url(#side)"/>
+<path d="M1629 1056 L1629 1180" fill="none" stroke="#13806b" stroke-width="2.6" marker-end="url(#free)"/>
+<path d="M1732 1236 L1772 1236" fill="none" stroke="#13806b" stroke-width="2.6" marker-end="url(#free)"/>
+<path d="M1978 1236 L2018 1236" fill="none" stroke="#13806b" stroke-width="2.6" marker-end="url(#free)"/>
+<path d="M1689 1180 L1689 1160 Q1689 1146 1703 1146 L2107 1146 Q2121 1146 2121 1132 L2121 1056" fill="none" stroke="#a87400" stroke-width="2.6" stroke-dasharray="9 6" marker-end="url(#end)"/>
+<path d="M2078 1292 L2078 1303 Q2078 1314 2089 1314 L2154 1314 Q2164 1314 2164 1304 L2164 1294" fill="none" stroke="#13806b" stroke-width="2.6" marker-end="url(#free)"/>
+<path d="M1540 1501 H1592" fill="none" stroke="#d97700" stroke-width="2.6" stroke-dasharray="9 6" marker-end="url(#short)"/>
+<text x="36" y="52" font-size="34" font-weight="700" fill="#1c2733" text-anchor="start">Dune (Cryo, 1992): the routes through the game</text>
+<text x="36" y="84" font-size="17" font-weight="400" fill="#445" text-anchor="start">PC floppy and PC CD editions. The opening is the same for everyone. After it you can take a shortcut, go to war early, finish the story, turn the planet green, or play on without an end.</text>
+<text x="50" y="141" font-size="16" font-weight="700" fill="#2f6c9c" text-anchor="start">THE OPENING</text>
+<text x="420" y="141" font-size="14.5" font-weight="400" fill="#556" text-anchor="start">one step after the other; no shortcut is known</text>
+<text x="153" y="195" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Arrival</text>
+<text x="153" y="217" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Meet the Duke and Gurney,</text>
+<text x="153" y="235" font-size="14" font-weight="400" fill="#123" text-anchor="middle">hire two Fremen troops</text>
+<text x="247" y="272" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">00-02</text>
+<text x="399" y="195" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Stillsuits</text>
+<text x="399" y="217" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Find their maker, then</text>
+<text x="399" y="235" font-size="14" font-weight="400" fill="#123" text-anchor="middle">hire the prospectors</text>
+<text x="493" y="272" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">03-05</text>
+<text x="645" y="195" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Palace doors</text>
+<text x="645" y="217" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Jessica finds the passage</text>
+<text x="645" y="235" font-size="14" font-weight="400" fill="#123" text-anchor="middle">and the message room</text>
+<text x="739" y="272" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">06-0C</text>
+<text x="891" y="195" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Harah joins</text>
+<text x="891" y="217" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Find her sietch and ask</text>
+<text x="891" y="235" font-size="14" font-weight="400" fill="#123" text-anchor="middle">her to come along</text>
+<text x="985" y="272" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">10-14</text>
+<text x="1137" y="195" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">First vision</text>
+<text x="1137" y="217" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Wait alone in the desert.</text>
+<text x="1137" y="235" font-size="14" font-weight="400" fill="#123" text-anchor="middle">The Emperor&#x27;s spice</text>
+<text x="1137" y="253" font-size="14" font-weight="400" fill="#123" text-anchor="middle">demands begin</text>
+<text x="1231" y="272" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">15-18</text>
+<text x="1383" y="195" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Gurney, armoury</text>
+<text x="1383" y="217" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Find Gurney; Thufir</text>
+<text x="1383" y="235" font-size="14" font-weight="400" fill="#123" text-anchor="middle">removes the trap</text>
+<text x="1477" y="272" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">1C-24</text>
+<text x="1629" y="195" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Way to Stilgar</text>
+<text x="1629" y="217" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Harah tells where</text>
+<text x="1629" y="235" font-size="14" font-weight="400" fill="#123" text-anchor="middle">to look for him</text>
+<text x="1723" y="272" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">25-28</text>
+<text x="50" y="355" font-size="16" font-weight="700" fill="#2f6c9c" text-anchor="start">THE ALLIANCE</text>
+<text x="420" y="355" font-size="14.5" font-weight="400" fill="#556" text-anchor="start">the usual order, with one big shortcut</text>
+<text x="153" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Stilgar joins</text>
+<text x="153" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Paul becomes</text>
+<text x="153" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Muad&#x27;Dib</text>
+<text x="247" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">2C</text>
+<text x="399" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Gurney trains</text>
+<text x="399" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Leave him where Fremen</text>
+<text x="399" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">train for the army</text>
+<text x="493" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">2D-30</text>
+<text x="645" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Baron&#x27;s threat</text>
+<text x="645" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">His message, then</text>
+<text x="645" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Thufir&#x27;s warning</text>
+<text x="739" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">31-34</text>
+<text x="891" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Duncan&#x27;s tip</text>
+<text x="891" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">He speaks of smugglers.</text>
+<text x="891" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">The Duke leaves</text>
+<text x="985" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">35-38</text>
+<text x="1137" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Smugglers</text>
+<text x="1137" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Hear an offer in a village;</text>
+<text x="1137" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">you need not buy</text>
+<text x="1231" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">39-3C</text>
+<text x="1383" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Harah goes home</text>
+<text x="1383" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Leave her at</text>
+<text x="1383" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Tuono-Timin</text>
+<text x="1477" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">3C-40</text>
+<text x="1629" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">Chani</text>
+<text x="1629" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Stilgar introduces her;</text>
+<text x="1629" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">a night in the desert</text>
+<text x="1723" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">44-48</text>
+<text x="1875" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">The Duke is dead</text>
+<text x="1875" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Comes when you hire</text>
+<text x="1875" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">two more troops</text>
+<text x="1969" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">4C-4F</text>
+<text x="2121" y="447" font-size="17.5" font-weight="700" fill="#123" text-anchor="middle">First worm ride</text>
+<text x="2121" y="469" font-size="14" font-weight="400" fill="#123" text-anchor="middle">Now you can cross the</text>
+<text x="2121" y="487" font-size="14" font-weight="400" fill="#123" text-anchor="middle">planet by worm</text>
+<text x="2215" y="524" font-size="11.5" font-weight="400" fill="#2f6c9c" text-anchor="end">50</text>
+<text x="424" y="386" font-size="14" font-weight="700" fill="#d97700" text-anchor="start" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">FLOPPY ONLY: find a village early. Skips three steps, and the Duke stays in the palace even after his death</text>
+<text x="50" y="619" font-size="16" font-weight="700" fill="#7654a8" text-anchor="start">THE REST OF THE STORY</text>
+<text x="420" y="619" font-size="14.5" font-weight="400" fill="#556" text-anchor="start">read from right to left. OPTIONAL: you can win without any of it, and stop at any step</text>
+<text x="1875" y="703" font-size="17.5" font-weight="700" fill="#213" text-anchor="middle">Greenhouse</text>
+<text x="1875" y="725" font-size="14" font-weight="400" fill="#213" text-anchor="middle">Jessica finds the last</text>
+<text x="1875" y="743" font-size="14" font-weight="400" fill="#213" text-anchor="middle">door; show it to Chani</text>
+<text x="1969" y="780" font-size="11.5" font-weight="400" fill="#7654a8" text-anchor="end">51-55</text>
+<text x="1629" y="703" font-size="17.5" font-weight="700" fill="#213" text-anchor="middle">Liet Kynes</text>
+<text x="1629" y="725" font-size="14" font-weight="400" fill="#213" text-anchor="middle">Meet Chani&#x27;s father.</text>
+<text x="1629" y="743" font-size="14" font-weight="400" fill="#213" text-anchor="middle">Ecology is unlocked</text>
+<text x="1723" y="780" font-size="11.5" font-weight="400" fill="#7654a8" text-anchor="end">58</text>
+<text x="1383" y="703" font-size="17.5" font-weight="700" fill="#213" text-anchor="middle">Kynes&#x27;s bulbs</text>
+<text x="1383" y="725" font-size="14" font-weight="400" fill="#213" text-anchor="middle">This talk starts the</text>
+<text x="1383" y="743" font-size="14" font-weight="400" fill="#213" text-anchor="middle">epidemic 3 days later;</text>
+<text x="1383" y="761" font-size="14" font-weight="400" fill="#213" text-anchor="middle">without it: no illness</text>
+<text x="1477" y="780" font-size="11.5" font-weight="400" fill="#7654a8" text-anchor="end">5C</text>
+<text x="1137" y="703" font-size="17.5" font-weight="700" fill="#213" text-anchor="middle">Epidemic</text>
+<text x="1137" y="725" font-size="14" font-weight="400" fill="#213" text-anchor="middle">Leave Chani at every</text>
+<text x="1137" y="743" font-size="14" font-weight="400" fill="#213" text-anchor="middle">ill sietch to cure it</text>
+<text x="1231" y="780" font-size="11.5" font-weight="400" fill="#7654a8" text-anchor="end">5D-60</text>
+<text x="891" y="703" font-size="17.5" font-weight="700" fill="#213" text-anchor="middle">Chani is taken</text>
+<text x="891" y="725" font-size="14" font-weight="400" fill="#213" text-anchor="middle">Troops lose heart. Find</text>
+<text x="891" y="743" font-size="14" font-weight="400" fill="#213" text-anchor="middle">her fortress with spies</text>
+<text x="985" y="780" font-size="11.5" font-weight="400" fill="#7654a8" text-anchor="end">60-64</text>
+<text x="645" y="703" font-size="17.5" font-weight="700" fill="#213" text-anchor="middle">Chani is freed</text>
+<text x="645" y="725" font-size="14" font-weight="400" fill="#213" text-anchor="middle">Capture the fortress</text>
+<text x="645" y="743" font-size="14" font-weight="400" fill="#213" text-anchor="middle">and talk to her</text>
+<text x="739" y="780" font-size="11.5" font-weight="400" fill="#7654a8" text-anchor="end">68</text>
+<text x="2121" y="703" font-size="17.5" font-weight="700" fill="#132" text-anchor="middle">Turn Dune green</text>
+<text x="2121" y="725" font-size="14" font-weight="400" fill="#132" text-anchor="middle">Wind traps, water, bulbs.</text>
+<text x="2121" y="743" font-size="14" font-weight="400" fill="#132" text-anchor="middle">Plants spread and</text>
+<text x="2121" y="761" font-size="14" font-weight="400" fill="#132" text-anchor="middle">capture fortresses</text>
+<text x="50" y="887" font-size="16" font-weight="700" fill="#b5482a" text-anchor="start">THE WAR</text>
+<text x="420" y="887" font-size="14.5" font-weight="400" fill="#556" text-anchor="start">runs beside the story; it never checks your chapter</text>
+<text x="399" y="971" font-size="17.5" font-weight="700" fill="#311" text-anchor="middle">Raise an army</text>
+<text x="399" y="993" font-size="14" font-weight="400" fill="#311" text-anchor="middle">Train and arm troops,</text>
+<text x="399" y="1011" font-size="14" font-weight="400" fill="#311" text-anchor="middle">send out spies</text>
+<text x="645" y="971" font-size="17.5" font-weight="700" fill="#311" text-anchor="middle">Take fortresses</text>
+<text x="645" y="993" font-size="14" font-weight="400" fill="#311" text-anchor="middle">By troops, or with Paul</text>
+<text x="645" y="1011" font-size="14" font-weight="400" fill="#311" text-anchor="middle">leading the attack</text>
+<text x="891" y="971" font-size="17.5" font-weight="700" fill="#311" text-anchor="middle">Last fortress falls</text>
+<text x="891" y="993" font-size="14" font-weight="400" fill="#311" text-anchor="middle">Only the palace is left.</text>
+<text x="891" y="1011" font-size="14" font-weight="400" fill="#311" text-anchor="middle">The Emperor&#x27;s demands</text>
+<text x="891" y="1029" font-size="14" font-weight="400" fill="#311" text-anchor="middle">stop</text>
+<text x="1137" y="971" font-size="17.5" font-weight="700" fill="#311" text-anchor="middle">War council</text>
+<text x="1137" y="993" font-size="14" font-weight="400" fill="#311" text-anchor="middle">Bring together Jessica,</text>
+<text x="1137" y="1011" font-size="14" font-weight="400" fill="#311" text-anchor="middle">Thufir, Gurney, Stilgar</text>
+<text x="1137" y="1029" font-size="14" font-weight="400" fill="#311" text-anchor="middle">and Chani</text>
+<text x="1383" y="971" font-size="17.5" font-weight="700" fill="#311" text-anchor="middle">10,000 soldiers</text>
+<text x="1383" y="993" font-size="14" font-weight="400" fill="#311" text-anchor="middle">with atomics, in the</text>
+<text x="1383" y="1011" font-size="14" font-weight="400" fill="#311" text-anchor="middle">three places next to</text>
+<text x="1383" y="1029" font-size="14" font-weight="400" fill="#311" text-anchor="middle">the palace</text>
+<text x="1629" y="971" font-size="17.5" font-weight="700" fill="#311" text-anchor="middle">Final attack</text>
+<text x="1629" y="993" font-size="14" font-weight="400" fill="#311" text-anchor="middle">Accept Stilgar&#x27;s offer.</text>
+<text x="1629" y="1011" font-size="14" font-weight="400" fill="#311" text-anchor="middle">The armies march</text>
+<text x="1875" y="971" font-size="17.5" font-weight="700" fill="#311" text-anchor="middle">The shield falls</text>
+<text x="1875" y="993" font-size="14" font-weight="400" fill="#311" text-anchor="middle">The palace surrenders.</text>
+<text x="1875" y="1011" font-size="14" font-weight="400" fill="#311" text-anchor="middle">The world stands still</text>
+<text x="2121" y="971" font-size="17.5" font-weight="700" fill="#320" text-anchor="middle">THE END</text>
+<text x="2121" y="993" font-size="14" font-weight="400" fill="#320" text-anchor="middle">Walk into the Baron&#x27;s hall.</text>
+<text x="2121" y="1011" font-size="14" font-weight="400" fill="#320" text-anchor="middle">The same ending</text>
+<text x="2121" y="1029" font-size="14" font-weight="400" fill="#320" text-anchor="middle">on every route</text>
+<text x="411" y="742" font-size="14" font-weight="400" fill="#b5482a" text-anchor="start" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">usually from here,</text>
+<text x="411" y="760" font-size="14" font-weight="400" fill="#b5482a" text-anchor="start" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">or even earlier</text>
+<text x="1380" y="844" font-size="14" font-weight="700" fill="#4c8a2b" text-anchor="start" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">BOTH EDITIONS: plants can take the fortresses for you</text>
+<text x="720" y="818" font-size="14" font-weight="400" fill="#7654a8" text-anchor="start" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">if she was taken, you need her back for the council</text>
+<text x="2151" y="878" font-size="13.5" font-weight="700" fill="#4c8a2b" text-anchor="end" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">FLOPPY ONLY:</text>
+<text x="2151" y="895" font-size="13.5" font-weight="400" fill="#4c8a2b" text-anchor="end" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">plants reach the</text>
+<text x="2151" y="912" font-size="13.5" font-weight="400" fill="#4c8a2b" text-anchor="end" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">palace; no final</text>
+<text x="2151" y="929" font-size="13.5" font-weight="400" fill="#4c8a2b" text-anchor="end" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">attack needed</text>
+<text x="50" y="1125" font-size="16" font-weight="700" fill="#13806b" text-anchor="start">NEVER ENDING</text>
+<text x="420" y="1125" font-size="14.5" font-weight="400" fill="#556" text-anchor="start">win the palace in another way, and the game goes on without an ending</text>
+<text x="1629" y="1207" font-size="17.5" font-weight="700" fill="#032" text-anchor="middle">Paul storms it</text>
+<text x="1629" y="1229" font-size="14" font-weight="400" fill="#032" text-anchor="middle">Arrive by worm during the</text>
+<text x="1629" y="1247" font-size="14" font-weight="400" fill="#032" text-anchor="middle">battle: MASSIVE ATTACK</text>
+<text x="1875" y="1207" font-size="17.5" font-weight="700" fill="#032" text-anchor="middle">Palace turns sietch</text>
+<text x="1875" y="1229" font-size="14" font-weight="400" fill="#032" text-anchor="middle">Leave a troop there and</text>
+<text x="1875" y="1247" font-size="14" font-weight="400" fill="#032" text-anchor="middle">stay out for two days</text>
+<text x="2121" y="1207" font-size="17.5" font-weight="700" fill="#032" text-anchor="middle">ENDLESS PLAY</text>
+<text x="2121" y="1229" font-size="14" font-weight="400" fill="#032" text-anchor="middle">Enemies are prisoners,</text>
+<text x="2121" y="1247" font-size="14" font-weight="400" fill="#032" text-anchor="middle">the Emperor is silent,</text>
+<text x="2121" y="1265" font-size="14" font-weight="400" fill="#032" text-anchor="middle">time goes on</text>
+<text x="1720" y="1139" font-size="14" font-weight="400" fill="#a87400" text-anchor="start" stroke="#fbfaf6" stroke-width="6" stroke-linejoin="round" paint-order="stroke">or enter the hall within the two days: the normal ending</text>
+<text x="420" y="1208" font-size="16" font-weight="400" fill="#24544a" text-anchor="start">This works in both editions, and was checked in the original floppy game.</text>
+<text x="420" y="1231" font-size="16" font-weight="400" fill="#24544a" text-anchor="start">After the normal attack the world stands still until you walk into the hall,</text>
+<text x="420" y="1254" font-size="16" font-weight="400" fill="#24544a" text-anchor="start">so only this second way of winning gives you a game without an end.</text>
+<text x="40" y="1378" font-size="18.5" font-weight="700" fill="#d97700" text-anchor="start">GURNEY&#x27;S JOKER: jump one chapter ahead, once per game</text>
+<text x="40" y="1407" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">How:</text>
+<text x="40" y="1426" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">the first time you leave Gurney where Fremen train, the story moves to its</text>
+<text x="40" y="1445" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">next chapter, whichever one that is. Players usually spend it on &quot;Gurney trains&quot;.</text>
+<text x="40" y="1471" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">If you save it for later, it can skip:</text>
+<text x="40" y="1490" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">Stilgar introducing Chani, the night with Chani, the greenhouse search,</text>
+<text x="40" y="1509" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">Kynes&#x27;s talk, or the end of the epidemic.</text>
+<text x="40" y="1535" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">Careful:</text>
+<text x="40" y="1554" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">used during the epidemic while Chani travels with you, she vanishes, usually for good.</text>
+<text x="40" y="1573" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">Without her there is no war council, so no final attack. By the rules, only the</text>
+<text x="40" y="1592" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">green route of the floppy edition can still reach the ending. (The engine has an</text>
+<text x="40" y="1611" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">option that repairs this: &quot;Fix the lost Chani&quot;.)</text>
+<text x="40" y="1637" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">It does not work</text>
+<text x="40" y="1656" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">once the last fortress has fallen.</text>
+<text x="790" y="1378" font-size="18.5" font-weight="700" fill="#7a2230" text-anchor="start">FIVE WAYS TO LOSE</text>
+<text x="790" y="1407" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">1. The Emperor loses patience.</text>
+<text x="790" y="1426" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">From the first vision to the last fortress: a shipment four days late, or none.</text>
+<text x="790" y="1452" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">2. Shot down.</text>
+<text x="790" y="1471" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">Flying an ornithopter too long over Harkonnen land.</text>
+<text x="790" y="1497" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">3. Shot on arrival.</text>
+<text x="790" y="1516" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">Landing where Harkonnen troops are and no Fremen are attacking.</text>
+<text x="790" y="1542" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">4. Killed in battle.</text>
+<text x="790" y="1561" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">Paul is there when his troops lose.</text>
+<text x="790" y="1587" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">5. The Water of Life.</text>
+<text x="790" y="1606" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">Drinking it with a charisma below 100. With 100 or more it is an optional</text>
+<text x="790" y="1625" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">gift: Jessica can then teach Paul to reach Fremen on the whole planet.</text>
+<text x="790" y="1651" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">Not a way to lose: walking too far in the desert.</text>
+<text x="790" y="1670" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">After 68 steps Paul faints. He is found and wakes up in the place he left,</text>
+<text x="790" y="1689" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">about a third of a day later.</text>
+<text x="1540" y="1378" font-size="18.5" font-weight="700" fill="#445" text-anchor="start">HOW TO READ THIS MAP</text>
+<text x="1540" y="1407" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">Colours and lines</text>
+<text x="1540" y="1426" font-size="14.5" font-weight="400" fill="#334" text-anchor="start"></text>
+<text x="1540" y="1445" font-size="14.5" font-weight="400" fill="#334" text-anchor="start"></text>
+<text x="1540" y="1464" font-size="14.5" font-weight="400" fill="#334" text-anchor="start"></text>
+<text x="1540" y="1483" font-size="14.5" font-weight="400" fill="#334" text-anchor="start"></text>
+<text x="1540" y="1502" font-size="14.5" font-weight="400" fill="#334" text-anchor="start"></text>
+<text x="1540" y="1528" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">Small numbers</text>
+<text x="1540" y="1547" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">in a box are the game&#x27;s own chapter numbers, as it stores them (hexadecimal).</text>
+<text x="1540" y="1573" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">Not drawn:</text>
+<text x="1540" y="1592" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">small hints that can be skipped, and every possible use of the joker.</text>
+<text x="1540" y="1618" font-size="14.5" font-weight="700" fill="#223" text-anchor="start">Sources and limits:</text>
+<text x="1540" y="1637" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">the dialogue conditions and program code of both PC editions. Not every route was</text>
+<text x="1540" y="1656" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">played through in the original game. The Amiga and Sega CD were not checked.</text>
+<text x="1584" y="1436" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">main story</text>
+<text x="1819" y="1436" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">optional story</text>
+<text x="2054" y="1436" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">war</text>
+<text x="1584" y="1470" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">ecology</text>
+<text x="1819" y="1470" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">ending</text>
+<text x="2054" y="1470" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">endless play</text>
+<text x="1604" y="1506" font-size="14.5" font-weight="400" fill="#334" text-anchor="start">dashed: a way around, not the usual path</text>
+</svg>

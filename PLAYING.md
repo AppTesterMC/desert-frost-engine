@@ -70,6 +70,12 @@ There is no ready download yet. Windows and Linux users can
 [build it](BUILDING.md). The Android version has not been tried on a real
 device. The ordinary ScummVM app from a store does not include this engine.
 
+## 5. Where the story can go
+
+The [map of the routes](doc/dune-story-map.svg) shows the steps of the story,
+the shortcuts, the endings and the ways to lose on the PC editions. It gives the
+whole story away, so play first if you don't know the game.
+
 ## If something goes wrong
 
 | What you see | What to do |
