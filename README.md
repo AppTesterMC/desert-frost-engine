@@ -39,17 +39,29 @@ to take from your copy and how to add them on an iPhone, an iPad or a Mac.
 
 ## The routes through the game
 
-*Spoilers: the map shows the whole story and its endings.*
+The story looks like one straight line, but it has shortcuts, optional parts and
+more than one way to finish. We drew a map of them.
 
-The story looks like one straight line, but it is not. After the opening you can
-go to war early, leave out the last part of the story, turn the planet green, or
-win the palace in a way that lets the game go on without an ending.
+> [!WARNING]
+> **Spoiler alert!** The map gives away the whole story, its endings and what
+> happens to the characters. If you haven't finished the game, play it first.
 
-[![Map of the routes through Dune: the opening, the alliance, the optional rest of the story, the war, ecology, endless play, and the five ways to lose](doc/dune-story-map.svg)](doc/dune-story-map.svg)
+<details>
+<summary><b>⚠️ SPOILERS: click here to show the map</b></summary>
 
-Click the map to enlarge it. It covers the PC floppy and CD editions and was
-drawn from the conditions in their dialogue and program code; not every route
-has been played through in the original game. `scripts/make_story_map.py` draws it.
+<br>
+
+[![Spoilers: map of the routes through Dune, from the opening to the endings](doc/dune-story-map.svg)](doc/dune-story-map.svg)
+
+Click the map to enlarge it. After the opening you can go to war early, leave out
+the last part of the story, turn the planet green, or win the palace in a way
+that lets the game go on without an ending.
+
+The map covers the PC floppy and CD editions and was drawn from the conditions in
+their dialogue and program code; not every route has been played through in the
+original game. `scripts/make_story_map.py` draws it.
+
+</details>
 
 ## Building
 
